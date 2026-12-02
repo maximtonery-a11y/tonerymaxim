@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildAiProductFeed } from "../src/lib/ai-product-feed.ts";
+import { buildChatGptProductFeed } from "../src/lib/chatgpt-product-feed.ts";
 import { buildHeurekaFeed } from "../src/lib/heureka-feed.ts";
 import { buildMerchantFeed, type MerchantFeedConfig } from "../src/lib/merchant-feed.ts";
 import { toMerchantProduct } from "../src/lib/merchant-products.ts";
@@ -69,6 +70,37 @@ test("out-of-stock status overrides a positive quantity in every feed", (t) => {
   assert.throws(() => buildHeurekaFeed([item]), /safety gate/);
   assert.throws(() => buildMerchantFeed([item], GENERATED_AT, config), /safety gate/);
   assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>out_of_stock<\/g:availability>/);
+});
+
+test("AI product feeds preserve an explicit backorder without claiming stock", () => {
+  const item = product({ product_type_key: "original", stock_status: "onbackorder", stock_quantity: 0 });
+  assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>backorder<\/g:availability>/);
+  assert.match(buildChatGptProductFeed([item]).body, /,"backorder","20.00 EUR"/);
+});
+
+test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing", () => {
+  const original = product({
+    id: 17, name: "Brother TN-2421 čierny originálny toner", product_type_key: "original", price: 18.5, regular_price: 22,
+    description: '<p>Originál, kazeta "Black".</p>',
+  });
+  const hatona = product({
+    id: 19, name: "Renovovaný toner HATONA pre Brother TN-2421", slug: "hatona-tn-2421",
+    product_type_key: "renovated", product_brand: "Brother", stock_status: "outofstock",
+  });
+  const feed = buildChatGptProductFeed([
+    original,
+    original,
+    hatona,
+    product({ id: 20 }),
+    product({ id: 21, product_type_key: "original", images: ["/images/tm-product-placeholder-box.jpg"] }),
+    product({ id: 22, product_type_key: "original", images: ["https://user:pass@example.com/toner.png"] }),
+    product({ id: 23, product_type_key: "original", price: 0 }),
+  ]);
+  assert.equal(feed.count, 2);
+  assert.match(feed.body, /^item_id,title,description,url,brand,seller_name,image_url,availability,price,target_countries,store_country,sale_price\r\n/);
+  assert.match(feed.body, /"17","Brother TN-2421 čierny originálny toner","Originál, kazeta ""Black""\."/);
+  assert.match(feed.body, /"in_stock","22.00 EUR","\[""SK""\]","SK","18.50 EUR"/);
+  assert.match(feed.body, /"HATONA","ToneryMAXIM\.sk".*"out_of_stock"/);
 });
 
 test("Shopping set titles identify the exact family and descriptions use only that set’s printers", () => {

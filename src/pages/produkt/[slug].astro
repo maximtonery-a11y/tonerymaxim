@@ -11,6 +11,8 @@ import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
 import FloatingAdvisor from "../../components/FloatingAdvisor.astro";
 import SeoHead from "../../components/SeoHead.astro";
+import PurchaseGuide from "../../components/PurchaseGuide.astro";
+import { priorityBuyingGuide } from "../../data/priority-buying-guides";
 import { getProductFromCache } from "../../lib/tm-products-cache";
 import { buildProductSeo } from "../../lib/catalog-seo-text";
 import { breadcrumbJsonLd, organizationJsonLd, productJsonLd, absoluteUrl, websiteJsonLd } from "../../lib/seo";
@@ -20,6 +22,7 @@ import { productIdForHistoricalSlug } from "../../lib/product-slug-history";
 import { isAvailableNow } from "../../lib/product-availability";
 
 const { slug } = Astro.params;
+const buyingGuide = priorityBuyingGuide(Astro.url.pathname.replace(/\/$/, ""));
 const lookupSlug = currentProductSlug(slug);
 const lookup = await getProductFromCache({ slug: lookupSlug, id: slug }).catch(() => null);
 let cache = lookup?.cache || null;
@@ -205,6 +208,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
               </section>
               </div>
             </div>
+            {buyingGuide && <PurchaseGuide guide={buyingGuide} />}
             <ProductInformation product={product} />
             <div data-product-tail>
               {productSafetyRows.length > 0 && (
