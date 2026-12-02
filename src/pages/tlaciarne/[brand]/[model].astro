@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import SeoCatalogPage from "../../../components/SeoCatalogPage.astro";
+import { canonRegionalPrinterAlias } from "../../../data/canon-regional-printer-guides";
 import { getProductsCache, isSpecialChipVariantProduct } from "../../../lib/tm-products-cache";
 import {
   catalogStats,
@@ -87,6 +88,9 @@ function cleanColor(value: unknown): string {
   if (/tri.?color|farebn|colour|color|cmy/.test(text)) return "farebná";
   return text;
 }
+
+const regionalAlias = Astro.params.brand === "canon" ? canonRegionalPrinterAlias(Astro.params.model) : undefined;
+if (regionalAlias) return Astro.redirect(regionalAlias + Astro.url.search, 301);
 
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
 const printer = findPrinterEntity(cache.products, Astro.params.brand, Astro.params.model);
