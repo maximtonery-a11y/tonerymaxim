@@ -7,6 +7,8 @@ import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import FloatingAdvisor from "./FloatingAdvisor.astro";
 import SeoHead from "./SeoHead.astro";
+import PurchaseGuide from "./PurchaseGuide.astro";
+import { priorityBuyingGuide } from "../data/priority-buying-guides";
 import CatalogInitialRows from "./CatalogInitialRows.astro";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { catalogStats, collectionJsonLd, type EntityLink, type TmProduct } from "../lib/seo-catalog";
@@ -90,6 +92,7 @@ const SEO_ORIGIN = "https://www.tonerymaxim.sk";
 const previewHost = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.hostname.toLowerCase());
 const canonical = new URL(canonicalPath, SEO_ORIGIN).toString();
 const noindex = previewHost || notFound || products.length === 0;
+const buyingGuide = notFound ? undefined : priorityBuyingGuide(canonicalPath);
 const paginationPage = pagination ? Math.min(pagination.totalPages, Math.max(1, pagination.page)) : 1;
 const shownProducts = pagination
   ? products.slice((paginationPage - 1) * pagination.pageSize, paginationPage * pagination.pageSize)
@@ -195,7 +198,8 @@ const jsonLd = [
             </nav>
             <p class="eyebrow">{eyebrow}</p>
             <h1>{heading}</h1>
-            <p class="seo-catalog-lead">{intro}</p>
+            <p class="seo-catalog-lead">{buyingGuide?.answer || intro}</p>
+            {buyingGuide && <PurchaseGuide guide={buyingGuide} answerShown />}
 
             {productFirst && commerceBenefits.length > 0 && (
               <ul class="seo-commerce-benefits" aria-label="Výhody nákupu">

@@ -23,7 +23,8 @@ function productUrl(product: TmProduct): string {
 }
 
 function availability(product: TmProduct): string {
-  return isAvailableNow(product) ? "in_stock" : "out_of_stock";
+  if (isAvailableNow(product)) return "in_stock";
+  return String(product.stock_status || "").toLowerCase() === "onbackorder" ? "backorder" : "out_of_stock";
 }
 
 function text(value: unknown, max = 5000): string {

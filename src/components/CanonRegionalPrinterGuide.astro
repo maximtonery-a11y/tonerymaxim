@@ -5,6 +5,7 @@ import "../styles/advice.css";
 import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import SeoHead from "./SeoHead.astro";
+import PurchaseGuide from "./PurchaseGuide.astro";
 import { breadcrumbJsonLd } from "../lib/seo";
 import { canonRegionalPrinterPath, type CanonRegionalPrinterGuide } from "../data/canon-regional-printer-guides";
 
@@ -58,6 +59,7 @@ const familyPath = `/oem/crg-${guide.family}`;
             <h2>Overenie pred objednávkou</h2>
             <p>V e-shope si môžete pozrieť rady <a href={familyPath}>Canon {guide.family}</a> a <a href={`${familyPath}h`}>Canon {guide.family}H</a>. Jednotlivé varianty môžu mať odlišné regionálne kódy. Pred nákupom nám pošlite presný kód z pôvodnej kazety, aby sme potvrdili vhodnú položku a jej dostupnosť.</p>
             <p><a class="model-contact" href="/kontakt">Overiť toner pred objednávkou</a></p>
+            <PurchaseGuide />
           </article>
         </div>
       </main>

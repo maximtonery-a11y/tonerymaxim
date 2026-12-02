@@ -1,0 +1,36 @@
+---
+import type { PriorityBuyingGuide } from "../data/priority-buying-guides";
+
+interface Props {
+  guide?: PriorityBuyingGuide;
+  answerShown?: boolean;
+}
+
+const { guide, answerShown = false } = Astro.props;
+const trustLinks = [
+  { href: "/ako-overujeme-kompatibilitu", label: "Ako overujeme kompatibilitu" },
+  { href: "/doprava-a-platba", label: "Doprava a platba" },
+  { href: "https://obchody.heureka.sk/tonerymaxim-sk/recenze/overene", label: "Overené recenzie na Heureke" },
+];
+---
+<div class="purchase-guide" data-purchase-guide>
+  {guide && (
+    <>
+      {!answerShown && <p><strong>{guide.answer}</strong></p>}
+      <p>{guide.detail}</p>
+      <nav aria-label="Výber náplne a zdroj údajov">
+        {[...guide.links, guide.source].map((link) => <a href={link.href}>{link.label}</a>)}
+      </nav>
+    </>
+  )}
+  <nav aria-label="Pred nákupom">
+    {trustLinks.map((link) => <a href={link.href}>{link.label}</a>)}
+  </nav>
+</div>
+
+<style>
+  .purchase-guide { max-width: 46rem; margin-block: .8rem 1rem; }
+  .purchase-guide p { margin: 0 0 .45rem; line-height: 1.5; }
+  .purchase-guide nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-block: .25rem .4rem; }
+  .purchase-guide a { display: inline-flex; align-items: center; min-height: 28px; color: #0756a3; text-decoration: underline; font-weight: 600; }
+</style>
