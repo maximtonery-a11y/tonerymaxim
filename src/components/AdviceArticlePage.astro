@@ -105,7 +105,7 @@ const jsonLd = [
             <div class="advice-body">
               {article.sections.map((section) => (
                 <section>
-                  <h2>{section.heading}</h2>
+                  <h2 id={section.id}>{section.heading}</h2>
                   {section.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
                   {section.bullets && <ul>{section.bullets.map((item) => <li>{item}</li>)}</ul>}
                   {section.steps && <ol>{section.steps.map((step) => <li>{step}</li>)}</ol>}
