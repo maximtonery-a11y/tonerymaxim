@@ -406,7 +406,7 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
         try{
           const r=await fetch('/api/gopay-change-payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId,access,payment:($('[name="payment"]') as HTMLSelectElement).value})});
           const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||'Spôsob platby sa nepodarilo zmeniť.');
-          if(data.preview){serverPreview=data.preview;render(serverPreview);success(data.orderNumber,data.payment,'Spôsob platby bol zmenený pri pôvodnej objednávke.')}
+          if(data.preview){serverPreview=data.preview;render(serverPreview);success(data.orderNumber,data.payment,'Spôsob platby bol zmenený pri pôvodnej objednávke.',Number(serverPreview.total))}
           else await init();
           status.textContent='';
         }catch(error:any){status.textContent=error?.message||'Skúste zmenu o chvíľu znova.'}finally{button.disabled=false}
