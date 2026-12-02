@@ -3,6 +3,7 @@
   var script = document.currentScript;
   var id = String(script && (script.dataset.googleTagId || script.dataset.gtmId) || '').toUpperCase();
   var loaded = false;
+  var configured = false;
   var allowed = false;
   var scheduled = false;
   var fallbackTimer = 0;
@@ -33,8 +34,6 @@
       tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(id);
     } else {
       tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
-      gtag('js', new Date());
-      gtag('config', id, { send_page_view: true });
     }
     document.head.appendChild(tag);
   }
@@ -48,6 +47,12 @@
       ad_user_data: value.marketing ? 'granted' : 'denied',
       ad_personalization: value.marketing ? 'granted' : 'denied'
     });
+    if (allowed && !configured && !/^GTM-/.test(id)) {
+      configured = true;
+      gtag('js', new Date());
+      gtag('config', id, { send_page_view: true });
+    }
+    window.tmGoogleAnalyticsConsent = value.analytics === true;
     if (consentChanged && allowed) start();
   }
 
