@@ -201,7 +201,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
         heading: "Čo znamená Patent Free pri renovovanom toneri?",
         paragraphs: [
           "Pri vybraných kazetách používa dodávateľ označenie Patent Free. Vyjadruje ním, že pri renovácii danej kazety sa rešpektujú patentové práva výrobcu tlačiarne.",
-          "Slovo „renovovaný“ opisuje, kazetu, ktorej telo prešlo kontrolou a po opätovnom naplnení slúži na ďalšiu tlač. Označenie Patent Free sa týka patentových práv. Pred nákupom si pri konkrétnej kazete overte model tlačiarne, údaje o čipe a počet strán, ktoré s ňou môžete vytlačiť.",
+          "Pri renovácii sa pôvodná kazeta skontroluje a pripraví na ďalšie použitie. Označenie Patent Free sa týka patentových práv. Pred nákupom si pri konkrétnej kazete overte model tlačiarne, údaje o čipe a počet strán, ktoré s ňou môžete vytlačiť.",
         ],
       },
       { heading: "Výhody", paragraphs: ["Opätovné použitie vhodného tela kazety šetrí materiál a môže priniesť nižšiu cenu. Renovované kazety sú zaujímavé najmä tam, kde existuje stabilný proces zberu a odborného spracovania."], bullets: ["Menej jednorazového odpadu.", "Možná úspora oproti originálu.", "Opätovné využitie kvalitného tela kazety."] },
