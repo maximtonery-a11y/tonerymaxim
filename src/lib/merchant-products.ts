@@ -194,11 +194,18 @@ function catalogPackTitle(product: TmProduct): string {
 }
 
 function printerCompatibility(product: TmProduct): string {
-  const printers = unique(
-    Array.isArray(product.compatible_printers) ? product.compatible_printers : [],
-    8,
-  );
-  return printers.length ? `Určené pre tlačiarne ${printers.join(", ")}.` : "";
+  const source = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
+  const printers = unique(source, source.length);
+  const prefix = "Určené pre tlačiarne ";
+  const selected: string[] = [];
+  let length = prefix.length + 1;
+  for (const printer of printers) {
+    const nextLength = length + printer.length + (selected.length ? 2 : 0);
+    if (nextLength > 2_000) break;
+    selected.push(printer);
+    length = nextLength;
+  }
+  return selected.length ? `${prefix}${selected.join(", ")}.` : "";
 }
 
 function description(product: TmProduct, type: MerchantProductType, material: MerchantMaterialType, compatibility: string): string {
