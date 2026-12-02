@@ -11,6 +11,7 @@ export type AdviceArticle = {
   readingMinutes: number;
   topics: string[];
   sections: Array<{
+    id?: string;
     heading: string;
     paragraphs: string[];
     bullets?: string[];
@@ -187,13 +188,22 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   {
     ...common,
     slug: "renovovany-toner-vyhody-a-obmedzenia",
+    updated: "2026-12-02",
     title: "Renovovaný toner: výhody, obmedzenia a správny výber",
     description: "Čo je renovovaný toner, ako sa líši od nového kompatibilného výrobku a čo overiť pri kvalite, kompatibilite a výťažnosti.",
     answer: "Renovovaný toner je použitá originálna alebo vhodná kazeta, ktorá bola odborne rozobratá, vyčistená, skontrolovaná, opotrebované diely boli podľa potreby vymenené a kazeta bola znovu naplnená. Môže znížiť množstvo odpadu a cenu tlače, no kvalita závisí od procesu renovácie a výstupnej kontroly.",
     readingMinutes: 5,
-    topics: ["renovovaný toner", "repasovaný toner", "ekologická tlač", "alternatívny toner"],
+    topics: ["renovovaný toner", "repasovaný toner", "Patent Free", "ekologická tlač", "alternatívny toner"],
     sections: [
       { heading: "Renovovaný nie je to isté ako iba doplnený", paragraphs: ["Kvalitná renovácia zahŕňa kontrolu mechaniky, tesnení, valca, stierok, čipu a tlačový test podľa typu kazety. Jednoduché nasypanie prášku bez kontroly opotrebovania nemožno považovať za plnohodnotnú renováciu."], bullets: ["Rozobratie a čistenie", "kontrola opotrebovaných dielov", "vhodný tonerový prášok", "čip alebo reset podľa modelu", "výstupná kontrola"] },
+      {
+        id: "patent-free",
+        heading: "Čo znamená Patent Free pri renovovanom toneri?",
+        paragraphs: [
+          "Pri vybraných kazetách používa dodávateľ označenie Patent Free. Vyjadruje ním, že pri renovácii danej kazety sa rešpektujú patentové práva výrobcu tlačiarne.",
+          "Slovo „renovovaný“ opisuje, kazetu, ktorej telo prešlo kontrolou a po opätovnom naplnení slúži na ďalšiu tlač. Označenie Patent Free sa týka patentových práv. Pred nákupom si pri konkrétnej kazete overte model tlačiarne, údaje o čipe a počet strán, ktoré s ňou môžete vytlačiť.",
+        ],
+      },
       { heading: "Výhody", paragraphs: ["Opätovné použitie vhodného tela kazety šetrí materiál a môže priniesť nižšiu cenu. Renovované kazety sú zaujímavé najmä tam, kde existuje stabilný proces zberu a odborného spracovania."], bullets: ["Menej jednorazového odpadu.", "Možná úspora oproti originálu.", "Opätovné využitie kvalitného tela kazety."] },
       { heading: "Obmedzenia a kontrola pred nákupom", paragraphs: ["Nie každá kazeta je vhodná na opakovanú renováciu a nie pri každom modeli je dostupná spoľahlivá alternatíva. Overte presnú kompatibilitu, výťažnosť, pôvod produktu, záruku a spôsob riešenia chyby."], note: "Označenie renovovaný musí opisovať reálny stav produktu. Nezamieňajte ho s úplne novou kompatibilnou kazetou." },
     ],
