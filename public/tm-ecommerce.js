@@ -94,22 +94,42 @@
     emitOwn('add_to_cart', { value: Math.round(product.price * product.quantity * 100) / 100, items: [product] });
   };
 
+  var pendingPurchases = new Map();
+
+  function sendPurchase(purchase) {
+    if (window.tmGoogleAnalyticsConsent !== true) return;
+    var dedupeKey = 'tm_ga4_purchase_' + purchase.transaction_id.replace(/[^a-zA-Z0-9_-]/g, '');
+    try { if (localStorage.getItem(dedupeKey)) return; } catch (_) {}
+    emit('purchase', purchase);
+    try { localStorage.setItem(dedupeKey, new Date().toISOString()); } catch (_) {}
+  }
+
+  window.addEventListener('tm:cookies', function () {
+    if (window.tmGoogleAnalyticsConsent !== true) return;
+    pendingPurchases.forEach(sendPurchase);
+    pendingPurchases.clear();
+  });
+
   window.tmTrackPurchase = function (orderNumber, preview, total) {
     var transactionId = String(orderNumber || '').trim();
-    if (!transactionId) return;
-    var dedupeKey = 'tm_ga4_purchase_' + transactionId.replace(/[^a-zA-Z0-9_-]/g, '');
-    try {
-      if (localStorage.getItem(dedupeKey)) return;
-      localStorage.setItem(dedupeKey, new Date().toISOString());
-    } catch (_) {}
     var list = items(preview && preview.cart);
+    var amount = Number(total);
+    if (!/^[a-zA-Z0-9_-]+$/.test(transactionId) || !list.length || !Number.isFinite(amount) || amount <= 0) return;
     var purchase = {
       transaction_id: transactionId,
-      value: Number.isFinite(Number(total)) ? Number(total) : valueOf(list),
+      value: amount,
       shipping: Number(preview && preview.shipping && preview.shipping.price || 0),
       items: list
     };
-    emit('purchase', purchase); emitOwn('purchase', purchase);
+    var ownKey = 'tm_own_purchase_' + transactionId;
+    try {
+      if (!localStorage.getItem(ownKey) && !localStorage.getItem('tm_ga4_purchase_' + transactionId)) {
+        emitOwn('purchase', purchase);
+        localStorage.setItem(ownKey, '1');
+      }
+    } catch (_) {}
+    if (window.tmGoogleAnalyticsConsent === true) sendPurchase(purchase);
+    else pendingPurchases.set(transactionId, purchase);
   };
 
   function beginCheckout() {

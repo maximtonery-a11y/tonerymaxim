@@ -351,9 +351,9 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
       }
       function hideRecoveryActions(){e.change.classList.add('tm26-hidden');e.change.setAttribute('aria-expanded','false');paymentForm.hidden=true}
       async function reward(no:unknown,success=true){if(!success){e.reward.classList.add('tm26-hidden');return}e.reward.classList.remove('tm26-hidden');const isReg=await registered();if(isReg){e.rewardText.textContent='Po dokončení objednávky získate 7 % zľavu na ďalší nákup kompatibilných tonerov. Pri ďalšej objednávke sa prihlásenému zákazníkovi použije automaticky.';e.couponCode.textContent='7 %';e.couponLabel.textContent='zľava na ďalší nákup'}else{const code=`MAXIM${String(no||Date.now()).replace(/\D/g,'')}`;e.rewardText.textContent='Po dokončení objednávky získate kupón so zľavou 7 % na ďalší nákup kompatibilných tonerov. Kupón potom zadáte v pokladni.';e.couponCode.textContent=code;e.couponLabel.textContent='zľava 7 % na ďalší nákup'}}
-      function success(no:unknown,method:string,msg?:string){
-        const pr=preview(); const totals=calc(pr);
-        (window as any).tmTrackPurchase?.(no,pr,totals.total);
+      function success(no:unknown,method:string,msg?:string,trackedTotal?:number){
+        const pr=preview();
+        if (typeof trackedTotal === 'number') (window as any).tmTrackPurchase?.(no,pr,trackedTotal);
         e.pill.classList.remove('is-failed','is-pending');e.icon.textContent='✓';e.status.textContent='Objednávka prijatá';e.title.textContent='Ďakujeme. Objednávku máme.';
         e.lead.textContent=msg||'Potvrdenie sme poslali na e-mail uvedený v pokladni.';
         setBase(no,method,method==='gopay'?'Zaplatené':'Uložené');bank(method==='bank_prepaid');reward(no,true);hideRecoveryActions();
@@ -375,7 +375,12 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
         const receipt = readSubmittedOrder();
         if(paymentId && receipt?.paymentId===paymentId) consumeLegacySubmittedCart();
         render(preview());hideRecoveryActions();
-        if(directOrder){success(directOrder,directMethod||preview()?.payment,'Objednávka bola úspešne uložená. Potvrdenie sme poslali na e-mail uvedený v pokladni.');return}
+        if (directOrder) {
+          let accepted = false;
+          try { accepted = sessionStorage.getItem('tm_confirmed_order') === directOrder; } catch {}
+          success(directOrder,directMethod||preview()?.payment,'Objednávka bola úspešne uložená. Potvrdenie sme poslali na e-mail uvedený v pokladni.',accepted ? calc(preview()).total : undefined);
+          return;
+        }
         if(!paymentId){unverified('V adrese chýba GoPay ID platby. Objednávku nájdete vo svojom účte.');return}
         try{
           const query = new URLSearchParams({id:paymentId});if(access)query.set('access',access);
@@ -388,8 +393,8 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
           }
           if(data.preview){serverPreview=data.preview;render(serverPreview)}
           const state=String(data.state||'UNKNOWN');const no=data?.pending?.orderNumber||data?.payment?.order_number||'—';
-          if(['PAID','AUTHORIZED'].includes(state))success(no,'gopay','Online platba prebehla úspešne. Potvrdenie sme poslali na e-mail uvedený v pokladni.');
-          else if(data.storedState==='CONVERTED_TO_OFFLINE')success(no,data.pending?.paymentCode||serverPreview?.payment,'Spôsob platby bol zmenený pri pôvodnej objednávke.');
+          if(['PAID','AUTHORIZED'].includes(state))success(no,'gopay','Online platba prebehla úspešne. Potvrdenie sme poslali na e-mail uvedený v pokladni.',state === 'PAID' && data.preview && data.payment?.currency === 'EUR' ? Number(data.payment.amount) / 100 : undefined);
+          else if(data.storedState==='CONVERTED_TO_OFFLINE')success(no,data.pending?.paymentCode||serverPreview?.payment,'Spôsob platby bol zmenený pri pôvodnej objednávke.',serverPreview ? Number(data.pending?.total) : undefined);
           else if(['CANCELED','TIMEOUTED','FAILED','CREATED','PAYMENT_METHOD_CHOSEN'].includes(state))fail(no,'gopay',undefined,'');
           else unverified('GoPay zatiaľ neposlal známy stav. Skúste stránku o chvíľu obnoviť.');
         }catch{unverified('Skúste stránku obnoviť alebo nás kontaktujte. Novú objednávku nemusíte vytvárať.')}
