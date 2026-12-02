@@ -11,6 +11,7 @@ import SeoHead from "../../components/SeoHead.astro";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../../lib/seo";
 import { getProductsCache } from "../../lib/tm-products-cache";
 import { findBrand, printerEntities } from "../../lib/seo-catalog";
+import { canonRegionalPrinterGuides, canonRegionalPrinterPath } from "../../data/canon-regional-printer-guides";
 
 const brandParam = String(Astro.params.brand || "");
 const brandMap: Record<string, string> = {
@@ -284,6 +285,19 @@ const jsonLd = [
                 </details>
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {brand?.slug === "canon" && (
+        <section class="printer-model-directory-section" aria-labelledby="canon-regional-models">
+          <div class="wrap printer-geo-answer-card">
+            <h2 id="canon-regional-models">Tonery pre Canon imageCLASS</h2>
+            <ul>
+              {Object.values(canonRegionalPrinterGuides).map((guide) => (
+                <li><a href={canonRegionalPrinterPath(guide)}>Canon imageCLASS {guide.model}</a></li>
+              ))}
+            </ul>
           </div>
         </section>
       )}

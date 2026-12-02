@@ -1,0 +1,78 @@
+---
+import "../styles/global.css";
+import "../styles/footer.css";
+import "../styles/advice.css";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import SeoHead from "./SeoHead.astro";
+import { breadcrumbJsonLd } from "../lib/seo";
+import { canonRegionalPrinterPath, type CanonRegionalPrinterGuide } from "../data/canon-regional-printer-guides";
+
+interface Props {
+  guide: CanonRegionalPrinterGuide;
+}
+
+const { guide } = Astro.props;
+const origin = "https://www.tonerymaxim.sk";
+const name = `Canon imageCLASS ${guide.model}`;
+const title = `Tonery pre ${name} | ToneryMaxim.sk`;
+const description = `${name} používa tonery Canon ${guide.family} a ${guide.family}H. Porovnajte presný kód kazety pre severoamerickú verziu s označením na pôvodnom toneri.`;
+const path = canonRegionalPrinterPath(guide);
+const breadcrumbs = [
+  { name: "Domov", path: "/" },
+  { name: "Tlačiarne", path: "/tlaciarne" },
+  { name: "Canon", path: "/tlaciarne/canon" },
+  { name, path },
+];
+const colors = ["Čierna", "Azúrová", "Purpurová", "Žltá"];
+const familyPath = `/oem/crg-${guide.family}`;
+---
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <SeoHead title={title} description={description} canonical={origin + path} jsonLd={breadcrumbJsonLd(origin, breadcrumbs)} noindex={/^(www\.)?tonerymaxim\.info$/i.test(Astro.url.hostname)} />
+  </head>
+  <body>
+    <div class="page">
+      <Header />
+      <main class="advice-page">
+        <div class="wrap advice-wrap">
+          <nav class="advice-breadcrumbs" aria-label="Drobečková navigácia">
+            <a href="/tlaciarne">Tlačiarne</a><span aria-hidden="true">›</span><a href="/tlaciarne/canon">Canon</a>
+          </nav>
+          <article class="model-guide">
+            <h1>Tonery pre {name}</h1>
+            <p>{name} používa tonery Canon {guide.family} a {guide.family}H. Pri objednávaní porovnajte celý kód vrátane koncovky s označením na pôvodnej kazete.</p>
+            <h2>Kódy kaziet pre severoamerickú verziu</h2>
+            <table>
+              <thead><tr><th scope="col">Farba</th><th scope="col">{guide.family}</th><th scope="col">{guide.family}H</th></tr></thead>
+              <tbody>
+                {colors.map((color, index) => (
+                  <tr><th scope="row">{color}</th><td>{guide.standard[index]}</td><td>{guide.highYield[index]}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <p><a href={guide.source}>Technická dokumentácia Canon</a></p>
+            <h2>Overenie pred objednávkou</h2>
+            <p>V e-shope si môžete pozrieť rady <a href={familyPath}>Canon {guide.family}</a> a <a href={`${familyPath}h`}>Canon {guide.family}H</a>. Jednotlivé varianty môžu mať odlišné regionálne kódy. Pred nákupom nám pošlite presný kód z pôvodnej kazety, aby sme potvrdili vhodnú položku a jej dostupnosť.</p>
+            <p><a class="model-contact" href="/kontakt">Overiť toner pred objednávkou</a></p>
+          </article>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  </body>
+</html>
+
+<style>
+  .model-guide { max-width: 46rem; margin: 0 0 2rem; }
+  .model-guide h1 { margin: .75rem 0 1rem; line-height: 1.15; }
+  .model-guide h2 { margin: 1.8rem 0 .6rem; font-size: 1.25rem; }
+  .model-guide p { line-height: 1.65; }
+  .model-guide table { width: 100%; margin: 1rem 0; border-collapse: collapse; }
+  .model-guide th, .model-guide td { padding: .55rem .35rem; border-bottom: 1px solid #dce5ef; text-align: left; }
+  .model-guide a { color: #0756a3; text-decoration: underline; }
+  .model-contact { display: inline-block; font-weight: 700; }
+</style>

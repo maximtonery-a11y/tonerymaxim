@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { canonRegionalPrinterAlias, canonRegionalPrinterGuides, canonRegionalPrinterPath } from "../src/data/canon-regional-printer-guides.ts";
 
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -40,6 +41,23 @@ test("sitemap index odkazuje iba na existujúce endpointy", () => {
   ]) {
     assert.equal(existsSync(join(root, "src/pages", name)), true, `${name} chýba`);
   }
+});
+
+test("Canon regional guides expose only exact model aliases", () => {
+  const { mf644cdw, mf634cdw } = canonRegionalPrinterGuides;
+  assert.equal(mf644cdw.highYield[0], "3028C001");
+  assert.equal(mf634cdw.highYield[0], "1246C001");
+
+  for (const guide of [mf644cdw, mf634cdw]) {
+    const path = canonRegionalPrinterPath(guide);
+    const shorthand = guide.model.toLowerCase();
+    assert.equal(canonRegionalPrinterAlias(shorthand), path);
+    assert.equal(canonRegionalPrinterAlias(`canon-color-imageclass-${shorthand}`), path);
+    assert.equal(canonRegionalPrinterAlias(guide.slug), undefined);
+    assert.ok(existsSync(join(root, "src/pages", path + ".astro")));
+  }
+  assert.equal(canonRegionalPrinterAlias("canon-i-sensys-mf643cdw"), undefined);
+  assert.equal(canonRegionalPrinterAlias("mf644cdw-extra"), undefined);
 });
 
 test("GEO poskytuje spoľahlivý llms.txt endpoint a odkazuje naň z HTML", () => {
