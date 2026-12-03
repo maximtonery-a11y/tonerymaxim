@@ -1,5 +1,6 @@
 import { isPaperRewardCartItem } from './paper-reward-cart.js';
 
+import { cartExitId } from './cart-exit-state.js';
 const CACHE = 'tm_cart_benefits_v1';
 const EPOCH = 'tm_cart_benefits_epoch';
 const COUPON_DISABLED = 'tm_coupon_disabled_v1';
@@ -18,7 +19,7 @@ export function setCouponDisabled(disabled) {
 export function benefitsKey(cart, enteredCode) {
   const saved = json(localStorage, 'tm_coupon_v1');
   const manual = enteredCode !== undefined ? String(enteredCode).trim() : saved?.manual ? saved.code : null;
-  return JSON.stringify([epoch(), couponDisabled(), manual, cart.filter(item => !isPaperRewardCartItem(item)).map(item =>
+  return JSON.stringify([cart.length ? cartExitId() : null, epoch(), couponDisabled(), manual, cart.filter(item => !isPaperRewardCartItem(item)).map(item =>
     [item.sku, Number(item.price), Number(item.qty || item.quantity || 1), item.product_type_key || item.productTypeKey || '', item.product_type_label || item.productTypeLabel || '', item.name, item.source || ''])]);
 }
 export function readCartBenefits(cart, enteredCode) {
@@ -59,7 +60,7 @@ export function invalidateCartBenefits(identityChanged = false, preservePreview 
   try { sessionStorage.removeItem(CACHE); } catch {}
   try {
     localStorage.setItem(EPOCH, Date.now() + '-' + Math.random());
-    if (identityChanged) { localStorage.removeItem('tm_coupon_v1'); localStorage.removeItem(COUPON_DISABLED); }
+    if (identityChanged) { localStorage.removeItem('tm_cart_exit_v1'); localStorage.removeItem('tm_coupon_v1'); localStorage.removeItem(COUPON_DISABLED); }
   } catch {}
 }
 /** @param {any[]} cart @param {{enteredCode?: string, force?: boolean}} [options] */
@@ -73,7 +74,7 @@ export async function getCartBenefits(cart, { enteredCode, force = false } = {})
     const response = await fetch('/api/cart-benefits', {
       method: 'POST', credentials: 'same-origin', cache: 'no-store',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cart, enteredCode, couponDisabled: couponDisabled(), savedCoupon: json(localStorage, 'tm_coupon_v1') }),
+      body: JSON.stringify({ cart, cartId: cart.length ? cartExitId() : null, enteredCode, couponDisabled: couponDisabled(), savedCoupon: json(localStorage, 'tm_coupon_v1') }),
       signal: globalThis.AbortSignal?.timeout?.(8000),
     });
     const data = await response.json();

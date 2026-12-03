@@ -205,7 +205,7 @@ test('add-to-cart drawer shows the price immediately during slow and failed bene
     benefitStatus: 'pending', tmCoupon: null, readDrawerBenefits: () => null,
     readCart: () => [a], ensureCartBenefits() {}, cartCount: () => 2,
     cartPricing() {}, couponDiscountForTotal() {}, loyaltyDiscountForTotal() {},
-    cartGoodsTotals: () => ({ subtotal: 20, total: 18, missingForFreeShipping: 11 }),
+    pricedCart: () => ({ subtotal: 20, total: 18, missingForFreeShipping: 11 }),
     discountRows: () => [['Množstevná zľava', 2]],
     formatMoney: (value: number) => value.toFixed(2) + ' €',
     setMarkup: (_node: unknown, markup: string) => { html = markup; },

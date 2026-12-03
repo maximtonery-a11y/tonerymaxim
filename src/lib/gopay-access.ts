@@ -15,6 +15,7 @@ export function goPayOrderPreview(source: CheckoutOrderSource) {
     shipping: { method: source.shippingCode, label: source.shippingLabel, price: source.shippingPrice, pickup: source.delivery?.pickup || null },
     payment: source.paymentCode, paymentPrice: source.paymentPrice,
     pricing: { subtotal: source.originalSubtotal, discount: source.quantityDiscount },
+    exitDiscount: source.exitDiscount || 0,
     coupon: source.coupon, loyalty: { apply: Number(source.loyaltyDiscount || 0) > 0, discount: source.loyaltyDiscount },
     total: source.total, createdAt: source.createdAt,
   };
