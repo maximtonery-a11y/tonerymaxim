@@ -89,6 +89,8 @@ test("AI catalogue includes unbranded alternatives with printer brand and exact 
   assert.match(xml, /<tm:color>Žltá<\/tm:color>/);
   assert.doesNotMatch(xml, /<tm:brand>/);
   assert.equal(buildChatGptProductFeed([yellow]).count, 0);
+  const legacy = { ...yellow, name: "Canon CRG-075H (6366C002) žltý kompatibilný toner", oem_codes: "" };
+  assert.match(buildAiProductFeed([legacy], GENERATED_AT), /<tm:search_codes>CRG-075H CRG075H 6366C002<\/tm:search_codes>/);
   const renovated = { ...yellow, name: "Canon CRG-075HY renovovaný toner HATONA", product_type_key: "renovated" };
   assert.match(buildAiProductFeed([renovated], GENERATED_AT), /<tm:brand>HATONA<\/tm:brand>/);
 });

@@ -118,7 +118,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   const CART_KEY = "tm_cart_v1";
 
-  const CATALOG_CACHE_VERSION = "tm_catalog_v4";
+  const CATALOG_CACHE_VERSION = "tm_catalog_v5";
   const CATALOG_CACHE_TTL = 10 * 60 * 1000;
 
   let currentPage = 1;
@@ -804,7 +804,8 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       return;
     }
 
-    const sortedProducts = sortProducts(products);
+    // Textové vyhľadávanie už zoradil server podľa kódu, farby a požadovaného balenia.
+    const sortedProducts = currentSearch ? products : sortProducts(products);
     status.textContent = `Načítané produkty: ${sortedProducts.length}`;
 
     let previousMobileGroup = "";
@@ -937,7 +938,6 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   function applyCatalogData(data) {
     totalPages = Math.max(1, Number(data.total_pages || 1));
-    data.products = sortProducts(data.products || []);
     writeCatalogCache(data);
     renderProducts(data.products, data.special_variants || []);
     updatePagination();

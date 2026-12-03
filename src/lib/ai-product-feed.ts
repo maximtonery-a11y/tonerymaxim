@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { productOemIdentityValue } from "./catalog-query.ts";
+import { oemCodes as productReferenceCodes } from "./merchant-products.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -54,6 +55,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
     const brand = isAlternative ? verifiedFeedBrand(product) : printerBrand;
     const oemCodes = text(productOemIdentityValue(product), 1000);
+    const searchCodes = [...new Set(productReferenceCodes(product).flatMap(code => [code, code.replace(/[^A-Z0-9]/g, "")]))];
     return [
       "    <item>",
       `      <g:id>${xml(id)}</g:id>`,
@@ -71,6 +73,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
       ...(brand ? [`      <tm:brand>${xml(brand)}</tm:brand>`] : []),
       ...(isAlternative ? [`      <tm:printer_brand>${xml(printerBrand)}</tm:printer_brand>`] : []),
       ...(oemCodes ? [`      <tm:oem_codes>${xml(oemCodes)}</tm:oem_codes>`] : []),
+      ...(searchCodes.length ? [`      <tm:search_codes>${xml(searchCodes.join(" "))}</tm:search_codes>`] : []),
       ...(product.color ? [`      <tm:color>${xml(product.color)}</tm:color>`] : []),
       ...(product.capacity ? [`      <tm:capacity>${xml(product.capacity)}</tm:capacity>`] : []),
       ...(product.warranty ? [`      <tm:warranty>${xml(product.warranty)}</tm:warranty>`] : []),
