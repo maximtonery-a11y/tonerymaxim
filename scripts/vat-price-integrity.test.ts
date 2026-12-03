@@ -329,6 +329,25 @@ test('Woo REST matches quantity tiers, mixed types, sets, calendars, coupons, lo
   assert.equal(actual.length, 53);
 });
 
+test('Woo REST retains the exit-offer top-up alongside a welcome coupon on a mixed order', { skip: !integrationRoot }, async () => {
+  const cart = [
+    { id: '11', sku: 'A', name: 'Kompatibilný toner', price: 42.90, qty: 1, product_type_key: 'compatible' },
+    { id: '12', sku: 'B', name: 'Originálny toner', price: 20, qty: 1, product_type_key: 'original' },
+  ];
+  const source = { cart, shippingPrice: 0, paymentPrice: 0, exitDiscount: 2.14,
+    coupon: { code: 'TEST', label: 'Uvítacia zľava', discount: 3.15 } };
+  const totals = grossVatTotals(checkoutGrossLines(source));
+  assert.equal(c(totals.gross), 5761);
+  const payload = await orderPayload(cart, totals.gross, 0, 0);
+  payload.fee_lines = server.feeLines(source, 1);
+  const [order] = nativeWoo([{ body: payload }]);
+  assert.equal(order.status, 201);
+  assert.equal(c(order.data.total), 5761);
+  assert.equal(c(order.data.total_tax), c(totals.tax));
+  const offer = order.data.fee_lines.find((fee: any) => fee.name === 'Zľava na dokončenie nákupu');
+  assert.equal(c(offer.total) + c(offer.total_tax), -214);
+});
+
 test('Woo contract rejects wrong settings, mismatched totals and unsupported products without creating an order', { skip: !integrationRoot }, async () => {
   const base = await orderPayload([{ id: '11', sku: 'T11', name: 'Toner', price: 3.08, qty: 1, product_type_key: 'original' }], 6.98, 0, 3.90);
   const wrongTotal = structuredClone(base); wrongTotal.meta_data.find((m: any) => m.key === 'tm_order_total_gross').value = '6.99';
