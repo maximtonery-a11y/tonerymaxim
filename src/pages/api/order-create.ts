@@ -1,3 +1,4 @@
+import { checkoutCartExit } from "../../lib/cart-exit-assignment";
 import { redeemableLoyaltyDiscount } from "../../lib/checkout-vat";
 import type { APIRoute } from "astro";
 import { readCustomerSession } from "../../lib/auth-session";
@@ -79,13 +80,20 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       couponDiscount = Math.min(Number(coupon.discount || 0), Math.max(0, subtotal));
       coupon.discount = Math.round(couponDiscount * 100) / 100;
     }
+    const offer = checkoutCartExit(cookies, body.cartExit, cart, coupon, couponDiscount,
+      body?.loyalty?.apply ? Number(loyalty?.discountValue || 0) : 0, session?.id);
+    if (!offer.valid) return markCheckoutUnsubmitted(Response.json({
+      ok: false, code: 'EXIT_OFFER_CHANGED', orderCreated: false,
+      error: 'Ponuka sa zmenila. Skontrolujte aktualizovanú cenu pred odoslaním objednávky.',
+    }, { status: 409 }));
+    const exitDiscount = offer.discount;
     let loyaltyDiscount = 0;
     if (loyalty && body?.loyalty?.apply) {
-      loyaltyDiscount = redeemableLoyaltyDiscount(body.loyalty.discount, loyalty.discountValue, subtotal - couponDiscount);
+      loyaltyDiscount = redeemableLoyaltyDiscount(body.loyalty.discount, loyalty.discountValue, subtotal - couponDiscount - exitDiscount);
     }
-    const goodsAfterDiscounts = Math.max(0, Math.round((subtotal - couponDiscount - loyaltyDiscount) * 100) / 100);
+    const goodsAfterDiscounts = Math.max(0, Math.round((subtotal - couponDiscount - exitDiscount - loyaltyDiscount) * 100) / 100);
     const shippingPrice = goodsAfterDiscounts >= 29 ? 0 : shipping.price;
-    const total = Math.max(0, Math.round((subtotal + shippingPrice + paymentPrice - couponDiscount - loyaltyDiscount) * 100) / 100);
+    const total = Math.max(0, Math.round((subtotal + shippingPrice + paymentPrice - couponDiscount - exitDiscount - loyaltyDiscount) * 100) / 100);
     const requestId = String(body?.requestId || request.headers.get("x-tm-idempotency-key") || "").trim();
     const orderNumber = requestId
       ? await getOrCreateOrderNumber(`checkout-number-${requestId}`, nextTmOrderNumber)
@@ -106,6 +114,8 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       paymentLabel: payment.label,
       paymentPrice,
       coupon,
+      exitDiscount,
+      exitArm: offer.arm,
       loyaltyDiscount,
       loyaltyPointsUsed: Math.round(loyaltyDiscount * 100),
       loyaltyPaperPacks: cart.filter((item) => item.loyalty_reward).reduce((sum, item) => sum + Number(item.qty || 0), 0),

@@ -1,3 +1,4 @@
+import { offerGoodsTotals } from '../src/scripts/cart-exit-totals.js';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -61,10 +62,11 @@ function checkoutHarness() {
   let cart: any[] = [];
   node('input[name="shipping"]:checked').value = 'dpd_courier'; node('input[name="payment"]:checked').value = 'cod';
   const scope: any = { document: { querySelector: node, querySelectorAll: () => [], createElement: () => new Element() },
+    offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
     readCart: () => cart, URL, window: { location: { origin: 'https://shop.example.invalid' } }, cartGoodsTotals, discountedGrossLine, grossVatTotals,
     tmLoyalty: { ok: false, discountValue: 0 }, tmLoyaltyApply: false, couponDiscountForTotal: () => 0, loyaltyDiscountForTotal: () => 0,
     syncCouponBoxes() {}, orderFulfilmentText: () => 'Skladom' };
-  const render = runInNewContext(clientFunctions(clientSource, ['renderCheckoutSummary', 'esc', 'stockText', 'money', 'getSelected', 'isOnlinePayment', 'updateShippingOptionPrices']) + ';renderCheckoutSummary', scope);
+  const render = runInNewContext(clientFunctions(clientSource, ['renderCheckoutSummary', 'pricedCart', 'esc', 'stockText', 'money', 'getSelected', 'isOnlinePayment', 'updateShippingOptionPrices']) + ';renderCheckoutSummary', scope);
   return { node, scope, render, setCart(value: any[]) { cart = value; } };
 }
 

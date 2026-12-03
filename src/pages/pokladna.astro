@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import "../styles/cart.css";
 import "../styles/checkout.css";
+import CartExitOffer from "../components/CartExitOffer.astro";
 import Header from "../components/Header.astro";
 import "../styles/footer.css";
 import Footer from "../components/Footer.astro";
@@ -215,12 +216,14 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <span>Objednávka</span>
                 <strong data-mobile-summary-total>0,00 €</strong>
               </button>
+              <CartExitOffer />
               <div class="checkout-items" data-checkout-items></div>
               <div class="free-shipping-box" data-free-shipping></div>
               <div class="summary-line"><span>Tovar</span><strong data-summary-subtotal>0,00 €</strong></div>
               <div class="summary-line summary-discount" data-summary-discount-line hidden><span>Množstevná / sadová zľava</span><strong data-summary-discount>-0,00 €</strong></div>
               <div class="summary-line"><span data-summary-shipping-label>Doprava</span><strong data-summary-shipping>0,00 €</strong></div>
               <div class="summary-line"><span data-summary-payment-label>Platba</span><strong data-summary-payment>0,00 €</strong></div>
+              <div class="summary-line" data-exit-discount-row hidden><span>Zľava na dokončenie nákupu</span><strong data-exit-discount></strong></div>
               <div class="summary-line"><span>Základ bez DPH</span><strong data-summary-net>0,00 €</strong></div>
               <div class="summary-line"><span>DPH 23 %</span><strong data-summary-vat>0,00 €</strong></div>
               <div class="summary-total"><span>Spolu s DPH</span><strong data-summary-total>0,00 €</strong></div>

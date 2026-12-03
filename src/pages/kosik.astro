@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import "../styles/cart.css";
+import CartExitOffer from "../components/CartExitOffer.astro";
 import Header from "../components/Header.astro";
 import "../styles/footer.css";
 import Footer from "../components/Footer.astro";
@@ -65,6 +66,7 @@ const title = "Košík | ToneryMaxim.sk";
 
           <div class="cart-mobile-loyalty summary-note loyalty-note" data-cart-loyalty-box hidden></div>
 
+          <CartExitOffer />
           <details class="cart-mobile-breakdown" data-cart-mobile-breakdown hidden>
             <summary>Rozpis ceny s DPH <strong data-cart-breakdown-total></strong></summary>
             <dl data-cart-breakdown-discounts hidden></dl>
@@ -104,6 +106,7 @@ const title = "Košík | ToneryMaxim.sk";
             <span>Medzisúčet s DPH</span>
             <strong data-cart-subtotal>0,00 €</strong>
           </div>
+          <div class="summary-line" data-exit-discount-row hidden><span>Zľava na dokončenie nákupu</span><strong data-exit-discount></strong></div>
           <div class="summary-line">
             <span>Základ bez DPH</span>
             <strong data-cart-net>0,00 €</strong>
