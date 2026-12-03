@@ -24,6 +24,10 @@ function canonical(value: unknown): string {
   return ALIASES[clean(value).toLocaleLowerCase("sk")] || "";
 }
 
+export function isPrinterBrand(value: string): boolean {
+  return Boolean(canonical(value));
+}
+
 function brandsInName(name: string): string[] {
   const found = new Set<string>();
   for (const matcher of BRAND_MATCHERS) {
