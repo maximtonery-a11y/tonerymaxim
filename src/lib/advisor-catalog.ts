@@ -1,8 +1,7 @@
 import { compactKey, normalize, type TmProduct } from "./tm-products-cache.ts";
 import { productMaterial } from "./product-alternatives.ts";
-import { feedVariantColor } from "./feed-variant-color.ts";
-import { oemCodes } from "./merchant-products.ts";
-import { productOemIdentityValue, productPrinterValues, isSearchPack } from "./catalog-query.ts";
+import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
+import { productPrinterValues, isSearchPack } from "./catalog-query.ts";
 import { publicationEligibleProduct, resolvedPublicationBrand } from "./product-publication-policy.ts";
 
 type Field = "sku" | "id" | "kod" | "model" | "nazov";
@@ -25,22 +24,7 @@ function add(index: Index, field: Field, values: Iterable<unknown>, product: TmP
 }
 
 function referenceKeys(product: TmProduct) {
-  const explicit = productOemIdentityValue(product).split(/[\s,;|/]+/).filter(code => /\d/.test(code));
-  const codes = [...oemCodes(product), ...explicit];
-  for (const match of String(product.name || "").matchAll(/\((?:no\.?\s*)?(\d{2,12})\)/gi)) codes.push(match[1]);
-  for (const code of [...codes]) {
-    // Shared cartridges can print two complete references separated by a slash.
-    // A shortened trailing digit on a pack is not an independent reference.
-    if (code.includes("/")) codes.push(...code.split("/").filter(part => /[a-z]/i.test(part) && /\d/.test(part)));
-  }
-  // Čisto číselné názvy, napr. HP 305 a Epson 664, musia zostať vyhľadateľné
-  // aj bez priradenej OEM vlastnosti. Vyber číslo len na začiatku za značkou.
-  const brand = resolvedPublicationBrand(product);
-  const title = normalize(product.name);
-  if (title.startsWith(normalize(brand) + " ")) {
-    const numeric = title.slice(brand.length).trimStart().match(/^(?:no\.?\s*)?(\d{2,8})(?=\s|$)/i);
-    if (numeric) codes.push(numeric[1]);
-  }
+  const codes = feedSearchCodes(product);
   for (const code of [...codes]) {
     const family = compactKey(code).match(/^([a-z]{1,6}\d{2,6}(?:h|xx?l))(?:bk|[kcmy])$/);
     if (family) codes.push(family[1]);
@@ -50,7 +34,9 @@ function referenceKeys(product: TmProduct) {
 
 async function buildIndex(products: TmProduct[]): Promise<Index> {
   const index: Index = { all: [], by: { sku: new Map(), id: new Map(), kod: new Map(), model: new Map(), nazov: new Map() } };
-  for (const [i, p] of products.entries()) {
+  // Keep the merchant's order inside each group, including when a model spans several pages.
+  const ordered = [...products.filter(p => p.product_type_key === "compatible"), ...products.filter(p => p.product_type_key !== "compatible")];
+  for (const [i, p] of ordered.entries()) {
     if (i && i % 128 === 0) await new Promise<void>(resolve => setImmediate(resolve));
     if (!publicationEligibleProduct(p)) continue;
     index.all.push(p);
@@ -71,7 +57,7 @@ const colors: Record<string, string> = {
 };
 function colorKey(value: unknown) {
   const v = compactKey(value);
-  const shade = v.replace(/^verys?light|^vsvetl[ao]|^velmisvetl[ao]/, "velmisvetlo")
+  const shade = v.replace(/^verylight|^vsvetl[ao]|^velmisvetl[ao]/, "velmisvetlo")
     .replace(/^matte|^matn[ay]/, "matna").replace(/^light|^svetl[ao]/, "svetlo").replace(/^photo/, "foto");
   const parts = shade.match(/^(velmisvetlo|svetlo|matna|foto)(.+)$/);
   return parts ? parts[1] + (colors[parts[2]] || parts[2]) : colors[v] || v;

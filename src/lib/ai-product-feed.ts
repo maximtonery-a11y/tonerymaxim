@@ -1,9 +1,8 @@
-import { feedVariantColor } from "./feed-variant-color.ts";
+import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { productOemIdentityValue } from "./catalog-query.ts";
-import { oemCodes as productReferenceCodes } from "./merchant-products.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -57,7 +56,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
     const brand = isAlternative ? verifiedFeedBrand(product) : printerBrand;
     const oemCodes = text(productOemIdentityValue(product), 1000);
-    const searchCodes = [...new Set(productReferenceCodes(product).flatMap(code => [code, code.replace(/[^A-Z0-9]/g, "")]))];
+    const searchCodes = feedSearchCodes(product);
     return [
       "    <item>",
       `      <g:id>${xml(id)}</g:id>`,

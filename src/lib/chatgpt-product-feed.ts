@@ -1,4 +1,4 @@
-import { feedVariantColor } from "./feed-variant-color.ts";
+import { feedVariantColor } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { productOemIdentityValue } from "./catalog-query.ts";

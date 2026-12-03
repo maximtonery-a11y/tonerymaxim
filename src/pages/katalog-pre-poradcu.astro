@@ -1,6 +1,6 @@
 ---
 export const prerender = false;
-import { feedVariantColor } from "../lib/feed-variant-color";
+import { feedVariantColor } from "../lib/feed-product-fields";
 import { advisorMatches } from "../lib/advisor-catalog";
 import { getProductsCache, type TmProduct } from "../lib/tm-products-cache";
 import { isAvailableNow } from "../lib/product-availability";
@@ -27,6 +27,7 @@ function pageUrl(n: number) {
   return Astro.url.pathname + "?" + q.toString();
 }
 const price = new Intl.NumberFormat("sk-SK", {style:"currency", currency:"EUR"});
+const availability = (p: TmProduct) => isAvailableNow(p) ? "Skladom" : p.stock_status === "onbackorder" ? "Na objednávku" : "Mimo skladu";
 ---
 <!doctype html>
 <html lang="sk">
@@ -50,7 +51,7 @@ const price = new Intl.NumberFormat("sk-SK", {style:"currency", currency:"EUR"})
     {!items.length && <p><a href="/produkty">Otvoriť ponuku e-shopu</a> · <a href="/kontakt">Overiť označenie s obchodom</a></p>}
     <ul>{items.slice((page-1)*pageSize, page*pageSize).map(p => <li>
       <a href={productUrl(p)}>{p.name}</a>
-      <div>{[p.product_type_label, feedVariantColor(p), p.capacity, p.sku && `SKU ${p.sku}`, isAvailableNow(p) ? "Skladom" : "Mimo skladu", price.format(Number(p.price))].filter(Boolean).join(" · ")}</div>
+      <div>{[p.product_type_label, feedVariantColor(p), p.capacity, p.sku && `SKU ${p.sku}`, availability(p), price.format(Number(p.price))].filter(Boolean).join(" · ")}</div>
     </li>)}</ul>
     {pages > 1 && <nav aria-label="Strany katalógu">
       {page > 1 && <a href={pageUrl(page-1)} rel="prev">Predchádzajúca</a>}
