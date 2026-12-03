@@ -9,6 +9,10 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
 <html lang="sk">
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="/skener.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="TM Skener" />
+    <meta name="theme-color" content="#102e4b" />
     <SeoHead title="Nájsť náplň fotoaparátom | ToneryMaxim.sk" description="Namierte fotoaparát na označenie kazety alebo model tlačiarne a zobrazte vhodné náplne." noindex />
   </head>
   <body><div class="page"><Header />
@@ -34,6 +38,12 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
           <div class="live-feedback" data-live-feedback></div>
         </dialog>
         <p class="privacy">Obraz zostáva vo vašom zariadení. V katalógu hľadáme iba prečítané označenie.</p>
+        <button type="button" class="secondary install-scanner" data-install-scanner hidden>Pridať skener na plochu</button>
+        <details class="install-help" data-iphone-install hidden>
+          <summary>Ako pridať skener na plochu iPhonu?</summary>
+          <p>V Safari ťuknite na Zdieľať (štvorec so šípkou nahor), vyberte Pridať na plochu a potvrďte Pridať.</p>
+        </details>
+        <p data-install-error role="status" hidden>Uloženie sa nepodarilo. Skener môžete použiť priamo tu.</p>
         <div data-page-feedback>
           <p id="label-status" tabindex="-1" role="status" aria-live="polite"></p>
           <button class="secondary" type="button" data-stop hidden>Zrušiť čítanie</button>
@@ -107,6 +117,9 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
     .live-feedback { padding:.65rem max(.85rem,env(safe-area-inset-right)) calc(.65rem + env(safe-area-inset-bottom)) max(.85rem,env(safe-area-inset-left)); }
   }
   .privacy { margin:.75rem 0; color:#476078; font-size:.875rem; }
+  .secondary.install-scanner { background:#ebf6f2; border-color:#a6d2c7; color:#125b52; }
+  .install-help summary { padding:.75rem 0; color:#125b52; font-weight:600; cursor:pointer; }
+  .install-help p { margin:0 0 .65rem; }
   #label-status:empty { margin:0; }
   #label-status { font-weight:600; scroll-margin-top:clamp(5rem,18vh,10rem); }
   .matches { display:grid; gap:.55rem; }
@@ -134,4 +147,41 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
 </style>
 <script>
   import '../scripts/label-search-ui';
+
+  interface ScannerInstallPrompt extends Event {
+    prompt(): Promise<unknown>;
+  }
+  const installButton = document.querySelector<HTMLButtonElement>('[data-install-scanner]')!;
+  const iphoneHelp = document.querySelector<HTMLDetailsElement>('[data-iphone-install]')!;
+  const installError = document.querySelector<HTMLElement>('[data-install-error]')!;
+  const standalone = matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (!standalone && matchMedia('(pointer: coarse)').matches) {
+    let pendingPrompt: ScannerInstallPrompt | undefined;
+    iphoneHelp.hidden = !/iPhone|iPod/.test(navigator.userAgent);
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      pendingPrompt = event as ScannerInstallPrompt;
+      iphoneHelp.hidden = true;
+      installError.hidden = true;
+      installButton.hidden = false;
+    });
+    installButton.addEventListener('click', async () => {
+      if (!pendingPrompt) return;
+      const request = pendingPrompt;
+      pendingPrompt = undefined;
+      installButton.hidden = true;
+      try {
+        await request.prompt();
+      } catch {
+        installError.hidden = false;
+      }
+    });
+    window.addEventListener('appinstalled', () => {
+      pendingPrompt = undefined;
+      installButton.hidden = true;
+      iphoneHelp.hidden = true;
+      installError.hidden = true;
+    });
+  }
 </script>
