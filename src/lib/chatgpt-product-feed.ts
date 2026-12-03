@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { resolvedPublicationBrand } from "./product-publication-policy.ts";
+import { compatibleTonerProductBrand, resolvedPublicationBrand } from "./product-publication-policy.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -15,6 +15,8 @@ function plainText(value: unknown, limit: number): string {
 
 function itemBrand(product: TmProduct): string {
   if (product.product_type_key === "original") return resolvedPublicationBrand(product);
+  const explicitBrand = compatibleTonerProductBrand(product);
+  if (explicitBrand !== undefined) return explicitBrand;
   // For alternatives, the printer brand in the catalogue is a compatibility
   // label. HATONA is explicitly identified on the branded product cards.
   return /\bHATONA\b/i.test(String(product.name || "")) ? "HATONA" : "";

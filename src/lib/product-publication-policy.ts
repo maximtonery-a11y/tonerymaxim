@@ -1,4 +1,26 @@
-import type { TmProduct } from "./tm-products-cache.ts";
+import { compactKey, type TmProduct } from "./tm-products-cache.ts";
+import { cleanProductBrand } from "./product-identifiers.ts";
+
+// For these compatible offers the Woo brand taxonomy identifies the printer,
+// as verified against the supplier catalogue. A dedicated product attribute
+// can provide a confirmed cartridge or pack brand.
+const compatibilityOnlyBrandIds = new Set([37534, 37471, 52662]);
+
+export function compatibleTonerProductBrand(product: TmProduct): string | undefined {
+  if (product.product_type_key !== "compatible" || !compatibilityOnlyBrandIds.has(Number(product.id))) {
+    return undefined;
+  }
+
+  const attributes = Array.isArray(product.attributes_all) && product.attributes_all.length
+    ? product.attributes_all
+    : product.attributes;
+  const brand = Array.isArray(attributes) ? attributes.find((attribute) => {
+    const key = compactKey(attribute?.slug || attribute?.name);
+    return attribute?.visible !== false && (key === "znackaproduktu" || key === "productbrand");
+  }) : undefined;
+  const values = brand?.values ?? brand?.options ?? [brand?.value ?? brand?.option];
+  return Array.isArray(values) && values.length === 1 ? cleanProductBrand(values[0]) : "";
+}
 
 const ALIASES: Record<string, string> = {
   hp: "HP", "hewlett packard": "HP", canon: "Canon", brother: "Brother",
