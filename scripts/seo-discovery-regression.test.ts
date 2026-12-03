@@ -227,6 +227,8 @@ test("advisor distinguishes the shop SKU, catalogue ID and printed OEM and keeps
   assert.deepEqual(await find({ kod: "405XL", typ: "compatible", farba: "cyan", balenie: "kus", znacka: "Epson", diel: "ink" }), [cyan]);
   assert.deepEqual(await find({ kod: "405XL", balenie: "sada" }), [kit]);
   assert.deepEqual(await find({ model: "Epson WorkForce WF7830DTWF", farba: "yellow" }), [yellow]);
+  assert.deepEqual(await find({ model: "WF7830DTWF", farba: "yellow" }), [yellow]);
+  assert.deepEqual(await find({ model: "Epson WF7830DTWF", farba: "yellow" }), [yellow]);
   assert.deepEqual(await find({ model: "Epson WorkForce WF7830DTW", sku: "207" }), []);
   assert.deepEqual(await find({ sku: "207", typ: "original" }), []);
   assert.deepEqual(await find({ sku: "207", diel: "drum" }), []);

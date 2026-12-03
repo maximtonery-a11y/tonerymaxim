@@ -32,6 +32,21 @@ function referenceKeys(product: TmProduct) {
   return codes;
 }
 
+function printerKeys(product: TmProduct) {
+  const brand = resolvedPublicationBrand(product);
+  const models = productPrinterValues(product);
+  const keys = [...models];
+  for (const model of models) {
+    // Customers often copy the complete model code and omit the marketing series.
+    // Keep every character of the code, including equipment and HP+ suffixes.
+    const printed = model.trim().split(/\s+/).pop() || "";
+    if (!/^[a-z\d][a-z\d-]*$/i.test(printed) || !/\d/.test(printed) || !/[a-z]/i.test(printed)) continue;
+    keys.push(printed);
+    if (brand && model.toLowerCase().startsWith(brand.toLowerCase() + " ")) keys.push(brand + " " + printed);
+  }
+  return keys;
+}
+
 async function buildIndex(products: TmProduct[]): Promise<Index> {
   const index: Index = { all: [], by: { sku: new Map(), id: new Map(), kod: new Map(), model: new Map(), nazov: new Map() } };
   // Keep the merchant's order inside each group, including when a model spans several pages.
@@ -43,7 +58,7 @@ async function buildIndex(products: TmProduct[]): Promise<Index> {
     add(index, "sku", [p.sku], p);
     add(index, "id", [p.id], p);
     add(index, "nazov", [p.name], p);
-    add(index, "model", productPrinterValues(p), p);
+    add(index, "model", printerKeys(p), p);
     add(index, "kod", referenceKeys(p), p);
   }
   return index;
