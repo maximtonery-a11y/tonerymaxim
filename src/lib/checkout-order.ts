@@ -56,6 +56,8 @@ export type CheckoutOrderSource = {
   paymentCode: string;
   paymentLabel: string;
   paymentPrice: number;
+  exitDiscount?: number;
+  exitArm?: "offer" | "control";
   loyaltyDiscount?: number;
   loyaltyPointsUsed?: number;
   loyaltyPaperPacks?: number;
@@ -371,9 +373,9 @@ function orderSnapshot(source: CheckoutOrderSource, paymentTitle: string) {
     originalSubtotal: money(source.originalSubtotal),
     quantityDiscount: money(source.quantityDiscount),
     subtotal: money(source.subtotal),
-    couponDiscount: money(source.coupon?.discount),
+    couponDiscount: money(money(source.coupon?.discount) + money(source.exitDiscount)),
     couponCode: String(source.coupon?.code || ""),
-    couponLabel: String(source.coupon?.label || "Kupónová zľava"),
+    couponLabel: source.exitDiscount ? (source.coupon?.discount ? "Kupón a zľava na dokončenie nákupu" : "Zľava na dokončenie nákupu") : String(source.coupon?.label || "Kupónová zľava"),
     loyaltyDiscount: money(source.loyaltyDiscount),
     loyaltyPointsUsed: Number(source.loyaltyPointsUsed || 0),
     shippingPrice: money(source.shippingPrice),
@@ -423,6 +425,8 @@ function orderMeta(source: CheckoutOrderSource, paymentId: string, isCompany: bo
     { key: "tm_loyalty_discount", value: money(source.loyaltyDiscount).toFixed(2) },
         { key: "tm_loyalty_points_used", value: String(source.loyaltyPointsUsed || "") },
     { key: "tm_loyalty_paper_packs", value: String(source.loyaltyPaperPacks || "") },
+    ...(source.exitArm ? [{ key: "tm_cart_exit_v1_arm", value: source.exitArm }] : []),
+    ...(source.exitDiscount ? [{ key: "tm_cart_exit_discount", value: money(source.exitDiscount).toFixed(2) }] : []),
     { key: "tm_coupon_code", value: String(source.coupon?.code || "") },
     { key: "tm_coupon_type", value: String(source.coupon?.type || "") },
     { key: "tm_coupon_discount", value: money(source.coupon?.discount).toFixed(2) },
@@ -517,6 +521,7 @@ function feeLines(source: CheckoutOrderSource, taxRateId = 0) {
   if (money(source.coupon?.discount) > 0) {
     addGrossFee(source.coupon?.label || `Kupón ${source.coupon?.code || ""}`.trim(), -money(source.coupon?.discount));
   }
+  if (source.exitDiscount) addGrossFee("Zľava na dokončenie nákupu", -money(source.exitDiscount));
   if (money(source.loyaltyDiscount) > 0) {
     addGrossFee("Vernostná zľava", -money(source.loyaltyDiscount));
   }

@@ -5,6 +5,8 @@ import { getWooCustomerById } from '../../lib/woo-client';
 import { getBestAutoCoupon, validateCheckoutCoupon } from '../../lib/coupons';
 import type { NormalizedCartItem } from '../../lib/checkout-order';
 
+import { prepareCartExit } from '../../lib/cart-exit-assignment';
+
 export const prerender = false;
 export const POST: APIRoute = async ({ request, cookies }) => {
   try {
@@ -42,6 +44,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     ]);
     return Response.json({ ok: true, customerId: session?.id || 0,
       loyalty: { ok: Boolean(session?.id), points: loyalty?.points || 0, discountValue: loyalty?.discountValue || 0, paperReward: loyalty?.paperReward || null },
+      cartExit: prepareCartExit(cookies, body.cartId, session?.id),
       coupon,
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

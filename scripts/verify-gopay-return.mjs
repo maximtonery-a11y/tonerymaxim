@@ -32,7 +32,7 @@ async function fixture(browser, width, options = {}) {
    if(url.pathname==='/api/cart-benefits'){
      state.benefits++;if(state.benefitsGate)await state.benefitsGate;
      const body=req.postDataJSON();
-     return json(route,{ok:true,customerId:7,loyalty:{ok:true,points:0,discountValue:0,paperReward:null},coupon:state.discount&&!body.couponDisabled?{ok:true,code:'TEST5',percent:5,scope:'compatible'}:null});
+     return json(route,{ok:true,customerId:7,cartExit:state.exitArm ? {cartId:body.cartId,arm:state.exitArm,ticket:'fixture',until:Math.floor(Date.now()/1000)+604800} : null,loyalty:{ok:true,points:0,discountValue:0,paperReward:null},coupon:state.discount&&!body.couponDisabled?{ok:true,code:'TEST5',percent:5,scope:'compatible'}:null});
    }
    if(url.pathname==='/api/gopay-create'){
      state.create++;state.last=req.postDataJSON();
@@ -204,6 +204,58 @@ try {
        assert.equal(state.benefits,1,'Checkout reuses the verified benefits from cart');assert.deepEqual(state.errors,[]);
        reports.push(`${name}: immediate quantity price during slow benefits, stable rows and one lookup across checkout`);
      }finally{release();await context.close();}
+   }
+   for (const width of [390,1280]) {
+     const {context,page,state}=await fixture(browser,width,{exitArm:'offer'});
+     try {
+       await openCheckout(page);
+       await page.waitForFunction(()=>document.querySelector('[data-summary-total]')?.textContent.includes('23,90'));
+       await page.evaluate(()=>document.querySelector('[name="city"]').focus());
+       assert.equal(await page.locator('[data-cart-exit] dialog[open]').count(),0);
+       await page.locator(width===390?'.tm-global-mobile-logo':'.site-logo-link').click();
+       const panel=page.locator('[data-cart-exit] dialog[open]');
+       await panel.getByText('2,00 €',{exact:true}).waitFor();
+       if(width===390) { const box=await panel.boundingBox(); assert.ok(box && box.y+box.height>=895); }
+       await panel.getByRole('button',{name:'Uplatniť zľavu a pokračovať v objednávke'}).click();
+       await page.waitForFunction(()=>document.querySelector('[data-summary-total]').textContent.includes('21,90'));
+       assert.equal(await page.locator('#email').inputValue(),'test@example.invalid');
+       await page.reload();await openCheckout(page);
+       await page.waitForFunction(()=>document.querySelector('[data-summary-total]').textContent.includes('21,90'));
+       await submit(page);await page.waitForURL('https://gateway.example.invalid/**');
+       assert.equal(state.create,1);assert.equal(state.last.cartExit.accepted,true);
+       assert.equal(state.last.cartExit.cents,200);assert.equal(state.last.exitDiscount,2);
+       assert.deepEqual(state.errors,[]);reports.push(`${name} ${width}: exit panel once, accepted price and preserved checkout`);
+     }finally{await context.close();}
+   }
+   for (const arm of ['control','offer']) {
+     const {context,page,state}=await fixture(browser,1280,{exitArm:arm});
+     try {
+       await context.route(origin+'/tonery',r=>r.fulfill({contentType:'text/html',body:'<p>Tonery</p>'}));
+       await openCheckout(page);await page.waitForFunction(()=>document.querySelector('[data-summary-total]').textContent.includes('23,90'));
+       await page.locator('a[href="/tonery"]:visible').first().click();
+       if(arm==='offer') await page.locator('[data-cart-exit] dialog .exit-close').click();
+       await page.waitForURL('**/tonery');
+       await page.goto(origin+'/kosik');
+       await page.waitForFunction(()=>document.querySelector('[data-cart-total]').textContent.includes('20,00'));
+       await page.locator('a[href="/tonery"]:visible').first().click();await page.waitForURL('**/tonery');
+       assert.deepEqual(state.errors,[]);reports.push(`${name}: ${arm}, destination preserved, no repeat across cart and checkout`);
+     }finally{await context.close();}
+   }
+   {
+     const {context,page}=await fixture(browser,390,{exitArm:'offer'});
+     try {
+       await openCheckout(page);
+       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.id);
+       await page.goto(origin+'/kosik');
+       await page.evaluate(()=>{const key='tm_cart_exit_v1';const state=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...state,awayAt:Date.now()-1801000}));});
+       // Emulate restoring a previously departed cart without an intervening pagehide.
+       await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow')));
+       await page.locator('[data-cart-exit] .exit-return').waitFor();
+       assert.equal(await page.locator('[data-cart-exit] dialog[open]').count(),0);
+       await page.locator('.exit-return [data-exit-accept]').click();await page.waitForURL('**/pokladna');
+       await page.waitForFunction(()=>document.querySelector('[data-summary-total]').textContent.includes('21,90'));
+       reports.push(`${name}: mobile return banner accepts in one click and opens checkout`);
+     }finally{await context.close();}
    }
   }finally{await browser.close();}
  }

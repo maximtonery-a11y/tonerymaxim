@@ -11,13 +11,14 @@ export function cartGoodsTotals<T>(
   pricing: { subtotal: number; discount: number },
   couponFor: (amount: number, cart: T[]) => number,
   loyaltyFor: (amount: number) => number,
+  exitDiscount = 0,
 ) {
   const beforeCouponTotal = Math.max(0, cents(pricing.subtotal) - cents(pricing.discount)) / 100;
   const couponDiscount = couponFor(beforeCouponTotal, cart);
-  const afterCouponCents = Math.max(0, cents(beforeCouponTotal) - cents(couponDiscount));
+  const afterCouponCents = Math.max(0, cents(beforeCouponTotal) - cents(couponDiscount) - cents(exitDiscount));
   const loyaltyDiscount = loyaltyFor(afterCouponCents / 100);
   const totalCents = Math.max(0, afterCouponCents - cents(loyaltyDiscount));
-  return { ...pricing, beforeCouponTotal, couponDiscount, loyaltyDiscount, total: totalCents / 100,
+  return { ...pricing, exitDiscount, beforeCouponTotal, couponDiscount, loyaltyDiscount, total: totalCents / 100,
     missingForFreeShipping: Math.max(0, 2900 - totalCents) / 100 };
 }
 
@@ -67,7 +68,7 @@ export function redeemableLoyaltyDiscount(requested: unknown, available: unknown
   return amount >= 20 ? amount / 100 : 0;
 }
 
-export function checkoutGrossLines(source: { cart?: Record<string, any>[]; shippingPrice?: unknown; paymentPrice?: unknown; coupon?: { discount?: unknown } | null; loyaltyDiscount?: unknown }) {
+export function checkoutGrossLines(source: { cart?: Record<string, any>[]; shippingPrice?: unknown; paymentPrice?: unknown; coupon?: { discount?: unknown } | null; loyaltyDiscount?: unknown; exitDiscount?: number }) {
   return [...(source.cart || []).map(discountedGrossLine), Number(source.shippingPrice || 0), Number(source.paymentPrice || 0),
-    -Number(source.coupon?.discount || 0), -Number(source.loyaltyDiscount || 0)];
+    ...(source.exitDiscount ? [-source.exitDiscount] : []), -Number(source.coupon?.discount || 0), -Number(source.loyaltyDiscount || 0)];
 }

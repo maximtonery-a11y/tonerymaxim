@@ -1,3 +1,4 @@
+import { offerGoodsTotals } from '../src/scripts/cart-exit-totals.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -8,7 +9,7 @@ import { cartGoodsTotals, discountedGrossLine, grossVatTotals } from '../src/lib
 
 const source = await readFile(new URL('../src/scripts/checkout.js', import.meta.url), 'utf8');
 const ast = ts.createSourceFile('checkout.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-const names = new Set(['renderCheckoutSummary', 'cartPricing', 'cleanQty', 'esc', 'stockText', 'money',
+const names = new Set(['renderCheckoutSummary', 'pricedCart', 'cartPricing', 'cleanQty', 'esc', 'stockText', 'money',
   'getSelected', 'isOnlinePayment', 'isCalendarCartItem', 'isCompatibleDiscountItem', 'quantityDiscountRate', 'quantityLineDiscount',
   'updateShippingOptionPrices']);
 const constants = new Set(['SHIPPING', 'PAYMENT']);
@@ -36,6 +37,7 @@ function harness() {
   node('input[name="payment"]:checked').value = 'gopay';
   const noop = () => {};
   const scope = { document: { querySelector: node, querySelectorAll: () => [], createElement: () => new Node() },
+    offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
     readCart: () => cart, window: { location: { origin: 'https://www.tonerymaxim.sk' } }, URL,
     tmLoyalty: { ok: false, discountValue: 0 }, tmLoyaltyApply: false, cartGoodsTotals, discountedGrossLine, grossVatTotals,
     couponDiscountForTotal: () => 0, loyaltyDiscountForTotal: () => 0, syncCouponBoxes: noop,

@@ -6,6 +6,9 @@ import { isAvailableNow, orderFulfilmentText, ORDER_DELIVERY_LABEL } from "../li
 import { benefitsKey, getCartBenefits, readCartBenefits, readDrawerBenefits, couponDisabled, setCouponDisabled } from './cart-benefits.js';
 import { cartGoodsTotals, discountedGrossLine, grossVatTotals, percentageCouponDiscount, redeemableLoyaltyDiscount } from '../lib/checkout-vat.ts';
 
+import { offerGoodsTotals } from './cart-exit-totals.js';
+import { setExitPreview, exitStateKey } from './cart-exit-state.js';
+
 (() => {
   const TM_PRODUCT_PLACEHOLDER_IMAGE = "/images/tm-product-placeholder-box.jpg";
 
@@ -28,6 +31,7 @@ import { cartGoodsTotals, discountedGrossLine, grossVatTotals, percentageCouponD
   // Hodnota "0" vznikne iba po jeho vedomom odškrtnutí voľby.
   let tmLoyaltyApply = localStorage.getItem("tm_loyalty_apply") !== "0";
   let tmCoupon = null;
+  let exitAssignment = null;
 
   let couponCartKey;
   let couponRevision = 0;
@@ -40,6 +44,7 @@ import { cartGoodsTotals, discountedGrossLine, grossVatTotals, percentageCouponD
     benefitsUntil = Date.now() + 60_000;
     tmLoyalty = data.loyalty;
     tmLoyaltyApply = data.loyalty.ok && data.loyalty.discountValue >= TM_LOYALTY_MIN_DISCOUNT && localStorage.getItem("tm_loyalty_apply") !== "0";
+    exitAssignment = data.cartExit || null;
     tmCoupon = data.coupon;
     if (tmCoupon) localStorage.setItem("tm_coupon_v1", JSON.stringify(tmCoupon));
     else localStorage.removeItem("tm_coupon_v1");
@@ -52,6 +57,11 @@ import { cartGoodsTotals, discountedGrossLine, grossVatTotals, percentageCouponD
     return redeemableLoyaltyDiscount(tmLoyalty.discountValue, tmLoyalty.discountValue, total);
   }
 
+
+  function pricedCart(cart, publish = false) {
+    return offerGoodsTotals(cart, cartPricing(cart), couponDiscountForTotal, loyaltyDiscountForTotal,
+      tmCoupon, exitAssignment, benefitStatus === "ready", publish);
+  }
 
   function couponDiscountForTotal(total, cart = readCart()) {
     if (!tmCoupon || !tmCoupon.ok) return 0;
@@ -714,11 +724,12 @@ function formatMoney(value) {
     return rows.length ? `<div class="add-cart-meta">${rows.join('')}</div>` : '';
   }
 
-  function discountRows({ discount, couponDiscount, loyaltyDiscount }, coupon = tmCoupon) {
+  function discountRows({ discount, couponDiscount, loyaltyDiscount, exitDiscount }, coupon = tmCoupon) {
     const percent = Number(coupon?.percent || 0);
     return [
       ["Množstevná / sadová zľava", discount],
       [percent > 0 ? `Kupónová zľava ${percent} %` : "Kupónová zľava", couponDiscount],
+      ["Zľava na dokončenie nákupu", exitDiscount],
       ["Vernostná zľava", loyaltyDiscount],
     ].filter(([, amount]) => amount > 0);
   }
@@ -742,7 +753,7 @@ function formatMoney(value) {
         () => previewCoupon ? percentageCouponDiscount(cart, previewCoupon.percent, previewCoupon.scope || "all") : 0,
         (amount) => localStorage.getItem("tm_loyalty_apply") === "0" ? 0
           : redeemableLoyaltyDiscount(preview.discountValue, preview.discountValue, amount))
-      : cartGoodsTotals(cart, cartPricing(cart), couponDiscountForTotal, loyaltyDiscountForTotal);
+      : pricedCart(cart);
     const discounts = discountRows(totals, preview ? previewCoupon : tmCoupon);
     if (discounts.length) html += line("Tovar pred zľavami", formatMoney(totals.subtotal));
     for (const [label, amount] of discounts) html += line(label, "-" + formatMoney(amount));
@@ -848,7 +859,7 @@ function formatMoney(value) {
     const mobileBreakdown = document.querySelector("[data-cart-mobile-breakdown]");
     if (mobileBreakdown) mobileBreakdown.hidden = !cart.length;
     const hasUnavailable = cart.some((item) => !isPaperRewardCartItem(item) && cartProductUnavailable(item));
-    if (!cart.length) { list.innerHTML = ""; delete list.dataset.cartRenderKey; }
+    if (!cart.length) { setExitPreview(null, null, false); list.innerHTML = ""; delete list.dataset.cartRenderKey; }
 
     if (cart.length === 0) {
       document.querySelector("[data-cart-benefits-status]").hidden = true;
@@ -953,10 +964,12 @@ function formatMoney(value) {
     list.dataset.cartRenderKey = renderKey;
     }
 
-    const totals = cartGoodsTotals(cart, cartPricing(cart), couponDiscountForTotal, loyaltyDiscountForTotal);
+    const totals = pricedCart(cart, true);
     const { subtotal, discount, beforeCouponTotal, couponDiscount, loyaltyDiscount, total, missingForFreeShipping } = totals;
     const verified = benefitStatus === "ready";
     const totalText = formatMoney(total);
+    document.querySelector('[data-exit-discount-row]').hidden = !totals.exitDiscount;
+    document.querySelector('[data-exit-discount]').textContent = '-' + formatMoney(totals.exitDiscount);
 
     document.querySelectorAll("[data-free-shipping-card]").forEach((card) => {
       const title = card.querySelector("[data-free-shipping-title]");
@@ -1061,7 +1074,7 @@ function formatMoney(value) {
     if (subtotalEl) subtotalEl.textContent = formatMoney(subtotal);
     const discountValueEl = document.querySelector("[data-cart-discount]");
     if (discountValueEl) discountValueEl.textContent = discount > 0 ? `-${formatMoney(discount)}` : "";
-    const vatTotals = grossVatTotals([...cart.map(discountedGrossLine), -couponDiscount, -loyaltyDiscount], total);
+    const vatTotals = grossVatTotals([...cart.map(discountedGrossLine), -couponDiscount, -totals.exitDiscount, -loyaltyDiscount], total);
     if (mobileBreakdown) {
       const rows = discountRows(totals);
       const detail = mobileBreakdown.querySelector("[data-cart-breakdown-discounts]");
@@ -1126,6 +1139,8 @@ function formatMoney(value) {
     }
   });
 
+  window.addEventListener("tm:exit-accepted", renderCartViews);
+  window.addEventListener("storage", event => { if (event.key === exitStateKey) renderCartViews(); });
   window.addEventListener("tm:coupon-choice", () => {
     enteredCartCoupon = undefined; couponCartKey = undefined; ++couponRevision;
     renderCartViews();

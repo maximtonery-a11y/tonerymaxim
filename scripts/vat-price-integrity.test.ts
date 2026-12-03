@@ -1,3 +1,4 @@
+import { offerGoodsTotals } from '../src/scripts/cart-exit-totals.js';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -61,10 +62,11 @@ function checkoutHarness() {
   let cart: any[] = [];
   node('input[name="shipping"]:checked').value = 'dpd_courier'; node('input[name="payment"]:checked').value = 'cod';
   const scope: any = { document: { querySelector: node, querySelectorAll: () => [], createElement: () => new Element() },
+    offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
     readCart: () => cart, URL, window: { location: { origin: 'https://shop.example.invalid' } }, cartGoodsTotals, discountedGrossLine, grossVatTotals,
     tmLoyalty: { ok: false, discountValue: 0 }, tmLoyaltyApply: false, couponDiscountForTotal: () => 0, loyaltyDiscountForTotal: () => 0,
     syncCouponBoxes() {}, orderFulfilmentText: () => 'Skladom' };
-  const render = runInNewContext(clientFunctions(clientSource, ['renderCheckoutSummary', 'esc', 'stockText', 'money', 'getSelected', 'isOnlinePayment', 'updateShippingOptionPrices']) + ';renderCheckoutSummary', scope);
+  const render = runInNewContext(clientFunctions(clientSource, ['renderCheckoutSummary', 'pricedCart', 'esc', 'stockText', 'money', 'getSelected', 'isOnlinePayment', 'updateShippingOptionPrices']) + ';renderCheckoutSummary', scope);
   return { node, scope, render, setCart(value: any[]) { cart = value; } };
 }
 
@@ -325,6 +327,25 @@ test('Woo REST matches quantity tiers, mixed types, sets, calendars, coupons, lo
     assert.equal(row.data.fee_lines.some((fee: any) => fee.name === 'Zaokrúhlenie'), false);
   }
   assert.equal(actual.length, 53);
+});
+
+test('Woo REST retains the exit-offer top-up alongside a welcome coupon on a mixed order', { skip: !integrationRoot }, async () => {
+  const cart = [
+    { id: '11', sku: 'A', name: 'Kompatibilný toner', price: 42.90, qty: 1, product_type_key: 'compatible' },
+    { id: '12', sku: 'B', name: 'Originálny toner', price: 20, qty: 1, product_type_key: 'original' },
+  ];
+  const source = { cart, shippingPrice: 0, paymentPrice: 0, exitDiscount: 2.14,
+    coupon: { code: 'TEST', label: 'Uvítacia zľava', discount: 3.15 } };
+  const totals = grossVatTotals(checkoutGrossLines(source));
+  assert.equal(c(totals.gross), 5761);
+  const payload = await orderPayload(cart, totals.gross, 0, 0);
+  payload.fee_lines = server.feeLines(source, 1);
+  const [order] = nativeWoo([{ body: payload }]);
+  assert.equal(order.status, 201);
+  assert.equal(c(order.data.total), 5761);
+  assert.equal(c(order.data.total_tax), c(totals.tax));
+  const offer = order.data.fee_lines.find((fee: any) => fee.name === 'Zľava na dokončenie nákupu');
+  assert.equal(c(offer.total) + c(offer.total_tax), -214);
 });
 
 test('Woo contract rejects wrong settings, mismatched totals and unsupported products without creating an order', { skip: !integrationRoot }, async () => {
