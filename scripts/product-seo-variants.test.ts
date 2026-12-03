@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mapProduct } from '../src/lib/tm-products-cache.ts';
 import { buildProductSeo } from '../src/lib/catalog-seo-text.ts';
+import { buildChatGptProductFeed } from '../src/lib/chatgpt-product-feed.ts';
+import { productSpecifications } from '../src/lib/product-information.ts';
 import { productJsonLd } from '../src/lib/seo.ts';
 
 const printers = ['Canon i-SENSYS LBP722Cdw', 'Canon i-SENSYS LBP732Cdw', 'Canon i-SENSYS MF832Cdw', 'Canon i-SENSYS MF842Cdw'];
@@ -31,6 +33,44 @@ test('original and newly made compatible products retain NewCondition', () => {
   for (const type of ['original', 'compatible', 'product']) {
     const data = productJsonLd('https://www.tonerymaxim.sk', fixture(type));
     assert.equal((data.offers as any).itemCondition, 'https://schema.org/NewCondition');
+  }
+});
+
+test('pilot compatible toners only publish a distinct product brand verified in Woo', () => {
+  const origin = 'https://www.tonerymaxim.sk';
+  const products = [
+    { id: 37534, name: 'Canon CRG-067HBK čierny kompatibilný toner', product_brand: 'Canon', price: 26.46, stock_status: 'instock' },
+    { id: 37471, name: 'Brother TN-2421 čierny kompatibilný toner', product_brand: 'Brother', price: 13.23, stock_status: 'instock' },
+    { id: 52662, name: 'HP 219X CMYK kompatibilná sada tonerov', product_brand: 'HP', price: 209.25, stock_status: 'onbackorder' },
+  ].map((item) => ({
+    ...fixture('compatible'), ...item, slug: String(item.id), images: ['/images/product.jpg'],
+    attributes: [{ name: 'Výrobca tlačiarne', values: [item.product_brand] }],
+  }));
+  assert.equal(buildChatGptProductFeed(products).count, 0);
+
+  for (const product of products) {
+    const unverified = productJsonLd(origin, product);
+    const offer = unverified.offers as { price: string; availability: string };
+    assert.equal(unverified.brand, undefined);
+    assert.equal(offer.price, product.price.toFixed(2));
+    assert.equal(offer.availability, `https://schema.org/${product.stock_status === 'onbackorder' ? 'BackOrder' : 'InStock'}`);
+
+    const placeholder = { ...product, attributes: [{ name: 'Značka produktu', values: ['bez značky'] }] };
+    assert.equal(productJsonLd(origin, placeholder).brand, undefined);
+    assert.equal(buildChatGptProductFeed([placeholder]).count, 0);
+
+    const verified = { ...product, attributes: [{ name: 'Značka produktu', values: ['TestBrand'], visible: true }] };
+    assert.deepEqual(productJsonLd(origin, verified).brand, { '@type': 'Brand', name: 'TestBrand' });
+    assert.ok(productSpecifications(verified).facts.some(({ label, value }) => label === 'Značka produktu' && value === 'TestBrand'));
+    const feed = buildChatGptProductFeed([verified]);
+    assert.equal(feed.count, 1);
+    assert.ok(feed.body.includes(`"${product.id}","`));
+    assert.ok(feed.body.includes('"TestBrand","ToneryMAXIM.sk"'));
+    assert.ok(feed.body.includes(`"${product.stock_status === 'onbackorder' ? 'backorder' : 'in_stock'}","${offer.price} EUR"`));
+
+    const hidden = { ...product, attributes: [{ ...verified.attributes[0], visible: false }] };
+    assert.equal(productJsonLd(origin, hidden).brand, undefined);
+    assert.equal(buildChatGptProductFeed([hidden]).count, 0);
   }
 });
 

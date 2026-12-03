@@ -1,5 +1,6 @@
 import { compactKey, type TmProduct } from './tm-products-cache.ts';
 import { cleanGtin, cleanMpn, cleanProductBrand, gtinSchemaProperty } from './product-identifiers.ts';
+import { compatibleTonerProductBrand } from './product-publication-policy.ts';
 import { buildProductSeo } from './catalog-seo-text.ts';
 
 export const SEO_SITE_NAME = 'ToneryMaxim.sk';
@@ -99,6 +100,9 @@ function productDetailUrl(origin: string, product: TmProduct): string {
 }
 
 function productBrandName(product: TmProduct): string | undefined {
+  const explicitBrand = compatibleTonerProductBrand(product);
+  if (explicitBrand !== undefined) return explicitBrand || undefined;
+
   const taxonomyBrand = Array.isArray(product.brands)
     ? product.brands.find((brand: any) => brand?.name)?.name
     : '';
