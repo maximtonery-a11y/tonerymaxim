@@ -78,6 +78,23 @@ test("AI product feeds preserve an explicit backorder without claiming stock", (
   assert.match(buildChatGptProductFeed([item]).body, /,"backorder","20.00 EUR"/);
 });
 
+test("AI catalogue includes unbranded alternatives with printer brand and exact OEM references", () => {
+  const yellow = product({
+    name: "Canon CRG-075H žltý kompatibilný toner", product_brand: "Canon", product_type_key: "compatible",
+    oem_codes: "6366C002 CRG-075HY", color: "Žltá",
+  });
+  const xml = buildAiProductFeed([yellow], GENERATED_AT);
+  assert.match(xml, /<tm:printer_brand>Canon<\/tm:printer_brand>/);
+  assert.match(xml, /<tm:oem_codes>6366C002 CRG-075HY<\/tm:oem_codes>/);
+  assert.match(xml, /<tm:color>Žltá<\/tm:color>/);
+  assert.doesNotMatch(xml, /<tm:brand>/);
+  assert.equal(buildChatGptProductFeed([yellow]).count, 0);
+  const legacy = { ...yellow, name: "Canon CRG-075H (6366C002) žltý kompatibilný toner", oem_codes: "" };
+  assert.match(buildAiProductFeed([legacy], GENERATED_AT), /<tm:search_codes>CRG-075H CRG075H 6366C002<\/tm:search_codes>/);
+  const renovated = { ...yellow, name: "Canon CRG-075HY renovovaný toner HATONA", product_type_key: "renovated" };
+  assert.match(buildAiProductFeed([renovated], GENERATED_AT), /<tm:brand>HATONA<\/tm:brand>/);
+});
+
 test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing", () => {
   const original = product({
     id: 17, name: "Brother TN-2421 čierny originálny toner", product_type_key: "original", price: 18.5, regular_price: 22,

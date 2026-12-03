@@ -136,7 +136,7 @@ function attributeValues(product: TmProduct, aliases: string[]): string[] {
   return unique(values, 10);
 }
 
-function oemCodes(product: TmProduct): string[] {
+export function oemCodes(product: TmProduct): string[] {
   const explicit = attributeValues(product, ["OEM"]);
   const source = explicit.length ? explicit : [product.name || ""];
   const codes: string[] = [];

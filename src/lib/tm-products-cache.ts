@@ -1791,7 +1791,7 @@ export function filterProducts(products: TmProduct[], filters: { search?: string
   // rýchly úzky predvýber.
   const structuredPool = hasSpecificProductReference ? products : looseCandidates;
   const exactSearchMatches = search && structuredPool.length
-    ? findExactProductIdentityMatches(structuredPool, filters.search || "")
+    ? findExactProductIdentityMatches(structuredPool, filters.search || "", { includeFamilyColors: true })
     : [];
   const exactSearchProducts = new Set(exactSearchMatches.map((match) => match.product));
   const exactSearchScores = new Map(exactSearchMatches.map((match) => [match.product, Number(match.score || 0)]));

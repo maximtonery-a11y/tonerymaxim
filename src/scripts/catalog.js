@@ -118,7 +118,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   const CART_KEY = "tm_cart_v1";
 
-  const CATALOG_CACHE_VERSION = "tm_catalog_v4";
+  const CATALOG_CACHE_VERSION = "tm_catalog_v5";
   const CATALOG_CACHE_TTL = 10 * 60 * 1000;
 
   let currentPage = 1;
@@ -804,7 +804,8 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       return;
     }
 
-    const sortedProducts = sortProducts(products);
+    // Textové vyhľadávanie už zoradil server podľa kódu, farby a požadovaného balenia.
+    const sortedProducts = currentSearch ? products : sortProducts(products);
     status.textContent = `Načítané produkty: ${sortedProducts.length}`;
 
     let previousMobileGroup = "";
@@ -937,7 +938,6 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   function applyCatalogData(data) {
     totalPages = Math.max(1, Number(data.total_pages || 1));
-    data.products = sortProducts(data.products || []);
     writeCatalogCache(data);
     renderProducts(data.products, data.special_variants || []);
     updatePagination();
@@ -1024,16 +1024,19 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     currentColor = (url.searchParams.get("color") || "").trim();
     currentStock = (url.searchParams.get("stock") || "").trim();
 
-    // Nový textový dotaz nikdy nededí staré filtre z URL/histórie.
-    // Search musí prehľadať celý katalóg; filtre môže používateľ zvoliť až potom.
+    // A shared search link may explicitly request compatible, original or
+    // renovated products. Submitting a new search below still clears filters.
     if (currentSearch) {
       currentPrinter = "";
       currentBrand = "";
       currentCategory = "";
-      currentType = "";
+      if (!["compatible", "original", "renovated"].includes(currentType)) {
+        currentType = "";
+        url.searchParams.delete("type");
+      }
       currentColor = "";
       currentStock = "";
-      ["printer", "brand", "category", "type", "color", "stock"].forEach((key) => url.searchParams.delete(key));
+      ["printer", "brand", "category", "color", "stock"].forEach((key) => url.searchParams.delete(key));
       window.history.replaceState({}, "", url.toString());
     }
 

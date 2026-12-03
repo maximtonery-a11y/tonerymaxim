@@ -163,7 +163,7 @@ function referenceAliases(value: unknown, includeMixedTokenSegments = true) {
     // Séria a číslo bývajú oddelené pomlčkou alebo medzerou: CLP-320,
     // FS 1035, SP 3400, e-STUDIO 163. Pre prefixové hľadanie potrebujeme
     // aj spojený alias (clp320, fs1035, sp3400, studio163).
-    if (/^[a-z]{1,12}$/.test(token) && !QUERY_FILLER_WORDS.has(token) && /^\d{1,8}[a-z]{0,4}$/.test(next)) {
+    if (/^[a-z]{1,12}$/.test(token) && !QUERY_FILLER_WORDS.has(token) && /^\d{1,8}(?:[a-z]{0,4}|xxlbk)$/.test(next)) {
       aliases.add(`${token}${next}`);
     }
     // Niektoré modelové rodiny majú medzi prefixom a číslom ešte písmeno:
@@ -432,7 +432,7 @@ function referenceMatchStrength(reference: string, aliases: Set<string>, allowFa
   return 0;
 }
 
-export function exactProductIdentityMatch(product: CatalogProduct, analysis: CatalogQueryAnalysis, allowFamilyPrefix = true) {
+export function exactProductIdentityMatch(product: CatalogProduct, analysis: CatalogQueryAnalysis, allowFamilyPrefix = true, colorVariants: string[] = []) {
   if (!analysis.hasReference) return null;
 
   const brand = productBrand(product);
@@ -453,6 +453,16 @@ export function exactProductIdentityMatch(product: CatalogProduct, analysis: Cat
     score = Math.max(score, strength === 3 ? 300 : 255);
   }
 
+  // Browsing a capacity family may include a printed colour suffix, e.g.
+  // TN-248XL → TN-248XLY. Confirm it on the current identity; a legacy
+  // URL alone must not bring a different family into the results.
+  if (colorVariants.length && !matchedReferences.length && colorVariants.some(code => aliases.has(code))) {
+    const currentCodes = referenceAliases(`${product.name || ""} ${product.sku || ""} ${productOemIdentityValue(product)}`, false);
+    if (colorVariants.some(code => currentCodes.has(code))) {
+      matchedReferences.push(analysis.referenceTokens[0]);
+      score = 255;
+    }
+  }
   if (!matchedReferences.length) return null;
 
   const sku = compactKey(product.sku || "");
@@ -486,7 +496,7 @@ function hasVisibleBrandNumberedFamilyReference(product: CatalogProduct, analysi
   });
 }
 
-export function findExactProductIdentityMatches(products: CatalogProduct[], query: string): ExactCatalogMatch[] {
+export function findExactProductIdentityMatches(products: CatalogProduct[], query: string, options: { includeFamilyColors?: boolean } = {}): ExactCatalogMatch[] {
   const analysis = analyzeCatalogQuery(query);
   if (!analysis.hasReference) return [];
 
@@ -497,9 +507,14 @@ export function findExactProductIdentityMatches(products: CatalogProduct[], quer
     productPrinterValues(product).some((printer) => exactPrinterModelMatch(printer, analysis))
   );
 
+  const [family] = analysis.referenceTokens;
+  const colorVariants = options.includeFamilyColors && !queryIsExactPrinter && analysis.referenceTokens.length === 1
+    && /^[a-z]{1,6}\d{2,6}(?:h|xx?l)$/.test(family)
+    ? ["bk", "k", "c", "m", "y"].map(suffix => family + suffix)
+    : [];
   const matches = products
     .map((product) => {
-      const match = exactProductIdentityMatch(product, analysis, !queryIsExactPrinter);
+      const match = exactProductIdentityMatch(product, analysis, !queryIsExactPrinter, colorVariants);
       return match ? { product, ...match } : null;
     })
     .filter(Boolean)

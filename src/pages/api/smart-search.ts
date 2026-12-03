@@ -781,7 +781,7 @@ export const GET: APIRoute = async ({ url }) => {
 
     const prefixCandidates = getCandidateItems(index, query);
     const candidateProducts = prefixCandidates.map((item) => item.product);
-    const exactIdentityMatches = findExactProductIdentityMatches(candidateProducts, q);
+    const exactIdentityMatches = findExactProductIdentityMatches(candidateProducts, q, { includeFamilyColors: !includeOem });
     const exactPrinterMatches = findExactPrinterModelMatches(candidateProducts, q);
 
     const exactProducts = new Set(exactIdentityMatches.map((match) => match.product));
