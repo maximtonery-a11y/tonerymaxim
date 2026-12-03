@@ -20,12 +20,16 @@ export function feedVariantColor(product: TmProduct): string {
 // number as a reference without being made by that manufacturer.
 export function feedSearchCodes(product: TmProduct): string[] {
   const title = String(product.name || "").toUpperCase();
-  const separated = /\b(?:C[- ]?EXV|CRG|PGI|CLI|BCI|TN|DR|TK|ML|LX|ERC|KX-P|LC|T|C|E)\s+\d{2,8}[A-Z]{0,4}\b/g;
+  const separated = /\b(?:C[- ]?EXV\s+\d{1,8}|(?:CRG|PGI|CLI|BCI|TN|DR|TK|ML|LX|ERC|KX-P|PFA|LC|T|C|E)\s+\d{2,8})[A-Z]{0,4}\b/g;
   const explicit = productOemIdentityValue(product).toUpperCase()
     .replace(separated, code => code.replace(/\s+/g, ""))
     .split(/[\s,;|/]+/).filter(code => /\d/.test(code));
   const codes = [...oemCodes(product), ...explicit];
   for (const match of title.matchAll(/\((?:NO\.?\s*)?(\d{2,12})\)/g)) codes.push(match[1]);
+  // DYMO labels also carry the five-digit reference after words such as “originál páska”.
+  if (/\bDYMO\b/.test(title)) {
+    for (const match of title.matchAll(/\bDYMO\s+(?:(?:ORIGINÁL(?:NA)?|PÁSKA)\s+)*(\d{5})\b/g)) codes.push(match[1]);
+  }
   // Printed prefixes may be separated from their number by whitespace.
   codes.push(...(title.match(separated) || []), ...(title.match(/\bCARTRIDGE [A-Z]\b/g) || []));
   const brand = resolvedPublicationBrand(product).toUpperCase();

@@ -248,6 +248,10 @@ test("advisor distinguishes a labelled photo shade and recognizes a numeric OEM 
   assert.deepEqual(await find({ kod: "CEXV11" }), [exv]);
   assert.deepEqual(await find({ kod: "C-EXV 11" }), [exv]);
   assert.deepEqual(await find({ kod: "11" }), []);
+  const short = product({ name: "Canon C-EXV 8C azúrová tonerová náplň", product_brand: "Canon" });
+  const dymo = product({ name: "DYMO originál páska 45013 D1 Black On White Tape (12mm)", product_brand: "DYMO" });
+  assert.deepEqual(await advisorMatches([short], new URLSearchParams({ kod: "CEXV8C" })), [short]);
+  assert.deepEqual(await advisorMatches([dymo], new URLSearchParams({ kod: "45013" })), [dymo]);
   const tape = product({ name: "BROTHER TZ131 páska (12mm)", product_brand: "Brother" });
   const dell = product({ name: "Dell 593-10329 (NX994) renovovaný toner", product_brand: "Dell" });
   const lookup = (kod: string) => advisorMatches([tape, dell], new URLSearchParams({ kod }));
