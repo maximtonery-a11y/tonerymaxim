@@ -241,6 +241,62 @@ try {
        assert.deepEqual(state.errors,[]);reports.push(`${name}: ${arm}, destination preserved, no repeat across cart and checkout`);
      }finally{await context.close();}
    }
+   for (const arm of ['control', 'offer']) {
+     const {context, page, state} = await fixture(browser, 1280, {exitArm:arm});
+     try {
+       await openCheckout(page);
+       await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('tm_cart_benefits_v1'))?.data?.cartExit);
+       const panel = page.locator('[data-cart-exit] dialog[open]');
+       const edge = (options = {}) => page.locator('header').first().dispatchEvent('pointerout', {
+         pointerType:'mouse', clientX:900, clientY:0, relatedTarget:null, ...options,
+       });
+       const seen = () => page.evaluate(() => Boolean(JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.seen));
+       await page.mouse.move(900, 200);
+       await page.mouse.move(900, 6);
+       await edge({clientX:1280, clientY:200});
+       await edge({pointerType:'touch'});
+       await edge({buttons:1});
+       const form = page.locator('[data-checkout-form]');
+       await form.evaluate(el => el.setAttribute('aria-busy', 'true'));
+       await edge();
+       await form.evaluate(el => el.removeAttribute('aria-busy'));
+       assert.equal(await seen(), false, 'ordinary movement, touch and a busy checkout must not enroll');
+       // Headless Chromium can move a real mouse out of the web viewport. WebKit's
+       // automation interface varies by host, so also exercise its DOM boundary event.
+       if (name === 'chromium') await page.mouse.move(900, -8);
+       else await edge();
+       assert.equal(await seen(), true);
+       assert.equal(await panel.count(), arm === 'offer' ? 1 : 0);
+       if (arm === 'offer') {
+         await panel.getByRole('button', {name:'Zostať na stránke bez zľavy'}).click();
+         await edge();
+         assert.equal(await panel.count(), 0);
+         assert.equal(new URL(page.url()).pathname, '/pokladna');
+         assert.equal(await page.locator('[name="city"]').inputValue(), 'Test');
+       }
+       assert.deepEqual(state.errors, []);
+       reports.push(name + ': desktop top-edge mouse exit, ' + arm + ', no duplicate or unintended navigation');
+     } finally { await context.close(); }
+   }
+   for (const reenter of [true, false]) {
+     let release;
+     const benefitsGate = new Promise(resolve => { release = resolve; });
+     const {context, page} = await fixture(browser, 1280, {exitArm:'offer', benefitsGate});
+     try {
+       await openCheckout(page);
+       await page.waitForFunction(() => JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.id);
+       const header = page.locator('header').first();
+       await header.dispatchEvent('pointerout', {pointerType:'mouse', clientX:700, clientY:0});
+       if (reenter) await header.dispatchEvent('pointerover', {pointerType:'mouse', clientX:700, clientY:10});
+       release();
+       await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('tm_cart_benefits_v1'))?.data?.cartExit);
+       const panel = page.locator('[data-cart-exit] dialog[open]');
+       if (!reenter) await panel.waitFor();
+       assert.equal(await panel.count(), reenter ? 0 : 1);
+       assert.equal(await page.evaluate(() => Boolean(JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.seen)), !reenter);
+       reports.push(name + ': pending mouse exit ' + (reenter ? 'canceled on re-entry' : 'shown after prices arrive'));
+     } finally { release(); await context.close(); }
+   }
    {
      const {context,page}=await fixture(browser,390,{exitArm:'offer'});
      try {

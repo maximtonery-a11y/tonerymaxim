@@ -6,6 +6,8 @@ if (root) {
   const routes = new Set(['/', '/tonery', '/produkty', '/atramentove-naplne', '/opticke-valce', '/komponenty-do-tlaciarni', '/kalendare']);
   const money = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
   let destination, displayed, returning = false;
+  const mouseAvailable = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  let pendingMouseExit;
   function blocked() {
     return document.querySelector('[data-checkout-form][aria-busy="true"],[data-dpd-modal]:not([hidden]),[data-gls-modal]:not([hidden]),.tm-cookie-consent.tm-cookie-is-open');
   }
@@ -21,7 +23,7 @@ if (root) {
     const preview = getExitPreview(), state = readCartExit();
     return preview && preview.assignment.enabled !== false && state?.id === preview.assignment.cartId && !state.seen && preview.assignment.until * 1000 > Date.now() && !blocked() ? preview : null;
   }
-  function enroll(link) {
+  function enroll(trigger, link = null) {
     const preview = eligible();
     if (!preview) return false;
     const {assignment, quote} = preview;
@@ -33,10 +35,14 @@ if (root) {
     displayed = assignment.cartId;
     destination = link?.href;
     fill(quote);
-    if (link) {
-      root.querySelector('[data-exit-destination]').textContent = new URL(link.href).pathname === '/' ? 'Prejsť na úvodnú stránku bez zľavy' : 'Pokračovať bez zľavy';
+    if (trigger === 'return') {
+      banner.hidden = false;
+    } else {
+      let dismissLabel = 'Zostať na stránke bez zľavy';
+      if (link) dismissLabel = new URL(link.href).pathname === '/' ? 'Prejsť na úvodnú stránku bez zľavy' : 'Pokračovať bez zľavy';
+      root.querySelector('[data-exit-destination]').textContent = dismissLabel;
       dialog.showModal();
-    } else banner.hidden = false;
+    }
     return true;
   }
   function dismiss(follow) {
@@ -51,8 +57,21 @@ if (root) {
     if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
     const url = new URL(link.href);
-    if (url.origin === location.origin && routes.has(url.pathname.replace(/\/$/, '') || '/') && !url.hash && enroll(link)) event.preventDefault();
+    if (url.origin === location.origin && routes.has(url.pathname.replace(/\/$/, '') || '/') && !url.hash && enroll('link', link)) event.preventDefault();
   });
+  // The page can see the mouse leave its top edge, before a tab or browser control is clicked.
+  function cancelMouseExit() { pendingMouseExit = null; }
+  document.addEventListener('pointerout', event => {
+    if (event.relatedTarget || event.pointerType !== 'mouse' || event.buttons || !mouseAvailable.matches ||
+        event.clientY > 2 || event.clientX <= 0 || event.clientX >= window.innerWidth ||
+        document.hidden || blocked()) return;
+    const state = readCartExit();
+    if (!state?.id || state.seen) return;
+    if (getExitPreview()) enroll('mouse');
+    else pendingMouseExit = { cartId:state.id, expires:performance.now() + 1500 };
+  });
+  document.addEventListener('pointerover', cancelMouseExit);
+  window.addEventListener('blur', cancelMouseExit);
   root.addEventListener('click', event => {
     if (event.target.closest('[data-exit-dismiss]')) { dismiss(true); return; }
     if (!event.target.closest('[data-exit-accept]') || !displayed) return;
@@ -70,10 +89,15 @@ if (root) {
       const current = getExitPreview();
       if (current?.assignment.cartId !== displayed || readCartExit()?.accepted) dismiss(false);
       else fill(current.quote);
-    } else if (returning && eligible()) enroll(null);
+    } else if (returning && eligible()) enroll('return');
+    else if (pendingMouseExit && eligible()) {
+      if (!document.hidden && performance.now() <= pendingMouseExit.expires && readCartExit()?.id === pendingMouseExit.cartId) enroll('mouse');
+      cancelMouseExit();
+    }
   }
   window.addEventListener('tm:exit-preview', onPreview);
   window.addEventListener('pagehide', () => {
+    cancelMouseExit();
     const state = readCartExit();
     if (state && !state.seen) updateCartExit(state.id, {awayAt:Date.now()});
   });
@@ -82,6 +106,7 @@ if (root) {
     const state = readCartExit();
     if (!state || state.seen) return;
     if (document.hidden) {
+      cancelMouseExit();
       hiddenInThisDocument = true;
       updateCartExit(state.id, {awayAt:Date.now()});
     } else if (hiddenInThisDocument) {
