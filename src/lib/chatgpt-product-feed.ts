@@ -37,6 +37,18 @@ function csvCell(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
+function chatGptBrand(product: TmProduct): string {
+  const knownBrand = verifiedFeedBrand(product);
+  if (knownBrand || product.product_type_key !== "compatible") return knownBrand;
+
+  // Some supplier cards identify the cartridge brand in the opening product
+  // description. A comparison, an image filename or a printer brand is insufficient.
+  const source = String(product.description || product.short_description_html || product.description_html || "");
+  if (!/\bORINK\b/i.test(source)) return "";
+  const orinkCartridge = /^(?:(?:čierny|žltý|purpurový|azúrový|farebný) )?kompatibilný toner ORINK pre\s+\S/iu;
+  return orinkCartridge.test(plainText(source, 250)) ? "ORINK" : "";
+}
+
 export function buildChatGptProductFeed(products: TmProduct[]) {
   const rows = [columns.join(",")];
   const ids = new Set<string>();
@@ -44,7 +56,7 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const id = String(product.id ?? "").trim();
     const slug = String(product.slug || "").trim();
     const title = plainText(product.name, 150);
-    const brand = verifiedFeedBrand(product);
+    const brand = chatGptBrand(product);
     const image = imageUrl(product);
     const price = Number(product.price);
     if (!id || ids.has(id) || !slug || !title || !brand || !image || !Number.isFinite(price) || price <= 0) continue;
