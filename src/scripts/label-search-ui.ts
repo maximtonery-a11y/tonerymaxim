@@ -18,7 +18,7 @@ function setup(root: HTMLElement) {
   let preview = livePanel.querySelector('video')!;
   const guide = livePanel.querySelector<HTMLElement>('[data-live-guide]')!;
   const pickRow = livePanel.querySelector<HTMLButtonElement>('.pick-row')!;
-  const status = root.querySelector<HTMLElement>('[role=status]')!;
+  const status = root.querySelector<HTMLElement>('#label-status')!;
   const results = root.querySelector<HTMLElement>('[data-matches]')!;
   const stop = root.querySelector<HTMLButtonElement>('[data-stop]')!;
   const manual = root.querySelector<HTMLFormElement>('form.manual')!;
