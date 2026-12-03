@@ -16,7 +16,7 @@ const extra = { ...product, id: '124', sku: 'NEW-PURCHASE', name: 'Nový nákup'
 const reports = [];
 const money = text => Math.round(Number(text.replace(/[^0-9,.-]/g, '').replace(',', '.')) * 100);
 async function fixture(browser, width, options = {}) {
- const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
+ const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch:options.hasTouch || false, serviceWorkers: 'block' });
  /** @type {Record<string, any>} */
  const state = { create: 0, offline: 0, change: 0, benefits: 0, requests: [], status: 'CANCELED', last: null, preview: null, storedState: 'CREATED', errors: [], ...options };
  await context.addInitScript(({product,empty}) => {
@@ -205,17 +205,16 @@ try {
        reports.push(`${name}: immediate quantity price during slow benefits, stable rows and one lookup across checkout`);
      }finally{release();await context.close();}
    }
-   for (const width of [390,1280]) {
-     const {context,page,state}=await fixture(browser,width,{exitArm:'offer'});
+   {
+     const {context,page,state}=await fixture(browser,1280,{exitArm:'offer'});
      try {
        await openCheckout(page);
        await page.waitForFunction(()=>document.querySelector('[data-summary-total]')?.textContent.includes('23,90'));
        await page.evaluate(()=>document.querySelector('[name="city"]').focus());
        assert.equal(await page.locator('[data-cart-exit] dialog[open]').count(),0);
-       await page.locator(width===390?'.tm-global-mobile-logo':'.site-logo-link').click();
+       await page.locator('header').first().dispatchEvent('pointerout',{pointerType:'mouse',clientX:700,clientY:0});
        const panel=page.locator('[data-cart-exit] dialog[open]');
        await panel.getByText('2,00 €',{exact:true}).waitFor();
-       if(width===390) { const box=await panel.boundingBox(); assert.ok(box && box.y+box.height>=895); }
        await panel.getByRole('button',{name:'Uplatniť zľavu a pokračovať v objednávke'}).click();
        await page.waitForFunction(()=>document.querySelector('[data-summary-total]').textContent.includes('21,90'));
        assert.equal(await page.locator('#email').inputValue(),'test@example.invalid');
@@ -224,21 +223,22 @@ try {
        await submit(page);await page.waitForURL('https://gateway.example.invalid/**');
        assert.equal(state.create,1);assert.equal(state.last.cartExit.accepted,true);
        assert.equal(state.last.cartExit.cents,200);assert.equal(state.last.exitDiscount,2);
-       assert.deepEqual(state.errors,[]);reports.push(`${name} ${width}: exit panel once, accepted price and preserved checkout`);
+       assert.deepEqual(state.errors,[]);reports.push(`${name} desktop: exit panel once, accepted price and preserved checkout`);
      }finally{await context.close();}
    }
    for (const arm of ['control','offer']) {
      const {context,page,state}=await fixture(browser,1280,{exitArm:arm});
      try {
        await context.route(origin+'/tonery',r=>r.fulfill({contentType:'text/html',body:'<p>Tonery</p>'}));
+       await context.route(origin+'/',r=>r.fulfill({contentType:'text/html',body:'<p>Úvod</p>'}));
        await openCheckout(page);await page.waitForFunction(()=>document.querySelector('[data-summary-total]').textContent.includes('23,90'));
        await page.locator('a[href="/tonery"]:visible').first().click();
-       if(arm==='offer') await page.locator('[data-cart-exit] dialog .exit-close').click();
        await page.waitForURL('**/tonery');
        await page.goto(origin+'/kosik');
        await page.waitForFunction(()=>document.querySelector('[data-cart-total]').textContent.includes('20,00'));
-       await page.locator('a[href="/tonery"]:visible').first().click();await page.waitForURL('**/tonery');
-       assert.deepEqual(state.errors,[]);reports.push(`${name}: ${arm}, destination preserved, no repeat across cart and checkout`);
+       await page.locator('.site-logo-link:visible').click();await page.waitForURL(origin+'/');
+       assert.equal(await page.evaluate(()=>Boolean(JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.seen)),false);
+       assert.deepEqual(state.errors,[]);reports.push(`${name}: ${arm}, internal shopping navigation never enrolls`);
      }finally{await context.close();}
    }
    for (const arm of ['control', 'offer']) {
@@ -253,7 +253,7 @@ try {
        const seen = () => page.evaluate(() => Boolean(JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.seen));
        await page.mouse.move(900, 200);
        await page.mouse.move(900, 6);
-       await edge({clientX:1280, clientY:200});
+       await edge({clientX:1276, clientY:200});
        await edge({pointerType:'touch'});
        await edge({buttons:1});
        const form = page.locator('[data-checkout-form]');
@@ -297,21 +297,53 @@ try {
        reports.push(name + ': pending mouse exit ' + (reenter ? 'canceled on re-entry' : 'shown after prices arrive'));
      } finally { release(); await context.close(); }
    }
-   {
-     const {context,page}=await fixture(browser,390,{exitArm:'offer'});
+   for (const direction of ['left', 'right']) {
+     const {context, page} = await fixture(browser, 1280, {exitArm:'offer'});
      try {
        await openCheckout(page);
-       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.id);
+       await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('tm_cart_benefits_v1'))?.data?.cartExit);
+       const header = page.locator('header').first();
+       const from = direction === 'left' ? 100 : 1180;
+       const outside = direction === 'left' ? -5 : 1285;
+       const move = async () => {
+         await page.mouse.move(from, 230);
+         if (name === 'chromium') await page.mouse.move(outside, 230, {steps:3});
+         else await header.dispatchEvent('pointerout', {pointerType:'mouse',clientX:outside,clientY:230});
+       };
+       await move();
+       await page.mouse.move(640, 200);
+       await header.dispatchEvent('pointerover', {pointerType:'mouse',clientX:640,clientY:200});
+       await page.waitForTimeout(300);
+       const panel = page.locator('[data-cart-exit] dialog[open]');
+       assert.equal(await panel.count(), 0, 'briefly crossing the edge must not show an offer');
+       await move();
+       await panel.waitFor();
+       await page.keyboard.press('Escape');
+       assert.equal(await panel.count(), 0);
+       assert.equal(new URL(page.url()).pathname, '/pokladna');
+       reports.push(name + ': deliberate ' + direction + ' exit, transient movement ignored');
+     } finally { await context.close(); }
+   }
+   {
+     const {context,page}=await fixture(browser,390,{exitArm:'offer',hasTouch:true});
+     try {
+       await openCheckout(page);
+       await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('tm_cart_benefits_v1'))?.data?.cartExit);
        await page.goto(origin+'/kosik');
-       await page.evaluate(()=>{const key='tm_cart_exit_v1';const state=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...state,awayAt:Date.now()-1801000}));});
-       // Emulate restoring a previously departed cart without an intervening pagehide.
-       await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow')));
-       await page.locator('[data-cart-exit] .exit-return').waitFor();
-       assert.equal(await page.locator('[data-cart-exit] dialog[open]').count(),0);
-       await page.locator('.exit-return [data-exit-accept]').click();await page.waitForURL('**/pokladna');
-       await page.waitForFunction(()=>document.querySelector('[data-summary-total]').textContent.includes('21,90'));
-       reports.push(`${name}: mobile return banner accepts in one click and opens checkout`);
-     }finally{await context.close();}
+       await page.evaluate(()=>{
+         const key='tm_cart_exit_v1', state=JSON.parse(localStorage.getItem(key));
+         localStorage.setItem(key,JSON.stringify({...state,awayAt:Date.now()-1900000}));
+         window.dispatchEvent(new PageTransitionEvent('pageshow'));
+         window.scrollTo(0,350); window.scrollTo(0,0);
+       });
+       await page.locator('header').first().dispatchEvent('pointerout',{pointerType:'touch',clientX:180,clientY:0});
+       assert.equal(await page.locator('[data-cart-exit] dialog[open], [data-cart-exit] .exit-return:visible').count(),0);
+       await context.route(origin+'/',r=>r.fulfill({contentType:'text/html',body:'<p>Úvod</p>'}));
+       await page.locator('.tm-global-mobile-logo').tap();
+       await page.waitForURL(origin+'/');
+       assert.equal(await page.evaluate(()=>Boolean(JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.seen)),false);
+       reports.push(name + ': mobile touch, scroll, return and logo never enroll');
+     } finally { await context.close(); }
    }
   }finally{await browser.close();}
  }
