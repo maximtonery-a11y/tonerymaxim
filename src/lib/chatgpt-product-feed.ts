@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { resolvedPublicationBrand } from "./product-publication-policy.ts";
+import { verifiedFeedBrand } from "./product-publication-policy.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -11,13 +11,6 @@ const columns = [
 
 function plainText(value: unknown, limit: number): string {
   return stripHtml(String(value || "")).replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim().slice(0, limit);
-}
-
-function itemBrand(product: TmProduct): string {
-  if (product.product_type_key === "original") return resolvedPublicationBrand(product);
-  // For alternatives, the printer brand in the catalogue is a compatibility
-  // label. HATONA is explicitly identified on the branded product cards.
-  return /\bHATONA\b/i.test(String(product.name || "")) ? "HATONA" : "";
 }
 
 function imageUrl(product: TmProduct): string {
@@ -49,7 +42,7 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const id = String(product.id ?? "").trim();
     const slug = String(product.slug || "").trim();
     const title = plainText(product.name, 150);
-    const brand = itemBrand(product);
+    const brand = verifiedFeedBrand(product);
     const image = imageUrl(product);
     const price = Number(product.price);
     if (!id || ids.has(id) || !slug || !title || !brand || !image || !Number.isFinite(price) || price <= 0) continue;

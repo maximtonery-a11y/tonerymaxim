@@ -1024,16 +1024,19 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     currentColor = (url.searchParams.get("color") || "").trim();
     currentStock = (url.searchParams.get("stock") || "").trim();
 
-    // Nový textový dotaz nikdy nededí staré filtre z URL/histórie.
-    // Search musí prehľadať celý katalóg; filtre môže používateľ zvoliť až potom.
+    // A shared search link may explicitly request compatible, original or
+    // renovated products. Submitting a new search below still clears filters.
     if (currentSearch) {
       currentPrinter = "";
       currentBrand = "";
       currentCategory = "";
-      currentType = "";
+      if (!["compatible", "original", "renovated"].includes(currentType)) {
+        currentType = "";
+        url.searchParams.delete("type");
+      }
       currentColor = "";
       currentStock = "";
-      ["printer", "brand", "category", "type", "color", "stock"].forEach((key) => url.searchParams.delete(key));
+      ["printer", "brand", "category", "color", "stock"].forEach((key) => url.searchParams.delete(key));
       window.history.replaceState({}, "", url.toString());
     }
 

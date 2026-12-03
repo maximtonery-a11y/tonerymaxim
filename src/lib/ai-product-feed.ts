@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { publicationEligibleProduct, resolvedPublicationBrand } from "./product-publication-policy.ts";
+import { publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from "./product-publication-policy.ts";
+import { productOemIdentityValue } from "./catalog-query.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -49,6 +50,10 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const quantity = hasQuantity && Number.isFinite(stockQuantity) ? Math.max(0, Math.trunc(stockQuantity)) : "";
     const description = text(product.description || product.short_description_html || product.description_html || name, 10000);
     const compatible = printers(product);
+    const printerBrand = resolvedPublicationBrand(product);
+    const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
+    const brand = isAlternative ? verifiedFeedBrand(product) : printerBrand;
+    const oemCodes = text(productOemIdentityValue(product), 1000);
     return [
       "    <item>",
       `      <g:id>${xml(id)}</g:id>`,
@@ -63,7 +68,9 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
       `      <tm:stock_status>${xml(product.stock_status || "")}</tm:stock_status>`,
       `      <tm:product_type>${xml(product.product_type_key || "product")}</tm:product_type>`,
       `      <tm:product_type_label>${xml(product.product_type_label || "")}</tm:product_type_label>`,
-      ["      <tm:brand>", xml(resolvedPublicationBrand(product)), "</tm:brand>"].join(""),
+      ...(brand ? [`      <tm:brand>${xml(brand)}</tm:brand>`] : []),
+      ...(isAlternative ? [`      <tm:printer_brand>${xml(printerBrand)}</tm:printer_brand>`] : []),
+      ...(oemCodes ? [`      <tm:oem_codes>${xml(oemCodes)}</tm:oem_codes>`] : []),
       ...(product.color ? [`      <tm:color>${xml(product.color)}</tm:color>`] : []),
       ...(product.capacity ? [`      <tm:capacity>${xml(product.capacity)}</tm:capacity>`] : []),
       ...(product.warranty ? [`      <tm:warranty>${xml(product.warranty)}</tm:warranty>`] : []),

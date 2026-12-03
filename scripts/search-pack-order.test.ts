@@ -12,12 +12,16 @@ const products = [
   { id: 8, name: 'HP 205A CMYK kompatibilná sada tonerov', sku: 'pack-205a' },
   { id: 9, name: 'HP 205A CMYK sada pre inú tlačiareň', sku: 'wrong-printer' },
   { id: 10, name: 'Canon 205A CMYK sada', sku: 'wrong-brand' },
+  { id: 11, name: 'Brother TN-248XLY žltý kompatibilný toner', sku: 'yellow-248' },
+  { id: 12, name: 'Brother TN-248XLC azúrový kompatibilný toner', sku: 'cyan-248' },
+  { id: 13, name: 'Brother TN-249XLY žltý kompatibilný toner', sku: 'yellow-249' },
+  { id: 14, name: 'Brother TN-248Y žltý kompatibilný toner', sku: 'standard-248' },
 ].map(p => ({ ...p, slug: p.sku, product_type_key: 'compatible', price: 20, stock_status: 'instock', stock_quantity: 10,
   categories: [{ name: 'Tonery', slug: 'tonery' }], compatible_printers: [4, 8, 10].includes(p.id) ? ['HP Color LaserJet Pro M180n'] : p.id === 9 ? ['HP Color LaserJet Pro M280nw'] : [], search_text: normalize(p.name + ' ' + p.sku) }));
 (globalThis as any).__TM_PRODUCTS_FILE_CACHE__ = { ok: true, version: 4, generated_at: new Date().toISOString(), total: products.length, products };
 const { GET: smartGet } = await import('../src/pages/api/smart-search.ts');
 const { GET: productsGet } = await import('../src/pages/api/products.ts');
-for (const [query, firstId] of [['Canon CRG-069H', 2], ['Brother TN-248XL', 7], ['CF53', 5], ['CF530A', 4], ['HP 205A', 8], ['Canon CRG-069H čierny', 1]] as const) {
+for (const [query, firstId] of [['Canon CRG-069H', 2], ['Brother TN-248XL', 7], ['TN-248XL yellow', 11], ['TN-248XL azúrový', 12], ['CF53', 5], ['CF530A', 4], ['HP 205A', 8], ['Canon CRG-069H čierny', 1]] as const) {
   test(`${query}: matching packs first, precise single cartridge intent preserved`, async () => {
     assert.equal(filterProducts(products, { search: query })[0]?.id, firstId);
     const list = await (await productsGet({ url: new URL('http://localhost/api/products?search=' + encodeURIComponent(query)) } as any)).json() as any;
@@ -38,4 +42,13 @@ test('CF53 also finds the named 205A pack, only with matching brand and printer'
     assert.ok(!ids.includes(9));
     assert.ok(!ids.includes(10));
   }
+});
+
+test('capacity families keep size, colour-specific codes and unrelated families distinct', () => {
+  const ids = (search: string) => filterProducts(products, { search, type: 'compatible' }).map(p => p.id);
+  const family = ids('TN-248XL');
+  assert.ok(family.includes(11) && family.includes(12));
+  assert.ok(!family.includes(13) && !family.includes(14));
+  assert.deepEqual(ids('TN-248XLY'), [11]);
+  assert.deepEqual(ids('TN-248XLZ'), []);
 });

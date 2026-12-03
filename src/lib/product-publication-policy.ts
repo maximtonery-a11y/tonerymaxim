@@ -53,6 +53,13 @@ export function resolvedPublicationBrand(product: TmProduct): string {
   return resolved;
 }
 
+export function verifiedFeedBrand(product: TmProduct): string {
+  if (product.product_type_key === "original") return resolvedPublicationBrand(product);
+  // For alternatives, the printer brand in the catalogue is a compatibility
+  // label. HATONA is explicitly identified on the branded product cards.
+  return /\bHATONA\b/i.test(String(product.name || "")) ? "HATONA" : "";
+}
+
 export function publicationEligibleProduct(product: TmProduct): boolean {
   return Boolean(resolvedPublicationBrand(product)
     && clean(product.slug)
