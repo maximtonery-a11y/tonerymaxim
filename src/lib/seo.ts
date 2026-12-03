@@ -1,6 +1,7 @@
 import { compactKey, type TmProduct } from './tm-products-cache.ts';
 import { cleanGtin, cleanMpn, cleanProductBrand, gtinSchemaProperty } from './product-identifiers.ts';
 import { buildProductSeo } from './catalog-seo-text.ts';
+import { isPrinterBrand, verifiedFeedBrand } from './product-publication-policy.ts';
 
 export const SEO_SITE_NAME = 'ToneryMaxim.sk';
 export const SEO_COMPANY = {
@@ -99,11 +100,19 @@ function productDetailUrl(origin: string, product: TmProduct): string {
 }
 
 function productBrandName(product: TmProduct): string | undefined {
+  const alternative = product.product_type_key === 'compatible' || product.product_type_key === 'renovated';
+  if (alternative) {
+    const confirmed = verifiedFeedBrand(product);
+    if (confirmed) return confirmed;
+  }
+  const eligibleBrand = (value: unknown) => {
+    const brand = cleanProductBrand(value);
+    return brand && !(alternative && isPrinterBrand(brand)) ? brand : undefined;
+  };
   const taxonomyBrand = Array.isArray(product.brands)
     ? product.brands.find((brand: any) => brand?.name)?.name
     : '';
-  const direct = product.product_brand || product.manufacturer_brand || taxonomyBrand;
-  const cleanDirect = cleanProductBrand(direct);
+  const cleanDirect = eligibleBrand(product.product_brand) || eligibleBrand(product.manufacturer_brand) || eligibleBrand(taxonomyBrand);
   if (cleanDirect) return cleanDirect;
 
   const attributes = Array.isArray(product.attributes_all)
@@ -124,7 +133,7 @@ function productBrandName(product: TmProduct): string | undefined {
     || brandAttribute?.option
     || (Array.isArray(brandAttribute?.values) ? brandAttribute.values[0] : '')
     || (Array.isArray(brandAttribute?.options) ? brandAttribute.options[0] : '');
-  return cleanProductBrand(value) || undefined;
+  return eligibleBrand(value);
 }
 
 export function productJsonLd(origin: string, product: TmProduct) {
