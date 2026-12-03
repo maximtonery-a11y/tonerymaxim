@@ -96,6 +96,19 @@ test("AI catalogue includes unbranded alternatives with printer brand and exact 
   assert.match(buildAiProductFeed([renovated], GENERATED_AT), /<tm:brand>HATONA<\/tm:brand>/);
 });
 
+test("ChatGPT accepts the cartridge brand stated on an ORINK card and ignores incidental mentions", () => {
+  const item = product({ name: "Canon C-EXV 33 čierny kompatibilný toner", product_brand: "Canon" });
+  const branded = { ...item, description: "<p>Čierny kompatibilný toner ORINK pre Canon C-EXV 33 (2785B002).</p>" };
+  assert.match(buildChatGptProductFeed([branded]).body, /,"ORINK","ToneryMAXIM\.sk",/);
+  for (const description of [
+    "Čierny kompatibilný toner pre Canon C-EXV 33.",
+    "Alternatíva ku kazete ORINK pre Canon.",
+    "Balenie neobsahuje kompatibilný toner ORINK pre Canon.",
+  ]) {
+    assert.equal(buildChatGptProductFeed([{ ...item, description }]).count, 0);
+  }
+});
+
 test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing", () => {
   const original = product({
     sku: "054480", id: 17, name: "Brother TN-2421 čierny originálny toner", product_type_key: "original", price: 18.5, regular_price: 22,
