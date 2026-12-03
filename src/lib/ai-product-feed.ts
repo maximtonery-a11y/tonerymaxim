@@ -1,3 +1,4 @@
+import { feedVariantColor } from "./feed-variant-color.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from "./product-publication-policy.ts";
@@ -51,6 +52,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const quantity = hasQuantity && Number.isFinite(stockQuantity) ? Math.max(0, Math.trunc(stockQuantity)) : "";
     const description = text(product.description || product.short_description_html || product.description_html || name, 10000);
     const compatible = printers(product);
+    const color = feedVariantColor(product);
     const printerBrand = resolvedPublicationBrand(product);
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
     const brand = isAlternative ? verifiedFeedBrand(product) : printerBrand;
@@ -59,6 +61,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     return [
       "    <item>",
       `      <g:id>${xml(id)}</g:id>`,
+      ...(product.sku ? [`      <tm:sku>${xml(text(product.sku, 120))}</tm:sku>`] : []),
       ...(product.sku ? [`      <g:mpn>${xml(text(product.sku, 100))}</g:mpn>`] : []),
       `      <g:title>${xml(name)}</g:title>`,
       `      <g:description>${xml(description)}</g:description>`,
@@ -74,7 +77,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
       ...(isAlternative ? [`      <tm:printer_brand>${xml(printerBrand)}</tm:printer_brand>`] : []),
       ...(oemCodes ? [`      <tm:oem_codes>${xml(oemCodes)}</tm:oem_codes>`] : []),
       ...(searchCodes.length ? [`      <tm:search_codes>${xml(searchCodes.join(" "))}</tm:search_codes>`] : []),
-      ...(product.color ? [`      <tm:color>${xml(product.color)}</tm:color>`] : []),
+      ...(color ? [`      <tm:color>${xml(color)}</tm:color>`] : []),
       ...(product.capacity ? [`      <tm:capacity>${xml(product.capacity)}</tm:capacity>`] : []),
       ...(product.warranty ? [`      <tm:warranty>${xml(product.warranty)}</tm:warranty>`] : []),
       ...compatible.map((printer) => `      <tm:compatible_printer>${xml(printer)}</tm:compatible_printer>`),

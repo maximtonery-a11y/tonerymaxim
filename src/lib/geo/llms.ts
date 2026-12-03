@@ -10,6 +10,7 @@ ToneryMaxim.sk pomáha zákazníkom nájsť správnu náplň podľa presného mo
 
 - [Vyhľadanie tonera alebo tlačiarne](${ORIGIN}/): Hľadanie podľa modelu tlačiarne, OEM kódu alebo názvu náplne.
 - [Výber podľa tlačiarne](${ORIGIN}/tlaciarne): Značky a presné modely tlačiarní s priradenými náplňami.
+- [Overiť konkrétny výrobok](${ORIGIN}/katalog-pre-poradcu): Parametre sku (interný kód vrátane úvodných núl), id, kod (OEM), model alebo nazov. Voliteľné znacka, farba, typ (compatible, original, renovated) a balenie (kus alebo sada), diel (toner, ink, drum, waste, belt alebo fuser). Jediná zhoda vedie na produkt, pri viacerých zhodách sa zobrazí zoznam.
 - [Všetky produkty](${ORIGIN}/produkty): Aktuálny katalóg spotrebného materiálu.
 - [Tonery](${ORIGIN}/tonery): Laserové tonerové kazety.
 - [Kompatibilné tonery](${ORIGIN}/kompatibilne-tonery): Nové alternatívne tonery.

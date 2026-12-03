@@ -1,5 +1,7 @@
+import { feedVariantColor } from "./feed-variant-color.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
+import { productOemIdentityValue } from "./catalog-query.ts";
 import { verifiedFeedBrand } from "./product-publication-policy.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
@@ -52,7 +54,18 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const regular = Number(product.regular_price);
     const regularPrice = Number.isFinite(regular) && regular > price ? regular.toFixed(2) : currentPrice;
     const hasSale = Number(regularPrice) > Number(currentPrice);
-    const description = plainText(product.description || product.short_description_html || product.description_html, 5000) || title;
+    const color = feedVariantColor(product);
+    const facts = [
+      product.sku && `Interný kód obchodu (SKU): ${plainText(product.sku, 120)}.`,
+      color && `Variant: ${plainText(color, 100)}.`,
+    ].filter(Boolean);
+    const oem = plainText(productOemIdentityValue(product), 400);
+    if (oem) facts.push(`Označenie kazety alebo dielu: ${oem}.`);
+    const models = (Array.isArray(product.compatible_printers) ? product.compatible_printers : []).slice(0, 12).map((model: unknown) => plainText(model, 90)).filter(Boolean);
+    if (models.length) facts.push(`Medzi uvedené modely patria: ${models.join(", ")}.`);
+    const details = facts.join(" ");
+    const summary = plainText(product.description || product.short_description_html || product.description_html || title, 4999 - details.length);
+    const description = [summary, details].filter(Boolean).join(" ");
 
     rows.push([
       id, title, description, `${ORIGIN}/produkt/${encodeURIComponent(slug)}`, brand, "ToneryMAXIM.sk",
