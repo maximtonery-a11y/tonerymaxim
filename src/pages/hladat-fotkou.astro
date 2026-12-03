@@ -9,6 +9,10 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
 <html lang="sk">
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="/skener.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="TM Skener" />
+    <meta name="theme-color" content="#102e4b" />
     <SeoHead title="Nájsť náplň fotoaparátom | ToneryMaxim.sk" description="Namierte fotoaparát na označenie kazety alebo model tlačiarne a zobrazte vhodné náplne." noindex />
   </head>
   <body><div class="page"><Header />
@@ -34,6 +38,11 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
           <div class="live-feedback" data-live-feedback></div>
         </dialog>
         <p class="privacy">Obraz zostáva vo vašom zariadení. V katalógu hľadáme iba prečítané označenie.</p>
+        <details class="install-scanner">
+          <summary>Pridať skener na plochu mobilu</summary>
+          <p><strong>Android</strong> · Otvorte túto stránku v Chrome. V ponuke ⋮ vyberte „Pridať na plochu“ alebo „Inštalovať aplikáciu“.</p>
+          <p><strong>iPhone</strong> · V Safari ťuknite na „Zdieľať“ a „Pridať na plochu“. Ak sa zobrazí „Otvoriť ako webovú apku“, nechajte túto možnosť zapnutú.</p>
+        </details>
         <div data-page-feedback>
           <p id="label-status" tabindex="-1" role="status" aria-live="polite"></p>
           <button class="secondary" type="button" data-stop hidden>Zrušiť čítanie</button>
@@ -107,6 +116,12 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
     .live-feedback { padding:.65rem max(.85rem,env(safe-area-inset-right)) calc(.65rem + env(safe-area-inset-bottom)) max(.85rem,env(safe-area-inset-left)); }
   }
   .privacy { margin:.75rem 0; color:#476078; font-size:.875rem; }
+  .install-scanner { display:none; }
+  @media (pointer:coarse) and (display-mode:browser) {
+    .install-scanner { display:block; font-size:.9rem; }
+    .install-scanner summary { padding:.75rem 0; color:#125b52; font-weight:600; cursor:pointer; }
+    .install-scanner p { margin:0 0 .65rem; }
+  }
   #label-status:empty { margin:0; }
   #label-status { font-weight:600; scroll-margin-top:clamp(5rem,18vh,10rem); }
   .matches { display:grid; gap:.55rem; }

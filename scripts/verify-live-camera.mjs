@@ -137,8 +137,9 @@ function installVideoFixture() {
 
 export async function verifyLiveCamera(page, origin, nativeCamera) {
   if (nativeCamera) {
-    await page.goto(origin + '/hladat-fotkou');
-    await page.getByRole('button', { name: 'Spustiť fotoaparát' }).click();
+    // Same entry as a printed QR, with no preceding shop navigation or camera tap.
+    await page.goto('about:blank');
+    await page.goto(origin + '/hladat-fotkou#skenovat');
     await page.waitForURL('**/tlaciarne/hp/*p1102', { timeout: 60_000 });
     assert.match(await page.locator('h1').innerText(), /P1102/i);
     console.log('Native camera → HP LaserJet P1102 printer offers OK (no shutter or confirmation)');

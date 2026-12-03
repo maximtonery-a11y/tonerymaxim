@@ -1,0 +1,15 @@
+{
+  "id": "/hladat-fotkou",
+  "name": "ToneryMAXIM – skener náplní",
+  "short_name": "TM Skener",
+  "lang": "sk",
+  "start_url": "/hladat-fotkou#skenovat",
+  "scope": "/hladat-fotkou",
+  "display": "standalone",
+  "theme_color": "#102e4b",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

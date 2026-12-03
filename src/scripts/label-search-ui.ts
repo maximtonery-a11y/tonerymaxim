@@ -463,14 +463,24 @@ function setup(root: HTMLElement) {
   if ('Worker' in window && typeof WebAssembly === 'object' && 'decode' in HTMLImageElement.prototype) {
     controls.hidden = false;
     const { tmResumeCamera, tmResumeRow, tmResumeZoom, ...state } = history.state || {};
-    const fromPilot = location.hash === '#skenovat' && document.referrer && new URL(document.referrer).origin === location.origin;
+    const installed = matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const fromShop = document.referrer && new URL(document.referrer).origin === location.origin;
+    const scanLink = location.hash === '#skenovat' && (matchMedia('(pointer: coarse)').matches || fromShop);
     const retryUntil = typeof tmResumeCamera === 'number' ? tmResumeCamera : undefined;
-    if (retryUntil || fromPilot) {
-      history.replaceState(state, '', location.pathname + location.search);
-      if (!document.hidden && (!retryUntil || retryUntil > Date.now())) {
+    if (retryUntil || installed || scanLink) {
+      if (retryUntil) history.replaceState(state, '');
+      function startWhenVisible() {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', startWhenVisible);
+        if (retryUntil && retryUntil <= Date.now()) {
+          status.textContent = 'Z fotoaparátu neprichádza obraz. Skúste ho spustiť znova.';
+          return;
+        }
         void startCamera(retryUntil, retryUntil ? tmResumeRow : undefined, !!retryUntil && tmResumeZoom === true);
       }
-      else if (retryUntil) status.textContent = 'Z fotoaparátu neprichádza obraz. Skúste ho spustiť znova.';
+      if (document.hidden) document.addEventListener('visibilitychange', startWhenVisible);
+      else startWhenVisible();
     }
   }
 }
