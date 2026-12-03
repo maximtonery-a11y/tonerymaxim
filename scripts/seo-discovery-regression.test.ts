@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { advisorMatches } from "../src/lib/advisor-catalog.ts";
 import { buildAiProductFeed } from "../src/lib/ai-product-feed.ts";
 import { buildChatGptProductFeed } from "../src/lib/chatgpt-product-feed.ts";
 import { buildHeurekaFeed } from "../src/lib/heureka-feed.ts";
@@ -97,7 +98,7 @@ test("AI catalogue includes unbranded alternatives with printer brand and exact 
 
 test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing", () => {
   const original = product({
-    id: 17, name: "Brother TN-2421 čierny originálny toner", product_type_key: "original", price: 18.5, regular_price: 22,
+    sku: "054480", id: 17, name: "Brother TN-2421 čierny originálny toner", product_type_key: "original", price: 18.5, regular_price: 22,
     description: '<p>Originál, kazeta "Black".</p>',
   });
   const hatona = product({
@@ -114,8 +115,10 @@ test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing
     product({ id: 23, product_type_key: "original", price: 0 }),
   ]);
   assert.equal(feed.count, 2);
+  assert.match(feed.body, /Interný kód obchodu \(SKU\): 054480/);
+  assert.match(buildAiProductFeed([original], GENERATED_AT), /<tm:sku>054480<\/tm:sku>/);
   assert.match(feed.body, /^item_id,title,description,url,brand,seller_name,image_url,availability,price,target_countries,store_country,sale_price\r\n/);
-  assert.match(feed.body, /"17","Brother TN-2421 čierny originálny toner","Originál, kazeta ""Black""\."/);
+  assert.match(feed.body, /"17","Brother TN-2421 čierny originálny toner","Originál, kazeta ""Black""\. Interný kód obchodu/);
   assert.match(feed.body, /"in_stock","22.00 EUR","\[""SK""\]","SK","18.50 EUR"/);
   assert.match(feed.body, /"HATONA","ToneryMAXIM\.sk".*"out_of_stock"/);
 });
@@ -204,4 +207,62 @@ test("disabled IndexNow never makes an external request", async (t) => {
   process.env.TM_DISABLE_INDEXNOW = "1";
   assert.equal((await notifyIndexNowAfterProductSync([], [product()])).status, "skipped");
   assert.equal(payloads.length, 0);
+});
+
+
+test("advisor distinguishes the shop SKU, catalogue ID and printed OEM and keeps real variants", async () => {
+  const common = { product_brand: "Epson", product_type_key: "compatible", name: "Epson 405XL kompatibilná atramentová náplň",
+    compatible_printers: ["Epson WorkForce WF-7830DTWF"] };
+  const cyan = product({ ...common, sku: "0207", id: 11, color: "Azúrová" });
+  const yellow = product({ ...common, sku: "207", id: 12, color: "Žltá" });
+  const other = product({ name: "HP 207A čierny originálny toner", id: 207, sku: "A-12", product_brand: "HP", product_type_key: "original" });
+  const kit = product({ ...common, name: "Epson 405XL CMYK kompatibilná sada", id: 14, sku: "KIT", color: "CMYK" });
+  const items = [cyan, yellow, other, kit];
+  const find = (input: Record<string, string>) => advisorMatches(items, new URLSearchParams(input));
+  assert.deepEqual(await find({ sku: "0207" }), [cyan]);
+  assert.deepEqual(await find({ sku: "207" }), [yellow]);
+  assert.deepEqual(await find({ id: "207" }), [other]);
+  assert.deepEqual(await find({ sku: "207", id: "207" }), []);
+  assert.deepEqual(await find({ nazov: common.name }), [cyan, yellow]);
+  assert.deepEqual(await find({ kod: "405XL", typ: "compatible", farba: "cyan", balenie: "kus", znacka: "Epson", diel: "ink" }), [cyan]);
+  assert.deepEqual(await find({ kod: "405XL", balenie: "sada" }), [kit]);
+  assert.deepEqual(await find({ model: "Epson WorkForce WF7830DTWF", farba: "yellow" }), [yellow]);
+  assert.deepEqual(await find({ model: "WF7830DTWF", farba: "yellow" }), [yellow]);
+  assert.deepEqual(await find({ model: "Epson WF7830DTWF", farba: "yellow" }), [yellow]);
+  assert.deepEqual(await find({ model: "Epson WorkForce WF7830DTW", sku: "207" }), []);
+  assert.deepEqual(await find({ sku: "207", typ: "original" }), []);
+  assert.deepEqual(await find({ sku: "207", diel: "drum" }), []);
+  assert.deepEqual(await advisorMatches([other], new URLSearchParams({ sku: "207" })), []);
+});
+
+test("advisor distinguishes a labelled photo shade and recognizes a numeric OEM in the title", async () => {
+  const photo = product({ name: "Epson T378XL kompatibilná náplň", product_brand: "Epson", color: "Azúrová", description: "Farba: Svetlá azúrová Kapacita: 10 ml", sku: "LC" });
+  const cyan = { ...photo, description: "Farba: Azúrová Kapacita: 10 ml", sku: "C" };
+  const numeric = product({ name: "OKI C532 (46490401) žltý originálny toner", product_brand: "OKI" });
+  const dual = product({ name: "Konica Minolta TN216Y/TN319Y kompatibilný toner", product_brand: "Konica Minolta" });
+  const exv = product({ name: "Canon C-EXV 11 čierny originálny toner", product_brand: "Canon" });
+  const items = [photo, cyan, numeric, dual, exv];
+  const find = (input: Record<string, string>) => advisorMatches(items, new URLSearchParams(input));
+  assert.deepEqual(await find({ kod: "T378XL", farba: "light cyan" }), [photo]);
+  assert.deepEqual(await find({ kod: "T378XL", farba: "cyan" }), [cyan]);
+  assert.deepEqual(await find({ kod: "46490401" }), [numeric]);
+  assert.deepEqual(await find({ kod: "TN319Y" }), [dual]);
+  assert.deepEqual(await find({ kod: "CEXV11" }), [exv]);
+  assert.deepEqual(await find({ kod: "C-EXV 11" }), [exv]);
+  assert.deepEqual(await find({ kod: "11" }), []);
+  const short = product({ name: "Canon C-EXV 8C azúrová tonerová náplň", product_brand: "Canon" });
+  const dymo = product({ name: "DYMO originál páska 45013 D1 Black On White Tape (12mm)", product_brand: "DYMO" });
+  assert.deepEqual(await advisorMatches([short], new URLSearchParams({ kod: "CEXV8C" })), [short]);
+  assert.deepEqual(await advisorMatches([dymo], new URLSearchParams({ kod: "45013" })), [dymo]);
+  const tape = product({ name: "BROTHER TZ131 páska (12mm)", product_brand: "Brother" });
+  const dell = product({ name: "Dell 593-10329 (NX994) renovovaný toner", product_brand: "Dell" });
+  const lookup = (kod: string) => advisorMatches([tape, dell], new URLSearchParams({ kod }));
+  assert.deepEqual(await lookup("12mm"), []);
+  assert.deepEqual(await lookup("593"), []);
+  assert.deepEqual(await lookup("593-10329"), [dell]);
+  const unbranded = { ...photo, product_type_key: "compatible" };
+  const original = { ...photo, product_type_key: "original" };
+  const pair = [original, unbranded];
+  assert.deepEqual(await advisorMatches(pair, new URLSearchParams({ kod: "T378XL" })), [unbranded, original]);
+  assert.match(buildAiProductFeed([photo], GENERATED_AT), /<tm:color>Svetlá azúrová/);
 });
