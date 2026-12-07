@@ -111,7 +111,6 @@ export const hpPlusAdviceArticle: AdviceArticle = {
     { href: 'https://support.hp.com/my-en/document/ish_2405837-1980674-16', label: 'HP: regionálna kompatibilita tonerov HP 207A a 207X' },
     { href: 'https://h10032.www1.hp.com/ctg/Manual/c06434360.pdf#page=81', label: 'HP: príručka M255 – aktualizácie firmvéru' },
     { href: 'https://h10032.www1.hp.com/ctg/Manual/c06434335.pdf#page=112', label: 'HP: slovenská príručka M282–M285 – aktualizácie firmvéru' },
-    { href: 'https://manuals.plus/m/571e1ec4f168b87dd02861ff70913bb2ac4af01374f7d30ad657ae1771ad70d5', label: 'Static Control: vypnutie automatických aktualizácií M255, M282 a M283' },
     { href: 'https://support.hp.com/ca-en/document/ish_5098782-5098911-16', label: 'HP: požiadavky aktivovaného HP+' },
     { href: 'https://www.hp.com/us-en/printers/hp-plus/faq.html', label: 'HP: HP+ a rozdiel oproti Instant Ink' },
     { href: 'https://support.hp.com/us-en/document/ish_7569532-7569576-16', label: 'HP: Cartridge Policy a Cartridge Protection pri MFP 4301–4303' },
