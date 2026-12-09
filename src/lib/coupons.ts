@@ -230,8 +230,7 @@ export async function validateCheckoutCoupon(customerId: number | undefined, raw
   const marketing = code === "ITWEB10" ? { percent: 10, scope: "compatible" as const, expiresAt: "2026-12-12T00:00:00+01:00" } : null;
   if (marketing) {
     if (isExpired(marketing.expiresAt)) return { ok: false, code, reason: "Kupón už expiroval." };
-    const issued = await getIssuedCoupon(code);
-    if (issued?.usedAt || (await usage(code)).used) return { ok: false, code, reason: "Kupón už bol použitý." };
+    // This campaign permits repeated redemptions until its expiry.
     const discount = couponDiscount(marketing, cart);
     if (discount <= 0) return { ok: false, code, reason: "Kupón platí iba na kompatibilné tonery." };
     return { ok: true, code, type: "marketing", label: "Predvianočná zľava 10 %", ...marketing, discount };
