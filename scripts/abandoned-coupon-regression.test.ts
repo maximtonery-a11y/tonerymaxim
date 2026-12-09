@@ -126,3 +126,21 @@ test('unavailable usage history fails eligibility verification instead of declar
   await assert.rejects(app.validateCheckoutCoupon(f.id, f.code, cart), /unavailable/);
   await assert.rejects(app.getBestAutoCoupon(f.id, cart), /unavailable/);
 });
+
+test('ITWEB10 is compatible-only, expires at Slovak midnight and allows repeat redemptions', async () => {
+  const realNow = Date.now;
+  try {
+    Date.now = () => Date.parse('2026-12-11T22:59:00Z');
+    fixture();
+    const result = await app.validateCheckoutCoupon(undefined, 'itweb10', cart);
+    assert.equal(result.ok, true);
+    assert.equal(result.discount, 2);
+    assert.equal(result.type, 'marketing');
+    assert.equal((await app.validateCheckoutCoupon(undefined, 'ITWEB10', [{ ...cart[0], name: 'Originálny toner', product_type_key: 'original' }])).ok, false);
+    Date.now = () => Date.parse('2026-12-11T23:00:00Z');
+    assert.equal((await app.validateCheckoutCoupon(undefined, 'ITWEB10', cart)).ok, false);
+    Date.now = () => Date.parse('2026-12-11T22:59:00Z');
+    await app.markCouponUsed(undefined, result, 90002);
+    assert.equal((await app.validateCheckoutCoupon(undefined, 'ITWEB10', cart)).ok, true);
+  } finally { Date.now = realNow; }
+});
