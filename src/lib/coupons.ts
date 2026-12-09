@@ -226,6 +226,17 @@ export async function validateCheckoutCoupon(customerId: number | undefined, raw
   const code = normalizeCouponCode(rawCode);
   if (!code) return { ok: false, code: "", reason: "Zadajte kód kupónu." };
 
+  // Explicit, time-limited campaign codes; never use the MAXIM guest fallback.
+  const marketing = code === "ITWEB10" ? { percent: 10, scope: "compatible" as const, expiresAt: "2026-12-12T00:00:00+01:00" } : null;
+  if (marketing) {
+    if (isExpired(marketing.expiresAt)) return { ok: false, code, reason: "Kupón už expiroval." };
+    const issued = await getIssuedCoupon(code);
+    if (issued?.usedAt || (await usage(code)).used) return { ok: false, code, reason: "Kupón už bol použitý." };
+    const discount = couponDiscount(marketing, cart);
+    if (discount <= 0) return { ok: false, code, reason: "Kupón platí iba na kompatibilné tonery." };
+    return { ok: true, code, type: "marketing", label: "Predvianočná zľava 10 %", ...marketing, discount };
+  }
+
   if (customerId) {
     const customer = await getWooCustomerById(customerId);
     if (!customer) return { ok: false, code, reason: "Zákaznícky účet sa nenašiel." };
