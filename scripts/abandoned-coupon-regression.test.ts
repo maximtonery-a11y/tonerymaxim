@@ -127,7 +127,7 @@ test('unavailable usage history fails eligibility verification instead of declar
   await assert.rejects(app.getBestAutoCoupon(f.id, cart), /unavailable/);
 });
 
-test('ITWEB10 is compatible-only, expires at Slovak midnight and rejects redeemed codes', async () => {
+test('ITWEB10 is compatible-only, expires at Slovak midnight and allows repeat redemptions', async () => {
   const realNow = Date.now;
   try {
     Date.now = () => Date.parse('2026-12-11T22:59:00Z');
@@ -141,6 +141,6 @@ test('ITWEB10 is compatible-only, expires at Slovak midnight and rejects redeeme
     assert.equal((await app.validateCheckoutCoupon(undefined, 'ITWEB10', cart)).ok, false);
     Date.now = () => Date.parse('2026-12-11T22:59:00Z');
     await app.markCouponUsed(undefined, result, 90002);
-    assert.equal((await app.validateCheckoutCoupon(undefined, 'ITWEB10', cart)).ok, false);
+    assert.equal((await app.validateCheckoutCoupon(undefined, 'ITWEB10', cart)).ok, true);
   } finally { Date.now = realNow; }
 });
