@@ -32,7 +32,13 @@ def candidates(item, brand, title, kind, is_set, refurbished):
     if 'universal ink' in title.lower():
         codes = ['universal ink']
     noun = 'sada' if is_set else ('toner' if kind == 'toner' else 'náplň')
-    qualifier = {('toner', True): 'renovovaný', ('toner', False): 'kompatibilný'}.get((noun, refurbished), 'renovovaná' if refurbished else 'kompatibilná')
+    if noun == 'toner':
+        qualifier = 'renovovaný' if refurbished else 'kompatibilný'
+        color = {'čierna': 'čierny', 'azúrová': 'azúrový', 'žltá': 'žltý',
+                 'purpurová': 'purpurový', 'sivá': 'sivý', 'farebná': 'farebný',
+                 'trojfarebná': 'trojfarebný'}.get(color, color)
+    else:
+        qualifier = 'renovovaná' if refurbished else 'kompatibilná'
     forms = []
     for code in codes:
         model = clean(code)
@@ -44,8 +50,8 @@ def candidates(item, brand, title, kind, is_set, refurbished):
         if not is_set:
             if not refurbished:
                 forms.append(base)
-            forms.append(f'{specific} {color}')
-        forms += [specific, f'{specific} {color}', f'{qualifier} {specific} {color}']
+            forms.append(f'{color} {specific}')
+        forms += [specific, f'{color} {specific}', f'{qualifier} {specific} {color}']
         if 'premium' in title.lower():
             forms.append(f'{specific} {color} premium')
         if 'patent free' in title.lower():
