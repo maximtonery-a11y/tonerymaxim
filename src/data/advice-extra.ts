@@ -1,4 +1,5 @@
 import type { AdviceArticle } from "./advice";
+import { HP_FIRMWARE_CHECK } from "../lib/hp-toner-help.ts";
 import { hpPlusAdviceArticle } from './hp-plus-advice.ts';
 import { photoSearchAdvice } from './photo-search-advice.ts';
 
@@ -80,12 +81,13 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     links: [{ href: "/poradna/toner-bez-cipu-no-chip-co-to-znamena", label: "Čo znamená No chip" }, { href: "/poradna/hp-supply-memory-error-co-robit", label: "Supply Memory Error" }, { href: "/kontakt", label: "Overiť variant kazety" }],
   },
   {
-    published: "2026-08-14", updated: "2026-10-19", category: "cipy-firmware", slug: "aktualizacia-firmveru-a-kompatibilny-toner", readingMinutes: 8,
-    title: "Aktualizácie firmvéru tlačiarní a kompatibilné tonery",
+    published: "2026-08-14", updated: "2026-12-10", category: "cipy-firmware", slug: "aktualizacia-firmveru-a-kompatibilny-toner", readingMinutes: 8,
+    title: "HP po aktualizácii odmieta kompatibilný toner? Ako nájsť funkčnú náhradu",
     description: "Aktuálny prehľad kompatibility čipov, vplyv firmvéru tlačiarne na alternatívne náplne a pomoc s preprogramovaním alebo výmenou čipu.",
     answer: "Firmvér riadi aj komunikáciu tlačiarne so spotrebným materiálom. Nová aktualizácia môže pri niektorých modeloch zmeniť rozpoznávanie kompatibilných čipov. Ak tlačiareň po aktualizácii náplň odmietne a je dostupná novšia verzia čipu, v ToneryMaxim ho vieme podľa typu náplne preprogramovať alebo vymeniť. Najskôr potrebujeme presný model tlačiarne, označenie náplne, verziu firmvéru a chybové hlásenie.",
     topics: ["firmvér tlačiarne", "kompatibilný toner", "aktualizácia HP", "čip kazety"],
     sections: [
+      { heading: "Kde kúpiť funkčnú náhradu po aktualizácii HP?", paragraphs: [HP_FIRMWARE_CHECK, "Ak dodávateľ pre váš model a verziu firmvéru potvrdí dostupnosť kazety s vhodným novším čipom, odporučíme konkrétny variant. Ak máte aktivované HP+, použite kazetu určenú pre HP+ podľa podmienok výrobcu."] },
       { heading: "Čo firmvér ovplyvňuje", paragraphs: ["Firmvér ovláda tlač, sieťové služby, bezpečnosť aj komunikáciu so spotrebným materiálom. Zmena preto môže priniesť opravu, novú funkciu alebo odlišné správanie pri kazete."], bullets: ["bezpečnostné opravy", "sieťová komunikácia", "kvalita a stabilita tlače", "rozpoznávanie spotrebného materiálu"] },
       { heading: "Kontrolný zoznam pred aktualizáciou", paragraphs: ["Ak používate kompatibilné náplne, odporúčame automatickú inštaláciu firmvéru vypnúť a aktualizáciu vykonať manuálne až po overení kompatibility čipu. Na stránke výrobcu vyhľadajte presný model a poznámky k vydaniu. Bezpečnostné opravy posudzujte podľa spôsobu pripojenia a používania tlačiarne."], bullets: ["Zapíšte si aktuálnu verziu firmvéru.", "Overte podporu čipu používanej náplne.", "Aktualizujte iba z oficiálneho zdroja výrobcu.", "Počas aktualizácie neprerušujte napájanie."] },
       { heading: "Čo robiť, keď tlačiareň po aktualizácii náplň odmietne", paragraphs: ["Nevyhadzujte náplň. Odfoťte presné hlásenie a zistite verziu firmvéru v nastaveniach alebo na konfiguračnej strane tlačiarne. Pošlite nám model zariadenia a označenie náplne. Ak je pre konkrétnu kazetu dostupná novšia verzia, čip preprogramujeme alebo fyzicky vymeníme. Náplň nám treba doručiť; úpravu nie je možné vykonať na diaľku."], note: "Nie každý čip sa dá preprogramovať a nová verzia nemusí byť dostupná okamžite. Možnosť a spôsob úpravy preto vždy najskôr potvrdíme." },
@@ -93,6 +95,7 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     faq: [
       { question: "Mám vypnúť automatické aktualizácie?", answer: "Ak používate kompatibilné náplne, odporúčame vypnúť ich automatickú inštaláciu a pred manuálnou aktualizáciou overiť kompatibilitu čipu. Bezpečnostné opravy však neignorujte; posúďte ich podľa pripojenia a používania zariadenia." },
       { question: "Dá sa vždy vrátiť starší firmvér?", answer: "Nie. Výrobca to nemusí podporovať a neoficiálny postup môže zariadenie poškodiť." },
+      { question: "Kde kúpiť kompatibilný toner pre HP tlačiareň po aktualizácii firmvéru?", answer: HP_FIRMWARE_CHECK },
       { question: "Viete aktualizovať čip na mojej náplni?", answer: "Podľa typu náplne vieme dostupný čip preprogramovať alebo vymeniť. Potrebujeme náplň fyzicky doručiť a pred úpravou overiť model tlačiarne, označenie náplne, verziu firmvéru a dostupnosť vhodného čipu." },
       { question: "Ovplyvní aktualizácia originálny toner?", answer: "Spravidla nie negatívne, ale každú konkrétnu zmenu treba posudzovať podľa modelu a poznámok k vydaniu." },
     ],
