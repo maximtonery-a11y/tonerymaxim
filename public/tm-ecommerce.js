@@ -95,13 +95,25 @@
   };
 
   var pendingPurchases = new Map();
+  var queuedPurchases = new Set();
 
   function sendPurchase(purchase) {
     if (window.tmGoogleAnalyticsConsent !== true) return;
     var dedupeKey = 'tm_ga4_purchase_' + purchase.transaction_id.replace(/[^a-zA-Z0-9_-]/g, '');
+    if (queuedPurchases.has(dedupeKey)) return;
     try { if (localStorage.getItem(dedupeKey)) return; } catch (_) {}
-    emit('purchase', purchase);
-    try { localStorage.setItem(dedupeKey, new Date().toISOString()); } catch (_) {}
+    queuedPurchases.add(dedupeKey);
+    try {
+      if (typeof window.tmLoadGoogleTagForPurchase === 'function') window.tmLoadGoogleTagForPurchase();
+      emit('purchase', Object.assign({}, purchase, {
+        // A queued event can be lost when an order confirmation is closed before the tag loads.
+        event_callback: function () {
+          try { localStorage.setItem(dedupeKey, new Date().toISOString()); } catch (_) {}
+        }
+      }));
+    } catch (_) {
+      queuedPurchases.delete(dedupeKey);
+    }
   }
 
   window.addEventListener('tm:cookies', function () {

@@ -46,25 +46,64 @@ test('Google purchase uses merchandise after discounts, matches item revenue and
   assert.deepEqual(exit.items.map(x => x.price), [9, 10]);
 });
 
-test('Verified purchase waits for consent and reload deduplication uses the same transaction ID', () => {
-  const events: any[] = [], internal: any[] = [];
+test('A consented, verified receipt starts Google immediately and retries only unprocessed purchases on reload', () => {
+  const internal: any[] = [];
   const memory = new Map<string, string>();
   const storage = { getItem: (key:string) => memory.get(key), setItem: (key:string, value:string) => memory.set(key, value) };
-  const handlers: Record<string, Function> = {};
-  const win: any = { addEventListener: (key:string, fn:Function) => { handlers[key] = fn; },
-    gtag: (...args:any[]) => events.push(args), tmTrackAnalytics: (...args:any[]) => internal.push(args) };
+  const tag = readFileSync(new URL('../public/tm-google-tags.js', import.meta.url), 'utf8');
   const client = readFileSync(new URL('../public/tm-ecommerce.js', import.meta.url), 'utf8');
-  function load() { runInNewContext(client, { window: win, document: { readyState: 'complete' }, location: { pathname: '/platba-dokoncena' }, localStorage: storage }); }
-  load();
+  function load() {
+    const scripts: string[] = [];
+    const events = new EventTarget();
+    const window: any = {
+      addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
+      localStorage: storage, setTimeout: () => 1, clearTimeout() {},
+      tmTrackAnalytics: (...args:any[]) => internal.push(args)
+    };
+    const document = {
+      readyState: 'complete', currentScript: { dataset: { googleTagId: 'G-TEST' } },
+      referrer: 'https://gate.gopay.com/pay', createElement: () => ({}),
+      head: { appendChild: (element: { src: string }) => scripts.push(element.src) }
+    };
+    const context = { window, document, location: { pathname: '/platba-dokoncena' }, localStorage: storage, URL };
+    runInNewContext(tag, context);
+    runInNewContext(client, context);
+    return {
+      scripts,
+      purchases: () => window.dataLayer.filter((entry:any) => entry[0] === 'event' && entry[1] === 'purchase'),
+      consent: () => events.dispatchEvent(new CustomEvent('tm:cookies', { detail: { analytics: true } })),
+      track: (receipt: unknown) => window.tmTrackPurchase('TEST-001', { cart: testOrder.cart }, 17.40, receipt)
+    };
+  }
   const receipt = purchaseMeasurement(testOrder);
-  const track = () => win.tmTrackPurchase('TEST-001', { cart: testOrder.cart }, 17.40, receipt);
-  track(); assert.equal(events.length, 0);
+  const first = load();
+  first.track(receipt);
+  assert.equal(first.purchases().length, 0);
+  assert.equal(first.scripts.length, 0);
   assert.equal(internal[0][1].value, 17.40);
-  win.tmGoogleAnalyticsConsent = true; handlers['tm:cookies']();
-  load(); track();
-  assert.equal(events.length, 1);
-  assert.equal(events[0][2].value, 10);
-  assert.equal(events[0][2].transaction_id, 'TEST-001');
+
+  memory.set('tm_cookie_consent_v10', '{"analytics":true}');
+  first.consent();
+  first.track(receipt);
+  assert.deepEqual(first.scripts, ['https://www.googletagmanager.com/gtag/js?id=G-TEST']);
+  assert.equal(first.purchases().length, 1);
+  assert.equal(memory.has('tm_ga4_purchase_TEST-001'), false);
+
+  const retried = load();
+  retried.track({ ...receipt, transaction_id: 'INVALID' });
+  assert.equal(retried.purchases().length, 0);
+  assert.equal(retried.scripts.length, 0);
+  retried.track(receipt);
+  const payload = retried.purchases()[0][2];
+  assert.equal(payload.value, 10);
+  assert.equal(payload.currency, 'EUR');
+  assert.equal(payload.transaction_id, 'TEST-001');
+  payload.event_callback();
+
+  const reopened = load();
+  reopened.track(receipt);
+  assert.equal(reopened.purchases().length, 0);
+  assert.equal(reopened.scripts.length, 0);
   assert.equal(internal.length, 1);
 });
 
@@ -76,7 +115,7 @@ test('Only a payment gateway return on the receipt page ignores the referral', (
     runInNewContext(source, { window: win, document: { currentScript: { dataset: { googleTagId: 'G-TEST' } }, referrer }, location: { pathname }, URL });
     return calls.find(call => call[0] === 'config')[2];
   }
-  for (const host of ['checkout.gopay.com','gate.gopay.cz']) assert.equal(config('https://' + host + '/pay', '/platba-dokoncena').ignore_referrer, true);
+  for (const host of ['checkout.gopay.com','gate.gopay.cz','gate.gopay.com']) assert.equal(config('https://' + host + '/pay', '/platba-dokoncena').ignore_referrer, true);
   assert.equal(config('https://checkout.gopay.com.example.org/', '/platba-dokoncena').ignore_referrer, undefined);
   assert.equal(config('https://www.google.sk/', '/platba-dokoncena').ignore_referrer, undefined);
   assert.equal(config('https://checkout.gopay.com/', '/produkty').ignore_referrer, undefined);
