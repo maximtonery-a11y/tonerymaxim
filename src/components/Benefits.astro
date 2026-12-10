@@ -1,3 +1,6 @@
+---
+import HeurekaSummary from "./HeurekaSummary.astro";
+---
 <section class="benefits">
   <div class="wrap">
     <section class="benefits-heureka" aria-label="Recenzie zákazníkov z Heureky">
@@ -5,10 +8,7 @@
         <div class="benefits-heureka-brand">
           <span class="benefits-heureka-label">Overené recenzie zákazníkov</span>
           <span class="benefits-heureka-summary">
-            <span class="benefits-heureka-stars" data-heureka-stars aria-hidden="true">★★★★★</span>
-            <strong><span data-heureka-rating>4,9</span>/5</strong>
-            <small><b data-heureka-count>1 326</b> recenzií</small>
-            <small><b data-heureka-recommendation>100 %</b> odporúča</small>
+            <HeurekaSummary />
           </span>
         </div>
 

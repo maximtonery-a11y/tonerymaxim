@@ -72,6 +72,11 @@ ToneryMaxim.sk pomáha zákazníkom nájsť správnu náplň podľa presného mo
 
 ## Strojové indexy
 
+- [Kompletný produktový katalóg a služby predajcu](${ORIGIN}/ai-product-feed.xml)
+- [ChatGPT produktový feed](${ORIGIN}/chatgpt-product-feed.csv)
+- [Google Merchant produktový feed](${ORIGIN}/merchant-feed.xml)
+- [Heureka produktový feed](${ORIGIN}/heureka.xml)
+
 - [XML sitemap](${ORIGIN}/sitemap.xml)
 - [Produkty sitemap](${ORIGIN}/sitemap-products.xml)
 - [Tlačiarne sitemap](${ORIGIN}/sitemap-printers.xml)

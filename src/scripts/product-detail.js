@@ -1122,15 +1122,10 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
 
           <button type="button" class="buy-now" data-buy-now>Kúpiť ihneď</button>
 
-          <a class="heureka-mini purchase-heureka" href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer" aria-label="Overené hodnotenie obchodu ToneryMaxim na Heureke">
-            <span data-heureka-stars aria-hidden="true">★★★★★</span>
-            <strong><span data-heureka-rating>4,9</span>/5</strong>
-            <small><b data-heureka-count>1 326</b> overených recenzií obchodu na Heureke</small>
-          </a>
-
+          <div data-purchase-rating></div>
           <div class="purchase-note">
-            <span>✓ Pred nákupom overíme kompatibilitu</span>
-            <span>✓ Pri probléme pomôžeme nájsť riešenie</span>
+            <a href="#sluzby-pri-nakupe">Doručenie, vrátenie do 14 dní a pomoc pri nákupe</a>
+            <a href="/reklamacia-online">Potrebujete výmenu? Online reklamácia</a>
           </div>
         </aside>
       </section>
@@ -1143,6 +1138,14 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
       </section>
 
     `;
+
+    const rating = root.querySelector("[data-service-rating]")?.cloneNode(true);
+    if (rating) {
+      rating.removeAttribute("data-service-rating");
+      rating.className = "heureka-mini purchase-heureka";
+      rating.setAttribute("aria-label", "Recenzie obchodu ToneryMAXIM na Heureke");
+      root.querySelector("[data-purchase-rating]").append(rating);
+    }
 
     root.querySelector("[data-product-tail]").innerHTML = `
       ${productSafetyHtml(product)}

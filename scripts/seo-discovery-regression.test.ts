@@ -115,9 +115,10 @@ test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing
     product({ id: 23, product_type_key: "original", price: 0 }),
   ]);
   assert.equal(feed.count, 2);
+  assert.match(feed.body, /"refurbished","https:\/\/www.tonerymaxim.sk","true","14","https:\/\/www.tonerymaxim.sk\/odstupenie-od-zmluvy"/);
   assert.match(feed.body, /Interný kód obchodu \(SKU\): 054480/);
   assert.match(buildAiProductFeed([original], GENERATED_AT), /<tm:sku>054480<\/tm:sku>/);
-  assert.match(feed.body, /^item_id,title,description,url,brand,seller_name,image_url,availability,price,target_countries,store_country,sale_price\r\n/);
+  assert.match(feed.body, /^item_id,title,description,url,brand,seller_name,image_url,availability,price,target_countries,store_country,sale_price,condition,seller_url,accepts_returns,return_deadline_in_days,return_policy,gtin,mpn\r\n/);
   assert.match(feed.body, /"17","Brother TN-2421 čierny originálny toner","Originál, kazeta ""Black""\. Interný kód obchodu/);
   assert.match(feed.body, /"in_stock","22.00 EUR","\[""SK""\]","SK","18.50 EUR"/);
   assert.match(feed.body, /"HATONA","ToneryMAXIM\.sk".*"out_of_stock"/);
@@ -319,5 +320,17 @@ test("changed Woo price reaches Google, Heureka, public AI XML and ChatGPT CSV f
     assert.ok(ai.includes(`<g:price>${price} EUR</g:price>`));
     assert.ok(ai.includes("<g:condition>refurbished</g:condition>"));
     assert.ok(buildChatGptProductFeed([item]).body.includes(`"SK","${price} EUR"`));
+  }
+});
+
+
+test("Heureka delivery includes pickup, courier and COD at both sides of the free shipping threshold", (t) => {
+  setEnv(t, "HEUREKA_FEED_MIN_PRODUCTS", "1");
+  for (const [price, pickup, courier, cash] of [[28.99, "2.90", "3.90", "4.10"], [29, "0.00", "0.00", "1.20"]]) {
+    const { xml } = buildHeurekaFeed([product({ price })]);
+    for (const id of ["DPD_PICKUP", "GLS_PARCELSHOP"]) {
+      assert.ok(xml.includes(`<DELIVERY_ID>${id}</DELIVERY_ID>\n      <DELIVERY_PRICE>${pickup}</DELIVERY_PRICE>\n      <DELIVERY_PRICE_COD>${cash}</DELIVERY_PRICE_COD>`));
+    }
+    for (const id of ["DPD", "GLS"]) assert.ok(xml.includes(`<DELIVERY_ID>${id}</DELIVERY_ID>\n      <DELIVERY_PRICE>${courier}</DELIVERY_PRICE>`));
   }
 });

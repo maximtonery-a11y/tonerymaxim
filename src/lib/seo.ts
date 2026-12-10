@@ -1,3 +1,4 @@
+import { availableOptions } from "./ai-commerce/options.ts";
 import { compactKey, type TmProduct } from './tm-products-cache.ts';
 import { cleanGtin, cleanMpn, cleanProductBrand, gtinSchemaProperty } from './product-identifiers.ts';
 import { buildProductSeo } from './catalog-seo-text.ts';
@@ -178,13 +179,20 @@ export function productJsonLd(origin: string, product: TmProduct) {
         ? 'https://schema.org/RefurbishedCondition'
         : 'https://schema.org/NewCondition',
       seller: { '@id': `${origin}/#organization` },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'SK' },
+        shippingRate: { '@type': 'MonetaryAmount', currency: 'EUR', value: availableOptions('SK', price, 'dpd_courier').selectedShipping?.price },
+        shippingSettingsLink: origin + '/doprava-a-platba',
+      },
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
         applicableCountry: 'SK',
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: 14,
         returnMethod: 'https://schema.org/ReturnByMail',
-        returnFees: 'https://schema.org/ReturnShippingFees',
+        returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+        merchantReturnLink: origin + '/odstupenie-od-zmluvy',
       },
     } : undefined,
   };

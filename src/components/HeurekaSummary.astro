@@ -1,0 +1,10 @@
+---
+import { cachedHeureka } from "../lib/heureka-reviews";
+import { heurekaDisplay } from "../lib/heureka-display";
+const { compact = false, header = false } = Astro.props;
+const rating = heurekaDisplay(cachedHeureka());
+---
+{!compact && <span class={header ? "header-heureka-stars" : "footer-heureka-stars"} data-shop-stars aria-hidden="true">{rating.stars}</span>}
+<strong class={header ? "header-heureka-score" : undefined} data-shop-score>{rating.score}</strong>
+<small class={header ? "header-heureka-count" : undefined} data-shop-detail>{rating.detail}</small>
+{!header && !compact && <small data-shop-recommendation>{rating.recommendation}</small>}
