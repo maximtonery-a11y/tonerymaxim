@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { productOemIdentityValue } from "./catalog-query.ts";
 import { cartridgeIdentifiers, verifiedFeedBrand } from "./product-publication-policy.ts";
-import { isAvailableNow } from "./product-availability.ts";
+import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
 const columns = [
@@ -28,12 +28,6 @@ function imageUrl(product: TmProduct): string {
   }
 }
 
-function availability(product: TmProduct): string {
-  if (isAvailableNow(product)) return "in_stock";
-  const status = String(product.stock_status || "").toLowerCase();
-  if (status === "onbackorder") return "backorder";
-  return ["instock", "outofstock"].includes(status) ? "out_of_stock" : "unknown";
-}
 
 function csvCell(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
@@ -57,7 +51,9 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const regularPrice = Number.isFinite(regular) && regular > price ? regular.toFixed(2) : currentPrice;
     const hasSale = Number(regularPrice) > Number(currentPrice);
     const color = feedVariantColor(product);
+    const availability = catalogOfferAvailability(product);
     const facts = [
+      availability === "backorder" && `Na objednávku. ${ORDER_DELIVERY_LABEL}.`,
       product.sku && `Interný kód obchodu (SKU): ${plainText(product.sku, 120)}.`,
       product.product_type_key === "renovated" && "Stav: renovovaný produkt.",
       color && `Variant: ${plainText(color, 100)}.`,
@@ -73,7 +69,7 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const ownIds = cartridgeIdentifiers(product);
     rows.push([
       id, title, description, `${ORIGIN}/produkt/${encodeURIComponent(slug)}`, brand, "ToneryMAXIM.sk",
-      image, availability(product), `${regularPrice} EUR`, '["SK"]', "SK", hasSale ? `${currentPrice} EUR` : "",
+      image, availability, `${regularPrice} EUR`, '["SK"]', "SK", hasSale ? `${currentPrice} EUR` : "",
       product.product_type_key === "renovated" ? "refurbished" : "new",
       ORIGIN, "true", "14", ORIGIN + "/odstupenie-od-zmluvy",
       product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : ownIds.gtin,

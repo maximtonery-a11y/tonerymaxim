@@ -10,6 +10,15 @@ export function isAvailableNow(product: ProductLike) {
   return Number.isFinite(parsed) && parsed > 0;
 }
 
+// Published products with no available units can still be purchased through checkout.
+export function catalogOfferAvailability(product: ProductLike) {
+  if (isAvailableNow(product)) return "in_stock";
+  const status = String(product?.stock_status || "").trim().toLowerCase();
+  if (status === "preorder") return "pre_order";
+  if (["instock", "outofstock", "onbackorder"].includes(status)) return "backorder";
+  return "unknown";
+}
+
 export function storefrontStockText(product: ProductLike) {
   if (!isAvailableNow(product)) return "Na objednávku";
   const quantity = product?.stock_quantity;
