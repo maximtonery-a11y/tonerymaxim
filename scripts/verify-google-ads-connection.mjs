@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { activateLabels } from './shopping-label-groups.mjs';
 
 // Match the intended customer and campaign without publishing account identifiers.
 const customerDigest = '3319f88a3d311d8e1aeff895187b9b23edc0e558ce2518c38920e1310b113ca5';
@@ -18,7 +19,12 @@ async function request(path, data) {
     redirect: 'error',
     signal: AbortSignal.timeout(30000),
   });
-  if (!response.ok) throw new Error('Google Ads API returned HTTP ' + response.status);
+  if (!response.ok) {
+    const error = (await response.json().catch(() => ({}))).error;
+    const codes = (error?.details || []).flatMap(d => (d.errors || []).flatMap(e => Object.values(e.errorCode || {})));
+    const safeCodes = codes.filter(c => typeof c === 'string' && /^[A-Z0-9_]+$/.test(c));
+    throw new Error('Google Ads HTTP ' + response.status + ' ' + [...new Set(safeCodes)].join(' '));
+  }
   return response.json();
 }
 
@@ -29,13 +35,26 @@ const customer = accounts.resourceNames?.find((name) =>
 if (!customer) throw new Error('The service account cannot see the expected Google Ads customer.');
 
 const query = "SELECT campaign.resource_name FROM campaign WHERE campaign.advertising_channel_type = 'SHOPPING' AND campaign.status != 'REMOVED'";
-let pageToken;
-do {
-  const page = await request(customer + '/googleAds:search', { query, pageToken });
-  if (page.results?.some(({ campaign }) => digest(campaign.resourceName) === shoppingDigest)) {
-    console.log('Verified access to the expected Shopping campaign.');
-    break;
-  }
-  pageToken = page.nextPageToken;
-  if (!pageToken) throw new Error('The expected Shopping campaign was not found.');
-} while (pageToken);
+async function search(account, query) {
+  const results = [];
+  let pageToken;
+  do {
+    const page = await request(account + '/googleAds:search', { query, pageToken });
+    results.push(...(page.results || []));
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return results;
+}
+
+const campaigns = await search(customer, query);
+const campaign = campaigns.find(r => digest(r.campaign.resourceName) === shoppingDigest)?.campaign;
+if (!campaign) throw new Error('The expected Shopping campaign was not found.');
+console.log('Verified access to the expected Shopping campaign.');
+
+const mode = process.env.SHOPPING_MODE || 'verify';
+if (mode !== 'verify') {
+  await activateLabels({
+    customer, campaign: campaign.resourceName, mode, search, request,
+    selectionFile: process.env.RUNNER_TEMP + '/paid-selection.json',
+  });
+}
