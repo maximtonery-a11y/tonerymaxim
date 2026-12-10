@@ -21,3 +21,63 @@ test('Merchant normalizácia rozlíši zamietnuté a obmedzené produkty',()=>{c
 
 test('Merchant API používa iba OAuth a read-only v1 list endpointy',async()=>{const calls:string[]=[];const fetcher:any=async(input:any)=>{const url=String(input);calls.push(url);if(url.includes('oauth2.googleapis.com'))return new Response(JSON.stringify({access_token:'token'}),{status:200});if(url.includes('/products/v1/'))return new Response(JSON.stringify({products:[]}),{status:200});if(url.includes('/issueresolution/v1/'))return new Response(JSON.stringify({aggregateProductStatuses:[]}),{status:200});return new Response(JSON.stringify({accountIssues:[]}),{status:200})};const out=await syncMerchantApi({GOOGLE_MERCHANT_CENTER_ID:'55',GOOGLE_MERCHANT_CLIENT_ID:'id',GOOGLE_MERCHANT_CLIENT_SECRET:'secret',GOOGLE_MERCHANT_REFRESH_TOKEN:'refresh'},fetcher);assert.equal(out.configured,true);assert.ok(calls.some(x=>x.includes('/products/v1/accounts/55/products')));assert.ok(calls.some(x=>x.includes('/issueresolution/v1/accounts/55/aggregateProductStatuses')));assert.equal(calls.some(x=>/productInputs:(insert|patch)|DELETE/.test(x)),false)});
 
+
+import { purchaseMeasurement } from '../src/lib/purchase-measurement.ts';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const testItem = { id: '123', sku: 'TN-TEST', name: 'Test toner', price: 12.30, qty: 1, product_type_key: 'compatible' };
+const testOrder = { orderNumber: 'TEST-001', currency: 'EUR', cart: [testItem], total: 17.40, shippingPrice: 3.90, paymentPrice: 1.20 };
+test('Google purchase uses merchandise after discounts, matches item revenue and keeps transport and tax separate', () => {
+  const order = purchaseMeasurement(testOrder);
+  assert.equal(order.value, 10);
+  assert.equal(order.shipping, 3.17);
+  assert.equal(order.tax, 3.25);
+  assert.equal(order.items[0].price, 10);
+  const mixed = purchaseMeasurement({ ...testOrder, cart: [{ ...testItem, qty: 2 }, { ...testItem, qty: 1, sku: 'OEM', product_type_key: 'original' }],
+    total: 35.82, shippingPrice: 3.9, paymentPrice: 0, coupon: { ok: true, code: 'TEST', scope: 'compatible', percent: 10, discount: 2.21 }, loyaltyDiscount: 0.31 });
+  const revenue = mixed.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  assert.equal(Math.round(revenue * 100), Math.round(mixed.value * 100));
+  assert.ok(mixed.items[1].price > mixed.items[0].price);
+  assert.equal(Math.round((mixed.value + mixed.shipping + mixed.tax) * 100), 3582);
+  const exit = purchaseMeasurement({ ...testOrder, paymentPrice: 0, shippingPrice: 0, total: 23.37,
+    exitDiscount: 1.23, cart: [testItem, { ...testItem, id: '124', sku: 'OEM', product_type_key: 'original' }] });
+  assert.equal(exit.value, 19);
+  assert.deepEqual(exit.items.map(x => x.price), [9, 10]);
+});
+
+test('Verified purchase waits for consent and reload deduplication uses the same transaction ID', () => {
+  const events: any[] = [], internal: any[] = [];
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key:string) => memory.get(key), setItem: (key:string, value:string) => memory.set(key, value) };
+  const handlers: Record<string, Function> = {};
+  const win: any = { addEventListener: (key:string, fn:Function) => { handlers[key] = fn; },
+    gtag: (...args:any[]) => events.push(args), tmTrackAnalytics: (...args:any[]) => internal.push(args) };
+  const client = readFileSync(new URL('../public/tm-ecommerce.js', import.meta.url), 'utf8');
+  function load() { runInNewContext(client, { window: win, document: { readyState: 'complete' }, location: { pathname: '/platba-dokoncena' }, localStorage: storage }); }
+  load();
+  const receipt = purchaseMeasurement(testOrder);
+  const track = () => win.tmTrackPurchase('TEST-001', { cart: testOrder.cart }, 17.40, receipt);
+  track(); assert.equal(events.length, 0);
+  assert.equal(internal[0][1].value, 17.40);
+  win.tmGoogleAnalyticsConsent = true; handlers['tm:cookies']();
+  load(); track();
+  assert.equal(events.length, 1);
+  assert.equal(events[0][2].value, 10);
+  assert.equal(events[0][2].transaction_id, 'TEST-001');
+  assert.equal(internal.length, 1);
+});
+
+test('Only a payment gateway return on the receipt page ignores the referral', () => {
+  const source = readFileSync(new URL('../public/tm-google-tags.js', import.meta.url), 'utf8');
+  function config(referrer:string, pathname:string) {
+    const calls: any[] = [];
+    const win = { gtag: (...args:any[]) => calls.push(args), addEventListener() {}, localStorage: { getItem: () => '{"analytics":true}' } };
+    runInNewContext(source, { window: win, document: { currentScript: { dataset: { googleTagId: 'G-TEST' } }, referrer }, location: { pathname }, URL });
+    return calls.find(call => call[0] === 'config')[2];
+  }
+  for (const host of ['checkout.gopay.com','gate.gopay.cz']) assert.equal(config('https://' + host + '/pay', '/platba-dokoncena').ignore_referrer, true);
+  assert.equal(config('https://checkout.gopay.com.example.org/', '/platba-dokoncena').ignore_referrer, undefined);
+  assert.equal(config('https://www.google.sk/', '/platba-dokoncena').ignore_referrer, undefined);
+  assert.equal(config('https://checkout.gopay.com/', '/produkty').ignore_referrer, undefined);
+});

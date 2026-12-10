@@ -1846,6 +1846,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       setSubmitProgress(true, "Objednávka bola úspešne uložená. Otvárame potvrdenie objednávky.");
       try { sessionStorage.removeItem("tm_checkout_request_id"); } catch {}
       try {
+        if (data.purchase && data.purchase.transaction_id === String(data.orderNumber)) {
+          sessionStorage.setItem("tm_purchase_receipt", JSON.stringify({ purchase: data.purchase, total: data.total }));
+        }
         sessionStorage.setItem("tm_confirmed_order", String(data.orderNumber || ""));
       } catch {}
       window.location.href = `/platba-dokoncena?order=${encodeURIComponent(data.orderNumber || "—")}&method=${encodeURIComponent(orderPreview.payment)}`;
