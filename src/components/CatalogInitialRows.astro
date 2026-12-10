@@ -2,10 +2,13 @@
 import { getDispatchParts } from "../scripts/dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability";
 
+import { verifiedFeedBrand } from "../lib/product-publication-policy";
+import type { TmProduct } from "../lib/tm-products-cache";
+
 type Product = Record<string, any>;
 
-const catalogProps = Astro.props as { products?: Product[]; specialProducts?: Product[]; showSpecialAsProducts?: boolean };
-const { products = [], showSpecialAsProducts = false } = catalogProps;
+const catalogProps = Astro.props as { products?: Product[]; specialProducts?: Product[]; showSpecialAsProducts?: boolean; showOfferIdentity?: boolean };
+const { products = [], showSpecialAsProducts = false, showOfferIdentity = false } = catalogProps;
 
 const money = (value: unknown) => new Intl.NumberFormat("sk-SK", {
   style: "currency",
@@ -122,6 +125,8 @@ const specialGroups = [
   const capacity = product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené";
   const dispatch = dispatchInfo(product);
   const pagePrice = costPerPage(product);
+  const sku = showOfferIdentity ? String(product.sku ?? "").trim() : "";
+  const cartridgeBrand = showOfferIdentity ? verifiedFeedBrand(product as TmProduct) : "";
   return (
     <>
       {showGroup && <h2 class={`tm-mobile-product-group tm-mobile-product-group--${type.key}`}>{groupTitle(type.key)}</h2>}
@@ -148,6 +153,8 @@ const specialGroups = [
           <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Kompatibilita bude doplnená."}</p>
           <div class="tm-row-info-line">
             <div class="tm-row-meta">
+              {sku && <span>Kód produktu: {sku}</span>}
+              {cartridgeBrand && <span>Značka náplne: {cartridgeBrand}</span>}
               <span class="tm-meta-color"><i style={`--swatch:${colorHex(color)}`}></i>{color}</span>
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>{capacity}</span>
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z"></path><path d="m8.5 12 2.2 2.2 4.8-5"></path></svg>24 mes. záruka</span>

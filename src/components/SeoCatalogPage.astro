@@ -55,6 +55,7 @@ interface Props {
   pagination?: Pagination;
   productFirst?: boolean;
   productTypeFilters?: boolean;
+  showOfferIdentity?: boolean;
   commerceBenefits?: CommerceBenefit[];
   typeComparison?: TypeComparison[];
   recommendationCard?: RecommendationCard;
@@ -83,6 +84,7 @@ const {
   pagination,
   productFirst = false,
   productTypeFilters = false,
+  showOfferIdentity = false,
   commerceBenefits = [],
   typeComparison = [],
   recommendationCard,
@@ -295,7 +297,7 @@ const jsonLd = [
             {shownProducts.length > 0 ? (
               <>
                 <div class="catalog-list seo-catalog-list">
-                  <CatalogInitialRows products={shownProducts} />
+                  <CatalogInitialRows products={shownProducts} showOfferIdentity={showOfferIdentity} />
                 </div>
                 {pagination && pagination.totalPages > 1 && (
                   <nav class="catalog-pagination" aria-label="Stránkovanie produktov">
