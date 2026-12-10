@@ -1,0 +1,90 @@
+const prefix = 'SK | Katalóg | ';
+const identity = word => word.toLowerCase().replace(/[-\s]+/g, ' ').trim();
+
+export function groupName(product) {
+  const family = product.kind === 'ink' ? 'atramentové náplne' : 'tonery';
+  const type = product.refurbished ? 'Renovované' : 'Kompatibilné';
+  return prefix + product.brand + ' | ' + type + ' ' + (product.isSet ? 'sady – ' : '') + family;
+}
+export const isCatalogGroup = name => name.startsWith(prefix);
+
+export function selectKeywords(products, reserved = []) {
+  const taken = new Set(reserved.map(identity));
+  const alternatives = new Map();
+  for (const product of products) {
+    for (const term of product.terms) {
+      if (!alternatives.has(term)) alternatives.set(term, []);
+      alternatives.get(term).push(product);
+    }
+  }
+  const choices = new Map();
+  for (const p of products) {
+    const terms = p.terms.filter(term => {
+      if (taken.has(identity(term))) return false;
+      const peers = alternatives.get(term);
+      // A printer series alone must not arbitrarily pick a colour or a bundle.
+      return peers.every(x => x.color === p.color && x.isSet === p.isSet && x.kind === p.kind);
+    });
+    choices.set(p.id, terms);
+  }
+  const owner = new Map();
+  const ordered = [...products].sort((a, b) => choices.get(a.id).length - choices.get(b.id).length);
+  // One exact term per product, avoiding duplicate auctions and preserving unambiguous queries.
+  function assign(product, visited) {
+    for (const term of choices.get(product.id)) {
+      if (visited.has(term)) continue;
+      visited.add(term);
+      const current = owner.get(term);
+      if (!current || assign(current, visited)) {
+        owner.set(term, product);
+        return true;
+      }
+    }
+    return false;
+  }
+  for (const p of ordered) assign(p, new Set());
+  return owner;
+}
+
+export function searchAd(product, group) {
+  const {brand, isSet, refurbished} = product;
+  const ink = product.kind === 'ink';
+  const type = refurbished ? 'Renovované' : 'Kompatibilné';
+  const noun = ink ? 'atramentové náplne' : 'tonery';
+  const headline = isSet ? (ink ? 'Sady atramentových náplní' : 'Sady tonerov')
+    : ink ? 'Atramentové náplne' : 'Tonery';
+  const title = isSet ? 'sady' : ink ? 'náplne' : 'tonery';
+  const catalog = new URL('https://www.tonerymaxim.sk/produkty');
+  catalog.searchParams.set('brand', brand);
+  catalog.searchParams.set('type', refurbished ? 'renovated' : 'compatible');
+  catalog.searchParams.set('category', ink ? 'atramentove-naplne' : 'tonery');
+  const brandHeadline = (headline + ' pre ' + brand).length <= 30
+    ? headline + ' pre ' + brand : 'Náplne pre ' + brand;
+  const typedTitle = type + ' ' + title;
+  const typedBrand = typedTitle + ' pre ' + brand;
+  const firstHeadline = typedBrand.length <= 30 ? typedBrand : typedTitle;
+  const secondHeadline = firstHeadline === typedTitle ? null : typedTitle;
+  const headlines = [
+    firstHeadline, ...(secondHeadline ? [secondHeadline] : []), brandHeadline, 'ToneryMAXIM.sk', 'Doprava zdarma od 29 €',
+    'Vyberte podľa modelu tlačiarne', 'Overte si kód náplne', 'Doručenie aj do boxu',
+    isSet ? 'Vyberte si sadu kaziet' : 'Vyberte si správnu farbu',
+  ];
+  const what = isSet ? (ink ? 'sadu atramentových náplní' : 'sadu tonerov')
+    : ink ? 'atramentovú náplň' : 'toner';
+  const descriptions = [
+    `Hľadáte ${what} pre tlačiareň ${brand}? Vyberte si podľa kódu na kazete.`,
+    isSet ? `${type} sady pre tlačiarne ${brand}. Overte si farby a počet kaziet v balení.`
+      : `${type} ${noun} pre tlačiarne ${brand}. Overte si farbu a dostupnosť.`,
+    'Pri objednávke od 29 € po zľavách máte dopravu zdarma. Vyberte si kuriéra alebo box.',
+    'Na ToneryMAXIM.sk si pred objednaním skontrolujete cenu aj modely tlačiarní.',
+  ];
+  for (const [parts, max] of [[headlines, 30], [descriptions, 90]]) {
+    if (new Set(parts).size !== parts.length || parts.some(s => [...s].length > max)) {
+      throw new Error('Duplicate or oversized Search text for ' + groupName(product));
+    }
+  }
+  return {adGroup: group, status: 'ENABLED', ad: {finalUrls: [catalog.href], responsiveSearchAd: {
+    headlines: headlines.map(text => text === firstHeadline || text === secondHeadline ? {text, pinnedField:'HEADLINE_1'} : {text}),
+    descriptions: descriptions.map(text => ({text})),
+  }}};
+}

@@ -3,7 +3,7 @@ name: Google Ads connection
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/google-ads.yml', 'scripts/shopping-label-groups.mjs']
+    paths: ['.github/workflows/google-ads.yml', 'scripts/shopping-label-groups.mjs', 'scripts/*search*catalog*.mjs', 'scripts/search-feed-keywords.py']
   workflow_dispatch:
     inputs:
       mode:
@@ -11,12 +11,13 @@ on:
         required: true
         default: verify
         type: choice
-        options: [verify, preview, activate]
+        options: [verify, preview, activate, search-preview, search-activate, search-pause]
   schedule:
     - cron: '17,47 * * * *'
+    - cron: '37 7 * * *'
 
 concurrency:
-  group: tonerymaxim-shopping-labels
+  group: tonerymaxim-ads-${{ github.event_name == 'push' && 'dispatch' || (startsWith(inputs.mode, 'search-') || github.event.schedule == '37 7 * * *') && 'search' || 'shopping' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -32,13 +33,16 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - run: gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=activate
+      - run: |
+          gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=activate
+          gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=search-activate
 
   check-shopping:
     if: github.event_name != 'push' && github.repository_id == '1266074631' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     env:
+      SEARCH_MODE: ${{ github.event.schedule == '37 7 * * *' && 'search-activate' || startsWith(inputs.mode, 'search-') && inputs.mode || '' }}
       SHOPPING_MODE: ${{ github.event_name == 'schedule' && 'activate' || inputs.mode || 'verify' }}
     permissions:
       contents: read
@@ -48,8 +52,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Read current public Shopping selection
-        if: env.SHOPPING_MODE != 'verify'
+        if: env.SEARCH_MODE == '' && env.SHOPPING_MODE != 'verify'
         run: python3 scripts/shopping-feed-selection.py "$RUNNER_TEMP/paid-selection.json"
+      - name: Read paid product pages for Search
+        if: env.SEARCH_MODE == 'search-activate' || env.SEARCH_MODE == 'search-preview'
+        run: python3 scripts/search-feed-keywords.py "$RUNNER_TEMP/search-products.json"
       - id: auth
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -61,6 +68,13 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Check the Shopping campaign
+        if: env.SEARCH_MODE == ''
         env:
           ADS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: node scripts/verify-google-ads-connection.mjs
+
+      - name: Synchronize and verify text ads for the Search catalog
+        if: env.SEARCH_MODE != ''
+        env:
+          ADS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/activate-search-catalog.mjs
