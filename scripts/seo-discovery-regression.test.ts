@@ -300,3 +300,24 @@ test("Paid single inks and toners identify compatibility before the printer manu
   assert.match(xml, /Kompatibilný toner pre HP CF230X \(30X\)/);
   assert.match(xml, /Určené pre tlačiarne Canon i-SENSYS MF465dw\./);
 });
+
+test("changed Woo price reaches Google, Heureka, public AI XML and ChatGPT CSV for the same renovated item", (t) => {
+  setEnv(t, "HEUREKA_FEED_MIN_PRODUCTS", "1");
+  for (const price of [22.45, 18.35]) {
+    const item = product({ name: "Renovovaný toner HATONA pre Brother TN-2421", product_type_key: "renovated", price, regular_price: 25 });
+    const merchant = buildMerchantFeed([item], GENERATED_AT, config).xml;
+    assert.ok(merchant.includes(`<g:price>${price} EUR</g:price>`));
+    assert.ok(merchant.includes("<g:condition>refurbished</g:condition>"));
+    const heureka = buildHeurekaFeed([item]).xml;
+    assert.ok(heureka.includes(`<PRICE_VAT>${price}</PRICE_VAT>`));
+    assert.ok(heureka.includes("Renovované tonery</CATEGORYTEXT>"));
+    assert.doesNotMatch(heureka, /<ITEM_TYPE>/);
+    const ink = { ...item, name: "Renovovaná atramentová náplň HATONA", slug: "renovovana-atramentova-napln" };
+    assert.ok(buildHeurekaFeed([ink]).xml.includes("<ITEM_TYPE>bazar</ITEM_TYPE>"));
+    assert.ok(heureka.includes("<MANUFACTURER>HATONA</MANUFACTURER>"));
+    const ai = buildAiProductFeed([item], GENERATED_AT);
+    assert.ok(ai.includes(`<g:price>${price} EUR</g:price>`));
+    assert.ok(ai.includes("<g:condition>refurbished</g:condition>"));
+    assert.ok(buildChatGptProductFeed([item]).body.includes(`"SK","${price} EUR"`));
+  }
+});

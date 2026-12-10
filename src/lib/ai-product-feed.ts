@@ -67,6 +67,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
       ...(url ? [`      <g:link>${xml(url)}</g:link>`] : []),
       ...(image ? [`      <g:image_link>${xml(image)}</g:image_link>`] : []),
       `      <g:price>${Number.isFinite(price) ? price.toFixed(2) : "0.00"} EUR</g:price>`,
+      `      <g:condition>${product.product_type_key === "renovated" ? "refurbished" : "new"}</g:condition>`,
       `      <g:availability>${availability(product)}</g:availability>`,
       `      <tm:stock_quantity>${quantity}</tm:stock_quantity>`,
       `      <tm:stock_status>${xml(product.stock_status || "")}</tm:stock_status>`,
@@ -107,7 +108,7 @@ export async function aiProductFeedResponse(request?: Request): Promise<Response
     const headers = new Headers({
       "Content-Type": "application/xml; charset=utf-8",
       "Content-Disposition": 'inline; filename="tonerymaxim-ai-product-feed.xml"',
-      "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=21600",
+      "Cache-Control": "public, no-cache, must-revalidate",
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow",
       "ETag": etag,

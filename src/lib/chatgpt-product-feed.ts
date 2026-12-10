@@ -57,6 +57,7 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const color = feedVariantColor(product);
     const facts = [
       product.sku && `Interný kód obchodu (SKU): ${plainText(product.sku, 120)}.`,
+      product.product_type_key === "renovated" && "Stav: renovovaný produkt.",
       color && `Variant: ${plainText(color, 100)}.`,
     ].filter(Boolean);
     const oem = plainText(productOemIdentityValue(product), 400);
@@ -90,7 +91,7 @@ export async function chatGptProductFeedResponse(request: Request): Promise<Resp
     }
     const headers = {
       "Content-Type": "text/csv; charset=utf-8",
-      "Cache-Control": "public, max-age=300, s-maxage=300",
+      "Cache-Control": "public, no-cache, must-revalidate",
       "X-Robots-Tag": "noindex, nofollow",
       "X-Content-Type-Options": "nosniff",
       "X-Product-Feed-Items": String(feed.count),

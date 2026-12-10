@@ -179,7 +179,7 @@ function finish(response: Response, url: URL, request?: Request, startedAt?: num
   if (privatePath(url.pathname)) headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   else if (NOINDEX_HOSTS.has(url.hostname.toLowerCase())) headers.set('X-Robots-Tag', 'noindex, follow');
   if (url.pathname.startsWith('/api/') || privatePath(url.pathname) || liveCatalogPath(url.pathname)) headers.set('Cache-Control', 'no-store');
-  else if (request && publicCacheable(request, url, response)) {
+  else if (!headers.get("Cache-Control")?.includes("must-revalidate") && request && publicCacheable(request, url, response)) {
     // Verejny SSR storefront moze kratko cachovat reverzna proxy/CDN.
     // Znizuje to pocet Node renderov pri spickach a crawleroch, bez cachovania
     // kosika, pokladne, uctu, adminu alebo odpovedi so Set-Cookie.

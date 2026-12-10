@@ -1,7 +1,8 @@
+import { merchantMaterialType } from "./merchant-products.ts";
 import { createHash } from "node:crypto";
 import { cleanGtin, cleanProductBrand } from "./product-identifiers.ts";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { publicationEligibleProduct, resolvedPublicationBrand } from "./product-publication-policy.ts";
+import { publicationEligibleProduct, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -61,8 +62,9 @@ function materialType(product: TmProduct) {
   return /atrament|ink|náplň|napln|cartridge/.test(haystack) ? "Atramentová náplň" : "Toner";
 }
 
-function category(product: TmProduct) {
+function category(product: TmProduct, renovatedToner: boolean) {
   const base = "Elektronika | Počítače a kancelária | Tlačiarne a príslušenstvo";
+  if (renovatedToner) return `${base} | Renovované tonery`;
   return product.product_type_key === "original"
     ? `${base} | Náplne a tonery - originálne`
     : `${base} | Náplne a tonery - kompatibilné`;
@@ -103,10 +105,11 @@ export function buildHeurekaFeed(products: TmProduct[]) {
     const description = text(stripHtml(product.description_html || product.short_description_html || product.description || name), 10_000);
     const image = imageUrl(product);
     const price = Number(product.price).toFixed(2);
-    const manufacturer = cleanProductBrand(resolvedPublicationBrand(product));
+    const manufacturer = cleanProductBrand(verifiedFeedBrand(product));
     const ean = cleanGtin(product.gtin);
     const validEan = ean.length === 13 ? ean : "";
-    const type = "new";
+    const renovated = product.product_type_key === "renovated";
+    const renovatedToner = renovated && merchantMaterialType(product) === "toner";
 
     return [
       "  <SHOPITEM>",
@@ -118,9 +121,10 @@ export function buildHeurekaFeed(products: TmProduct[]) {
       ...(image ? [`    <IMGURL>${xml(image)}</IMGURL>`] : []),
       `    <PRICE_VAT>${price}</PRICE_VAT>`,
       `    <VAT>0.23</VAT>`,
-      `    <ITEM_TYPE>${type}</ITEM_TYPE>`,
+      // Heureka skips ITEM_TYPE=bazar. Refurbished toners have a dedicated category.
+      ...(renovatedToner ? [] : [`    <ITEM_TYPE>${renovated ? "bazar" : "new"}</ITEM_TYPE>`]),
       ...(manufacturer ? [`    <MANUFACTURER>${xml(manufacturer)}</MANUFACTURER>`] : []),
-      `    <CATEGORYTEXT>${xml(category(product))}</CATEGORYTEXT>`,
+      `    <CATEGORYTEXT>${xml(category(product, renovatedToner))}</CATEGORYTEXT>`,
       ...(validEan ? [`    <EAN>${validEan}</EAN>`] : []),
       `    <DELIVERY_DATE>${deliveryDays}</DELIVERY_DATE>`,
       ...parameter("Typ", materialType(product)),
@@ -145,7 +149,7 @@ export async function heurekaFeedResponse(request?: Request) {
     const headers = new Headers({
       "Content-Type": "application/xml; charset=utf-8",
       "Content-Disposition": 'inline; filename="heureka.xml"',
-      "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=21600",
+      "Cache-Control": "public, no-cache, must-revalidate",
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow",
       "ETag": etag,
