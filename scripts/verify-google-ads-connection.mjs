@@ -21,9 +21,15 @@ async function request(path, data) {
   });
   if (!response.ok) {
     const error = (await response.json().catch(() => ({}))).error;
-    const codes = (error?.details || []).flatMap(d => (d.errors || []).flatMap(e => Object.values(e.errorCode || {})));
-    const safeCodes = codes.filter(c => typeof c === 'string' && /^[A-Z0-9_]+$/.test(c));
-    throw new Error('Google Ads HTTP ' + response.status + ' ' + [...new Set(safeCodes)].join(' '));
+    const fields = (error?.details || []).flatMap(d => (d.errors || []).map(e => {
+      const code = Object.values(e.errorCode || {}).find(c => typeof c === 'string' && /^[A-Z0-9_]+$/.test(c)) || 'UNKNOWN';
+      const path = (e.location?.fieldPathElements || []).map(part => part.fieldName).filter(name => /^[a-zA-Z_]+$/.test(name));
+      return {code, path};
+    }));
+    const descriptions = fields.map(({code, path}) => [code, path.join('.')].filter(Boolean).join(' '));
+    const failure = new Error('Google Ads HTTP ' + response.status + ' ' + [...new Set(descriptions)].join(', '));
+    failure.fields = fields;
+    throw failure;
   }
   return response.json();
 }
