@@ -63,6 +63,12 @@ export function verifiedFeedBrand(product: TmProduct): string {
   const brand = cleanProductBrand(product.cartridge_brand || product.manufacturer_brand);
   const matchesPrinter = isPrinterBrand(brand) && canonical(brand) === resolvedPublicationBrand(product);
   if (brand && !matchesPrinter && !/^(?:tonery[ ._-]*maxim(?:\.sk)?|colou?riq(?:\.store)?)$/i.test(brand)) return brand;
+  // The storefront and supplier record for this unit both identify ORINK.
+  // Stop publishing the fallback if the SKU or the storefront identity changes.
+  if (product.product_type_key === "compatible" && String(product.sku) === "300918") {
+    const description = clean(product.description).slice(0, 250);
+    if (/^(?:čierny )?kompatibilný toner ORINK pre Canon C[- ]EXV\s*33\b/iu.test(description)) return "ORINK";
+  }
   // For alternatives, the printer brand in the catalogue is a compatibility
   // label. HATONA is explicitly identified on the branded product cards.
   return /\bHATONA\b/i.test(String(product.name || "")) ? "HATONA" : "";

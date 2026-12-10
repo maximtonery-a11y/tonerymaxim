@@ -382,3 +382,16 @@ test("the imported cartridge identity agrees across the shop, ads and shopping c
     assert.match(buildMerchantFeed([generic], GENERATED_AT, config).xml, /<g:identifier_exists>no</);
   }
 });
+
+test("supplier unit 300918 with a matching visible cartridge description publishes ORINK", (t) => {
+  setEnv(t, "HEUREKA_FEED_MIN_PRODUCTS", "1");
+  const item = product({ id: 50949, sku: "300918", product_brand: "Canon", name: "Canon C-EXV 33 čierny kompatibilný toner",
+    description: "Čierny kompatibilný toner ORINK pre Canon C-EXV 33 (2785B002) a zariadenia Canon imageRUNNER." });
+  assert.match(buildChatGptProductFeed([item]).body, /"ORINK","ToneryMAXIM.sk"/);
+  assert.match(buildMerchantFeed([item], GENERATED_AT, config).xml, /<g:brand>ORINK<\/g:brand>/);
+  assert.match(buildAiProductFeed([item], GENERATED_AT), /<tm:brand>ORINK<\/tm:brand>/);
+  assert.match(buildHeurekaFeed([item]).xml, /<VAL>ORINK<\/VAL>/);
+  for (const changes of [{ sku: "another" }, { description: "Alternatíva ku kazete ORINK" }, { description: "Kompatibilný toner ORINK pre Canon C-EXV 35" }]) {
+    assert.equal(buildChatGptProductFeed([{ ...item, ...changes }]).count, 0);
+  }
+});
