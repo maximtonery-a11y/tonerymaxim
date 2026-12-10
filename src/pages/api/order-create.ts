@@ -1,3 +1,4 @@
+import { purchaseMeasurement } from "../../lib/purchase-measurement";
 import { checkoutCartExit } from "../../lib/cart-exit-assignment";
 import { redeemableLoyaltyDiscount } from "../../lib/checkout-vat";
 import type { APIRoute } from "astro";
@@ -144,6 +145,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
         queued: true,
         orderId: queued.queueId,
         orderNumber: queued.orderNumber,
+        total, purchase: purchaseMeasurement(orderSource),
         message: "Objednávka bola prijatá a spracuje sa na pozadí.",
       }), {
         status: 202,
@@ -158,6 +160,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
     return new Response(JSON.stringify({
       ok: true,
       orderId: result.orderId,
+      total, purchase: purchaseMeasurement(orderSource),
       orderNumber,
     }), {
       status: 200,

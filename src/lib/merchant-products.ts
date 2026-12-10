@@ -26,6 +26,7 @@ export type MerchantProduct = {
   identifierExists: boolean;
   color: string;
   description: string;
+  catalogName: string;
   catalogPackTitle: string;
   printerCompatibility: string;
   oemCodes: string[];
@@ -299,6 +300,7 @@ export function toMerchantProduct(product: TmProduct, origin: string, allProduct
     identifierExists: ids.identifierExists,
     color: cleanText(product.color || product.farba, 100),
     description: description(product, productType, material, compatibility),
+    catalogName: cleanText(product.name, 250),
     catalogPackTitle: shoppingLabel === "ads-set" ? catalogPackTitle(product) : "",
     printerCompatibility: compatibility,
     oemCodes: exactOemCodes,

@@ -266,3 +266,17 @@ test("advisor distinguishes a labelled photo shade and recognizes a numeric OEM 
   assert.deepEqual(await advisorMatches(pair, new URLSearchParams({ kod: "T378XL" })), [unbranded, original]);
   assert.match(buildAiProductFeed([photo], GENERATED_AT), /<tm:color>Svetlá azúrová/);
 });
+
+test("Paid single inks and toners identify compatibility before the printer manufacturer", () => {
+  const ink = product({ name: "Brother LC-3237BK čierna kompatibilná atramentová náplň",
+    categories: [{ name: "Atramentové náplne" }], color: "Čierna" });
+  const toner = product({ id: 2, slug: "tn-2421-test", compatible_printers: ["Brother DCP-L2532DW"] });
+  const approved = product({ id: 37542, slug: "crg-070h-test", name: "Canon CRG-070H čierny kompatibilný toner",
+    product_brand: "Canon", compatible_printers: ["Canon i-SENSYS MF465dw"] });
+  const hp = product({ id: 3, slug: "hp-30x", name: "HP CF230X (30X) čierny kompatibilný toner", product_brand: "HP" });
+  const { xml } = buildMerchantFeed([ink, toner, approved, hp], GENERATED_AT, config);
+  assert.match(xml, /<g:title>Kompatibilná atramentová náplň pre Brother LC-3237BK – čierna<\/g:title>/);
+  assert.match(xml, /<g:title>Kompatibilný toner pre Brother TN-2421 – čierna<\/g:title>/);
+  assert.match(xml, /Kompatibilný toner pre HP CF230X \(30X\)/);
+  assert.match(xml, /Určené pre tlačiarne Canon i-SENSYS MF465dw\./);
+});

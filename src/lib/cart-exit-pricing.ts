@@ -5,7 +5,7 @@ type Item = Record<string, any>;
 type Coupon = { ok?: boolean; percent?: number; scope?: string; discount?: number } | null;
 const cents = (amount: number) => Math.round(amount * 100);
 
-export function cartExitQuote(cart: Item[], coupon: Coupon, couponDiscount: number, points: number) {
+export function cartExitQuote(cart: Item[], coupon: Coupon, couponDiscount: number, points: number, onLine?: (item: Item, topUpCents: number) => void) {
   let subtotal = 0, extra = 0, couponBase = 0;
   let compatible = false, renovated = false;
   const percent = coupon?.ok ? Number(coupon.percent || 0) : 0;
@@ -30,6 +30,7 @@ export function cartExitQuote(cart: Item[], coupon: Coupon, couponDiscount: numb
     const original = cents(Number(item.price) * Number(item.qty || item.quantity || 1));
     const topUp = Math.max(0, Math.round(original * rate / 100) - (original - gross) - couponOnLine);
     if (topUp > 0) {
+      onLine?.(item, topUp);
       extra += topUp;
       compatible ||= rate === 10;
       renovated ||= rate === 5;

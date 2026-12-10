@@ -50,7 +50,16 @@
     if (allowed && !configured && !/^GTM-/.test(id)) {
       configured = true;
       gtag('js', new Date());
-      gtag('config', id, { send_page_view: true });
+      var config = { send_page_view: true };
+      if (document.referrer && location.pathname.replace(/\/$/, '') === '/platba-dokoncena') {
+        try {
+          var host = new URL(document.referrer).hostname;
+          if (host === 'checkout.gopay.com' || host === 'gate.gopay.cz' || host === 'gate.gopay.com') {
+            config.ignore_referrer = true;
+          }
+        } catch (_) {}
+      }
+      gtag('config', id, config);
     }
     window.tmGoogleAnalyticsConsent = value.analytics === true;
     if (consentChanged && allowed) start();

@@ -110,9 +110,10 @@
     pendingPurchases.clear();
   });
 
-  window.tmTrackPurchase = function (orderNumber, preview, total) {
+  window.tmTrackPurchase = function (orderNumber, preview, total, measurement) {
     var transactionId = String(orderNumber || '').trim();
-    var list = items(preview && preview.cart);
+    var verified = measurement && measurement.transaction_id === transactionId && measurement.currency === CURRENCY;
+    var list = verified ? measurement.items : items(preview && preview.cart);
     var amount = Number(total);
     if (!/^[a-zA-Z0-9_-]+$/.test(transactionId) || !list.length || !Number.isFinite(amount) || amount <= 0) return;
     var purchase = {
@@ -128,8 +129,9 @@
         localStorage.setItem(ownKey, '1');
       }
     } catch (_) {}
-    if (window.tmGoogleAnalyticsConsent === true) sendPurchase(purchase);
-    else pendingPurchases.set(transactionId, purchase);
+    if (!verified || !Number.isFinite(measurement.value) || measurement.value < 0) return;
+    if (window.tmGoogleAnalyticsConsent === true) sendPurchase(measurement);
+    else pendingPurchases.set(transactionId, measurement);
   };
 
   function beginCheckout() {

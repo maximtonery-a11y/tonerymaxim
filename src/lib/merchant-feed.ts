@@ -143,9 +143,23 @@ function printerBrandFromMerchantProduct(product: { name: string; oemCodes: stri
     .replace(/\bpre\s*$/i, "").trim(), 50);
 }
 
-function optimizedMerchantTitle(product: { name: string; productType: MerchantProductType; materialType: MerchantMaterialType; oemCodes: string[]; color: string }): string {
+function optimizedMerchantTitle(product: { name: string; catalogName: string; productType: MerchantProductType; materialType: MerchantMaterialType; oemCodes: string[]; color: string }): string {
   const primary = cleanFeedText(product.oemCodes[0], 40);
   const printerBrand = printerBrandFromMerchantProduct(product);
+  if (product.productType === "compatible" && (product.materialType === "ink" || product.materialType === "toner")) {
+    const prefix = product.materialType === "ink" ? "Kompatibilná atramentová náplň pre" : "Kompatibilný toner pre";
+    if (!primary || !printerBrand) {
+      return /^kompatibiln[ýáé]\s/iu.test(product.name)
+        ? cleanFeedText(product.name) : cleanFeedText(`Kompatibilné pre ${product.name}`);
+    }
+    const start = product.catalogName.toUpperCase().indexOf(primary.toUpperCase());
+    const rest = start < 0 ? "" : product.catalogName.slice(start + primary.length);
+    // Keep the customer-facing cartridge number when the catalogue supplies both codes.
+    const alias = rest.match(/^\s*\(([A-Z0-9][A-Z0-9./-]{1,24})\)/i)?.[1];
+    const reference = alias && /\d/.test(alias) ? `${primary} (${alias})` : primary;
+    const color = cleanFeedText(product.color, 40).toLocaleLowerCase("sk");
+    return cleanFeedText(`${prefix} ${printerBrand} ${reference}${color ? ` – ${color}` : ""}`);
+  }
   if (!primary || !printerBrand) return cleanFeedText(product.name, 150);
   const type = { compatible: "kompatibilný", original: "originálny", renovated: "renovovaný", product: "" }[product.productType];
   const material = { toner: "toner", ink: "atramentová náplň", drum: "optický valec", component: "spotrebný materiál" }[product.materialType];
@@ -259,7 +273,7 @@ export function buildMerchantFeed(
     const approved = approvedListings.get(product.id);
     const title = approved?.title ?? (product.catalogPackTitle || optimizedMerchantTitle(product));
     let description = approved?.description ?? optimizedMerchantDescription(product, title);
-    if (approved && product.catalogPackTitle && product.printerCompatibility && !approved.hasCuratedPrinterList) {
+    if (approved && product.printerCompatibility && !approved.hasCuratedPrinterList) {
       description = cleanFeedText(`${product.printerCompatibility} ${approved.description}`, 5_000);
     }
     const creativeText = approved

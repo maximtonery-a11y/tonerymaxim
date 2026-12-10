@@ -1,3 +1,4 @@
+import { purchaseMeasurement } from './purchase-measurement';
 import { readCustomerSession } from './auth-session';
 import { verifyPaymentAccessToken } from './payment-access';
 import type { CheckoutOrderSource } from './checkout-order';
@@ -17,6 +18,7 @@ export function goPayOrderPreview(source: CheckoutOrderSource) {
     pricing: { subtotal: source.originalSubtotal, discount: source.quantityDiscount },
     exitDiscount: source.exitDiscount || 0,
     coupon: source.coupon, loyalty: { apply: Number(source.loyaltyDiscount || 0) > 0, discount: source.loyaltyDiscount },
+    purchase: purchaseMeasurement(source),
     total: source.total, createdAt: source.createdAt,
   };
 }

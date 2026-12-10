@@ -23,6 +23,7 @@ export const approvedListings = new Map<string, ApprovedListing>([
   ["36677", {
     title: "Kompatibilná atramentová náplň pre Epson T01D1 – čierna",
     description: "Atramentová náplň Epson T01D1 má orientačnú výťažnosť 50 000 strán. Patrí napríklad do tlačiarní Epson WorkForce Pro WF-C529R a Epson WorkForce Pro WF-C579R.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/04/677-v7-6be6134e381b5b3090d7ec4f4a15cd51.jpg",
   }],
   ["37542", {
@@ -38,6 +39,7 @@ export const approvedListings = new Map<string, ApprovedListing>([
   ["37628", {
     title: "Kompatibilný čierny toner pre HP CF360X (508X)",
     description: "Čierny toner pre HP CF360X (508X) má orientačnú výťažnosť 12 500 strán. Patrí napríklad do tlačiarne HP Color LaserJet Enterprise Flow MFP M577z.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/04/13102-v7-e12b09e3296abf0e440be81989342954.jpg",
   }],
   ["37633", {
@@ -103,16 +105,19 @@ export const approvedListings = new Map<string, ApprovedListing>([
   ["37889", {
     title: "Kompatibilný čierny toner pre Xerox 006R04395",
     description: "Čierny toner pre Xerox 006R04395 má orientačnú výťažnosť 3 000 strán. Patrí napríklad do tlačiarní Xerox C230 a Xerox C235.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/04/20046-v7-639b982e3987ee8efc1b6a3f803965a1.jpg",
   }],
   ["37890", {
     title: "Kompatibilný azúrový toner pre Xerox 006R04396",
     description: "Azúrový toner pre Xerox 006R04396 má orientačnú výťažnosť 2 500 strán. Patrí napríklad do tlačiarní Xerox C230 a Xerox C235.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/04/20047-v7-43fb663ef60c8fd067ce23223f1ed0f1.jpg",
   }],
   ["37891", {
     title: "Kompatibilný purpurový toner pre Xerox 006R04397",
     description: "Purpurový toner pre Xerox 006R04397 má orientačnú výťažnosť 2 500 strán. Patrí napríklad do tlačiarní Xerox C230 a Xerox C235.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/04/20048-v7-aa56b9592572ad6b4060529192805e2c.jpg",
   }],
   ["37893", {
@@ -133,6 +138,7 @@ export const approvedListings = new Map<string, ApprovedListing>([
   ["43851", {
     title: "Kompatibilný čierny toner pre Canon CRG-057H",
     description: "Čierny toner pre Canon CRG-057H má orientačnú výťažnosť 10 000 strán. Patrí napríklad do tlačiarní Canon i-SENSYS LBP223dw a Canon i-SENSYS LBP226dw.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/11/Canon_CRG057H_kompatibilny.png",
   }],
   ["43928", {
@@ -143,21 +149,25 @@ export const approvedListings = new Map<string, ApprovedListing>([
   ["44043", {
     title: "Kompatibilný čierny toner pre Brother TN-2320",
     description: "Čierny toner pre Brother TN-2320 má orientačnú výťažnosť 2 600 strán. Patrí napríklad do tlačiarní Brother DCP-L2500D a Brother DCP-L2520DW.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/09/15006.jpg",
   }],
   ["44065", {
     title: "Kompatibilný azúrový toner pre HP CF361X",
     description: "Azúrový toner pre HP CF361X má orientačnú výťažnosť 9 500 strán. Patrí napríklad do tlačiarne HP Color LaserJet Enterprise Flow MFP M577z.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/09/tm-hp02-20260911-44065-cf361x-cyan.png",
   }],
   ["44067", {
     title: "Kompatibilný žltý toner pre HP CF362X",
     description: "Žltý toner pre HP CF362X má orientačnú výťažnosť 9 500 strán. Patrí napríklad do tlačiarne HP Color LaserJet Enterprise Flow MFP M577z.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/09/tm-hp02-20260911-44067-cf362x-yellow.png",
   }],
   ["44069", {
     title: "Kompatibilný purpurový toner pre HP CF363X",
     description: "Purpurový toner pre HP CF363X má orientačnú výťažnosť 9 500 strán. Patrí napríklad do tlačiarne HP Color LaserJet Enterprise Flow MFP M577z.",
+    hasCuratedPrinterList: true,
     image: "https://www.coloriq.store/wp-content/uploads/2026/09/tm-hp02-20260911-44069-cf363x-magenta.png",
   }],
   ["44139", {

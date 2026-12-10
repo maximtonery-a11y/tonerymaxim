@@ -352,9 +352,12 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
       }
       function hideRecoveryActions(){e.change.classList.add('tm26-hidden');e.change.setAttribute('aria-expanded','false');paymentForm.hidden=true}
       async function reward(no:unknown,success=true){if(!success){e.reward.classList.add('tm26-hidden');return}e.reward.classList.remove('tm26-hidden');const isReg=await registered();if(isReg){e.rewardText.textContent='Po dokončení objednávky získate 7 % zľavu na ďalší nákup kompatibilných tonerov. Pri ďalšej objednávke sa prihlásenému zákazníkovi použije automaticky.';e.couponCode.textContent='7 %';e.couponLabel.textContent='zľava na ďalší nákup'}else{const code=`MAXIM${String(no||Date.now()).replace(/\D/g,'')}`;e.rewardText.textContent='Po dokončení objednávky získate kupón so zľavou 7 % na ďalší nákup kompatibilných tonerov. Kupón potom zadáte v pokladni.';e.couponCode.textContent=code;e.couponLabel.textContent='zľava 7 % na ďalší nákup'}}
-      function success(no:unknown,method:string,msg?:string,trackedTotal?:number){
+      function success(no:unknown,method:string,msg?:string,trackedTotal?:number,offlinePurchase?:unknown){
         const pr=preview();
-        if (typeof trackedTotal === 'number') (window as any).tmTrackPurchase?.(no,pr,trackedTotal);
+        if (typeof trackedTotal === 'number') {
+          const measurement = offlinePurchase || (pr && Math.round(pr.total * 100) === Math.round(trackedTotal * 100) ? pr.purchase : null);
+          (window as any).tmTrackPurchase?.(no,pr,trackedTotal,measurement);
+        }
         e.pill.classList.remove('is-failed','is-pending');e.icon.textContent='✓';e.status.textContent='Objednávka prijatá';e.title.textContent='Ďakujeme. Objednávku máme.';
         e.lead.textContent=msg||'Potvrdenie sme poslali na e-mail uvedený v pokladni.';
         setBase(no,method,method==='gopay'?'Zaplatené':'Uložené');bank(method==='bank_prepaid');reward(no,true);hideRecoveryActions();
@@ -377,9 +380,13 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
         if(paymentId && receipt?.paymentId===paymentId) consumeLegacySubmittedCart();
         render(preview());hideRecoveryActions();
         if (directOrder) {
-          let accepted = false;
-          try { accepted = sessionStorage.getItem('tm_confirmed_order') === directOrder; } catch {}
-          success(directOrder,directMethod||preview()?.payment,'Objednávka bola úspešne uložená. Potvrdenie sme poslali na e-mail uvedený v pokladni.',accepted ? calc(preview()).total : undefined);
+          let accepted = false, saved = null;
+          try {
+            accepted = sessionStorage.getItem('tm_confirmed_order') === directOrder;
+            const receipt = JSON.parse(sessionStorage.getItem('tm_purchase_receipt') || 'null');
+            if (receipt?.purchase?.transaction_id === directOrder) saved = receipt;
+          } catch {}
+          success(directOrder,directMethod||preview()?.payment,'Objednávka bola úspešne uložená. Potvrdenie sme poslali na e-mail uvedený v pokladni.',accepted ? (saved?.total ?? calc(preview()).total) : undefined, accepted ? saved?.purchase : undefined);
           return;
         }
         if(!paymentId){unverified('V adrese chýba GoPay ID platby. Objednávku nájdete vo svojom účte.');return}
