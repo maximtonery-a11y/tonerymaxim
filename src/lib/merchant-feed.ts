@@ -144,6 +144,17 @@ function printerBrandFromMerchantProduct(product: { name: string; oemCodes: stri
 }
 
 function optimizedMerchantTitle(product: { name: string; catalogName: string; productType: MerchantProductType; materialType: MerchantMaterialType; oemCodes: string[]; color: string }): string {
+  if (product.productType === "renovated" && (product.materialType === "ink" || product.materialType === "toner")) {
+    const name = product.catalogName;
+    if (/^renovovan[áéý]\s/iu.test(name)) return cleanFeedText(name);
+    // Keep both cartridge codes, the colour combination, pack size and catalogue variant.
+    const parts = name.match(/^(.*?)\s+(?:[–—-]\s*)?(renovovan[áéý]\s+(?:sada(?:\s+(?:tonerov|atramentových náplní))?|atramentová (?:náplň|kazeta)|toner))(?=\s|$)(.*)$/iu);
+    if (parts) {
+      const [, reference, kind, variant] = parts;
+      return cleanFeedText(`${kind[0].toLocaleUpperCase("sk")}${kind.slice(1)} pre ${reference}${variant}`);
+    }
+    return cleanFeedText(`Renovované pre ${name}`);
+  }
   const primary = cleanFeedText(product.oemCodes[0], 40);
   const printerBrand = printerBrandFromMerchantProduct(product);
   if (product.productType === "compatible" && (product.materialType === "ink" || product.materialType === "toner")) {
@@ -171,6 +182,10 @@ function optimizedMerchantDescription(product: { description: string; oemCodes: 
   const primary = cleanFeedText(product.oemCodes[0], 40);
   const exactIdentity = primary ? `Presná OEM referencia kompatibility: ${primary}.` : "";
   return cleanFeedText([title, exactIdentity, product.description].filter(Boolean).join(" "), 5_000);
+}
+
+function curatedListing(product: { id: string; productType: MerchantProductType }) {
+  return product.productType === "compatible" ? approvedListings.get(product.id) : undefined;
 }
 
 function googleProductCategory(materialType: MerchantMaterialType): string {
@@ -243,7 +258,7 @@ export function buildMerchantFeed(
       increase(stats, "invalid_landing_page");
       return false;
     }
-    if (!validMerchantImage(approvedListings.get(product.id)?.image ?? product.image)) {
+    if (!validMerchantImage(curatedListing(product)?.image ?? product.image)) {
       increase(stats, "invalid_image");
       return false;
     }
@@ -270,7 +285,7 @@ export function buildMerchantFeed(
   const items = products.map((product) => {
     const labels = product.labels.slice(0, 5);
     const printerBrand = printerBrandFromMerchantProduct(product);
-    const approved = approvedListings.get(product.id);
+    const approved = curatedListing(product);
     const title = approved?.title ?? (product.catalogPackTitle || optimizedMerchantTitle(product));
     let description = approved?.description ?? optimizedMerchantDescription(product, title);
     if (approved && product.printerCompatibility && !approved.hasCuratedPrinterList) {
@@ -297,7 +312,7 @@ export function buildMerchantFeed(
         .slice(0, 10)
         .map((image) => `      <g:additional_image_link>${xml(image)}</g:additional_image_link>`),
       "      <g:availability>in_stock</g:availability>",
-      "      <g:condition>new</g:condition>",
+      `      <g:condition>${product.productType === "renovated" ? "refurbished" : "new"}</g:condition>`,
       `      <g:price>${product.price.toFixed(2)} EUR</g:price>`,
       `      <g:google_product_category>${googleProductCategory(product.materialType)}</g:google_product_category>`,
       `      <g:product_type>${xml(optimizedProductType(product.productType, product.materialType, printerBrand))}</g:product_type>`,

@@ -158,6 +158,26 @@ test("Shopping preserves the identity of a new mixed pack and does not infer mis
   assert.doesNotMatch(xml, /Určené pre tlačiarne/);
 });
 
+test("refurbished ink and toner advertise their own identity, colour and condition", () => {
+  const pack = product({ id: 52849, product_type_key: "renovated", price: 32, color: "Čierna",
+    name: "Brother LC-123XL CMYK renovovaná sada atramentových náplní Premium (4 ks)",
+    slug: "brother-lc123xl-set", gtin: "4006381333931", mpn: "OEM-LC123" });
+  const toner = product({ id: 9, slug: "hp-415x-renovovany", product_type_key: "renovated",
+    name: "HP W2030X (415X) čierny renovovaný toner HATONA", product_brand: "HP" });
+  const multiBlack = product({ ...pack, id: 21, slug: "canon-pfi102-multipack",
+    name: "Canon PFI-102 BK+2×MBK+CMY renovovaná sada atramentových náplní (6 ks)", color: "BK+2×MBK+CMY" });
+  assert.equal(toMerchantProduct(multiBlack, ORIGIN)?.color, "BK+2×MBK+CMY");
+  const [inkXml, tonerXml] = buildMerchantFeed([pack, toner], GENERATED_AT, config).xml.split("<item>").slice(1);
+  assert.match(inkXml, /<g:condition>refurbished<\/g:condition>/);
+  assert.match(inkXml, /<g:title>Renovovaná sada atramentových náplní pre Brother LC-123XL CMYK Premium \(4 ks\)<\/g:title>/);
+  assert.match(inkXml, /<g:color>CMYK<\/g:color>/);
+  assert.match(inkXml, /<g:custom_label_2>ads-set<\/g:custom_label_2>/);
+  assert.doesNotMatch(inkXml, /<g:(?:gtin|brand|mpn|excluded_destination)>/);
+  assert.match(tonerXml, /<g:title>Renovovaný toner pre HP W2030X \(415X\) čierny HATONA<\/g:title>/);
+  assert.match(tonerXml, /<g:brand>HATONA<\/g:brand>/);
+  assert.doesNotMatch(tonerXml, /<g:(?:gtin|mpn|excluded_destination)>/);
+});
+
 test("an explicitly curated printer list is emitted once without adding other models", () => {
   const pack = product({
     id: 52849, name: "Canon CRG-067H CMYK kompatibilná sada tonerov", slug: "canon-crg-067h-sada",

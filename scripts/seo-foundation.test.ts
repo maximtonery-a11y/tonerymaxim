@@ -205,7 +205,16 @@ test("Merchant feed rozlišuje platené skupiny a zachováva bezplatné produkty
     [{ price: 24.99 }, "ads-standard"], [{ price: 25 }, "ads-premium"],
     [{ name: "HP 207A CMYK kompatibilná sada tonerov", price: 20 }, "ads-set"],
     [{ stock_quantity: 0 }, "organic-only"], [{ stock_status: "outofstock" }, "organic-only"],
-    [{ product_type_key: "original" }, "organic-only"], [{ product_type_key: "renovated" }, "organic-only"],
+    [{ product_type_key: "original" }, "organic-only"], [{ product_type_key: "renovated" }, "ads-premium"],
+    [{ product_type_key: "renovated", price: 10.004 }, "organic-only"],
+    [{ product_type_key: "renovated", price: 10.01 }, "ads-standard"],
+    [{ product_type_key: "renovated", price: 25 }, "ads-premium"],
+    [{ product_type_key: "renovated", stock_quantity: 0 }, "organic-only"],
+    [{ product_type_key: "renovated", name: "Canon CRG-067 CMYK renovovaná sada tonerov" }, "ads-set"],
+    [{ product_type_key: "renovated", name: "HP nádoba na odpadový toner",
+      slug: "hp-odpadovy-toner" }, "organic-only"],
+    [{ product_type_key: "renovated", name: "Brother DR-1030 renovovaný optický valec",
+      slug: "brother-dr-1030-opticky-valec", categories: [{ name: "Valce" }] }, "organic-only"],
   ] as const;
   for (const [changes, label] of cases) {
     const item = toMerchantProduct({ ...base, ...changes } as any, "https://www.tonerymaxim.sk");
