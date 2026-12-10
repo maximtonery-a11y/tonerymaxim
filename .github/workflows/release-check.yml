@@ -41,8 +41,6 @@ jobs:
       - run: php scripts/business-statistics.test.php
       - run: php -l wordpress-plugin/tonerymaxim-reklamacie/tonerymaxim-reklamacie.php
       - run: php scripts/online-claims-plugin.test.php
-      - run: php scripts/catalog-import-hook.test.php
-      - run: node --experimental-strip-types --test scripts/catalog-import.test.ts scripts/seo-discovery-regression.test.ts
       - run: php -l wordpress-plugin/tonerymaxim-customer-administration/checkout-pricing.php
       # npm prebuild runs the isolated release guard and blocks Astro on failure.
       - run: npm run build

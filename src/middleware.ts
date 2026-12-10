@@ -28,7 +28,6 @@ function scheduleBackgroundWorkers(): void {
         ensureEmailQueueStarted();
         ensureFirmwareInfoWorkerStarted();
         ensureNightlyPriceWorkerStarted();
-        void import("./lib/catalog-import-worker").then(({ startCatalogImportWorker }) => startCatalogImportWorker()).catch((error) => console.error("[TM import] Štart zlyhal.", error));
         ensureDpdPickupRepairStarted();
       }
     } catch (error) {
