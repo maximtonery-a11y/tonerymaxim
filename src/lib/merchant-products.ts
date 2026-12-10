@@ -1,7 +1,7 @@
 import type { TmProduct } from "./tm-products-cache.ts";
 import { compactKey, stripHtml } from "./tm-products-cache.ts";
 import { cleanGtin, cleanMpn, cleanProductBrand } from "./product-identifiers.ts";
-import { publicationEligibleProduct } from "./product-publication-policy.ts";
+import { publicationEligibleProduct, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { buildProductSeo } from "./catalog-seo-text.ts";
 import { isSearchPack } from "./catalog-query.ts";
 import { isAvailableNow } from "./product-availability.ts";
@@ -78,6 +78,12 @@ export function merchantMaterialType(product: TmProduct): MerchantMaterialType |
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
+  // A remanufactured waste-toner bottle or drum can also be listed under "Tonery".
+  if (product.product_type_key === "renovated") {
+    const name = compactKey(product.name || "");
+    if (/optick.{0,8}val|fotoval|imagingunit|drumunit/.test(name)) return "drum";
+    if (/odpadov|wastetoner|zapekac|fuser|prenosov|transferbelt/.test(name)) return "component";
+  }
   if (/atrament|\bink\b|inkjet|cartridge|napln/.test(text)) return "ink";
   if (/optick.*valec|fotovalec|\bdrum\b/.test(text)) return "drum";
   if (/toner|\bc\s*-?\s*exv\s*\d+|\b(?:crg|cf|ce|cb|cc|q|w)\s*-?\s*\d{2,5}[a-z]*/.test(text)) return "toner";
@@ -194,6 +200,16 @@ function catalogPackTitle(product: TmProduct): string {
   return cleanText(`Kompatibilné pre ${identity}`, 150);
 }
 
+function merchantColor(product: TmProduct): string {
+  const name = String(product.name || "");
+  if (product.product_type_key === "renovated" && isSearchPack(product)) {
+    const listedColors = name.match(/\b(?:(?:BK|MBK|PBK|PB|GY|CMYK|CMY|[CMYK])\+)+(?:BK|MBK|PBK|PB|GY|CMYK|CMY|[CMYK])\b|\bCMYK\b/u)?.[0];
+    if (listedColors) return listedColors;
+    if (/\b[2-9]-farebn/iu.test(name)) return "Viacfarebná";
+  }
+  return cleanText(product.color || product.farba, 100);
+}
+
 function printerCompatibility(product: TmProduct): string {
   const source = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
   const printers = unique(source, source.length);
@@ -243,7 +259,8 @@ function identifiers(product: TmProduct, type: MerchantProductType) {
   // Pri kompatibilných a renovovaných produktoch značka tlačiarne nie je značkou
   // produktu. Neposielame preto vymyslené identifikátory, ktoré Merchant zamieta.
   if (type !== "original") {
-    return { brand: "", gtin: "", mpn: "", identifierExists: false };
+    const brand = type === "renovated" ? verifiedFeedBrand(product) : "";
+    return { brand, gtin: "", mpn: "", identifierExists: false };
   }
 
   const brand = cleanProductBrand(product.product_brand);
@@ -269,7 +286,8 @@ export function toMerchantProduct(product: TmProduct, origin: string, allProduct
 
   const price = Number(product.price || 0);
   const inStock = isAvailableNow(product);
-  const shoppingEligible = productType === "compatible" && inStock &&
+  const cartridgeType = productType === "compatible" || productType === "renovated";
+  const shoppingEligible = cartridgeType && inStock &&
     Number.isFinite(price) && Number(price.toFixed(2)) > 10 &&
     (material === "toner" || material === "ink");
   let shoppingLabel = "organic-only";
@@ -298,10 +316,10 @@ export function toMerchantProduct(product: TmProduct, origin: string, allProduct
     gtin: ids.gtin,
     mpn: ids.mpn,
     identifierExists: ids.identifierExists,
-    color: cleanText(product.color || product.farba, 100),
+    color: merchantColor(product),
     description: description(product, productType, material, compatibility),
     catalogName: cleanText(product.name, 250),
-    catalogPackTitle: shoppingLabel === "ads-set" ? catalogPackTitle(product) : "",
+    catalogPackTitle: productType === "compatible" && shoppingLabel === "ads-set" ? catalogPackTitle(product) : "",
     printerCompatibility: compatibility,
     oemCodes: exactOemCodes,
     excludedDestinations: shoppingEligible ? [] : ["Shopping_ads"],
