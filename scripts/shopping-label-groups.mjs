@@ -7,55 +7,117 @@ const expectedGroup = 'ac0f48fc4c5ac81c0b8ca0f5abf6d89d69bdd767d2241010cc479ce45
 const previousTree = '6f79ef45f86f961bbd7fb6e4ba0362445dcf67d4796fe06bdfd6bdc7f36f3e82';
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 
-export function treePlan(criteria, group) {
-  const root = criteria.find(c => !c.listingGroup.parentAdGroupCriterion);
-  if (!root || root.listingGroup.type !== 'SUBDIVISION') throw Error('Unexpected Shopping root.');
-  const children = criteria.filter(c => c !== root);
-  if (!children.every(c => c.listingGroup.parentAdGroupCriterion === root.resourceName && c.listingGroup.type === 'UNIT')) {
-    throw Error('Unexpected Shopping tree depth.');
-  }
-
-  const dimensions = children.map(c => c.listingGroup.caseValue?.productCustomAttribute);
-  if (root.status === 'ENABLED' && children.length === labels.length + 1 &&
-      children.every((c, i) => c.status === 'ENABLED' && dimensions[i]?.index === 'INDEX2') &&
-      labels.every(label => children.some((c, i) => !c.negative && dimensions[i].value === label)) &&
-      children.some((c, i) => c.negative && !dimensions[i].value)) return [];
-
+function isPreviousSelection(criteria) {
   const snapshot = criteria.map(c => [c.criterionId, c.listingGroup.type,
     c.listingGroup.caseValue?.productItemId?.value || '', Boolean(c.negative), c.status,
     c.listingGroup.type === 'UNIT' && !c.negative ? String(c.cpcBidMicros ?? '') : '']);
   snapshot.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-  if (hash(JSON.stringify(snapshot)) !== previousTree) {
-    throw Error('Existing Shopping tree differs from the backed-up selection.');
-  }
-  const temporary = root.resourceName.replace(/~\d+$/, '~-1');
-  if (temporary === root.resourceName) throw Error('Unexpected criterion resource name.');
-  // Removing the root removes its descendants. Recreate the complete partition in the same request.
-  const operations = [{ remove: root.resourceName }, { create: {
-    resourceName: temporary, adGroup: group, status: 'ENABLED', listingGroup: { type: 'SUBDIVISION' },
-  } }];
-  for (const value of [...labels, undefined]) {
-    operations.push({ create: {
-      adGroup: group, status: 'ENABLED', negative: value === undefined,
-      listingGroup: {
-        type: 'UNIT', parentAdGroupCriterion: temporary,
-        caseValue: { productCustomAttribute: { index: 'INDEX2', value } },
-      },
-    } });
-  }
-  return operations;
+  return hash(JSON.stringify(snapshot)) === previousTree;
 }
 
-export function sameSelection(expected, products) {
-  const actual = new Map();
+// Only exclude reported offers outside the feed. A missing offer can join as soon as Google imports it.
+export function feedSelection(expected, products) {
+  const excluded = new Map(labels.map(label => [label, new Set()]));
+  const seen = new Set();
+  let matched = 0;
   for (const { shoppingProduct: p } of products) {
-    if (p.languageCode !== 'sk' || p.channel !== 'ONLINE') return false;
-    if (actual.has(p.itemId)) throw Error('Ambiguous Shopping offer ID.');
-    actual.set(p.itemId, p.customAttribute2);
+    if (p.languageCode !== 'sk' || p.channel !== 'ONLINE' || seen.has(p.itemId) || !excluded.has(p.customAttribute2)) {
+      throw Error('Ambiguous Shopping offer or market.');
+    }
+    seen.add(p.itemId);
+    if (Object.hasOwn(expected, p.itemId) && expected[p.itemId] === p.customAttribute2) matched++;
+    else excluded.get(p.customAttribute2).add(p.itemId);
   }
-  const entries = Object.entries(expected);
-  return entries.length > 0 && entries.length === actual.size &&
-    entries.every(([id, label]) => actual.get(id) === label);
+  if (!matched) throw Error('Google has not reported any approved feed offers yet.');
+  return excluded;
+}
+
+export function treePlan(criteria, group, excluded, expected) {
+  criteria = [...criteria].sort((a, b) => a.resourceName.localeCompare(b.resourceName));
+  const roots = criteria.filter(c => !c.listingGroup.parentAdGroupCriterion);
+  if (roots.length !== 1 || roots[0].listingGroup.type !== 'SUBDIVISION') throw Error('Unexpected Shopping root.');
+  const root = roots[0];
+  const operations = [];
+  let temporaryId = -1;
+  function create(parent, dimension, type, negative = false) {
+    const node = { adGroup: group, status: 'ENABLED', listingGroup: { type } };
+    if (parent) Object.assign(node.listingGroup, { parentAdGroupCriterion: parent, caseValue: dimension });
+    if (negative) node.negative = true;
+    if (type === 'SUBDIVISION') node.resourceName = root.resourceName.replace(/~\d+$/, '~' + temporaryId--);
+    operations.push({ create: node });
+    return node.resourceName;
+  }
+  const byLabel = value => ({ productCustomAttribute: { index: 'INDEX2', ...(value && { value }) } });
+  const byItem = value => ({ productItemId: value ? { value } : {} });
+  function addLabel(parent, label, blocked) {
+    if (!blocked.size) {
+      create(parent, byLabel(label), 'UNIT');
+      return;
+    }
+    const branch = create(parent, byLabel(label), 'SUBDIVISION');
+    for (const id of [...blocked].sort()) create(branch, byItem(id), 'UNIT', true);
+    create(branch, byItem(), 'UNIT');
+  }
+
+  if (isPreviousSelection(criteria)) {
+    if (criteria.some(c => c !== root && c.listingGroup.parentAdGroupCriterion !== root.resourceName)) {
+      throw Error('Unexpected backup tree structure.');
+    }
+    operations.push({ remove: root.resourceName });
+    const newRoot = create(null, null, 'SUBDIVISION');
+    for (const label of labels) addLabel(newRoot, label, excluded.get(label));
+    create(newRoot, byLabel(), 'UNIT', true);
+    return operations;
+  }
+
+  // Reconcile only the known label tree. Keep unrelated criteria and existing bids under human control.
+  const childrenOf = node => criteria.filter(c => c.listingGroup.parentAdGroupCriterion === node.resourceName);
+  const branches = childrenOf(root);
+  const visited = new Set([root]);
+  if (root.status !== 'ENABLED' || branches.length !== labels.length + 1) throw Error('Unrecognized Shopping tree.');
+  const foundLabels = new Set();
+  for (const branch of branches) {
+    const dim = branch.listingGroup.caseValue?.productCustomAttribute;
+    const label = dim?.value || '';
+    if (dim?.index !== 'INDEX2' || branch.status !== 'ENABLED' || foundLabels.has(label)) throw Error('Unexpected label group.');
+    foundLabels.add(label);
+    visited.add(branch);
+    if (!label) {
+      if (!branch.negative || branch.listingGroup.type !== 'UNIT') throw Error('The remaining labels must be excluded.');
+      continue;
+    }
+    if (!labels.includes(label) || branch.negative) throw Error('Unexpected paid label.');
+    const blocked = new Set(excluded.get(label));
+    if (branch.listingGroup.type === 'UNIT') {
+      if (blocked.size) {
+        operations.push({ remove: branch.resourceName });
+        addLabel(root.resourceName, label, blocked);
+      }
+      continue;
+    }
+    if (branch.listingGroup.type !== 'SUBDIVISION') throw Error('Unexpected label branch type.');
+    const leaves = childrenOf(branch);
+    let remaining = 0;
+    const ids = new Set();
+    for (const leaf of leaves) {
+      visited.add(leaf);
+      const item = leaf.listingGroup.caseValue?.productItemId;
+      if (!item || leaf.status !== 'ENABLED' || leaf.listingGroup.type !== 'UNIT') throw Error('Unexpected offer group.');
+      if (!item.value) {
+        if (leaf.negative) throw Error('The remaining offers must be enabled.');
+        remaining++;
+      } else {
+        if (!leaf.negative || ids.has(item.value)) throw Error('Unexpected individual offer group.');
+        ids.add(item.value);
+        if (expected[item.value] === label) operations.push({ remove: leaf.resourceName });
+        blocked.delete(item.value);
+      }
+    }
+    if (remaining !== 1) throw Error('Missing or duplicated remaining-offers group.');
+    for (const id of [...blocked].sort()) create(branch.resourceName, byItem(id), 'UNIT', true);
+  }
+  if (visited.size !== criteria.length) throw Error('Unrecognized criteria below label groups.');
+  return operations;
 }
 
 export async function activateLabels({ customer, campaign, search, request, mode, selectionFile }) {
@@ -81,27 +143,24 @@ export async function activateLabels({ customer, campaign, search, request, mode
     ad_group_criterion.listing_group.case_value.product_custom_attribute.value
     FROM ad_group_criterion WHERE ad_group.resource_name = '${group.resourceName}'
     AND ad_group_criterion.type = 'LISTING_GROUP' AND ad_group_criterion.status != 'REMOVED'`;
-  const readPlan = async () => treePlan((await search(customer, treeQuery)).map(r => r.adGroupCriterion), group.resourceName);
-  const plan = await readPlan();
-  if (!plan.length) {
-    console.log('The three approved Shopping label groups are active.');
-    return;
-  }
   const merchant = settings.shoppingSetting.merchantId;
   if (hash(String(merchant)) !== '8a340aee90785d4ce9c8c20d56c6fe4fc572d2f344bbe1f1be49fed5dcc39d3e') throw Error('Missing Merchant Center account.');
   const products = await search(customer, `SELECT shopping_product.item_id, shopping_product.custom_attribute2, shopping_product.language_code, shopping_product.channel
     FROM shopping_product WHERE shopping_product.merchant_center_id = ${merchant} AND shopping_product.feed_label = 'SK'
     AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
   const expected = JSON.parse(await readFile(selectionFile, 'utf8'));
+  const excluded = feedSelection(expected, products);
+  const readPlan = async () => treePlan((await search(customer, treeQuery)).map(r => r.adGroupCriterion), group.resourceName, excluded, expected);
+  const plan = await readPlan();
+  if (!plan.length) {
+    console.log('Verified the three active feed labels and exclusions.');
+    return;
+  }
   const endpoint = customer + '/adGroupCriteria:mutate';
   const data = { operations: plan, partialFailure: false };
   await request(endpoint, { ...data, validateOnly: true });
-  if (!sameSelection(expected, products)) {
-    console.log('Validated the proposed rule. Waiting for Google to process the current product feed.');
-    return;
-  }
   if (mode === 'preview') {
-    console.log('Preview successful: Google matches the feed and accepted the rule.');
+    console.log('Preview successful: Google validated the feed label groups and exclusions.');
     return;
   }
   if (mode !== 'activate') throw Error('Unknown activation mode.');
