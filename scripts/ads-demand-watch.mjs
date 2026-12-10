@@ -5,13 +5,19 @@ const channels = new Map([['24546801525', 'SEARCH'], ['24552695450', 'SHOPPING']
 const campaignIds = [...channels.keys()].join(', ');
 const shoppingGroup = account + '/adGroups/203891792393';
 const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/gu, ' ').trim();
-// Entire queries explicitly shopping for the printer itself, observed in this account.
-// Never block a bare model, generic printer name, consumable, retailer, or product question.
-const hardwareOnly = new Set([
-  'najlepsia tlaciaren na doma', 'farebna tlaciaren do domacnosti',
-  'najlacnejsia laserova farebna tlaciaren', 'farebna tlaciaren so skenerom',
-  'farebna tlaciaren s kopirkou a skenerom',
+// Match the entire query. A model, brand, supply, error or support word makes it ineligible.
+const printerWords = new Set([
+  'aka', 'aku', 'je', 'najlepsia', 'najlepsiu', 'najlacnejsia', 'najlacnejsiu',
+  'tlaciaren', 'laserova', 'laserovu', 'atramentova', 'atramentovu',
+  'farebna', 'farebnu', 'multifunkcna', 'multifunkcnu', 'ciernobiela', 'ciernobielu',
+  'kupa', 'kupit', 'vybrat', 'na', 'doma', 'domov', 'do', 'domacnosti', 'kancelarie',
+  's', 'so', 'a', 'skenerom', 'kopirkou',
 ]);
+function hardwareOnly(term) {
+  const words = term.split(' ');
+  return words.includes('tlaciaren') && words.every(word => printerWords.has(word))
+    && /(?:^| )(?:kupit|vybrat|najlepsia|najlepsiu|najlacnejsia|najlacnejsiu|na doma|na domov|do domacnosti|do kancelarie|s kopirkou|so skenerom)(?: |$)/.test(term);
+}
 
 export async function reviewDemand(search, request) {
   const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Bratislava'}).format(new Date());
@@ -31,7 +37,7 @@ export async function reviewDemand(search, request) {
         !/^customers\/6100997864\/adGroups\/\d+$/.test(group) ||
         (channel === 'SHOPPING' && group !== shoppingGroup)) continue;
     const norm = normalize(term);
-    if (!hardwareOnly.has(norm)) continue;
+    if (!hardwareOnly(norm)) continue;
     if (Number(row.metrics?.conversions) > 0) converted.add(norm);
     candidates.set(group + '\n' + term.toLowerCase(), {group, term, norm});
   }

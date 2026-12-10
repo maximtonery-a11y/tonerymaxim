@@ -40,6 +40,13 @@ const offers = {
     models: ['i-SENSYS LBP223dw', 'i-SENSYS LBP226dw'], pages: '10 000',
     queries: ['čierny toner crg057h', 'toner canon 057h pre lbp223dw'],
   },
+  '51892': {
+    slug: 'brother-tn-247-cmyk-kompatibilna-sada-tonerov', code: 'TN-247', set: true,
+    models: ['DCP-L3510CDW', 'DCP-L3550CDW'], highlight: 'Štyri farby v jednom balení',
+    details: 'V sade je čierny, azúrový, purpurový a žltý toner. Každú kazetu vymeníte zvlášť.',
+    summary: 'Kompatibilná sada štyroch tonerov TN-247 pre farebné tlačiarne Brother.',
+    queries: ['sada štyroch tonerov brother tn247', 'sada tonerov tn247 cmyk'],
+  },
   '51897': {
     slug: 'brother-tn-423-cmyk-kompatibilna-sada-tonerov', code: 'TN-423', set: true,
     models: ['HL-L8260CDW', 'DCP-L8410CDW'], highlight: 'Štyri tonery v jednom balení',
