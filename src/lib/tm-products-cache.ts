@@ -889,6 +889,12 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     gtin,
     mpn,
     product_brand: productBrand,
+    cartridge_brand: getExactWooAttributeValue(wooAttributes, ["Značka náplne", "Cartridge brand"])
+      || getWooMetaValue(product, ["tm_cartridge_brand", "manufacturer_brand"]),
+    cartridge_gtin: getExactWooAttributeValue(wooAttributes, ["GTIN náplne", "EAN náplne", "Cartridge GTIN"])
+      || getWooMetaValue(product, ["tm_cartridge_gtin"]),
+    cartridge_mpn: getExactWooAttributeValue(wooAttributes, ["MPN náplne", "Cartridge MPN"])
+      || getWooMetaValue(product, ["tm_cartridge_mpn"]),
     manufacturer_name: manufacturerName,
     manufacturer_address: manufacturerAddress,
     manufacturer_contact: manufacturerContact,

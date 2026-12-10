@@ -2,7 +2,7 @@ import { availableOptions } from "./ai-commerce/options.ts";
 import { compactKey, type TmProduct } from './tm-products-cache.ts';
 import { cleanGtin, cleanMpn, cleanProductBrand, gtinSchemaProperty } from './product-identifiers.ts';
 import { buildProductSeo } from './catalog-seo-text.ts';
-import { isPrinterBrand, verifiedFeedBrand } from './product-publication-policy.ts';
+import { cartridgeIdentifiers, isAlternativeCartridge, verifiedFeedBrand } from './product-publication-policy.ts';
 
 export const SEO_SITE_NAME = 'ToneryMaxim.sk';
 export const SEO_COMPANY = {
@@ -101,15 +101,8 @@ function productDetailUrl(origin: string, product: TmProduct): string {
 }
 
 function productBrandName(product: TmProduct): string | undefined {
-  const alternative = product.product_type_key === 'compatible' || product.product_type_key === 'renovated';
-  if (alternative) {
-    const confirmed = verifiedFeedBrand(product);
-    if (confirmed) return confirmed;
-  }
-  const eligibleBrand = (value: unknown) => {
-    const brand = cleanProductBrand(value);
-    return brand && !(alternative && isPrinterBrand(brand)) ? brand : undefined;
-  };
+  if (isAlternativeCartridge(product)) return verifiedFeedBrand(product) || undefined;
+  const eligibleBrand = (value: unknown) => cleanProductBrand(value) || undefined;
   const taxonomyBrand = Array.isArray(product.brands)
     ? product.brands.find((brand: any) => brand?.name)?.name
     : '';
@@ -151,9 +144,10 @@ export function productJsonLd(origin: string, product: TmProduct) {
         : 'https://schema.org/OutOfStock';
   const price = Number(product.price || 0);
   const brand = productBrandName(product);
-  const gtin = cleanGtin(product.gtin);
+  const ownIds = isAlternativeCartridge(product) ? cartridgeIdentifiers(product) : undefined;
+  const gtin = ownIds ? ownIds.gtin : cleanGtin(product.gtin);
   const gtinProperty = gtinSchemaProperty(gtin);
-  const mpn = cleanMpn(product.mpn);
+  const mpn = ownIds ? ownIds.mpn : cleanMpn(product.mpn);
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',

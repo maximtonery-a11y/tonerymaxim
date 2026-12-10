@@ -1,7 +1,7 @@
 import type { TmProduct } from "./tm-products-cache.ts";
 import { compactKey, stripHtml } from "./tm-products-cache.ts";
 import { cleanGtin, cleanMpn, cleanProductBrand } from "./product-identifiers.ts";
-import { publicationEligibleProduct, verifiedFeedBrand } from "./product-publication-policy.ts";
+import { cartridgeIdentifiers, isAlternativeCartridge, publicationEligibleProduct, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { buildProductSeo } from "./catalog-seo-text.ts";
 import { isSearchPack } from "./catalog-query.ts";
 import { isAvailableNow } from "./product-availability.ts";
@@ -259,10 +259,12 @@ function originalMpnFromName(product: TmProduct, brand: string): string {
 function identifiers(product: TmProduct, type: MerchantProductType) {
   // Pri kompatibilných a renovovaných produktoch značka tlačiarne nie je značkou
   // produktu. Neposielame preto vymyslené identifikátory, ktoré Merchant zamieta.
-  if (type !== "original") {
-    const brand = type === "renovated" ? verifiedFeedBrand(product) : "";
-    return { brand, gtin: "", mpn: "", identifierExists: false };
+  if (isAlternativeCartridge(product)) {
+    const brand = verifiedFeedBrand(product);
+    const { gtin, mpn } = cartridgeIdentifiers(product);
+    return { brand, gtin, mpn, identifierExists: Boolean(gtin || (brand && mpn)) };
   }
+  if (type !== "original") return { brand: "", gtin: "", mpn: "", identifierExists: false };
 
   const brand = cleanProductBrand(product.product_brand);
   const gtin = cleanGtin(product.gtin || product.global_unique_id);

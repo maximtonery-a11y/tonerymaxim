@@ -3,8 +3,7 @@ import { isSearchPack } from "./catalog-query.ts";
 import { merchantMaterialType } from "./merchant-products.ts";
 import type { TmProduct } from "./tm-products-cache.ts";
 import { compactKey, stripHtml } from "./tm-products-cache.ts";
-import { cleanGtin, cleanMpn, cleanProductBrand } from "./product-identifiers.ts";
-import { publicationEligibleProduct } from "./product-publication-policy.ts";
+import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from "./product-publication-policy.ts";
 
 export type AdsProduct = {
   id: string;
@@ -160,19 +159,6 @@ function printerBrand(product: TmProduct, printers: string[]): string {
   return known.find((brand) => new RegExp(`^${brand.replace(/\s+/g, "\\s+")}\\b`, "i").test(firstPrinter)) || "";
 }
 
-function productBrand(product: TmProduct): string {
-  const explicit = product.product_brand
-    || attributeValues(product, [
-      "Značka produktu",
-      "Znacka produktu",
-      "Výrobca produktu",
-      "Vyrobca produktu",
-      "Product brand",
-      "Product manufacturer",
-    ], true)[0];
-  return cleanProductBrand(explicit);
-}
-
 function priceBucket(price: number): string {
   if (price < 10) return "price-under-10";
   if (price < 20) return "price-10-20";
@@ -198,10 +184,9 @@ export function toAdsProduct(product: TmProduct, origin: string): AdsProduct | n
         ? product.printers
         : attributeValues(product, ["Model tlačiarne", "modeltlaciarne"]),
   );
-  const actualBrand = productBrand(product);
-  const compatiblePrinterBrand = printerBrand(product, printers);
-  const gtin = cleanGtin(product.gtin || attributeValues(product, ["GTIN", "EAN", "UPC"], true)[0]);
-  const mpn = cleanMpn(product.mpn || attributeValues(product, ["MPN", "Manufacturer Part Number"], true)[0]);
+  const actualBrand = verifiedFeedBrand(product);
+  const compatiblePrinterBrand = printerBrand(product, printers) || resolvedPublicationBrand(product);
+  const { gtin, mpn } = cartridgeIdentifiers(product);
   const color = String(product.color || product.farba || attributeValues(product, ["Farba", "farba"])[0] || "").trim();
   const capacity = String(product.capacity || product.kapacita || product.yield || product.page_yield || attributeValues(product, ["Výťažnosť", "vytaznost"])[0] || "").trim();
   const price = Number(product.price || 0);

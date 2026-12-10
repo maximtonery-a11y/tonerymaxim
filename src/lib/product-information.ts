@@ -1,3 +1,4 @@
+import { isAlternativeCartridge, verifiedFeedBrand } from './product-publication-policy.ts';
 import sanitizeHtml from 'sanitize-html';
 import { parsePageYieldValue } from './ai-page-yield.ts';
 
@@ -134,6 +135,8 @@ export function productSpecifications(product: Product) {
   add(noun ? 'Typ náplne' : 'Typ produktu', type ? type[0].toUpperCase() + type.slice(1) : '', ink ? 'drop' : toner ? 'toner' : 'box');
   const count = Number(name.match(/\b(\d{1,2})\s*ks\b/)?.[1]);
   const pack = count > 1 && (ink || toner) ? count + ' ' + (ink ? (count < 5 ? 'atramentové náplne' : 'atramentových náplní') : (count < 5 ? 'tonery' : 'tonerov')) : '';
+  const alternative = isAlternativeCartridge(product);
+  if (alternative) add('Značka náplne', verifiedFeedBrand(product), 'tag');
   add('Obsah balenia', field(packKeys) || pack, 'box');
   const colour = present(product.color) || present(product.farba) || field(colourKeys);
   if (!yields.length || !/^(CMYK|CMY)$/i.test(colour)) add('Farba', colour, 'drop');
@@ -144,9 +147,10 @@ export function productSpecifications(product: Product) {
   const chip = field(chipKeys);
   add('Čip', toner && normalize(chip) === 's cipom' ? 'Súčasť kazety' : chip, 'chip');
   add('Záruka', present(product.warranty) || present(product.zaruka) || field(warrantyKeys), 'shield');
-  if (codes.length === 1) add('Kód výrobcu (OEM)', codes[0], 'tag');
+  if (codes.length === 1) add(alternative ? 'Nahrádza OEM kód' : 'Kód výrobcu (OEM)', codes[0], 'tag');
   add('Kód produktu', present(product.sku) || field(skuKeys), 'barcode');
   for (const attr of fields) {
+    if (alternative && ['znackanaplne', 'cartridgebrand', 'znackaproduktu', 'productbrand'].includes(attr.key)) continue;
     if (attr.name && !skipKeys.has(attr.key) && !facts.some(f => keyOf(f.label) === attr.key && f.value === attr.value)) add(attr.name, attr.value, 'list');
   }
   const extraCodes = codes.length > 1 ? codes.filter(code => !yields.some(y => y.code === code)) : [];

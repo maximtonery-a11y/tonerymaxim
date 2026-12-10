@@ -1,3 +1,4 @@
+import { cleanGtin, cleanMpn, cleanProductBrand } from "./product-identifiers.ts";
 import type { TmProduct } from "./tm-products-cache.ts";
 
 const ALIASES: Record<string, string> = {
@@ -59,9 +60,32 @@ export function resolvedPublicationBrand(product: TmProduct): string {
 
 export function verifiedFeedBrand(product: TmProduct): string {
   if (product.product_type_key === "original") return resolvedPublicationBrand(product);
+  const brand = cleanProductBrand(product.cartridge_brand || product.manufacturer_brand);
+  const matchesPrinter = isPrinterBrand(brand) && canonical(brand) === resolvedPublicationBrand(product);
+  if (brand && !matchesPrinter && !/^(?:tonery[ ._-]*maxim(?:\.sk)?|colou?riq(?:\.store)?)$/i.test(brand)) return brand;
+  // The storefront and supplier record for this unit both identify ORINK.
+  // Stop publishing the fallback if the SKU or the storefront identity changes.
+  if (product.product_type_key === "compatible" && String(product.sku) === "300918") {
+    const description = clean(product.description).slice(0, 250);
+    if (/^(?:čierny )?kompatibilný toner ORINK pre Canon C[- ]EXV\s*33\b/iu.test(description)) return "ORINK";
+  }
   // For alternatives, the printer brand in the catalogue is a compatibility
   // label. HATONA is explicitly identified on the branded product cards.
   return /\bHATONA\b/i.test(String(product.name || "")) ? "HATONA" : "";
+}
+
+export function isAlternativeCartridge(product: TmProduct): boolean {
+  return product.product_type_key === "compatible" || product.product_type_key === "renovated";
+}
+
+// Only cartridge-specific fields can identify a third-party item. Legacy GTIN
+// and MPN on these records can describe the original cartridge it replaces.
+export function cartridgeIdentifiers(product: TmProduct) {
+  const gtin = clean(product.cartridge_gtin);
+  return {
+    gtin: /^(?!0+$)\d+$/.test(gtin) ? cleanGtin(gtin) : "",
+    mpn: cleanMpn(product.cartridge_mpn),
+  };
 }
 
 export function publicationEligibleProduct(product: TmProduct): boolean {
