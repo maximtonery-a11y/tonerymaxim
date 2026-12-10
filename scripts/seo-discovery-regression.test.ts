@@ -335,7 +335,8 @@ test("changed Woo price reaches Google, Heureka, public AI XML and ChatGPT CSV f
     assert.ok(heureka.includes("Renovované tonery</CATEGORYTEXT>"));
     assert.doesNotMatch(heureka, /<ITEM_TYPE>/);
     const ink = { ...item, name: "Renovovaná atramentová náplň HATONA", slug: "renovovana-atramentova-napln" };
-    assert.ok(buildHeurekaFeed([ink]).xml.includes("<ITEM_TYPE>bazar</ITEM_TYPE>"));
+    const drum = { ...item, name: "Brother DR-1030 čierny renovovaný optický valec Patent Free", slug: "brother-dr-1030-valec", id: 44075 };
+    assert.throws(() => buildHeurekaFeed([ink, drum]), /safety gate/);
     assert.match(heureka, /<PARAM_NAME>Značka<\/PARAM_NAME>\s*<VAL>HATONA<\/VAL>/);
     assert.doesNotMatch(heureka, /<MANUFACTURER>/);
     const ai = buildAiProductFeed([item], GENERATED_AT);

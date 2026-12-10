@@ -108,6 +108,7 @@ export function buildHeurekaFeed(products: TmProduct[]) {
 
   const included = products.filter((product) => {
     if (!publicationEligibleProduct(product)) return false;
+    if (product.product_type_key === "renovated" && merchantMaterialType(product) !== "toner") return false;
     const id = itemId(product);
     const price = Number(product.price || 0);
     const url = productUrl(product);
@@ -129,8 +130,7 @@ export function buildHeurekaFeed(products: TmProduct[]) {
     const manufacturer = cleanProductBrand(product.manufacturer_name) || (product.product_type_key === "original" ? brand : "");
     const ean = isAlternativeCartridge(product) ? cartridgeIdentifiers(product).gtin : cleanGtin(product.gtin);
     const validEan = ean.length === 13 ? ean : "";
-    const renovated = product.product_type_key === "renovated";
-    const renovatedToner = renovated && merchantMaterialType(product) === "toner";
+    const renovatedToner = product.product_type_key === "renovated";
 
     return [
       "  <SHOPITEM>",
@@ -142,8 +142,8 @@ export function buildHeurekaFeed(products: TmProduct[]) {
       ...(image ? [`    <IMGURL>${xml(image)}</IMGURL>`] : []),
       `    <PRICE_VAT>${price}</PRICE_VAT>`,
       `    <VAT>0.23</VAT>`,
-      // Heureka skips ITEM_TYPE=bazar. Refurbished toners have a dedicated category.
-      ...(renovatedToner ? [] : [`    <ITEM_TYPE>${renovated ? "bazar" : "new"}</ITEM_TYPE>`]),
+      // Heureka allows refurbished toner cartridges in their dedicated category.
+      ...(renovatedToner ? [] : ["    <ITEM_TYPE>new</ITEM_TYPE>"]),
       ...(manufacturer ? [`    <MANUFACTURER>${xml(manufacturer)}</MANUFACTURER>`] : []),
       `    <CATEGORYTEXT>${xml(category(product, renovatedToner))}</CATEGORYTEXT>`,
       ...(validEan ? [`    <EAN>${validEan}</EAN>`] : []),
