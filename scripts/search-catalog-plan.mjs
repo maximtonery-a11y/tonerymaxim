@@ -1,7 +1,11 @@
+import {bestseller, bestsellerAd} from './search-catalog-bestsellers.mjs';
+
 const prefix = 'SK | Katalóg | ';
 const identity = word => word.toLowerCase().replace(/[-\s]+/g, ' ').trim();
 
 export function groupName(product) {
+  const priority = bestseller(product);
+  if (priority) return prefix + product.brand + ' | ' + priority.code + (priority.set ? ' | sada' : ' | čierny toner');
   const family = product.kind === 'ink' ? 'atramentové náplne' : 'tonery';
   const type = product.refurbished ? 'Renovované' : 'Kompatibilné';
   return prefix + product.brand + ' | ' + type + ' ' + (product.isSet ? 'sady – ' : '') + family;
@@ -43,10 +47,21 @@ export function selectKeywords(products, reserved = []) {
     return false;
   }
   for (const p of ordered) assign(p, new Set());
+  const assigned = new Set([...owner.keys(), ...reserved].map(identity));
+  for (const product of products) {
+    for (const term of bestseller(product)?.queries || []) {
+      if (!assigned.has(identity(term))) {
+        owner.set(term, product);
+        assigned.add(identity(term));
+      }
+    }
+  }
   return owner;
 }
 
 export function searchAd(product, group) {
+  const priority = bestseller(product);
+  if (priority) return bestsellerAd(product, group, priority);
   const {brand, isSet, refurbished} = product;
   const ink = product.kind === 'ink';
   const type = refurbished ? 'Renovované' : 'Kompatibilné';

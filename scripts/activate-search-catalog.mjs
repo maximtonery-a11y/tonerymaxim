@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import {request, search} from './ads-request.mjs';
+import {bestseller} from './search-catalog-bestsellers.mjs';
 import {groupName, isCatalogGroup, searchAd, selectKeywords} from './search-catalog-plan.mjs';
 
 const customer = 'customers/6100997864';
@@ -18,7 +19,8 @@ const query = statement => search(customer, statement);
 const loadGroups = () => query(`SELECT ad_group.name, ad_group.resource_name, ad_group.status
   FROM ad_group WHERE ${condition} AND ad_group.status != 'REMOVED'`);
 const loadAds = () => query(`SELECT ad_group.name, ad_group_ad.status, ad_group_ad.ad.type,
-  ad_group_ad.primary_status, ad_group_ad.policy_summary.approval_status
+  ad_group_ad.ad.final_urls, ad_group_ad.ad.responsive_search_ad.headlines,
+  ad_group_ad.ad.responsive_search_ad.descriptions, ad_group_ad.primary_status, ad_group_ad.policy_summary.approval_status
   FROM ad_group_ad WHERE ${condition} AND ad_group_ad.status != 'REMOVED' AND ad_group.status != 'REMOVED'`);
 const loadKeywords = () => query(`SELECT ad_group.name, ad_group.status, ad_group_criterion.resource_name,
   ad_group_criterion.status, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type,
@@ -48,7 +50,8 @@ if (mode === 'search-pause') {
   const external = keywords.filter(r => !isCatalogGroup(r.adGroup.name) && r.adGroup.status === 'ENABLED' &&
     r.adGroupCriterion.status === 'ENABLED' && r.adGroupCriterion.keyword.matchType === 'EXACT');
   const selection = selectKeywords(manifest.products, external.map(r=>r.adGroupCriterion.keyword.text));
-  if (selection.size < 0.95 * manifest.feedCount) throw new Error('Fewer than 95% of the selected offers have distinct suitable queries.');
+  const matchedProducts = new Set([...selection.values()].map(p => p.url)).size;
+  if (matchedProducts < 0.95 * manifest.feedCount) throw new Error('Fewer than 95% of the selected offers have distinct suitable queries.');
   const representatives = new Map([...selection.values()].map(p => [groupName(p),p]));
   const groupResources = new Map(groups.map(r=>[r.adGroup.name,r.adGroup.resourceName]));
   const ads = managed(await loadAds());
@@ -91,7 +94,7 @@ if (mode === 'search-pause') {
       adGroup:groupResources.get(name),status:'ENABLED',keyword:{text:term,matchType:'EXACT'},finalUrls:[p.url],
     }}});
   }
-  console.log(JSON.stringify({feed:manifest.feedCount,matchedProducts:selection.size,managedGroups:representatives.size,
+  console.log(JSON.stringify({feed:manifest.feedCount,matchedProducts,plannedExactKeywords:selection.size,managedGroups:representatives.size,
     mutations:operations.length,existingActiveExactWords:external.length,budgetMicros:budget,bidding}));
   if (operations.length > 2600) throw new Error('Operation size exceeds the configured Explorer allowance.');
   // Check all representative ad text and group references and one keyword per group first.
@@ -118,11 +121,27 @@ if (mode === 'search-pause') {
       if (!enabled.has(name) || !withAd.has(name) || actual.get(key(name,term)) !== p.url) throw new Error('Catalog product readback mismatch.');
     }
     if (actual.size !== selection.size) throw new Error('Unexpected additional catalog keywords.');
+    const priorityReadback = [];
+    for (const [name, product] of representatives) {
+      const offer = bestseller(product);
+      if (!offer) continue;
+      const rows = liveAds.filter(r => r.adGroup.name === name);
+      const ad = rows[0]?.adGroupAd;
+      const expected = searchAd(product, groupResources.get(name)).ad.responsiveSearchAd;
+      const assets = parts => (parts || []).map(p => (p.pinnedField || 'UNSPECIFIED') + ':' + p.text).sort().join('\n');
+      if (rows.length !== 1 || ad.ad.finalUrls?.length !== 1 || ad.ad.finalUrls[0] !== product.url
+          || assets(ad.ad.responsiveSearchAd?.headlines) !== assets(expected.headlines)
+          || assets(ad.ad.responsiveSearchAd?.descriptions) !== assets(expected.descriptions)) {
+        throw new Error('Product-specific Search ad readback mismatch for ' + product.id);
+      }
+      priorityReadback.push({id:product.id,code:offer.code,approval:ad.policySummary?.approvalStatus || 'UNKNOWN',
+        primaryStatus:ad.primaryStatus || 'UNKNOWN'});
+    }
     const approvals = {};
     for (const r of liveAds) {
       const status = r.adGroupAd.policySummary?.approvalStatus || 'UNKNOWN';
       approvals[status] = (approvals[status] || 0) + 1;
     }
-    console.log(JSON.stringify({verifiedProductUrls:new Set(actual.values()).size,enabledCatalogAds:liveAds.length,approvals}));
+    console.log(JSON.stringify({verifiedProductUrls:new Set(actual.values()).size,enabledCatalogAds:liveAds.length,approvals,priorityReadback}));
   }
 }
