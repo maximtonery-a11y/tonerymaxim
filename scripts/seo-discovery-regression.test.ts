@@ -164,6 +164,9 @@ test("refurbished ink and toner advertise their own identity, colour and conditi
     slug: "brother-lc123xl-set", gtin: "4006381333931", mpn: "OEM-LC123" });
   const toner = product({ id: 9, slug: "hp-415x-renovovany", product_type_key: "renovated",
     name: "HP W2030X (415X) čierny renovovaný toner HATONA", product_brand: "HP" });
+  const multiBlack = product({ ...pack, id: 21, slug: "canon-pfi102-multipack",
+    name: "Canon PFI-102 BK+2×MBK+CMY renovovaná sada atramentových náplní (6 ks)", color: "BK+2×MBK+CMY" });
+  assert.equal(toMerchantProduct(multiBlack, ORIGIN)?.color, "BK+2×MBK+CMY");
   const [inkXml, tonerXml] = buildMerchantFeed([pack, toner], GENERATED_AT, config).xml.split("<item>").slice(1);
   assert.match(inkXml, /<g:condition>refurbished<\/g:condition>/);
   assert.match(inkXml, /<g:title>Renovovaná sada atramentových náplní pre Brother LC-123XL CMYK Premium \(4 ks\)<\/g:title>/);

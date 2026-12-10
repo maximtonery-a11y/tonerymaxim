@@ -203,7 +203,8 @@ function catalogPackTitle(product: TmProduct): string {
 function merchantColor(product: TmProduct): string {
   const name = String(product.name || "");
   if (product.product_type_key === "renovated" && isSearchPack(product)) {
-    const listedColors = name.match(/\b(?:(?:BK|MBK|PBK|PB|GY|CMYK|CMY|[CMYK])\+)+(?:BK|MBK|PBK|PB|GY|CMYK|CMY|[CMYK])\b|\bCMYK\b/u)?.[0];
+    const listedColors = name.split(/\s+/).find((token) => token === "CMYK" ||
+      (token.includes("+") && token.split("+").every((color) => /^(?:\d+[×x])?(?:BK|MBK|PBK|PB|GY|CMYK|CMY|[CMYK])$/u.test(color))));
     if (listedColors) return listedColors;
     if (/\b[2-9]-farebn/iu.test(name)) return "Viacfarebná";
   }
