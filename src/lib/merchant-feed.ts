@@ -361,7 +361,7 @@ function responseWithCaching(build: MerchantFeedBuild, generatedAt: string, requ
   const headers = new Headers({
     "Content-Type": "application/xml; charset=utf-8",
     "Content-Disposition": 'inline; filename="tonerymaxim-merchant-feed.xml"',
-    "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=21600",
+    "Cache-Control": "public, no-cache, must-revalidate",
     "X-Content-Type-Options": "nosniff",
     "X-Robots-Tag": "noindex, nofollow",
     "Vary": "Accept-Encoding",

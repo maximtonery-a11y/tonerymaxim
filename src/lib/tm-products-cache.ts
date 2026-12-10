@@ -1452,6 +1452,14 @@ export async function syncProductsCache(options: { force?: boolean } = {}): Prom
   }
 }
 
+// A sync started before Woo signalled completion may already have read old pages.
+export async function syncProductsAfterImport(): Promise<void> {
+  const previous = globalStore.__TM_PRODUCTS_SYNC_PROMISE__;
+  if (previous) await previous.catch(() => undefined);
+  const result = await syncProductsCache({ force: true });
+  if (!result.refreshed || result.warning) throw new Error(result.warning || "Katalóg po importe nebol obnovený.");
+}
+
 function isHiddenRenovationService(product: TmProduct) {
   const text = [
     product?.name,
