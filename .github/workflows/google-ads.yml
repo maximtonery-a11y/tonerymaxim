@@ -3,7 +3,7 @@ name: Google Ads connection
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/google-ads.yml']
+    paths: ['.github/workflows/google-ads.yml', 'scripts/shopping-label-groups.mjs']
   workflow_dispatch:
     inputs:
       mode:
