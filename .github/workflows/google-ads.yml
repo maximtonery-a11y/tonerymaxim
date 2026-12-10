@@ -2,6 +2,19 @@ name: Google Ads connection
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Shopping check or activation after feed verification
+        required: true
+        default: verify
+        type: choice
+        options: [verify, preview, activate]
+  schedule:
+    - cron: '17,47 * * * *'
+
+concurrency:
+  group: tonerymaxim-shopping-labels
+  cancel-in-progress: false
 
 permissions: {}
 
@@ -10,6 +23,8 @@ jobs:
     if: github.repository_id == '1266074631' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      SHOPPING_MODE: ${{ github.event_name == 'schedule' && 'activate' || inputs.mode || 'verify' }}
     permissions:
       contents: read
       id-token: write
@@ -17,6 +32,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Read current public Shopping selection
+        if: env.SHOPPING_MODE != 'verify'
+        run: python3 scripts/shopping-feed-selection.py "$RUNNER_TEMP/paid-selection.json"
       - id: auth
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -27,7 +45,7 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/adwords
           create_credentials_file: false
           export_environment_variables: false
-      - name: Verify access to the Shopping campaign
+      - name: Check the Shopping campaign
         env:
           ADS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: node scripts/verify-google-ads-connection.mjs
