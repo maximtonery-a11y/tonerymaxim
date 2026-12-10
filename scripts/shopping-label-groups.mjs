@@ -6,6 +6,8 @@ const expectedGroup = 'ac0f48fc4c5ac81c0b8ca0f5abf6d89d69bdd767d2241010cc479ce45
 // Private backup from the pre-change read. Compare status, offer IDs, individual bids and criterion IDs.
 const previousTree = '6f79ef45f86f961bbd7fb6e4ba0362445dcf67d4796fe06bdfd6bdc7f36f3e82';
 const hash = (value) => createHash('sha256').update(value).digest('hex');
+const isStructuralSubdivision = criterion => criterion.listingGroup.type === 'SUBDIVISION' &&
+  !criterion.negative && ['ENABLED', 'PAUSED'].includes(criterion.status);
 
 function isPreviousSelection(criteria) {
   const snapshot = criteria.map(c => [c.criterionId, c.listingGroup.type,
@@ -73,12 +75,14 @@ export function treePlan(criteria, group, excluded, expected) {
   const childrenOf = node => criteria.filter(c => c.listingGroup.parentAdGroupCriterion === node.resourceName);
   const branches = childrenOf(root);
   const visited = new Set([root]);
-  if (root.status !== 'ENABLED' || branches.length !== labels.length + 1) throw Error('Unrecognized Shopping tree.');
+  // Google can return PAUSED for a structural subdivision while its serving units remain enabled.
+  if (!isStructuralSubdivision(root) || branches.length !== labels.length + 1) throw Error('Unrecognized Shopping tree.');
   const foundLabels = new Set();
   for (const branch of branches) {
     const dim = branch.listingGroup.caseValue?.productCustomAttribute;
     const label = dim?.value || '';
-    if (dim?.index !== 'INDEX2' || branch.status !== 'ENABLED' || foundLabels.has(label)) throw Error('Unexpected label group.');
+    if (dim?.index !== 'INDEX2' || foundLabels.has(label) ||
+        (branch.status !== 'ENABLED' && !isStructuralSubdivision(branch))) throw Error('Unexpected label group.');
     foundLabels.add(label);
     visited.add(branch);
     if (!label) {
