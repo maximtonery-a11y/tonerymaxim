@@ -1,3 +1,4 @@
+import { availableOptions, PAYMENT_OPTIONS } from "./ai-commerce/options.ts";
 import { merchantMaterialType } from "./merchant-products.ts";
 import { createHash } from "node:crypto";
 import { cleanGtin, cleanProductBrand } from "./product-identifiers.ts";
@@ -81,6 +82,25 @@ function parameter(name: string, value: unknown) {
   ];
 }
 
+const heurekaCarriers = {
+  dpd_courier: "DPD", gls_courier: "GLS", dpd_pickup: "DPD_PICKUP", gls_pickup: "GLS_PARCELSHOP",
+} as const;
+
+function deliveryXml(itemPrice: number) {
+  const surcharge = PAYMENT_OPTIONS.find((option) => option.id === "cod")!.price;
+  return availableOptions("SK", itemPrice).shipping.flatMap((option) => {
+    // DPD Pickup already represents the pickup network including boxes.
+    if (option.id === "dpd_box") return [];
+    return [
+      "    <DELIVERY>",
+      `      <DELIVERY_ID>${heurekaCarriers[option.id]}</DELIVERY_ID>`,
+      `      <DELIVERY_PRICE>${option.price.toFixed(2)}</DELIVERY_PRICE>`,
+      `      <DELIVERY_PRICE_COD>${(option.price + surcharge).toFixed(2)}</DELIVERY_PRICE_COD>`,
+      "    </DELIVERY>",
+    ];
+  });
+}
+
 export function buildHeurekaFeed(products: TmProduct[]) {
   const deliveryDays = Math.round(envNumber("HEUREKA_DELIVERY_DAYS", 1, 0, 30));
   const minimumProducts = Math.round(envNumber("HEUREKA_FEED_MIN_PRODUCTS", 50, 1, 50_000));
@@ -127,6 +147,7 @@ export function buildHeurekaFeed(products: TmProduct[]) {
       `    <CATEGORYTEXT>${xml(category(product, renovatedToner))}</CATEGORYTEXT>`,
       ...(validEan ? [`    <EAN>${validEan}</EAN>`] : []),
       `    <DELIVERY_DATE>${deliveryDays}</DELIVERY_DATE>`,
+      ...deliveryXml(Number(price)),
       ...parameter("Typ", materialType(product)),
       ...parameter("Farba", product.color || product.farba),
       ...parameter("Výťažnosť", product.capacity || product.kapacita || product.yield || product.page_yield),

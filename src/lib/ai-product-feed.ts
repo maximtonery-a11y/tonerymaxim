@@ -1,3 +1,4 @@
+import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
@@ -56,12 +57,15 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
     const brand = isAlternative ? verifiedFeedBrand(product) : printerBrand;
     const oemCodes = text(productOemIdentityValue(product), 1000);
+    const gtin = product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : "";
+    const mpn = product.product_type_key === "original" ? cleanMpn(product.mpn) : "";
     const searchCodes = feedSearchCodes(product);
     return [
       "    <item>",
       `      <g:id>${xml(id)}</g:id>`,
       ...(product.sku ? [`      <tm:sku>${xml(text(product.sku, 120))}</tm:sku>`] : []),
-      ...(product.sku ? [`      <g:mpn>${xml(text(product.sku, 100))}</g:mpn>`] : []),
+      ...(mpn ? [`      <g:mpn>${xml(mpn)}</g:mpn>`] : []),
+      ...(gtin ? [`      <g:gtin>${gtin}</g:gtin>`] : []),
       `      <g:title>${xml(name)}</g:title>`,
       `      <g:description>${xml(description)}</g:description>`,
       ...(url ? [`      <g:link>${xml(url)}</g:link>`] : []),
@@ -93,6 +97,17 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     `    <link>${ORIGIN}</link>`,
     "    <description>Kompletný katalóg e-shopu vrátane skladových aj neskladových produktov, typu produktu a presného počtu kusov.</description>",
     `    <lastBuildDate>${xml(new Date(generatedAt).toUTCString())}</lastBuildDate>`,
+    "    <tm:seller>",
+    "      <tm:name>ToneryMAXIM.sk</tm:name>",
+    `      <tm:returns days="14" customer="consumer">${ORIGIN}/odstupenie-od-zmluvy</tm:returns>`,
+    `      <tm:claims>${ORIGIN}/reklamacia-online</tm:claims>`,
+    `      <tm:shipping country="SK" carriers="DPD GLS">${ORIGIN}/doprava-a-platba</tm:shipping>`,
+    `      <tm:help>${ORIGIN}/poradna/kategoria/riesenie-problemov</tm:help>`,
+    "      <tm:store_reviews>https://obchody.heureka.sk/tonerymaxim-sk/recenze/</tm:store_reviews>",
+    "      <tm:support>Bežné problémy riešime telefonicky alebo e-mailom do 24 hodín. Dohodnutú výmenu posielame obratom.</tm:support>",
+    "      <tm:phone>+421917859206</tm:phone><tm:email>info@tonerymaxim.sk</tm:email>",
+    `      <tm:account>${ORIGIN}/registracia</tm:account>`,
+    "    </tm:seller>",
     items,
     "  </channel>",
     "</rss>",

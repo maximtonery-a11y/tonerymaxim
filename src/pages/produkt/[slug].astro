@@ -5,6 +5,7 @@ import "../../styles/global.css";
 import "../../styles/footer.css";
 import "../../styles/product-detail.css";
 import { chipVariant } from "../../lib/product-chip";
+import ProductCustomerService from "../../components/ProductCustomerService.astro";
 import ProductInformation from "../../components/ProductInformation.astro";
 import ProductAlternatives from "../../components/ProductAlternatives.astro";
 import Header from "../../components/Header.astro";
@@ -210,6 +211,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
             </div>
             {buyingGuide && <PurchaseGuide guide={buyingGuide} />}
             <ProductInformation product={product} />
+            <ProductCustomerService />
             <div data-product-tail>
               {productSafetyRows.length > 0 && (
                 <section class="product-safety-card" aria-labelledby="product-safety-fallback-title">

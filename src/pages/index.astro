@@ -1,4 +1,5 @@
 ---
+import HeurekaSummary from "../components/HeurekaSummary.astro";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
 import "../styles/global.css";
 import "../styles/hero.css";
@@ -187,7 +188,7 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
                   <svg viewBox="0 0 48 48" fill="none"><path d="m24 5 5.5 11.2 12.4 1.8-9 8.8 2.1 12.4L24 33.4l-11 5.8 2.1-12.4-9-8.8 12.4-1.8L24 5Z" stroke="currentColor" stroke-linejoin="round"/></svg>
                 </span>
                 <strong>Heureka</strong>
-                <small><span data-heureka-rating>4,9</span>/5</small>
+                <HeurekaSummary compact />
               </a>
             </div>
 

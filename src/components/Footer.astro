@@ -1,4 +1,5 @@
 ---
+import HeurekaSummary from "./HeurekaSummary.astro";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
 import "../styles/footer.css";
 import CookieConsent from "./CookieConsent.astro";
@@ -111,12 +112,7 @@ const shippingLogos = [
       <p>Po–Pi 9:00–15:00</p>
       <p class="footer-company-data">Roman Babčan INkarus<br />Tajov 265, 976 34 Tajov<br />IČO: 37 328 344 · DIČ: 1020059920 · IČ DPH: SK1020059920</p>
       <a class="footer-contact-rating" href={heurekaUrl} target="_blank" rel="noopener noreferrer" aria-label="Otvoriť recenzie ToneryMaxim na Heureke">
-        <span class="footer-heureka-stars" data-heureka-stars aria-hidden="true">★★★★★</span>
-        <span class="footer-heureka-details">
-          <strong><span data-heureka-rating>4,9</span>/5</strong>
-          <small><b data-heureka-count>1 326</b> recenzií</small>
-          <small><b data-heureka-recommendation>100 %</b> odporúča</small>
-        </span>
+        <span class="footer-heureka-details"><HeurekaSummary /></span>
       </a>
     </div>
   </div>
@@ -161,23 +157,7 @@ const shippingLogos = [
 <CookieConsent />
 
 <script>
-  function formatSkNumber(value: unknown) {
-    const number = Number(value || 0);
-    if (!Number.isFinite(number) || number <= 0) return "";
-    return new Intl.NumberFormat("sk-SK").format(number);
-  }
-
-  function formatSkRating(value: unknown) {
-    const number = Number(value || 0);
-    if (!Number.isFinite(number) || number <= 0) return "";
-    return number.toLocaleString("sk-SK", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  }
-
-  function renderStars(rating: unknown) {
-    const value = Number(rating || 0);
-    const rounded = Math.max(0, Math.min(5, Math.round(value)));
-    return "★".repeat(rounded || 5) + "☆".repeat(Math.max(0, 5 - (rounded || 5)));
-  }
+  import { heurekaDisplay } from "../lib/heureka-display";
 
   function updateFooterHeureka(data: any) {
     if (data?.ok !== true) return;
@@ -195,36 +175,19 @@ const shippingLogos = [
       if (authorNode && author) authorNode.textContent = author;
     });
 
-    const rating = Number(data?.averageRating || 0);
-    const reviewCount = Number(data?.reviewCount || 0);
-    if (rating <= 0 || reviewCount <= 0) return;
-    const ratingText = formatSkRating(rating);
-    const countText = formatSkNumber(reviewCount);
-    const stars = renderStars(rating);
-
-    document.querySelectorAll("[data-heureka-count], [data-heureka-bottom-count]").forEach((node) => {
-      node.textContent = countText;
-    });
-    document.querySelectorAll("[data-heureka-mini-count]").forEach((node) => {
-      node.textContent = `${countText} recenzií`;
-    });
-
-    document.querySelectorAll("[data-heureka-rating], [data-heureka-mini-score]").forEach((node) => {
-      node.textContent = node.hasAttribute("data-heureka-mini-score") ? `${ratingText}/5` : ratingText;
-    });
-
-    document.querySelectorAll("[data-heureka-stars]").forEach((node) => {
-      node.textContent = stars;
-    });
-    if (Number(data?.recommendationPercent || 0) > 0) {
-      document.querySelectorAll("[data-heureka-recommendation]").forEach((node) => {
-        node.textContent = `${Math.round(Number(data.recommendationPercent))} %`;
-      });
+    const display = heurekaDisplay(data);
+    for (const [selector, value] of [
+      ["[data-shop-stars]", display.stars],
+      ["[data-shop-score]", display.score],
+      ["[data-shop-detail]", display.detail],
+      ["[data-shop-recommendation]", display.recommendation],
+    ]) {
+      document.querySelectorAll(selector).forEach((node) => { node.textContent = value; });
     }
   }
 
   async function loadFooterHeurekaStats() {
-    const cacheKey = "tm_heureka_stats_v1";
+    const cacheKey = "tm_heureka_stats_v2";
     try {
       const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
       if (cached && Date.now() < Number(cached.expiresAt || 0) && cached.data) {
