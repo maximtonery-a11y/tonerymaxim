@@ -78,6 +78,13 @@
     });
   }
 
+  window.tmLoadGoogleTagForPurchase = function () {
+    if (loaded || window.tmGoogleAnalyticsConsent !== true) return;
+    if (fallbackTimer) window.clearTimeout(fallbackTimer);
+    removeInteractionListeners();
+    load();
+  };
+
   function start() {
     if (scheduled || loaded || !allowed) return;
     scheduled = true;
