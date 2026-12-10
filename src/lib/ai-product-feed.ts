@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { productOemIdentityValue } from "./catalog-query.ts";
-import { isAvailableNow } from "./product-availability.ts";
+import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
 
@@ -25,10 +25,6 @@ function productUrl(product: TmProduct): string {
   return slug ? `${ORIGIN}/produkt/${encodeURIComponent(slug)}` : "";
 }
 
-function availability(product: TmProduct): string {
-  if (isAvailableNow(product)) return "in_stock";
-  return String(product.stock_status || "").toLowerCase() === "onbackorder" ? "backorder" : "out_of_stock";
-}
 
 function text(value: unknown, max = 5000): string {
   return stripHtml(value).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -53,6 +49,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const description = text(product.description || product.short_description_html || product.description_html || name, 10000);
     const compatible = printers(product);
     const color = feedVariantColor(product);
+    const availability = catalogOfferAvailability(product);
     const printerBrand = resolvedPublicationBrand(product);
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
     const brand = isAlternative ? verifiedFeedBrand(product) : printerBrand;
@@ -73,7 +70,8 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
       ...(image ? [`      <g:image_link>${xml(image)}</g:image_link>`] : []),
       `      <g:price>${Number.isFinite(price) ? price.toFixed(2) : "0.00"} EUR</g:price>`,
       `      <g:condition>${product.product_type_key === "renovated" ? "refurbished" : "new"}</g:condition>`,
-      `      <g:availability>${availability(product)}</g:availability>`,
+      `      <g:availability>${availability}</g:availability>`,
+      ...(availability === "backorder" ? [`      <tm:delivery_estimate>${ORDER_DELIVERY_LABEL}</tm:delivery_estimate>`] : []),
       `      <tm:stock_quantity>${quantity}</tm:stock_quantity>`,
       `      <tm:stock_status>${xml(product.stock_status || "")}</tm:stock_status>`,
       `      <tm:product_type>${xml(product.product_type_key || "product")}</tm:product_type>`,

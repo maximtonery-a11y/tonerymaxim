@@ -1,3 +1,4 @@
+import { catalogOfferAvailability } from "./product-availability.ts";
 import { availableOptions } from "./ai-commerce/options.ts";
 import { compactKey, type TmProduct } from './tm-products-cache.ts';
 import { cleanGtin, cleanMpn, cleanProductBrand, gtinSchemaProperty } from './product-identifiers.ts';
@@ -133,15 +134,12 @@ function productBrandName(product: TmProduct): string | undefined {
 export function productJsonLd(origin: string, product: TmProduct) {
   const url = productDetailUrl(origin, product);
   const image = (Array.isArray(product.images) ? product.images : [product.image]).filter(Boolean).map((v) => absoluteUrl(origin, v));
-  const stockStatus = String(product.stock_status || '').toLowerCase();
-  const stockQuantity = product.stock_quantity == null ? null : Number(product.stock_quantity);
-  const availability = stockStatus === 'onbackorder' || stockStatus === 'outofstock' || (stockQuantity !== null && stockQuantity <= 0)
-    ? 'https://schema.org/BackOrder'
-    : stockStatus === 'preorder'
-      ? 'https://schema.org/PreOrder'
-      : stockStatus === 'instock' && (stockQuantity == null || stockQuantity > 0)
-        ? 'https://schema.org/InStock'
-        : 'https://schema.org/OutOfStock';
+  const availability = {
+    in_stock: "https://schema.org/InStock",
+    backorder: "https://schema.org/BackOrder",
+    pre_order: "https://schema.org/PreOrder",
+    unknown: undefined,
+  }[catalogOfferAvailability(product)];
   const price = Number(product.price || 0);
   const brand = productBrandName(product);
   const ownIds = isAlternativeCartridge(product) ? cartridgeIdentifiers(product) : undefined;

@@ -60,7 +60,7 @@ for (const quantity of [0, "0", -1, "invalid", Infinity]) {
     assert.equal(toMerchantProduct(item, ORIGIN)?.availability, "out_of_stock");
     assert.throws(() => buildMerchantFeed([item], GENERATED_AT, config), /safety gate/);
     assert.throws(() => buildHeurekaFeed([item]), /safety gate/);
-    assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>out_of_stock<\/g:availability>/);
+    assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>backorder<\/g:availability>/);
   });
 }
 
@@ -70,13 +70,34 @@ test("out-of-stock status overrides a positive quantity in every feed", (t) => {
   assert.equal(toMerchantProduct(item, ORIGIN)?.availability, "out_of_stock");
   assert.throws(() => buildHeurekaFeed([item]), /safety gate/);
   assert.throws(() => buildMerchantFeed([item], GENERATED_AT, config), /safety gate/);
-  assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>out_of_stock<\/g:availability>/);
+  assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>backorder<\/g:availability>/);
 });
 
 test("AI product feeds preserve an explicit backorder without claiming stock", () => {
   const item = product({ product_type_key: "original", stock_status: "onbackorder", stock_quantity: 0 });
   assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>backorder<\/g:availability>/);
   assert.match(buildChatGptProductFeed([item]).body, /,"backorder","20.00 EUR"/);
+});
+
+test("orderable stock transitions match the product page and preserve price and item ID", async () => {
+  const { productJsonLd } = await import("../src/lib/seo.ts");
+  for (const [status, quantity, expected, schema] of [
+    ["outofstock", 0, "backorder", "BackOrder"],
+    ["instock", 0, "backorder", "BackOrder"],
+    ["instock", 4, "in_stock", "InStock"],
+    ["preorder", 0, "pre_order", "PreOrder"],
+    ["", null, "unknown", undefined],
+  ] as const) {
+    const item = product({ id: 50949, product_type_key: "original", price: 42.45, stock_status: status, stock_quantity: quantity });
+    const csv = buildChatGptProductFeed([item]).body;
+    const xml = buildAiProductFeed([item], GENERATED_AT);
+    assert.ok(csv.includes('"50949"') && csv.includes(`"${expected}","42.45 EUR"`));
+    assert.ok(xml.includes(`<g:availability>${expected}</g:availability>`));
+    assert.equal(csv.includes("Predpokladané dodanie 3–10 pracovných dní"), expected === "backorder");
+    assert.equal(xml.includes("<tm:delivery_estimate>"), expected === "backorder");
+    const offer = productJsonLd(ORIGIN, item).offers as { availability?: string };
+    assert.equal(offer.availability, schema && `https://schema.org/${schema}`);
+  }
 });
 
 test("AI catalogue includes unbranded alternatives with printer brand and exact OEM references", () => {
@@ -121,7 +142,7 @@ test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing
   assert.match(feed.body, /^item_id,title,description,url,brand,seller_name,image_url,availability,price,target_countries,store_country,sale_price,condition,seller_url,accepts_returns,return_deadline_in_days,return_policy,gtin,mpn\r\n/);
   assert.match(feed.body, /"17","Brother TN-2421 čierny originálny toner","Originál, kazeta ""Black""\. Interný kód obchodu/);
   assert.match(feed.body, /"in_stock","22.00 EUR","\[""SK""\]","SK","18.50 EUR"/);
-  assert.match(feed.body, /"HATONA","ToneryMAXIM\.sk".*"out_of_stock"/);
+  assert.match(feed.body, /"HATONA","ToneryMAXIM\.sk".*"backorder"/);
 });
 
 test("Shopping set titles identify the exact family and descriptions use only that set’s printers", () => {
