@@ -315,7 +315,8 @@ test("changed Woo price reaches Google, Heureka, public AI XML and ChatGPT CSV f
     assert.doesNotMatch(heureka, /<ITEM_TYPE>/);
     const ink = { ...item, name: "Renovovaná atramentová náplň HATONA", slug: "renovovana-atramentova-napln" };
     assert.ok(buildHeurekaFeed([ink]).xml.includes("<ITEM_TYPE>bazar</ITEM_TYPE>"));
-    assert.ok(heureka.includes("<MANUFACTURER>HATONA</MANUFACTURER>"));
+    assert.match(heureka, /<PARAM_NAME>Značka<\/PARAM_NAME>\s*<VAL>HATONA<\/VAL>/);
+    assert.doesNotMatch(heureka, /<MANUFACTURER>/);
     const ai = buildAiProductFeed([item], GENERATED_AT);
     assert.ok(ai.includes(`<g:price>${price} EUR</g:price>`));
     assert.ok(ai.includes("<g:condition>refurbished</g:condition>"));
@@ -332,5 +333,52 @@ test("Heureka delivery includes pickup, courier and COD at both sides of the fre
       assert.ok(xml.includes(`<DELIVERY_ID>${id}</DELIVERY_ID>\n      <DELIVERY_PRICE>${pickup}</DELIVERY_PRICE>\n      <DELIVERY_PRICE_COD>${cash}</DELIVERY_PRICE_COD>`));
     }
     for (const id of ["DPD", "GLS"]) assert.ok(xml.includes(`<DELIVERY_ID>${id}</DELIVERY_ID>\n      <DELIVERY_PRICE>${courier}</DELIVERY_PRICE>`));
+  }
+});
+
+test("the imported cartridge identity agrees across the shop, ads and shopping channels", async (t) => {
+  setEnv(t, "HEUREKA_FEED_MIN_PRODUCTS", "1");
+  const { mapProduct } = await import("../src/lib/tm-products-cache.ts");
+  const { toAdsProduct } = await import("../src/lib/ads-products.ts");
+  const { productJsonLd } = await import("../src/lib/seo.ts");
+  const { productSpecifications } = await import("../src/lib/product-information.ts");
+  const mapped = mapProduct({
+    ...product(), images: [{ src: ORIGIN + "/images/cartridge.jpg" }],
+    brands: [{ name: "Brother" }], global_unique_id: "9780306406157",
+    attributes: [
+      { name: "Typ produktu", options: ["Kompatibilný"] },
+      { name: "MPN", options: ["TN-2421"] },
+      { name: "Značka náplne", options: ["TestPrint"] },
+      { name: "EAN náplne", options: ["4006381333931"] },
+    ],
+    meta_data: [{ key: "tm_cartridge_mpn", value: "TEST-3000" }],
+  });
+  assert.equal(mapped.product_type_key, "compatible");
+  assert.equal(mapped.product_brand, "Brother");
+  const feeds = [
+    buildMerchantFeed([mapped], GENERATED_AT, config).xml,
+    buildAiProductFeed([mapped], GENERATED_AT),
+    buildChatGptProductFeed([mapped]).body,
+  ];
+  for (const feed of feeds) {
+    for (const value of ["TestPrint", "4006381333931", "TEST-3000"]) assert.ok(feed.includes(value), value);
+    assert.ok(!feed.includes("9780306406157"));
+  }
+  const he = buildHeurekaFeed([{ ...mapped, manufacturer_name: "Test factory" }]).xml;
+  assert.match(he, /<MANUFACTURER>Test factory<\/MANUFACTURER>/);
+  assert.match(he, /<VAL>TestPrint<\/VAL>/);
+  assert.match(he, /<EAN>4006381333931<\/EAN>/);
+  assert.ok(productSpecifications(mapped).facts.some(f => f.label === "Značka náplne" && f.value === "TestPrint"));
+  assert.equal(productJsonLd(ORIGIN, mapped).mpn, "TEST-3000");
+  assert.equal(toAdsProduct(mapped, ORIGIN)?.brand, "TestPrint");
+  for (const label of ["Brother", "ToneryMAXIM.sk", "Generic", "Bez značky", ""]) {
+    const generic = { ...mapped, cartridge_brand: label, cartridge_mpn: "", cartridge_gtin: "0000000000000" };
+    const ads = toAdsProduct(generic, ORIGIN);
+    assert.equal(ads?.brand, "");
+    assert.equal(ads?.identifier_exists, false);
+    assert.equal(buildChatGptProductFeed([generic]).count, 0);
+    assert.equal(productJsonLd(ORIGIN, generic).mpn, undefined);
+    assert.doesNotMatch(buildHeurekaFeed([generic]).xml, /<EAN>|<MANUFACTURER>/);
+    assert.match(buildMerchantFeed([generic], GENERATED_AT, config).xml, /<g:identifier_exists>no</);
   }
 });

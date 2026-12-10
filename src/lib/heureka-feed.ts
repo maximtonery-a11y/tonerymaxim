@@ -3,7 +3,7 @@ import { merchantMaterialType } from "./merchant-products.ts";
 import { createHash } from "node:crypto";
 import { cleanGtin, cleanProductBrand } from "./product-identifiers.ts";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { publicationEligibleProduct, verifiedFeedBrand } from "./product-publication-policy.ts";
+import { cartridgeIdentifiers, isAlternativeCartridge, publicationEligibleProduct, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -125,8 +125,9 @@ export function buildHeurekaFeed(products: TmProduct[]) {
     const description = text(stripHtml(product.description_html || product.short_description_html || product.description || name), 10_000);
     const image = imageUrl(product);
     const price = Number(product.price).toFixed(2);
-    const manufacturer = cleanProductBrand(verifiedFeedBrand(product));
-    const ean = cleanGtin(product.gtin);
+    const brand = verifiedFeedBrand(product);
+    const manufacturer = cleanProductBrand(product.manufacturer_name) || (product.product_type_key === "original" ? brand : "");
+    const ean = isAlternativeCartridge(product) ? cartridgeIdentifiers(product).gtin : cleanGtin(product.gtin);
     const validEan = ean.length === 13 ? ean : "";
     const renovated = product.product_type_key === "renovated";
     const renovatedToner = renovated && merchantMaterialType(product) === "toner";
@@ -148,6 +149,7 @@ export function buildHeurekaFeed(products: TmProduct[]) {
       ...(validEan ? [`    <EAN>${validEan}</EAN>`] : []),
       `    <DELIVERY_DATE>${deliveryDays}</DELIVERY_DATE>`,
       ...deliveryXml(Number(price)),
+      ...parameter("Značka", brand),
       ...parameter("Typ", materialType(product)),
       ...parameter("Farba", product.color || product.farba),
       ...parameter("Výťažnosť", product.capacity || product.kapacita || product.yield || product.page_yield),

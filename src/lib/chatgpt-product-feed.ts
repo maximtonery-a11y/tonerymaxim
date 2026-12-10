@@ -3,7 +3,7 @@ import { feedVariantColor } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { productOemIdentityValue } from "./catalog-query.ts";
-import { verifiedFeedBrand } from "./product-publication-policy.ts";
+import { cartridgeIdentifiers, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { isAvailableNow } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -70,13 +70,14 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const summary = plainText(product.description || product.short_description_html || product.description_html || title, 4999 - details.length);
     const description = [summary, details].filter(Boolean).join(" ");
 
+    const ownIds = cartridgeIdentifiers(product);
     rows.push([
       id, title, description, `${ORIGIN}/produkt/${encodeURIComponent(slug)}`, brand, "ToneryMAXIM.sk",
       image, availability(product), `${regularPrice} EUR`, '["SK"]', "SK", hasSale ? `${currentPrice} EUR` : "",
       product.product_type_key === "renovated" ? "refurbished" : "new",
       ORIGIN, "true", "14", ORIGIN + "/odstupenie-od-zmluvy",
-      product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : "",
-      product.product_type_key === "original" ? cleanMpn(product.mpn) : "",
+      product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : ownIds.gtin,
+      product.product_type_key === "original" ? cleanMpn(product.mpn) : ownIds.mpn,
     ].map(csvCell).join(","));
     ids.add(id);
   }
