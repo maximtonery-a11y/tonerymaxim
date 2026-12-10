@@ -1,6 +1,9 @@
 name: Google Ads connection
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/google-ads.yml']
   workflow_dispatch:
     inputs:
       mode:
@@ -19,8 +22,20 @@ concurrency:
 permissions: {}
 
 jobs:
+  dispatch-shopping:
+    # Dispatch through the existing OIDC-approved event after this workflow changes.
+    if: github.event_name == 'push' && github.repository_id == '1266074631' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=activate
+
   check-shopping:
-    if: github.repository_id == '1266074631' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'push' && github.repository_id == '1266074631' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
