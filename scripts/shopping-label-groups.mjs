@@ -40,10 +40,9 @@ export function treePlan(criteria, group, excluded, expected) {
   const operations = [];
   let temporaryId = -1;
   function create(parent, dimension, type, negative = false) {
-    const node = { adGroup: group, status: 'ENABLED', listingGroup: { type } };
+    const node = { adGroup: group, status: 'ENABLED', negative, listingGroup: { type },
+      resourceName: root.resourceName.replace(/~\d+$/, '~' + temporaryId--) };
     if (parent) Object.assign(node.listingGroup, { parentAdGroupCriterion: parent, caseValue: dimension });
-    if (negative) node.negative = true;
-    if (type === 'SUBDIVISION') node.resourceName = root.resourceName.replace(/~\d+$/, '~' + temporaryId--);
     operations.push({ create: node });
     return node.resourceName;
   }
@@ -150,22 +149,39 @@ export async function activateLabels({ customer, campaign, search, request, mode
     AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
   const expected = JSON.parse(await readFile(selectionFile, 'utf8'));
   const excluded = feedSelection(expected, products);
-  const readPlan = async () => treePlan((await search(customer, treeQuery)).map(r => r.adGroupCriterion), group.resourceName, excluded, expected);
-  const plan = await readPlan();
+  const readCriteria = async () => (await search(customer, treeQuery)).map(r => r.adGroupCriterion);
+  const planFor = criteria => treePlan(criteria, group.resourceName, excluded, expected);
+  const before = await readCriteria();
+  const plan = planFor(before);
   if (!plan.length) {
     console.log('Verified the three active feed labels and exclusions.');
     return;
   }
   const endpoint = customer + '/adGroupCriteria:mutate';
   const data = { operations: plan, partialFailure: false };
-  await request(endpoint, { ...data, validateOnly: true });
+  try {
+    await request(endpoint, { ...data, validateOnly: true });
+  } catch (error) {
+    const fields = error.fields || [];
+    if (!fields.length || !fields.every(f => f.code === 'REQUIRED' &&
+      /^(?:cpc_?bid_?micros|create|operations)?$/i.test(f.path.at(-1) || ''))) throw error;
+    // If the API requires an explicit bid on a positive unit, reuse the lowest existing
+    // positive product-group bid. The campaign's automated strategy and cap stay in force.
+    const bids = before.filter(c => c.listingGroup.type === 'UNIT' && !c.negative)
+      .map(c => Number(c.cpcBidMicros)).filter(bid => Number.isSafeInteger(bid) && bid > 0);
+    if (!bids.length) throw Error('There is no existing positive bid to use for the required Shopping field.');
+    const bid = String(Math.min(...bids));
+    data.operations = plan.map(op => op.create?.listingGroup.type === 'UNIT' && !op.create.negative
+      ? { create: { ...op.create, cpcBidMicros: bid } } : op);
+    await request(endpoint, { ...data, validateOnly: true });
+  }
   if (mode === 'preview') {
     console.log('Preview successful: Google validated the feed label groups and exclusions.');
     return;
   }
   if (mode !== 'activate') throw Error('Unknown activation mode.');
-  if (JSON.stringify(await readPlan()) !== JSON.stringify(plan)) throw Error('Shopping tree changed during validation.');
+  if (JSON.stringify(planFor(await readCriteria())) !== JSON.stringify(plan)) throw Error('Shopping tree changed during validation.');
   await request(endpoint, data);
-  if ((await readPlan()).length) throw Error('Google did not confirm the requested label groups.');
+  if (planFor(await readCriteria()).length) throw Error('Google did not confirm the requested label groups.');
   console.log('Activated and verified the three approved Shopping label groups.');
 }
