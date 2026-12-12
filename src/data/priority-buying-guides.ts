@@ -98,7 +98,7 @@ const guides: Record<string, PriorityBuyingGuide> = {
   "/produkt/epson-604xl-cmyk-kompatibilna-sada-atramentovych-naplni-4-ks": {
     answer: "Táto kompatibilná sada Epson 604XL obsahuje štyri samostatné kazety CMYK. Je určená napríklad pre Epson Expression Home XP-2200, ak používa rad 604.",
     detail: "Pri výmene všetkých farieb vyberte sadu. Ak potrebujete len jednu farbu, v ponuke podľa tlačiarne môžete vybrať samostatnú kazetu.",
-    links: [{ href: "/tlaciarne/epson/epson-home-xp-2200", label: "Náplne pre Epson XP-2200" }],
+    links: [{ href: "/tlaciarne/epson/epson-expression-home-xp-2200", label: "Náplne pre Epson XP-2200" }],
     source: { href: "https://www.epson.sk/sk_SK/inkfinder", label: "Vyhľadávač atramentov Epson" },
   },
 };

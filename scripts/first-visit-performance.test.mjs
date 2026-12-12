@@ -107,3 +107,31 @@ test('without optional consent neither interaction nor the timer loads Google; r
   runtime.idleCallbacks[1].callback();
   assert.equal(runtime.appended.length, 1);
 });
+
+test('only opt-in catalog templates defer the ordered tag pair', async () => {
+  const header = await readFile(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
+  assert.match(header, /const \{ deferTags = false \} = Astro\.props/);
+  for (const [path, enabled] of [
+    ['pages/produkty.astro', true], ['pages/produkt/[slug].astro', false],
+    ['components/SeoCatalogPage.astro', true], ['pages/index.astro', false],
+    ['pages/kosik.astro', false], ['pages/pokladna.astro', false], ['pages/platba-dokoncena.astro', false],
+  ]) {
+    const page = await readFile(new URL('../src/' + path, import.meta.url), 'utf8');
+    assert.equal(page.includes('<Header deferTags />'), enabled, path);
+  }
+  const scripts = [...header.matchAll(/<script [^>]*src="\/tm-(google-tags|ecommerce)\.js"[^>]*>/g)];
+  assert.deepEqual(scripts.map(match => match[1]), ['google-tags', 'ecommerce']);
+  for (const [tag] of scripts) {
+    assert.match(tag, /defer=\{deferTags\}/);
+    assert.doesNotMatch(tag, /\basync\b/);
+  }
+});
+
+test('catalog prioritizes only the first product on both initial and filtered results', async () => {
+  const read = path => readFile(new URL('../src/' + path, import.meta.url), 'utf8');
+  const rows = await read('components/CatalogInitialRows.astro');
+  const filtered = await read('scripts/catalog.js');
+  assert.match(rows, /loading=\{index === 0 \? "eager" : "lazy"\} fetchpriority=\{index === 0 \? "high" : undefined\}/);
+  assert.match(filtered, /index === 0 \? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'/);
+  for (const source of [rows, filtered]) assert.match(source, /fetchpriority="low"/);
+});

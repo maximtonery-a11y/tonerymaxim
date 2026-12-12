@@ -170,6 +170,9 @@ const jsonLd = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {shownProducts.some((item: { image?: string }) => item.image?.startsWith("https://www.coloriq.store/")) && (
+      <link rel="preconnect" href="https://www.coloriq.store" />
+    )}
     <SeoHead
       title={title}
       description={description}
@@ -183,7 +186,7 @@ const jsonLd = [
   </head>
   <body>
     <div class="page">
-      <Header />
+      <Header deferTags />
 
       <main class="seo-catalog-page">
         <section class:list={{ "seo-catalog-hero": true, "seo-catalog-hero--product-first": productFirst }}>

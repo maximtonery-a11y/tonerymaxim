@@ -112,7 +112,7 @@ const specialGroups = [
 ].map((group) => ({ ...group, products: specialProducts.filter((product) => chipVariant(product)?.key === group.key) })).filter((group) => group.products.length);
 
 ---
-{mainProducts.map((product) => {
+{mainProducts.map((product, index) => {
   const type = typeData(product);
   const chip = chipVariant(product);
   const productPrinters = printers(product);
@@ -129,7 +129,7 @@ const specialGroups = [
         <div class="tm-row-accent" aria-hidden="true"></div>
         <div class="tm-row-type">
           <div class="tm-row-symbol" aria-hidden="true">
-            {type.iconImage ? <img src={type.iconImage} alt="" /> : <span>•</span>}
+            {type.iconImage ? <img src={type.iconImage} alt="" loading="lazy" decoding="async" fetchpriority="low" /> : <span>•</span>}
           </div>
           <div class="tm-row-type-copy">
             <span class="tm-type-badge">{type.label}</span>
@@ -140,7 +140,7 @@ const specialGroups = [
         <a href={productDetailUrl(product)} class="tm-row-photo" aria-label="Otvoriť produkt">
           <picture>
             <source media="(min-width: 761px)" srcset={desktopProductImage(product.image)} />
-            <img src={product.image} alt={product.name} loading="lazy" class="tm-product-fit-image" />
+            <img src={product.image} alt={product.name} loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : undefined} decoding="async" class="tm-product-fit-image" />
           </picture>
         </a>
         <div class="tm-row-main">
