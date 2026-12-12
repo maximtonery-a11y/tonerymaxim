@@ -13,11 +13,11 @@ function track(card, current, action) {
   });
 }
 
-function updateJump(link, eligible, count) {
+function updateJump(link, eligible, count, stockPick, current) {
   link.replaceChildren();
   link.classList.remove('has-saving');
-  const cheaper = eligible.find(c => available(c) && Number(c.dataset.delta) < 0);
-  const efficient = eligible.filter(c => available(c) && Number(c.dataset.saving) > 0)
+  const cheaper = eligible.find(c => Number(c.dataset.delta) < 0);
+  const efficient = eligible.filter(c => Number(c.dataset.saving) > 0)
     .sort((a,b) => unit(a) - unit(b))[0];
   const original = eligible.find(c => c.dataset.originalSaving);
   if (cheaper || original || efficient) {
@@ -29,8 +29,11 @@ function updateJump(link, eligible, count) {
       const delta = offer.querySelector('[data-confirmed] b').textContent;
       const rate = offer.querySelector('[data-confirmed] span')?.textContent;
       title.textContent = cheaper ? delta : rate;
-      info.textContent = [item.name, euro.format(item.price), offer.querySelector('.comparison-change').textContent,
-        cheaper ? rate : delta, offer.querySelector('.comparison-stock b').textContent].filter(Boolean).join(' · ');
+      const sameYield = offer.dataset.pages && offer.dataset.pages === current.dataset.pages;
+      const capacity = sameYield ? 'Rovnaká výťažnosť ' + offer.querySelector('dd').textContent
+        : offer.querySelector('.comparison-change').textContent;
+      info.textContent = [item.name, euro.format(item.price), capacity, cheaper ? rate : delta,
+        offer.querySelector('.comparison-stock b').textContent].filter(Boolean).join(' · ');
     } else {
       const saving = Number(original.dataset.originalSaving);
       title.textContent = 'Oproti originálu rovnakej kapacity šetríte ' + euro.format(saving)
@@ -39,6 +42,16 @@ function updateJump(link, eligible, count) {
     }
     link.classList.add('has-saving');
     link.append(title, info);
+    if (cheaper && stockPick && stockPick !== current && Number(stockPick.dataset.delta) < 0) {
+      const quick = document.createElement('span');
+      quick.className = 'stock-choice';
+      const heading = document.createElement('b');
+      heading.textContent = 'Potrebujete produkt skôr?';
+      quick.append(heading, stockPick.querySelector('h3').textContent + ' · ' + euro.format(price(stockPick) / 100)
+        + ' · ' + stockPick.querySelector('.comparison-stock b').textContent
+        + ' · ' + stockPick.querySelector('[data-confirmed] b').textContent);
+      link.append(quick);
+    }
   }
   const action = document.createElement('span');
   action.textContent = 'Porovnať ' + count + (count < 5 ? ' možnosti' : ' možností') + ' ↓';
@@ -102,32 +115,45 @@ export function bindComparisons(root, product, addToCart) {
       }
       (ok ? eligible : needsCheck).push(card);
     }
-    eligible.sort((a,b) => Number(available(b)) - Number(available(a)) || price(a) - price(b));
+    // A selected printer can promote a previously restricted offer.
+    eligible.sort((a,b) => price(a) - price(b) || Number(available(b)) - Number(available(a)));
     visible = [...eligible, ...needsCheck];
     section.hidden = jump.hidden = !visible.length;
-    const stocked = [current, ...eligible].filter(available);
-    const low = Math.min(...stocked.map(price));
-    const sameMeasure = stocked.length > 1 && stocked.every(c => unit(c) > 0 && c.dataset.measure === current.dataset.measure);
-    const lowUnit = sameMeasure ? Math.min(...stocked.map(unit)) : null;
+    const offers = [current, ...eligible];
+    const low = Math.min(...offers.map(price));
+    const sameMeasure = offers.every(c => unit(c) > 0 && c.dataset.measure === current.dataset.measure);
+    const lowUnit = sameMeasure ? Math.min(...offers.map(unit)) : null;
+    const stocked = offers.filter(available).sort((a,b) => price(a) - price(b));
+    const stockPick = stocked.length && price(stocked[0]) > low ? stocked[0] : null;
+    const priceLabel = grid.dataset.pack ? 'za balenie' : 'za kus';
     for (const card of [current, ...visible]) {
-      const best = [];
-      if (stocked.length > 1 && stocked.includes(card)) {
-        if (price(card) === low) best.push('Najnižšia cena za kus');
-        if (unit(card) === lowUnit) best.push('Najnižšia cena za ' + (card.dataset.measure === 'pages' ? 'stranu' : 'ml'));
+      const confirmed = offers.length > 1 && offers.includes(card);
+      const cheapest = confirmed && price(card) === low;
+      const efficient = confirmed && unit(card) === lowUnit;
+      const fast = card === stockPick;
+      const labels = [];
+      if (cheapest) labels.push('Najnižšia cena ' + priceLabel);
+      if (efficient) labels.push((cheapest ? 'aj za ' : 'Najnižšia cena za ') + (card.dataset.measure === 'pages' ? 'stranu' : 'ml'));
+      if (fast) {
+        const bestPrint = sameMeasure && stocked.every(other => unit(card) <= unit(other));
+        labels.push(bestPrint ? 'Najvýhodnejší skladom' : 'Najnižšia cena skladom');
       }
-      card.querySelector('[data-best]').textContent = best.length === 2 ? 'Najnižšia cena za kus aj za ' + (card.dataset.measure === 'pages' ? 'stranu' : 'ml') : best.join(' · ');
-      card.classList.toggle('winner', best.length > 0);
+      card.querySelector('[data-best]').textContent = labels.join(fast ? ' · ' : ' ');
+      card.classList.toggle('winner', cheapest || efficient);
+      card.classList.toggle('stock-pick', fast && !efficient);
     }
-    // Keep both price leaders visible before expansion, even for long XL/XXL series.
-    const efficient = eligible.find(c => available(c) && unit(c) === lowUnit);
-    if (efficient && visible.indexOf(efficient) >= 4) {
-      visible.splice(visible.indexOf(efficient), 1);
-      visible.splice(1, 0, efficient);
+    // Preserve the first offer and keep both other price leaders in the desktop preview.
+    const leaders = [stockPick, eligible.find(c => unit(c) === lowUnit)];
+    for (const leader of leaders) {
+      if (leader && visible.indexOf(leader) >= 4) {
+        visible.splice(visible.indexOf(leader), 1);
+        visible.splice(1, 0, leader);
+      }
     }
     visible.forEach((card,i) => {
       if (grid.children[i + 1] !== card) grid.insertBefore(card, grid.children[i + 1] || null);
     });
-    updateJump(jump, eligible, visible.length + 1);
+    updateJump(jump, eligible, visible.length + 1, stockPick, current);
     display();
   }
   update();

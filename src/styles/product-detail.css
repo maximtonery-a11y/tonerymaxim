@@ -3070,6 +3070,11 @@ body.product-detail-body .related-section-stacked .accessory-grid {
 }
 .jump-to-alternatives.has-saving strong { font-size:1.1rem; }
 .jump-to-alternatives.has-saving span:first-of-type { font-weight:500; }
+.jump-to-alternatives .stock-choice {
+  border-top:1px solid #b9daca; padding-top:7px; margin-top:3px; width:100%;
+  color:#164e88; font-weight:500;
+}
+.jump-to-alternatives .stock-choice b { display:block; margin-bottom:2px; }
 .jump-to-alternatives.has-saving span:last-child { text-decoration:underline; }
 
 /* The comparison shortcut can come into view before the main buy button.

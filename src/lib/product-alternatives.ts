@@ -1,7 +1,7 @@
 import { indexPrinterModels } from '../scripts/product-printer-check.js';
 import { chipVariant } from './product-chip.ts';
 import { parsePageYieldValue } from './ai-page-yield.ts';
-import { isAvailableNow } from './product-availability.ts';
+import { catalogOfferAvailability, isAvailableNow } from './product-availability.ts';
 import { resolvedPublicationBrand } from './product-publication-policy.ts';
 import { specialChipVariantKey, type TmProduct } from './tm-products-cache.ts';
 
@@ -209,6 +209,9 @@ export function selectProductAlternatives(current: TmProduct, candidates: Iterab
     const id = String(product.id || '');
     if (!id || seen.has(id) || !product.slug || !product.sku || skus.has(String(product.sku))
       || !types.includes(product.product_type_key) || !cents(product)) continue;
+    // Woo keeps published backorders purchasable. Do not rank disabled offers.
+    if (product.purchasable === false || product.is_purchasable === false
+      || (product.stock_status != null && catalogOfferAvailability(product) === 'unknown')) continue;
     seen.add(id);
     skus.add(String(product.sku));
     const variant = candidateProfile(product);
@@ -226,8 +229,12 @@ export function selectProductAlternatives(current: TmProduct, candidates: Iterab
   const byPrice = (a: Profile, b: Profile) =>
     Number(isAvailableNow(b.product)) - Number(isAvailableNow(a.product)) || cents(a.product) - cents(b.product);
   for (const group of Object.values(related)) group.sort(byPrice);
+  const typeOrder = ['compatible', 'renovated', 'original'];
   const alternatives = matches.sort((a, b) => Number(a.partial) - Number(b.partial)
-    || byPrice(a.variant, b.variant) || Number(b.exact) - Number(a.exact) || b.shared - a.shared);
+    || cents(a.variant.product) - cents(b.variant.product)
+    || Number(isAvailableNow(b.variant.product)) - Number(isAvailableNow(a.variant.product))
+    || typeOrder.indexOf(a.variant.product.product_type_key) - typeOrder.indexOf(b.variant.product.product_type_key)
+    || Number(b.exact) - Number(a.exact) || b.shared - a.shared);
   return { baseline, alternatives, related };
 }
 
