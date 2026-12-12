@@ -2066,9 +2066,23 @@
   body.product-detail-body .vat-label,
   body.product-detail-body .delivery-box,
   body.product-detail-body .heureka-mini,
-  body.product-detail-body .purchase-note,
+  body.product-detail-body .purchase-note a[href="/reklamacia-online"],
   body.product-detail-body .buy-now {
     display: none;
+  }
+
+  body.product-detail-body .purchase-note {
+    justify-content: center;
+    margin-top: 6px;
+    font-size: .88rem;
+    color: #075988;
+    text-align: center;
+  }
+
+  body.product-detail-body .purchase-note a {
+    padding: 12px 0;
+    text-decoration: underline;
+    text-underline-offset: .17em;
   }
 
   body.product-detail-body .price-row {

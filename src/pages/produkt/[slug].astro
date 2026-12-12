@@ -6,6 +6,8 @@ import "../../styles/footer.css";
 import "../../styles/product-detail.css";
 import { chipVariant } from "../../lib/product-chip";
 import ProductCustomerService from "../../components/ProductCustomerService.astro";
+import { productMaterial } from "../../lib/product-alternatives";
+import { productSpecifications } from "../../lib/product-information";
 import ProductInformation from "../../components/ProductInformation.astro";
 import ProductAlternatives from "../../components/ProductAlternatives.astro";
 import Header from "../../components/Header.astro";
@@ -67,6 +69,7 @@ if (!product) {
   });
 }
 const SEO_ORIGIN = 'https://www.tonerymaxim.sk';
+const specs = productSpecifications(product);
 const productSeo = buildProductSeo(product, cache?.products || []);
 const title = productSeo.title;
 const description = productSeo.description;
@@ -130,7 +133,8 @@ const brandLinks = [...new Map(
     .filter(Boolean)
     .map((brand) => [brand!.slug, { href: `/znacky/${brand!.slug}`, label: brand!.name }]),
 ).values()];
-const detailChipVariant = chipVariant(product);
+const material = productMaterial(product) || productMaterial({ name: specs.rawType });
+const detailChipVariant = material === "toner" || material === "ink" ? chipVariant(product) : null;
 const productSafetyRows = [
   ['Výrobca produktu', product.manufacturer_name],
   ['Poštová adresa výrobcu', product.manufacturer_address],
@@ -179,7 +183,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
         <script id="tm-product-initial-data" type="application/json" is:inline set:html={initialProductJson}></script>
         <div class="detail-wrap">
           <a class="back-link" href="/produkty">← Späť na produkty</a>
-          <section data-product-root class="tm-detail product-seo-initial tm-product-hydrating">
+          <section data-product-root data-product-material={material} class="tm-detail product-seo-initial tm-product-hydrating">
             <div data-product-head>
               <div class="tm-product-loading" aria-busy="true" aria-label="Načítava sa detail produktu">
                 <div class="tm-product-loading-image"></div>
@@ -210,8 +214,8 @@ const initialProductJson = JSON.stringify(interactiveProduct)
               </div>
             </div>
             {buyingGuide && <PurchaseGuide guide={buyingGuide} />}
-            <ProductInformation product={product} />
-            <ProductCustomerService />
+            <ProductInformation product={product} specs={specs} />
+            <ProductCustomerService product={product} specs={specs} kind={material} />
             <div data-product-tail>
               {productSafetyRows.length > 0 && (
                 <section class="product-safety-card" aria-labelledby="product-safety-fallback-title">

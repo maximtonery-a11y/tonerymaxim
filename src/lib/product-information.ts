@@ -154,5 +154,5 @@ export function productSpecifications(product: Product) {
     if (attr.name && !skipKeys.has(attr.key) && !facts.some(f => keyOf(f.label) === attr.key && f.value === attr.value)) add(attr.name, attr.value, 'list');
   }
   const extraCodes = codes.length > 1 ? codes.filter(code => !yields.some(y => y.code === code)) : [];
-  return { facts, yields, extraCodes };
+  return { facts, yields, extraCodes, codes, chip, rawType, capacity, pack: field(packKeys) || pack };
 }

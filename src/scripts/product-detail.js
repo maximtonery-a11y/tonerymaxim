@@ -1011,7 +1011,8 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
     const rawImages = product.images?.length ? product.images : product.image ? [product.image] : [];
     const images = Array.from(new Set((rawImages.length ? rawImages : [TM_PRODUCT_PLACEHOLDER_IMAGE]) .map((image) => productImageSrc(image, product)).filter(Boolean)));
     const theme = productTheme(product);
-    const chip = chipVariant(product);
+    const material = root.dataset.productMaterial;
+    const chip = material === "toner" || material === "ink" ? chipVariant(product) : null;
     const productColor = product.color || "Neuvedené";
     const productYield = normalizeYield(product);
     const productWarrantyValue = productWarranty(product);
@@ -1105,7 +1106,7 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
 
           <div class="delivery-box">
             <strong>🚚 Doručenie od 2,90 €</strong>
-            <strong>🎁 Nad 29 € doprava zdarma</strong>
+            <strong>🎁 Doprava zdarma od 29 € po zľavách</strong>
             <span>${esc(deliveryMissing(product))}</span>
           </div>
 
@@ -1124,8 +1125,8 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
 
           <div data-purchase-rating></div>
           <div class="purchase-note">
-            <a href="#sluzby-pri-nakupe">Doručenie, vrátenie do 14 dní a pomoc pri nákupe</a>
-            <a href="/reklamacia-online">Potrebujete výmenu? Online reklamácia</a>
+            <a href="#sluzby-pri-nakupe">Doprava, zľavy a pomoc s nákupom</a>
+            <a href="/reklamacia-online">Reklamácia online aj bez registrácie</a>
           </div>
         </aside>
       </section>
