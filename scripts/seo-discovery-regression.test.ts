@@ -442,3 +442,29 @@ test("Paid pack quantity stays visible without inventing counts, yields or other
   assert.doesNotMatch(single("Canon CRG-067BK čierny kompatibilný toner. 1350 strán."), /strán/);
   assert.equal(shoppingDescription("Test.. Určené pre tlačiarne ABC. 2.5 ml.", "XYZ"), "Kód náplne: XYZ. Test. Určené pre tlačiarne ABC. 2.5 ml.");
 });
+
+test('Full GPT catalog separates printer, seller and missing brand without weakening merchant rules', async () => {
+  const { buildGptCatalog } = await import('../src/lib/gpt-catalog.ts');
+  const models = Array.from({length: 17}, (_, i) => 'Brother DCP-' + i);
+  const items = [
+    product({ sku: '001', compatible_printers: [...models, models[0]], image: '/images/tm-product-placeholder-box.jpg', cartridge_brand: 'Brother', mpn: 'TN-2421' }),
+    product({ id: 2, slug: 'other', stock_quantity: 0, stock_status: 'outofstock', price: 12.35, regular_price: 15, images: [], sku: '=1+2', description: 'Text, "test"\nnový' }),
+    product({ id: 3, slug: 'original', product_type_key: 'original' }),
+    product({ id: 4, slug: 'renov', product_type_key: 'renovated', name: 'Brother TN-2421 renovovaný toner HATONA' }),
+  ];
+  const result = await buildGptCatalog([...items, items[0], product({ id: 5, price: 0 })], GENERATED_AT);
+  assert.equal(result.count, 4);
+  const [header, first, second, third, fourth, end] = result.body.split('\r\n');
+  assert.equal(end, '');
+  assert.match(header, /product_type,brand,printer_brand/);
+  assert.match(first, /"compatible","","Brother"/);
+  assert.match(first, /"ToneryMAXIM.sk","SK","",""/);
+  assert.match(first, /Brother DCP-16","17"/);
+  assert.match(first, /placeholder-box.jpg","true"/);
+  assert.match(second, /"'=1\+2"/);
+  assert.match(second, /"12.35","backorder","0"/);
+  assert.match(second, /Text, ""test"" nový/);
+  assert.match(third, /"original","Brother","Brother"/);
+  assert.match(fourth, /"renovated","HATONA","Brother"/);
+  assert.equal(buildChatGptProductFeed(items.slice(0, 2)).count, 0);
+});
