@@ -272,11 +272,19 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
         printers = Array.isArray(data.printers) ? data.printers : [];
         globalBrands = Array.isArray(data.brands) ? data.brands : globalBrands;
         renderPopularGrid();
+        if (popularGrid?.hasAttribute("aria-busy") && !popularGrid.childElementCount) {
+          popularGrid.textContent = "Pre túto značku zatiaľ nemáme žiadne modely.";
+        }
         renderGlobalBrands();
         if (status) status.textContent = printers.length ? `Našli sme ${printers.length} modelov tlačiarní ${brand}.` : `Pre značku ${brand} sme zatiaľ nenašli modely.`;
         if (count) count.textContent = printers.length ? `${printers.length} modelov v zozname` : "";
       } catch (error) {
         if (status) status.textContent = error?.message || "Nepodarilo sa načítať modely tlačiarní.";
+        if (popularGrid?.hasAttribute("aria-busy")) {
+          popularGrid.textContent = "Modely sa nepodarilo načítať. Skúste obnoviť stránku alebo vyhľadajte náplň podľa kódu.";
+        }
+      } finally {
+        popularGrid?.removeAttribute("aria-busy");
       }
     }
 

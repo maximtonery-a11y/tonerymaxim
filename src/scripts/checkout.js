@@ -1879,7 +1879,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
   function scrollToCheckoutElement(element, behavior = "smooth") {
     if (!(element instanceof Element)) return;
-    const top = Math.max(0, window.scrollY + element.getBoundingClientRect().top - checkoutScrollOffset());
+    const label = isCheckoutMobileLayout() && element.matches("input.is-invalid,select.is-invalid,textarea.is-invalid")
+      ? element.closest("label") : null;
+    const top = Math.max(0, window.scrollY + (label || element).getBoundingClientRect().top - checkoutScrollOffset());
     window.scrollTo({ top, behavior });
   }
 

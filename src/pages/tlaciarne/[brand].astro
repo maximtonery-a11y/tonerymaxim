@@ -152,7 +152,9 @@ const jsonLd = [
 
           <section class="tm-printer-popular-mobile">
             <h2>Najčastejšie hľadané tlačiarne {selectedBrand}</h2>
-            <div class="printer-popular-grid" data-printer-popular-grid></div>
+            <div class="printer-popular-grid" data-printer-popular-grid aria-busy="true">
+              <span class="model-loading" role="status">Načítavam modely…</span>
+            </div>
           </section>
 
           <a class="finder-photo" href="/hladat-fotkou#skenovat"><Icon name="camera" />Odfotiť štítok tlačiarne<Icon name="next" /></a>

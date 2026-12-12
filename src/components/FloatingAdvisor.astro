@@ -117,10 +117,13 @@ const quickPrompts = quickPromptsForPath(Astro.url.pathname);
     '.printer-popular-card', '.tm-printer-brand-logo', '.finder-photo', '.jump-to-alternatives',
     '.compat-preview button', '.purchase-panel button', '.alternative-card button', '.contact-form-card button',
   ].join(',');
+  // The product page has a permanent dock. Scrolling past a control must
+  // never toggle the assistant or move it to a different position.
+  const productDetail = document.body.classList.contains('product-detail-body');
   let overlap: IntersectionObserver | undefined;
   let frame = 0;
   function refreshControls() {
-    if (frame) return;
+    if (productDetail || frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       overlap?.disconnect();

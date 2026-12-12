@@ -746,7 +746,7 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
             <span class="type-note">${theme.icon} ${esc(theme.note)}</span>
           </div>
 
-          <h1>${esc(product.name)}</h1>
+          <h1 id="product-heading">${esc(product.name)}</h1>
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
 
@@ -872,14 +872,19 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
         </div>
       </div>
 
-      <div class="product-mobile-sticky-cart" data-mobile-sticky-cart inert aria-hidden="true">
-        <div>
-          <span>${esc(stockText(product))}</span>
+      <div class="product-mobile-sticky-cart is-visible" data-mobile-sticky-cart>
+        <a class="product-mobile-search-shortcut" href="/produkty" aria-label="Hľadať toner alebo tlačiareň">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        </a>
+        <div class="dock-price">
           <strong>${money(product.price)}</strong>
+          <span class="${isProductInStock(product) ? "in-stock" : "on-order"}">${esc(stockText(product))}</span>
         </div>
         <button type="button" data-mobile-sticky-add>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg>
           Pridať do košíka
         </button>
+        <a href="#product-heading" class="return-to-product" hidden>Späť k produktu</a>
       </div>
     `;
 
@@ -953,46 +958,36 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
       addCurrentProductAndConfirm(event.currentTarget);
     });
 
-    root.querySelector("[data-mobile-sticky-add]")?.addEventListener("click", (event) => {
-      addCurrentProductAndConfirm(event.currentTarget);
+    root.querySelector("[data-mobile-sticky-add]")?.addEventListener("click", () => {
+      // The drawer confirms the addition without changing the dock's label or width.
+      addCurrentProductAndConfirm();
     });
 
     const stickyCart = root.querySelector("[data-mobile-sticky-cart]");
-    const mainAddButton = root.querySelector("[data-add-main]");
-    if (stickyCart && mainAddButton) {
-      const setStickyVisible = (mainOffscreen, comparisonVisible) => {
-        document.body.classList.toggle("viewing-product-alternatives", comparisonVisible);
-        const visible = mainOffscreen && !comparisonVisible;
-        stickyCart.inert = !visible;
-        stickyCart.classList.toggle("is-visible", Boolean(visible));
-        stickyCart.setAttribute("aria-hidden", String(!visible));
+    // Keep the dock fixed through the hero, comparison shortcut and inline purchase
+    // controls. Only actual alternatives have their own, different purchase targets.
+    const comparison = document.querySelector("[data-alternatives-section]");
+    if (stickyCart && comparison) {
+      const add = stickyCart.querySelector("[data-mobile-sticky-add]");
+      const back = stickyCart.querySelector(".return-to-product");
+      const showComparison = (active) => {
+        stickyCart.classList.toggle("is-visible", !active);
+        add.hidden = active;
+        back.hidden = !active;
       };
-
       if ("IntersectionObserver" in window) {
-        // The floating action buys the main product. Hide it while comparing other cartridges.
-        const comparison = document.querySelector("[data-alternatives-section]");
-        let mainVisible = true;
-        const jump = root.querySelector(".jump-to-alternatives");
-        let comparisonVisible = false;
-        let jumpVisible = false;
         const observer = new IntersectionObserver(entries => {
-          for (const entry of entries) {
-            if (entry.target === mainAddButton) mainVisible = entry.isIntersecting;
-            if (entry.target === comparison) comparisonVisible = entry.isIntersecting;
-            if (entry.target === jump) jumpVisible = entry.isIntersecting;
-          }
-          setStickyVisible(!mainVisible, comparisonVisible || jumpVisible);
-        });
-        observer.observe(mainAddButton);
-        if (comparison) observer.observe(comparison);
-        if (jump) observer.observe(jump);
+          showComparison(entries[entries.length - 1].isIntersecting);
+        }, { rootMargin: "-58px 0px -72px" });
+        observer.observe(comparison);
       } else {
-        const onScroll = () => {
-          const comparison = document.querySelector("[data-alternatives-section]")?.getBoundingClientRect();
-          setStickyVisible(window.scrollY > 520, Boolean(comparison && comparison.bottom > 0 && comparison.top < window.innerHeight));
+        const update = () => {
+          const rect = comparison.getBoundingClientRect();
+          showComparison(rect.bottom >= 58 && rect.top <= innerHeight - 72);
         };
-        window.addEventListener("scroll", onScroll, { passive: true });
-        onScroll();
+        window.addEventListener("scroll", update, { passive: true });
+        window.addEventListener("resize", update);
+        update();
       }
     }
 
