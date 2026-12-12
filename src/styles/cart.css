@@ -1353,3 +1353,6 @@ body.has-add-cart-drawer { overflow: hidden; }
   .cart-page .cart-mobile-sticky > a { border-radius:14px; min-height:54px; height:56px; padding:0 8px; }
   .cart-page .cart-mobile-sticky-checkout :is(span,strong) { font-size:clamp(15px,4.4vw,19px); }
 }
+@media (max-width:760px), (hover:none) and (pointer:coarse) {
+  .cart-page .cart-mobile-coupon .coupon-toggle { justify-content:flex-start; padding-right:54px; }
+}

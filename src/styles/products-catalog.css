@@ -2075,3 +2075,12 @@ button.catalog-filter-chip:hover {
   .catalog-list .tm-row-buy > :not(.tm-stock-dot,strong,button) { grid-column:1/-1; }
   .catalog-list .tm-stock-dot { white-space:normal; font-size:12px; }
 }
+
+@media (max-width:430px) {
+  .catalog-main .catalog-quick-filters { grid-template-columns:1.16fr .88fr 1.08fr; gap:4px; }
+  .catalog-quick-filters .quick-filter { min-width:0; padding-inline:2px; min-height:44px; letter-spacing:-.2px; white-space:normal; overflow-wrap:anywhere; }
+  .catalog-quick-filters .quick-filter span { width:7px; height:7px; margin-right:4px; }
+}
+@media (max-width:365px) {
+  .catalog-quick-filters .quick-filter span { display:none; }
+}

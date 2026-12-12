@@ -113,7 +113,8 @@ const quickPrompts = quickPromptsForPath(Astro.url.pathname);
   const controls = [
     '.home-cards a', '.shop-foot :is(a,summary,form)', '.account-content :is(.order-item,.order-total,.account-list-row,.tm-btn,.account-link-pill)',
     '.auth-form :is(input,button)', '.checkout-form :is(label,button)', '.checkout-summary :is(button,.summary-total,.summary-line)',
-    '.tm-row-buy button', '.printer-popular-card', '.tm-printer-brand-logo', '.finder-photo', '.jump-to-alternatives',
+    '.tm-row-main h2', '.tm-row-buy button', '.cart-item-total', '.cart-mobile-coupon .coupon-inline button',
+    '.printer-popular-card', '.tm-printer-brand-logo', '.finder-photo', '.jump-to-alternatives',
     '.compat-preview button', '.purchase-panel button', '.alternative-card button', '.contact-form-card button',
   ].join(',');
   let overlap: IntersectionObserver | undefined;
@@ -147,7 +148,7 @@ const quickPrompts = quickPromptsForPath(Astro.url.pathname);
     mobile.addEventListener('change', refreshControls);
     // Product rows, printer suggestions and account pages can be replaced after load.
     const lists = new MutationObserver(refreshControls);
-    document.querySelectorAll('[data-catalog-grid],.tm-printer-mobile [data-printer-popular-grid],.account-shell').forEach(el =>
+    document.querySelectorAll('[data-catalog-grid],[data-cart-list],.tm-printer-mobile [data-printer-popular-grid],.account-shell').forEach(el =>
       lists.observe(el, { childList:true, subtree:el.matches('.account-shell') }));
   }
   if (assistant && 'ResizeObserver' in window) {
