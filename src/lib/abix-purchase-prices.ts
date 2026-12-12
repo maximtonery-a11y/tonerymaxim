@@ -16,7 +16,7 @@ export type AbixFeedDiagnostics = {
 };
 
 const DEFAULT_URL = 'https://www.abix.sk/data-feed/c1ef84a1-b0a5-46f3-b965-423f4d64ef24/8DAA9232-7FCE-4543-8506-8D0CDB8D3A2B';
-const SKU_TAGS = ['sku','code','kod','product_code','productcode','item_code','symbol','id','product_id'];
+const SKU_TAGS = ['sku','item_id','code','kod','product_code','productcode','item_code','symbol','id','product_id'];
 const PRICE_NET_TAGS = ['price_no_vat','price_without_vat','price_net','net_price','purchase_price_no_vat','purchase_price','cena_bez_dph','cenabezdph','price'];
 const PRICE_GROSS_TAGS = ['price_vat','price_with_vat','price_gross','gross_price','cena_s_dph','cenasdph'];
 const VAT_TAGS = ['vat','vat_rate','dph','tax'];
@@ -30,6 +30,7 @@ function decodeXml(v: string): string {
 function numberValue(v: string): number | null {
   if (!String(v || '').trim()) return null;
   const cleaned = decodeXml(v).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.\-]/g, '');
+  if (!cleaned) return null;
   const n = Number(cleaned); return Number.isFinite(n) ? n : null;
 }
 function tagValue(xml: string, aliases: string[]): string {
@@ -59,11 +60,13 @@ export function parseAbixFeed(xml: string): { prices: Map<string, AbixPriceRecor
     const sku = tagValue(row, SKU_TAGS).trim();
     if (!sku) continue;
     withSku++;
+    const currency = tagValue(row, ['currency']);
+    if (currency && currency.toUpperCase() !== 'EUR') continue;
     const net = numberValue(tagValue(row, PRICE_NET_TAGS));
     const gross = numberValue(tagValue(row, PRICE_GROSS_TAGS));
     let vat = numberValue(tagValue(row, VAT_TAGS));
     if (vat != null && vat > 1) vat /= 100;
-    const purchase = net ?? (gross != null && vat != null ? gross / (1 + vat) : gross);
+    const purchase = net ?? (gross != null && vat != null && vat >= 0 ? gross / (1 + vat) : null);
     if (purchase == null || purchase <= 0) continue;
     withPrice++;
     const stock = numberValue(tagValue(row, STOCK_TAGS));
