@@ -15,8 +15,9 @@ const privateNoIndexPaths = new Set([
   "/zabudnute-heslo", "/reset-hesla",
 ]);
 const pathname = Astro.url.pathname;
-// Keep the original tracking order on transactional and account pages.
-const deferTags = !privateNoIndexPaths.has(pathname.replace(/\/$/, "")) && !pathname.startsWith("/ucet");
+// Only catalog and detail pages opt in. Preserve the existing order elsewhere.
+interface Props { deferTags?: boolean }
+const { deferTags = false } = Astro.props;
 const promotePhotoSearch = showPhotoSearch(Astro.url);
 const analyticsEnabled = String(
   process.env.TM_ANALYTICS_ENABLED || import.meta.env.TM_ANALYTICS_ENABLED || '',

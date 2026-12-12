@@ -182,7 +182,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
 
   <body class="product-detail-body">
     <div class="page">
-      <Header />
+      <Header deferTags />
 
       <main class="product-detail-page" data-product-slug={slug}>
         <script id="tm-product-initial-data" type="application/json" is:inline set:html={initialProductJson}></script>

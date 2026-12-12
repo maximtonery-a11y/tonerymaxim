@@ -38,7 +38,6 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preload" as="image" href="/images/pc/print.webp" media="(min-width: 1024px) and (hover: hover) and (pointer: fine)" fetchpriority="high" />
     <SeoHead title={title} description={description} noindex={noindex} jsonLd={[organizationJsonLd(SEO_ORIGIN), websiteJsonLd(SEO_ORIGIN)]} />
   </head>
 
