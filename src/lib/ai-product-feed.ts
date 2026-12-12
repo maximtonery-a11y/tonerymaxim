@@ -42,6 +42,10 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const url = productUrl(product);
     const image = absoluteImage(product);
     const price = Number(product.price || 0);
+    const currentPrice = Number.isFinite(price) ? price.toFixed(2) : "0.00";
+    const regular = Number(product.regular_price);
+    const regularPrice = Number.isFinite(regular) ? regular.toFixed(2) : "";
+    const hasSale = Number(currentPrice) > 0 && Number(regularPrice) > Number(currentPrice);
     const rawQuantity = product.stock_quantity;
     const hasQuantity = rawQuantity != null && String(rawQuantity).trim() !== "";
     const stockQuantity = Number(rawQuantity);
@@ -68,7 +72,11 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
       `      <g:description>${xml(description)}</g:description>`,
       ...(url ? [`      <g:link>${xml(url)}</g:link>`] : []),
       ...(image ? [`      <g:image_link>${xml(image)}</g:image_link>`] : []),
-      `      <g:price>${Number.isFinite(price) ? price.toFixed(2) : "0.00"} EUR</g:price>`,
+      `      <g:price>${currentPrice} EUR</g:price>`,
+      ...(hasSale ? [
+        `      <tm:regular_price>${regularPrice} EUR</tm:regular_price>`,
+        `      <tm:sale_price>${currentPrice} EUR</tm:sale_price>`,
+      ] : []),
       `      <g:condition>${product.product_type_key === "renovated" ? "refurbished" : "new"}</g:condition>`,
       `      <g:availability>${availability}</g:availability>`,
       ...(availability === "backorder" ? [`      <tm:delivery_estimate>${ORDER_DELIVERY_LABEL}</tm:delivery_estimate>`] : []),
