@@ -1,3 +1,4 @@
+import { localPrinterImage } from '../src/lib/printer-images.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -53,7 +54,7 @@ test('printer API finds the W variant without merging a different series or reta
 
 test('actual printer selector renders the W alias and uses the canonical URL for Enter and click', async () => {
   const source = (await readFile(new URL('../src/scripts/printer-finder.js', import.meta.url), 'utf8'))
-    .replace(/^import .*printer-name-search\.ts';\n/m, '');
+    .replace(/^import .*printer-(?:name-search|images)\.ts';\n/gm, '');
   const element = () => ({ handlers: {} as Record<string, Function>, hidden: true, innerHTML: '', textContent: '', value: '', disabled: false,
     addEventListener(name: string, handler: Function) { this.handlers[name] = handler; } });
   const input = element(), suggestions = element(), submit = element(), clear = element();
@@ -61,7 +62,7 @@ test('actual printer selector renders the W alias and uses the canonical URL for
   const root = { dataset: { brand: 'Samsung' }, classList: { contains: () => false }, querySelector: (selector: string) => nodes.get(selector) || null };
   const document = { querySelectorAll: (selector: string) => selector === '[data-printer-finder]' ? [root] : [], querySelector: () => null, addEventListener() {} };
   const window = { location: { href: '' } };
-  vm.runInNewContext(source, { document, window, exactPrinterName, matchingPrinterName, encodeURIComponent,
+  vm.runInNewContext(source, { document, window, localPrinterImage, exactPrinterName, matchingPrinterName, encodeURIComponent,
     fetch: async () => ({ ok: true, json: async () => ({ ok: true, printers, brands: [] }) }) });
   for (let i = 0; i < 12; i++) await Promise.resolve();
   input.value = 'ML-2165W'; input.handlers.input();

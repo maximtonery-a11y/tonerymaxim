@@ -13,7 +13,7 @@ const mobile = Astro.props.layout === 'mobile';
   </span>
   <h2>{mobile ? 'Nájdite náplň fotoaparátom' : 'Máte fotku tlačiarne alebo náplne?'}</h2>
   <p>{mobile
-    ? 'Namierte na model tlačiarne alebo kód na kazete. Zobrazíme vám vhodné náplne.'
+    ? 'Odfoťte označenie tlačiarne alebo kazety a nájdeme vám vhodnú náplň.'
     : 'Vyberte fotku z počítača alebo naskenujte štítok mobilom.'}</p>
   <div class="photo-actions">
     <a class="photo-start" href={mobile ? PHOTO_SEARCH_PATH + '#skenovat' : PHOTO_SEARCH_PATH}>
@@ -49,10 +49,21 @@ const mobile = Astro.props.layout === 'mobile';
   .photo-qr span { width: 82px; height: 82px; background: white url('/images/qr-hladat-fotkou.png') center / contain no-repeat; image-rendering: pixelated; }
   .photo-promo a:focus-visible { outline: 3px solid #08778c; outline-offset: 2px; }
   .photo-promo-mobile {
-    grid-template-columns: auto minmax(0,1fr); grid-template-areas: 'badge title' 'copy copy' 'actions actions';
-    margin: .7rem 0 1rem; gap: .55rem .65rem; padding: .9rem; border-radius: 17px; background: linear-gradient(120deg,#f8fdfb,#eaf7f3);
+    grid-template-columns:auto minmax(0,1fr);
+    grid-template-areas:'badge title' 'badge copy' 'actions actions';
+    margin:4px 0 0; gap:3px 10px; padding:12px 12px 0;
+    background:linear-gradient(120deg,#f8fdfb,#eafaf6); border-color:#98d6c6;
   }
-  .photo-promo-mobile h2 { font-size: 1.22rem; }
+  .photo-promo-mobile .photo-badge { width:clamp(36px,12vw,56px); height:auto; aspect-ratio:1; color:#008463; }
+  .photo-promo-mobile .photo-badge svg { width:65%; height:65%; }
+  .photo-promo-mobile h2 { font-size:clamp(14px,4.45vw,22px); letter-spacing:-.04em; font-weight:800; }
+  .photo-promo-mobile p { font-size:clamp(12px,3.46vw,16px); line-height:1.25; color:#162c41; }
+  .photo-promo-mobile .photo-actions { display:grid; gap:0; margin-top:6px; }
+  .photo-promo-mobile .photo-actions a { justify-content:center; }
+  .photo-promo-mobile .photo-start { background:#053356; font-size:16px; position:relative; }
+  .photo-promo-mobile .photo-start svg { width:23px; height:23px; }
+  .photo-promo-mobile .photo-start::after { content:''; position:absolute; right:18px; width:8px; height:8px; border:solid white; border-width:2px 2px 0 0; transform:rotate(45deg); }
+  .photo-promo-mobile .photo-guide { color:#00745b; font-size:13px; }
   @media (min-width: 761px) and (max-width: 1100px) {
     .photo-promo:not(.photo-promo-mobile) { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: 'title qr' 'copy qr' 'actions qr'; }
     .photo-promo:not(.photo-promo-mobile) .photo-badge { display: none; }

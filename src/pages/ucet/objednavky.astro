@@ -79,6 +79,12 @@ const orders = result?.orders || [];
         </section>
       )}
     </AccountShell>
-    <script>import "../../scripts/account-reorder";</script>
+    <script>
+      import "../../scripts/account-reorder";
+      // Open the existing price and stock preview. Adding items still needs confirmation.
+      if (location.hash === "#zopakovat-poslednu") {
+        document.querySelector<HTMLButtonElement>("[data-account-order] [data-reorder-start]")?.click();
+      }
+    </script>
   </body>
 </html>

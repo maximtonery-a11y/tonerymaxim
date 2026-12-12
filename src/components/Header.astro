@@ -1,4 +1,6 @@
 ---
+import CartIcon from "./CartIcon.astro";
+import MobileActions from "./MobileActions.astro";
 import HeurekaSummary from "./HeurekaSummary.astro";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
 import logo420 from "../assets/tonerymaxim-logo-420.webp";
@@ -75,8 +77,7 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
     <a href="/prihlasenie" class="account-link" aria-label="Prihlásenie alebo účet">Účet</a>
 
     <a href="/kosik" class="icon-btn cart-btn" aria-label="Košík">
-      🛒
-      <span class="cart-dot" data-cart-count>0</span>
+      <CartIcon />
     </a>
   </div>
 
@@ -101,10 +102,7 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
       />
     </a>
 
-    <a href="/kosik" class="tm-global-mobile-cart" aria-label="Košík">
-      🛒
-      <span class="cart-dot" data-cart-count>0</span>
-    </a>
+    <MobileActions />
   </div>
 
   <div class="tm-global-mobile-drawer" data-tm-global-menu aria-hidden="true">
@@ -289,6 +287,10 @@ body.has-add-cart-drawer { overflow: hidden; }
     if (!links.length) return;
     const cacheKey = 'tm_header_account_v1';
     const render = (customer: any) => {
+      document.querySelectorAll<HTMLAnchorElement>('[data-mobile-account]').forEach(link => {
+        link.href = customer ? '/ucet' : '/prihlasenie';
+        link.setAttribute('aria-label', customer ? 'Môj účet' : 'Prihlásenie alebo účet');
+      });
       if (!customer) {
         links.forEach((link) => {
           link.setAttribute('href', '/prihlasenie');

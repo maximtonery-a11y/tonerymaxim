@@ -1314,7 +1314,8 @@ body.has-add-cart-drawer { overflow: hidden; }
 @media (max-width: 767px) {
   .cart-mobile-breakdown:not([hidden]) { display: block; margin-top: 12px; padding: 0 14px; border: 1px solid #dbe6f0; border-radius: 14px; background: #fff; }
   .cart-mobile-breakdown summary { min-height: 48px; padding-block: 14px; color: #173a60; cursor: pointer; }
-  .cart-mobile-breakdown summary strong { float: right; white-space: nowrap; }
+  .cart-mobile-breakdown summary strong { display:inline-block; margin-left:6px; white-space:nowrap; }
+  .cart-mobile-breakdown summary { padding-right:48px; }
   .cart-mobile-breakdown dl { display: grid; gap: 8px; margin: 0 0 14px; }
   .cart-mobile-breakdown dl div { display: flex; justify-content: space-between; gap: 10px; }
   .cart-mobile-breakdown dd { margin: 0; font-weight: 700; white-space: nowrap; }

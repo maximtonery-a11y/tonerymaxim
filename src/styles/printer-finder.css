@@ -621,8 +621,7 @@
     backdrop-filter: blur(18px);
   }
 
-  .tm-printer-mobile-menu-button,
-  .tm-printer-mobile-cart-link {
+  .tm-printer-mobile-menu-button {
     width: 44px;
     height: 44px;
     display: grid;
@@ -659,30 +658,6 @@
     max-height: 42px;
     object-fit: contain;
     display: block;
-  }
-
-  .tm-printer-mobile-cart-link {
-    position: relative;
-    justify-self: end;
-    font-size: 30px;
-    line-height: 1;
-  }
-
-  .tm-printer-mobile-cart-link strong {
-    position: absolute;
-    top: 3px;
-    right: 1px;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 5px;
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
-    background: #071b3a;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 950;
-    line-height: 1;
   }
 
   .tm-printer-mobile-content {
