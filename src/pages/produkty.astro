@@ -189,7 +189,8 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
 
         <section class="catalog-content">
           <div class="wrap catalog-layout">
-            <aside class="catalog-filter" data-catalog-filter>
+            <label class="pc-extra pc-filters"><input type="checkbox" aria-controls="catalog-filters" /> Ďalšie filtre</label>
+            <aside class="catalog-filter" id="catalog-filters" data-catalog-filter>
               <h2>Značky</h2>
               <button type="button" data-filter="brand" data-filter-value="" class="is-active">Všetky značky</button>
               <button type="button" data-filter="brand" data-filter-value="HP">HP</button>

@@ -1,4 +1,5 @@
 ---
+import desktopStyles from "../styles/desktop.css?url";
 import CartIcon from "./CartIcon.astro";
 import MobileActions from "./MobileActions.astro";
 import HeurekaSummary from "./HeurekaSummary.astro";
@@ -28,11 +29,26 @@ const googleTagId = String(
 const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
 ---
 
+<link rel="stylesheet" href={desktopStyles} media="(min-width: 1024px) and (hover: hover) and (pointer: fine)" />
 <header class="site-header">
   <a class="site-logo-link" href="/" aria-label="ToneryMaxim domov">
     <img class="site-logo" src={mobileLogo.src} srcset={`${logo420.src} 420w, ${mobileLogo.src} 840w`} sizes="(max-width: 760px) 420px, 320px" alt="ToneryMaxim" width="1270" height="222" decoding="async" fetchpriority="high" />
   </a>
 
+  {pathname !== "/" && <button class="pc-menu-toggle" type="button" popovertarget="pc-categories">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+    Kategórie
+  </button>}
+  {pathname !== "/" && <nav class="pc-menu" popover="auto" id="pc-categories" aria-label="Kategórie produktov">
+    <strong>Vyberte typ produktu</strong>
+    <a href="/tonery">Tonery</a>
+    <a href="/atramentove-naplne">Atramentové náplne</a>
+    <a href="/opticke-valce">Optické valce</a>
+    <a href="/komponenty-do-tlaciarni">Ostatné komponenty</a>
+    <a href="/tlaciarne">Vybrať podľa tlačiarne</a>
+    <a href="/kalendare/">Kalendáre 2027</a>
+    <a href="/poradna">Poradňa</a>
+  </nav>}
   <nav class="site-nav" aria-label="Hlavná navigácia">
     <a href="/tonery">Tonery</a>
     <a href="/atramentove-naplne">Atramenty</a>
@@ -77,7 +93,7 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
     <a href="/prihlasenie" class="account-link" aria-label="Prihlásenie alebo účet">Účet</a>
 
     <a href="/kosik" class="icon-btn cart-btn" aria-label="Košík">
-      <CartIcon />
+      <CartIcon /><span class="pc-cart-label">Košík</span>
     </a>
   </div>
 
@@ -147,6 +163,7 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
   })();
 </script>
 <style is:global>
+.pc-menu-toggle, .pc-cart-label, .pc-menu, body .pc-extra, .pc-promises, .pc-rating-strip {display:none}
 .add-cart-drawer[hidden] { display: none !important; }
 .add-cart-drawer { position: fixed; inset: 0; z-index: 2147483000; font-family: inherit; }
 .add-cart-backdrop { position: absolute; inset: 0; background: rgba(2, 15, 40, .34); backdrop-filter: blur(3px); }
