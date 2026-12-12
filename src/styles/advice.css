@@ -14,3 +14,21 @@
   .advice-conversion .guide-camera-desktop { display: none; }
   .advice-conversion .guide-camera-mobile { display: inline-flex; }
 }
+
+@media (max-width:760px) {
+  .advice-page .advice-hub-head,.advice-page .advice-category-card,.advice-page .advice-card,.advice-page .advice-help {
+    padding:15px; min-height:0; border-radius:15px; box-shadow:0 3px 10px #1839680d;
+  }
+  .advice-page .advice-hub-head { margin:10px 0 18px; background:#eaf6ff; }
+  .advice-page .advice-hub-head h1 { font-size:25px; line-height:1.15; letter-spacing:-.7px; margin:6px 0; }
+  .advice-page .advice-hub-head p,.advice-page .advice-section-head p,.advice-page .advice-category-card p { font-size:14px; line-height:1.4; }
+  .advice-page .advice-section-head h2,.advice-page .advice-help h2 { font-size:21px; line-height:1.2; }
+  .advice-page .advice-category-number { width:35px; height:35px; font-size:14px; border-radius:10px; }
+  .advice-page .advice-category-card h3 { font-size:18px; margin:7px 0; }
+}
+@media (max-width:760px) {
+  .advice-page .advice-hub-head { gap:12px; }
+  .advice-page .advice-hub-head > div p:not(.advice-eyebrow) { margin:6px 0; font-size:14px; line-height:1.45; }
+  .advice-page .advice-hub-head aside { padding:8px 0 0; gap:4px 10px; display:flex; flex-wrap:wrap; align-items:center; font-size:13px; }
+  .advice-page .advice-hub-head aside :is(strong,b,span) { margin:0; font-size:14px; }
+}

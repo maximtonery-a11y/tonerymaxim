@@ -2533,3 +2533,53 @@
   .toner-care-card .saved-printer-mini-actions, .toner-care-form-actions { display: grid; grid-template-columns: 1fr; }
   .toner-care-card .saved-printer-mini-actions > *, .toner-care-card .saved-printer-mini-actions button, .toner-care-form-actions > * { width: 100%; min-height: 48px; box-sizing: border-box; white-space: normal; }
 }
+
+.device-overview { display:none; }
+/* Mobile account layout, including pages rendered by account navigation. */
+@media (max-width:760px) {
+  .account-page .auth-wrap, .account-page .account-wrap { padding:16px 13px 60px; background:#f6faff; }
+  .account-page :is(.account-panel,.account-stat,.account-list-card,.account-action,.auth-card,.auth-benefit-card,.account-quick-panel) {
+    min-width:0; padding:14px; border:1px solid #dce8f5; border-radius:15px;
+    background:white; box-shadow:0 3px 9px #0f39560d; overflow-wrap:anywhere;
+  }
+  .account-page .auth-card .auth-logo { display:none; }
+  .account-page :is(.auth-card,.account-topbar) h1 { margin:0 0 6px; font-size:24px; letter-spacing:-.6px; line-height:1.15; overflow-wrap:anywhere; }
+  .account-page :is(.auth-card,.account-topbar) > p,.account-page .account-topbar p { margin:0; font-size:14px; line-height:1.4; }
+  .account-page .auth-form { margin-top:14px; gap:12px; }
+  .account-page .tm-field input:not([type=checkbox],[type=radio],[type=hidden]),.account-page .tm-btn { border-radius:11px; min-height:46px; }
+  .account-page .tm-field input:not([type=checkbox],[type=radio],[type=hidden]) { height:48px; font-size:16px; }
+  .account-page .tm-btn { white-space:normal; line-height:1.2; text-align:center; }
+  .account-page .account-topbar { margin-bottom:16px; }
+  .account-page .account-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-bottom:15px; }
+  .account-page .account-stat { position:relative; min-height:0; gap:4px; padding:12px; }
+  .account-page .account-stat-icon { display:none; }
+  .account-page .account-stat strong { font-size:20px; line-height:1.2; letter-spacing:-.35px; margin:2px 0; white-space:normal; }
+  .account-page .account-stat span.account-link { display:none; }
+  .account-page .account-stat small { color:#435872; }
+  .account-page .device-overview {
+    display:flex; align-items:center; gap:12px; padding:13px 15px; margin-bottom:12px; border:1px solid #aad7ee;
+    border-radius:15px; color:#274965; font-size:13px; background:linear-gradient(120deg,white,#e3f6ff); text-decoration:none;
+  }
+  .device-overview svg { flex:none; }
+  .device-overview svg:last-child { margin-left:auto; }
+  .device-overview img { object-fit:contain; mix-blend-mode:multiply; }
+  .device-overview strong { display:block; font-size:17px; color:#071b3a; margin:4px 0; overflow-wrap:anywhere; }
+  .device-overview b { color:#006450; }
+  .account-page .auth-form .tm-btn[type=submit] { background:#073454; color:white; box-shadow:none; }
+  .account-page .auth-switch { padding:10px 0 0; }
+  .account-page .account-section-grid.account-orders-list { gap:12px; }
+  .account-page .account-order-history-note { font-size:14px; margin-bottom:10px; }
+  .account-page .account-order-count { margin:0; }
+  .account-page .account-panel-head h2 { font-size:19px; }
+  .account-page :is(.account-panel,.account-quick-panel) h2 { font-size:19px; letter-spacing:-.35px; margin-bottom:10px; }
+  .account-page .order-head,.account-page .account-list-row,.account-page .order-total,.account-page .order-item {
+    display:flex; flex-direction:row; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:6px 12px;
+    min-height:0; padding:9px 0; margin:0; font-size:14px;
+  }
+  .account-page .order-item > span { flex:1 1 130px; }
+  .account-page .order-item > strong { margin-left:auto; }
+  .account-page .order-head h3 { font-size:18px; margin:0; }
+  .account-page .account-list-row strong { text-align:right; max-width:100%; overflow-wrap:anywhere; }
+  .account-page .account-order-actions { gap:7px; margin-top:12px; }
+  .account-page .account-order-actions .tm-btn { padding:9px 10px; font-size:14px; }
+}

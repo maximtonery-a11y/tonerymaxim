@@ -68,9 +68,12 @@ test('mobile help has readable contact actions and the subscription requires con
   const home = await read('src/pages/index.astro');
   const cards = await read('src/components/MobileHomeCards.astro');
   assert.match(home, /<MobileHomeCards \/>/);
-  assert.match(cards, /href="tel:\+421917859206"/);
-  assert.match(cards, /href="mailto:info@tonerymaxim\.sk"/);
-  assert.match(cards, /<input type="checkbox" required/);
-  assert.match(cards, /data-open-cookie-settings/);
+  assert.match(cards, /<MobileFooter \/>/);
+  const footer = await read('src/components/MobileFooter.astro');
+  assert.match(footer, /<details class="news">/);
+  assert.match(footer, /href="tel:\+421917859206"/);
+  assert.match(footer, /href="mailto:info@tonerymaxim\.sk"/);
+  assert.match(footer, /<input type="checkbox" required/);
+  assert.match(footer, /data-open-cookie-settings/);
   assert.doesNotMatch(home, /tmHelpVisual/);
 });

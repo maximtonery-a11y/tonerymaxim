@@ -597,3 +597,13 @@
   .seo-recommendation-card a{grid-column:1/-1;text-align:center}
   .seo-printer-type-section{padding:1.35rem 0}
 }
+
+.selected-printer-photo { display:none; }
+@media (max-width:760px) {
+  .seo-catalog-page .seo-catalog-hero { padding:14px 0; background:#edf7ff; }
+  .seo-catalog-hero .selected-printer-photo { display:block; float:right; margin:0 0 6px 10px; object-fit:contain; mix-blend-mode:multiply; }
+  .seo-catalog-page .seo-catalog-hero h1 { font-size:clamp(21px,5.7vw,26px); line-height:1.15; letter-spacing:-.6px; overflow-wrap:anywhere; }
+  .seo-catalog-page .seo-catalog-lead { font-size:14px; line-height:1.45; }
+  .seo-catalog-page .seo-section-heading h2 { font-size:20px; }
+  .seo-catalog-page .seo-commerce-benefits { clear:both; }
+}

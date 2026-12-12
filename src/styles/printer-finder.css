@@ -596,9 +596,8 @@
   }
 
   .tm-printer-mobile {
-    min-height: 100svh;
     display: block;
-    overflow-x: hidden;
+    overflow-x: clip;
     color: #071b3a;
     background:
       radial-gradient(circle at 12% 18%, rgba(0, 174, 239, .13), transparent 30%),
@@ -661,483 +660,81 @@
   }
 
   .tm-printer-mobile-content {
-    width: min(100%, 560px);
-    margin: 0 auto;
-    padding: 20px 18px 118px;
+    width:min(100%,560px); margin:auto; padding:14px;
+    --edge:1px solid #dce8f5;
+    --wash:linear-gradient(110deg,#00ace8,#2452da,#e60074,#ffc800);
   }
-
-  .tm-printer-mobile-content :is(h1, h2) {
-    margin: 0 0 18px;
-    color: #061b3d;
-    font-size: clamp(34px, 9vw, 48px);
-    line-height: .98;
-    letter-spacing: -.06em;
+  .tm-printer-mobile-content h2 { font-size:18px; line-height:1.22; letter-spacing:-.5px; margin:18px 0 12px; }
+  .tm-printer-mobile-content > h2:first-child { font-size:24px; margin:4px 0 14px; }
+  .tm-printer-brand-logo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+  .tm-printer-brand-logo, .finder-photo, .tm-printer-popular-mobile .printer-popular-grid {
+    border:var(--edge); border-radius:14px; background:white;
+    box-shadow:0 3px 8px #1839680e;
   }
-
-  .tm-printer-brand-logo-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-
   .tm-printer-brand-logo {
-    min-height: 118px;
-    display: grid;
-    place-items: center;
-    border-radius: 24px;
-    border: 1px solid #dce8f5;
-    background: #ffffff;
-    color: #071b3a;
-    text-decoration: none;
-    box-shadow: 0 14px 38px rgba(7,27,58,.055);
+    display:grid; place-items:center; min-height:68px; color:#073454; text-decoration:none;
+    font-weight:800; letter-spacing:-.5px; font-size:clamp(14px,4vw,18px);
   }
-
-  .tm-printer-brand-logo span {
-    font-size: 30px;
-    font-weight: 950;
-    line-height: 1;
-    letter-spacing: -.04em;
+  .tm-printer-brand-logo--samsung { color:#164193; }
+  .tm-printer-brand-logo--lexmark { color:#00794d; }
+  .tm-printer-brand-logo--dell { color:#0075ae; }
+  .tm-printer-brand-logo:is(.tm-printer-brand-logo--oki,.tm-printer-brand-logo--kyocera,.tm-printer-brand-logo--xerox,.tm-printer-brand-logo--ricoh,.tm-printer-brand-logo--toshiba) { color:#c4102c; }
+  .tm-printer-brand-logo--hp { --x:0%; }
+  .tm-printer-brand-logo--canon { --x:33.333%; }
+  .tm-printer-brand-logo--brother { --x:66.667%; }
+  .tm-printer-brand-logo--epson { --x:100%; }
+  :is(.tm-printer-brand-logo--hp,.tm-printer-brand-logo--canon,.tm-printer-brand-logo--brother,.tm-printer-brand-logo--epson) span {
+    display:block; width:min(74%,74px); aspect-ratio:142/78; overflow:hidden; text-indent:-200%;
+    background:url('/images/mobile/brands.webp') var(--x) center / 400% 100% no-repeat;
   }
-
-  .tm-printer-brand-logo--hp span { color: #1584d1; font-size: 54px; text-transform: lowercase; }
-  .tm-printer-brand-logo--brother span { color: #0055a5; font-size: 32px; text-transform: lowercase; }
-  .tm-printer-brand-logo--canon span { color: #d71920; font-size: 38px; }
-  .tm-printer-brand-logo--epson span { color: #004b93; font-size: 34px; }
-  .tm-printer-brand-logo--samsung span { color: #1f3fae; font-size: 28px; }
-  .tm-printer-brand-logo--xerox span { color: #e1261c; font-size: 36px; }
-  .tm-printer-brand-logo--lexmark span { color: #00a05a; font-size: 32px; }
-
-  .tm-printer-back {
-    display: inline-flex;
-    margin: 0 0 18px;
-    color: #617087;
-    text-decoration: none;
-    font-weight: 900;
+  .tm-printer-back, .finder-photo {
+    display:flex; align-items:center; gap:9px; min-height:44px;
+    text-decoration:none; color:#075582; font-size:14px; font-weight:700;
   }
-
-  .tm-printer-mobile-content--brand {
-    padding-top: 22px;
+  .tm-printer-back strong { margin-right:auto; font-size:22px; color:#071b3a; overflow-wrap:anywhere; }
+  .finder-photo { margin:16px 0; padding:14px; background:#e9fbf6; color:#00634f; border-color:#a1dbca; }
+  .finder-photo svg:last-child { margin-left:auto; }
+  .tm-printer-mobile-field label { display:block; margin:9px 0 7px; color:#3e5069; font-size:14px; font-weight:700; }
+  .tm-printer-mobile-content .tm-printer-bottom-search { position:relative; margin:0; inset:auto; padding:0; width:100%; z-index:20; }
+  .tm-printer-model-control, .tm-printer-bottom-search form {
+    display:grid; grid-template-columns:21px minmax(0,1fr) auto; align-items:center;
+    padding:3px 4px 3px 14px; gap:8px; border:2px solid transparent; border-radius:32px;
+    background:linear-gradient(white,white) padding-box,var(--wash) border-box;
   }
-
-  .tm-printer-mobile-field {
-    position: relative;
-    min-height: 92px;
-    padding: 18px 28px;
-    margin-bottom: 18px;
-    display: grid;
-    align-content: center;
-    gap: 7px;
-    border: 1px solid #d7e5f2;
-    border-radius: 24px;
-    background: #ffffff;
-    box-shadow: 0 14px 38px rgba(7,27,58,.055);
+  .tm-printer-model-control:focus-within,.tm-printer-bottom-search form:focus-within { outline:3px solid #1262ad40; }
+  .tm-printer-model-control input,.tm-printer-bottom-search input {
+    width:100%; min-width:0; height:44px; border:0; background:none; padding:0; outline:0; font-size:16px; color:#071b3a;
   }
-
-  .tm-printer-mobile-field span,
-  .tm-printer-mobile-field label {
-    color: #6b788c;
-    font-size: 14px;
-    font-weight: 950;
-    text-transform: uppercase;
-    letter-spacing: .07em;
+  .tm-printer-model-control input::-webkit-search-cancel-button { display:none; }
+  .tm-printer-model-control button,.tm-printer-bottom-search form button {
+    border:none; height:44px; min-width:44px; background:#073454; color:white; border-radius:26px;
+    font-size:14px; font-weight:700; padding:0 14px;
   }
-
-  .tm-printer-mobile-field--brand a {
-    color: #071b3a;
-    text-decoration: none;
-    font-size: 26px;
-    font-weight: 950;
-  }
-
-  .tm-printer-mobile-field--brand::after {
-    content: "⌄";
-    position: absolute;
-    right: 28px;
-    bottom: 24px;
-    color: #0c6cb8;
-    font-size: 24px;
-    font-weight: 950;
-  }
-
-  .tm-printer-model-control {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 42px;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .tm-printer-model-control input {
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: #071b3a;
-    font-size: 25px;
-    font-weight: 950;
-  }
-
-  .tm-printer-model-control input::placeholder {
-    color: #8996a8;
-  }
-
-  .tm-printer-model-control button {
-    width: 42px;
-    height: 42px;
-    border: 0;
-    border-radius: 999px;
-    background: #eef5fb;
-    color: #071b3a;
-    font-size: 28px;
-    line-height: 1;
-  }
-
-  .tm-printer-mobile-field .printer-suggestions,
-  .tm-printer-model-suggestions {
-    left: 0;
-    right: 0;
-    top: calc(100% + 8px);
-    max-height: 55svh;
-    border-radius: 22px;
-  }
-
-  .tm-printer-popular-mobile {
-    margin-top: 28px;
-  }
-
-  .tm-printer-popular-mobile :is(h1, h2) {
-    margin-bottom: 22px;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-
+  .tm-printer-model-control button { font-size:22px; background:#edf6ff; color:#073454; }
+  .tm-printer-bottom-search .tm-smart-search-panel { top:calc(100% + 6px); max-height:55svh; overflow-y:auto; }
+  .tm-printer-brand-search .tm-smart-search-panel { bottom:calc(100% + 6px); top:auto; }
+  .tm-printer-mobile-field .printer-suggestions { position:static; margin-top:8px; max-height:55svh; border-radius:14px; }
+  .tm-printer-popular-mobile .printer-popular-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0; padding:0 12px; }
   .tm-printer-popular-mobile .printer-popular-card {
-    min-height: 146px;
-    padding: 18px;
-    border-radius: 24px;
+    display:flex; gap:12px; align-items:center; background:none; box-shadow:none;
+    min-height:68px; padding:10px 0; border:none; border-radius:0; text-align:left;
   }
-
-  .tm-printer-popular-mobile .printer-popular-card.has-printer-image {
-    grid-template-columns: 96px minmax(0, 1fr);
-    column-gap: 14px;
-    min-height: 146px;
+  .tm-printer-popular-mobile .printer-popular-card + .printer-popular-card { border-top:var(--edge); }
+  .tm-printer-popular-mobile .printer-popular-card::before {
+    content:""; flex:none; width:40px; height:40px; border-radius:11px;
+    background:#eaf5ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%2318527a' stroke-width='1.7' fill='none'%3E%3Cpath d='M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1'/%3E%3C/svg%3E") center/21px no-repeat;
   }
-
-  .tm-printer-popular-mobile .printer-popular-image {
-    width: 96px;
-    height: 84px;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-image img {
-    width: 88px;
-    height: 76px;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-title {
-    font-size: 20px;
-    line-height: 1.1;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-meta {
-    font-size: 15px;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-card strong {
-    display: none;
-  }
-
-  .tm-printer-mobile-help {
-    margin: 28px 0 20px;
-    padding: 28px 26px;
-    border-radius: 28px;
-    background: rgba(255,255,255,.92);
-    border: 1px solid #d9e7f4;
-    box-shadow: 0 20px 46px rgba(7,27,58,.06);
-  }
-
-  .tm-printer-mobile-help h2 {
-    margin: 0 0 20px;
-    color: #071b3a;
-    text-align: center;
-    font-size: 36px;
-    line-height: 1.05;
-    letter-spacing: -.055em;
-  }
-
-  .tm-printer-help-row {
-    min-height: 68px;
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    align-items: center;
-    margin-top: 14px;
-    padding: 0 20px;
-    border: 1px solid #d9e7f4;
-    border-radius: 999px;
-    background: #ffffff;
-    color: #071b3a;
-    text-decoration: none;
-    box-shadow: 0 12px 32px rgba(7,27,58,.035);
-  }
-
-  .tm-printer-help-row span {
-    display: grid;
-    place-items: center;
-    font-size: 25px;
-    color: #071b3a;
-  }
-
-  .tm-printer-help-row strong {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 24px;
-    font-weight: 950;
-  }
-
-  .tm-printer-mobile-footer {
-    padding: 18px 0 14px;
-    color: #657287;
-    text-align: center;
-    font-size: 24px;
-    font-weight: 950;
-  }
-
-  .tm-printer-bottom-search {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 950;
-    padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
-    transform: translate3d(0, 0, 0);
-    backface-visibility: hidden;
-    contain: layout paint;
-  }
-
-  .tm-printer-bottom-search form {
-    width: min(100%, 560px);
-    min-height: 64px;
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) 96px;
-    align-items: center;
-    gap: 8px;
-    margin: 0 auto;
-    padding: 8px 10px 8px 18px;
-    border: 1px solid #d9e7f4;
-    border-radius: 999px;
-    background: rgba(255,255,255,.96);
-    box-shadow: 0 18px 54px rgba(7,27,58,.15);
-  }
-
-  .tm-printer-bottom-search form > span {
-    color: #071b3a;
-    font-size: 40px;
-    line-height: 1;
-  }
-
-  .tm-printer-bottom-search input {
-    min-width: 0;
-    width: 100%;
-    height: 44px;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: #071b3a;
-    font-size: 17px;
-    font-weight: 950;
-  }
-
-  .tm-printer-bottom-search input::placeholder {
-    color: #8d96a4;
-  }
-
-  .tm-printer-bottom-search button {
-    height: 50px;
-    border: 0;
-    border-radius: 999px;
-    background: #061b3d;
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: 950;
-  }
-
-  .tm-printer-bottom-search .tm-smart-search-panel {
-    top: auto !important;
-    bottom: calc(100% + 10px) !important;
-    max-height: min(62svh, 520px);
-    overflow-y: auto;
-    border-radius: 24px;
-  }
-
-
+  .tm-printer-popular-mobile .printer-popular-card::after { content:""; width:8px; height:8px; border-top:2px solid; border-right:2px solid; transform:rotate(45deg); margin:0 5px 0 auto; flex:none; }
+  .tm-printer-popular-mobile .printer-popular-content { display:grid; min-width:0; gap:3px; }
+  .tm-printer-popular-mobile .printer-popular-title { font-size:17px; font-weight:800; letter-spacing:-.35px; overflow-wrap:anywhere; }
+  .tm-printer-popular-mobile .printer-popular-card strong { color:#006950; font-size:13px; }
+  .tm-printer-popular-mobile .printer-popular-meta { display:none; }
+}
+@media (max-width:339px) {
+  .tm-printer-brand-logo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tm-printer-bottom-search form button { padding:0 8px; }
 }
 
-@media (hover: none) and (pointer: coarse) and (orientation: landscape) {
-  .tm-printer-mobile-content {
-    width: min(100%, 1080px);
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-
-  .tm-printer-brand-logo-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .tm-printer-brand-logo {
-    min-height: 84px;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .tm-printer-mobile-help {
-    max-width: 760px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-}
-
-
-/* Mobile printer finder final cleanup: prevent old desktop help/footer from leaking under the mobile UI. */
-@media (hover: none) and (pointer: coarse), (max-width: 760px) {
-  body:has(.tm-printer-mobile) .printer-desktop-fallback,
-  body:has(.tm-printer-mobile) .printer-help-section,
-  body:has(.tm-printer-mobile) .footer-support-strip,
-  body:has(.tm-printer-mobile) .site-footer,
-  body:has(.tm-printer-mobile) .floating-advisor,
-  body.printer-index-page .printer-desktop-fallback,
-  body.printer-brand-page .printer-desktop-fallback,
-  body.printer-index-page .printer-help-section,
-  body.printer-brand-page .printer-help-section,
-  body.printer-index-page .footer-support-strip,
-  body.printer-brand-page .footer-support-strip,
-  body.printer-index-page .site-footer,
-  body.printer-brand-page .site-footer,
-  body.printer-index-page .floating-advisor,
-  body.printer-brand-page .floating-advisor {
-    display: none !important;
-  }
-
-  .tm-printer-mobile-content {
-    padding-bottom: 92px !important;
-  }
-
-  .tm-printer-mobile-help {
-    margin-bottom: 14px !important;
-  }
-
-  .tm-printer-mobile-footer {
-    padding: 12px 0 86px !important;
-  }
-}
-
-/* Mobile/tablet brand printer list – Alza-style full-width rows. Desktop remains unchanged. */
-@media (hover: none) and (pointer: coarse), (max-width: 760px) {
-  .tm-printer-popular-mobile {
-    margin-top: 24px;
-  }
-
-  .tm-printer-popular-mobile :is(h1, h2) {
-    margin-bottom: 18px;
-    font-size: clamp(31px, 9vw, 44px);
-    line-height: 1;
-    letter-spacing: -.06em;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-grid {
-    display: grid;
-    grid-template-columns: 1fr !important;
-    gap: 10px;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-card,
-  .tm-printer-popular-mobile .printer-popular-card.has-printer-image {
-    min-height: 104px;
-    padding: 12px 14px;
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    align-items: center;
-    align-content: center;
-    column-gap: 14px;
-    border-radius: 22px;
-    background: rgba(255, 255, 255, .96);
-    box-shadow: 0 12px 30px rgba(7, 27, 58, .055);
-    transform: none;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-card:not(.has-printer-image) {
-    grid-template-columns: 1fr;
-    min-height: 84px;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-card:hover {
-    transform: none;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-image {
-    width: 112px;
-    height: 80px;
-    border-radius: 16px;
-    background: linear-gradient(180deg, #ffffff 0%, #f6f9fd 100%);
-  }
-
-  .tm-printer-popular-mobile .printer-popular-image img {
-    width: 104px;
-    height: 72px;
-    object-fit: contain;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-content {
-    min-width: 0;
-    display: grid;
-    gap: 4px;
-    align-content: center;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-title {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    color: #071b3a;
-    font-size: 22px;
-    line-height: 1.08;
-    font-weight: 950;
-    letter-spacing: -.035em;
-    overflow-wrap: anywhere;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-meta {
-    color: #6a778b;
-    font-size: 15px;
-    line-height: 1.2;
-    font-weight: 900;
-  }
-
-  .tm-printer-popular-mobile .printer-popular-card strong {
-    display: inline-flex;
-    color: #0c6cb8;
-    font-size: 14px;
-    line-height: 1.2;
-    font-weight: 950;
-  }
-
-  .tm-printer-mobile-content {
-    padding-bottom: 138px !important;
-  }
-}
-
-@media (hover: none) and (pointer: coarse) and (min-width: 761px), (min-width: 761px) and (max-width: 1024px) {
-  .tm-printer-popular-mobile .printer-popular-grid {
-    grid-template-columns: 1fr !important;
-    max-width: 720px;
-    margin: 0 auto;
-  }
-}
 .printer-model-directory-section {
   padding: 1rem 0 3rem;
   background: #f6f9fd;

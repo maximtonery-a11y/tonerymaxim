@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import "../styles/products-catalog.css";
+import Icon from "../components/MobileIcon.astro";
 import Header from "../components/Header.astro";
 import "../styles/footer.css";
 import Footer from "../components/Footer.astro";
@@ -235,6 +236,14 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
             </aside>
 
             <div class="catalog-main">
+              <div class="catalog-mobile-bottom-search tm-smart-search-wrap" data-catalog-bottom-search>
+                <form action="/produkty" method="get" data-smart-search>
+                  <Icon name="find" />
+                  <input type="search" name="s" data-smart-search-input data-catalog-bottom-search-input placeholder="Hľadať toner" aria-label="Hľadať toner" />
+                  <button type="submit">Hľadať</button>
+                </form>
+              </div>
+
               <div class="catalog-quick-filters" aria-label="Rýchle filtre produktov">
                 <button type="button" data-filter="type" data-filter-value="" class="quick-filter quick-filter-all is-active">Všetky</button>
                 <button type="button" data-filter="type" data-filter-value="compatible" class="quick-filter quick-filter-compatible"><span></span> Kompatibilné</button>
@@ -291,14 +300,6 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
       </section>
 
       <Footer showTrust={false} />
-
-      <div class="catalog-mobile-bottom-search tm-smart-search-wrap" data-catalog-bottom-search>
-        <form action="/produkty" method="get" data-smart-search>
-          <span aria-hidden="true">⌕</span>
-          <input type="search" name="s" data-smart-search-input data-catalog-bottom-search-input placeholder="Hľadať toner" aria-label="Hľadať toner" />
-          <button type="submit">Hľadať</button>
-        </form>
-      </div>
 
       <FloatingAdvisor />
     </div>

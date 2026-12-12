@@ -192,6 +192,19 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
 }
 body.has-add-cart-drawer { overflow: hidden; }
 @media (max-width: 640px) { .add-cart-panel { top: auto; bottom: 0; width: 100%; height: auto; max-height: 88vh; border-left: 0; border-radius: 26px 26px 0 0; } }
+
+@media (max-width:640px) {
+  .add-cart-drawer .add-cart-panel { border-radius:20px 20px 0 0; padding:16px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .add-cart-panel .add-cart-status { padding:7px 12px; font-size:14px; }
+  .add-cart-panel .add-cart-product { padding:12px 0; margin:8px 0; }
+  .add-cart-product .add-cart-product-info h2 { font-size:17px; line-height:1.2; margin-bottom:5px; }
+  .add-cart-product .add-cart-meta { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:13px; }
+  .add-cart-panel .add-cart-summary { margin:8px 0; padding:11px; gap:7px; border-radius:12px; }
+  .add-cart-panel .add-cart-summary p { font-size:13px; line-height:1.35; }
+  .add-cart-panel .add-cart-actions { gap:7px; margin:12px 0; }
+  .add-cart-panel .add-cart-actions > * { min-height:46px; border-radius:11px; }
+  .add-cart-panel .tm-drawer-benefits { padding:13px; margin-top:10px; box-shadow:none; border-radius:14px; }
+}
 </style>
 
 <script>

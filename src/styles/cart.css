@@ -1320,3 +1320,39 @@ body.has-add-cart-drawer { overflow: hidden; }
   .cart-mobile-breakdown dl div { display: flex; justify-content: space-between; gap: 10px; }
   .cart-mobile-breakdown dd { margin: 0; font-weight: 700; white-space: nowrap; }
 }
+
+@media (max-width:760px) {
+  .cart-page .cart-heading h1 { font-size:25px; letter-spacing:-.7px; }
+  .cart-page .cart-heading p { font-size:13px; margin-bottom:12px; }
+  .cart-page .cart-item {
+    grid-template-columns:74px minmax(0,1fr); gap:10px;
+    padding:13px; border-radius:15px; box-shadow:0 3px 12px #18396810;
+  }
+  .cart-page .cart-item-image { width:74px; height:74px; }
+  .cart-page .cart-item-title { font-size:17px; line-height:1.2; letter-spacing:-.3px; overflow-wrap:anywhere; }
+  .cart-page .cart-item-meta { gap:4px 8px; }
+  .cart-page .cart-item-meta > span { border:0; background:none; padding:2px 0; font-size:12px; }
+  .cart-page .cart-remove { min-height:38px; margin:0; font-size:13px; }
+  .cart-page .cart-item-quantity {
+    grid-column:1/-1; grid-row:2; justify-self:start; align-self:center;
+    width:132px; margin:0 !important;
+  }
+  .cart-page .cart-item-quantity .qty-control { width:132px; height:46px; grid-template-columns:44px 1fr 44px; }
+  .cart-page .cart-item-total {
+    grid-column:1/-1; grid-row:2; align-self:center; justify-self:end !important;
+    width:calc(100% - 142px); min-width:0; margin:0 !important; text-align:right;
+  }
+  .cart-page .cart-item-total strong { font-size:20px; overflow-wrap:anywhere; }
+  .cart-page .cart-benefit-grid { grid-column:1/-1; gap:0; padding-top:7px; margin-top:1px; }
+  .cart-page .cart-benefit-card { padding:7px 8px; border:0; border-radius:0; gap:9px; }
+  .cart-page .cart-benefit-icon { width:26px; height:26px; font-size:13px; }
+  .cart-page .cart-benefit-card small { margin-top:2px; font-size:12px; }
+  .cart-page .cart-benefit-card:first-child { border-radius:12px 12px 0 0; }
+  .cart-page .cart-benefit-card:last-child { border-radius:0 0 12px 12px; }
+  .cart-page .cart-mobile-sticky { grid-template-columns:54px minmax(0,1fr); gap:8px; }
+  .cart-page .cart-mobile-sticky > a { border-radius:14px; min-height:54px; height:56px; padding:0 8px; }
+  .cart-page .cart-mobile-sticky-checkout :is(span,strong) { font-size:clamp(15px,4.4vw,19px); }
+}
+@media (max-width:760px), (hover:none) and (pointer:coarse) {
+  .cart-page .cart-mobile-coupon .coupon-toggle { justify-content:flex-start; padding-right:54px; }
+}

@@ -1,4 +1,5 @@
 ---
+import MobileFooter from "./MobileFooter.astro";
 import HeurekaSummary from "./HeurekaSummary.astro";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
 import "../styles/footer.css";
@@ -43,14 +44,7 @@ const shippingLogos = [
   </section>
 )}
 
-{mobileNewsletter && <section class="mobile-newsletter" aria-label="Newsletter ToneryMaxim">
-  <form class="footer-newsletter" data-footer-newsletter>
-    <strong>Novinky, akcie a výhody do e-mailu</strong>
-    <div><input type="email" name="email" required autocomplete="email" placeholder="vas@email.sk" aria-label="E-mail pre newsletter" /><button type="submit">Prihlásiť</button></div>
-    <label><input type="checkbox" required /> <span>Súhlasím so zasielaním marketingových informácií. <a href="/newsletter">Viac o newsletteri</a></span></label>
-    <small data-footer-newsletter-message hidden></small>
-  </form>
-</section>}
+{mobileNewsletter && <div class="mobile-newsletter"><MobileFooter /></div>}
 
 <footer class="site-footer" id="kontakt">
   <div class="wrap footer-main">

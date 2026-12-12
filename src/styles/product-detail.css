@@ -3087,3 +3087,26 @@ body.product-detail-body .related-section-stacked .accessory-grid {
   .product-detail-page .jump-to-alternatives.has-saving { padding-right: 60px; }
   .product-detail-page .printer-check-actions { padding-right: 42px; gap: 0 10px; }
 }
+
+@media (max-width:760px), (hover:none) and (pointer:coarse) and (max-width:880px) {
+  body.product-detail-body .detail-hero-card { display:flex; flex-direction:column; gap:12px; align-items:stretch; }
+  body.product-detail-body .detail-hero-card > .product-info { display:contents; }
+  body.product-detail-body .product-info > .badge-row { order:-3; gap:6px; margin:0; }
+  body.product-detail-body .product-info > h1 { order:-2; font-size:clamp(23px,6.35vw,29px); line-height:1.13; letter-spacing:-.7px; margin:0; overflow-wrap:anywhere; }
+  body.product-detail-body .detail-hero-card > .product-gallery { order:-1; gap:8px; margin:0; }
+  body.product-detail-body .product-gallery .thumbs:has(> :only-child) { display:none; }
+  body.product-detail-body .product-gallery .main-image {
+    height:clamp(140px,41vw,200px); min-height:0; aspect-ratio:auto; padding:5px;
+    border-radius:15px; box-shadow:0 3px 10px #1839680c;
+  }
+  body.product-detail-body .product-gallery .main-image img { max-height:100%; height:100%; object-fit:contain; }
+  body.product-detail-body .product-info > .summary-subtitle { font-size:14px; margin:0; }
+  body.product-detail-body .product-info > .compat-preview { margin:0; border-radius:15px; padding:14px; background:#eefbf7; }
+  body.product-detail-body .product-info > :is(.jump-to-alternatives,.purchase-decision,.bulk-discount-strip) {
+    padding:13px; border-radius:14px; margin:0; min-height:0; box-shadow:none;
+  }
+  body.product-detail-body .detail-hero-card .purchase-panel { padding:15px; border-radius:15px; margin-top:0; box-shadow:0 4px 12px #18396810; }
+  body.product-detail-body .product-mobile-sticky-cart { border-radius:15px; background:white; box-shadow:0 2px 16px #0f395626; }
+  body.product-detail-body .product-mobile-sticky-cart button { border-radius:11px; }
+  body.product-detail-body .product-mobile-search-shortcut { border-radius:15px; }
+}

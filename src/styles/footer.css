@@ -486,17 +486,9 @@
 .footer-newsletter>label{font-size:12px;line-height:1.45;gap:8px}
 .footer-newsletter>label input{width:15px;height:15px;margin-top:1px;flex:0 0 auto}
 .footer-newsletter>label a{font-size:inherit}
-.mobile-newsletter{display:none}
-@media(max-width:760px){
-  .mobile-newsletter{display:block;margin:18px 14px 22px;padding:16px;border:1px solid #dce8f5;border-radius:16px;background:#061a38;color:#fff;box-shadow:0 10px 28px rgba(7,27,58,.08)}
-  .mobile-newsletter .footer-newsletter{margin:0;gap:9px}
-  .mobile-newsletter .footer-newsletter>strong{font-size:14px;line-height:1.3}
-  .mobile-newsletter .footer-newsletter>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
-  .mobile-newsletter .footer-newsletter input[type=email]{height:40px;font-size:14px}
-  .mobile-newsletter .footer-newsletter button{height:40px;width:auto;padding:0 14px;font-size:14px}
-  .mobile-newsletter .footer-newsletter>label{font-size:11.5px;line-height:1.4;color:#c3d0df}
-}
-@media(max-width:390px){
-  .mobile-newsletter .footer-newsletter>div{grid-template-columns:1fr}
-  .mobile-newsletter .footer-newsletter button{width:100%}
+.mobile-newsletter { display:none; }
+@media (max-width:760px) {
+  .mobile-newsletter { display:block; margin-top:18px; }
+  /* The common mobile footer includes both contact methods and copyright. */
+  .page :is(.product-mobile-help-area,.catalog-mobile-help-area,.cart-mobile-help,.cart-mobile-footer) { display:none !important; }
 }

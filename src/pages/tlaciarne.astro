@@ -1,4 +1,5 @@
 ---
+import Icon from "../components/MobileIcon.astro";
 import MobileActions from "../components/MobileActions.astro";
 import "../styles/global.css";
 import "../styles/printer-finder.css";
@@ -81,6 +82,14 @@ const jsonLd = [
         </div>
 
         <main class="tm-printer-mobile-content">
+          <h2>Náplne podľa tlačiarne</h2>
+          <div class="tm-printer-bottom-search tm-smart-search-wrap">
+          <form action="/produkty" method="get" data-smart-search>
+            <Icon name="find" />
+            <input type="search" name="s" data-smart-search-input placeholder="Model alebo toner" aria-label="Hľadať toner" />
+            <button type="submit">Hľadať</button>
+          </form>
+        </div>
           <h2>Značka tlačiarne</h2>
           <div class="tm-printer-brand-logo-grid" aria-label="Značky tlačiarní">
             {brands.map((brand) => (
@@ -90,21 +99,10 @@ const jsonLd = [
             ))}
           </div>
 
-          <section class="tm-printer-mobile-help" aria-label="Pomoc s výberom">
-            <h2>Radi vám pomôžeme</h2>
-            <a href="tel:+421917859206" class="tm-printer-help-row"><span aria-hidden="true">☎</span><strong>+421 917 859 206</strong></a>
-            <a href="mailto:info@tonerymaxim.sk" class="tm-printer-help-row"><span aria-hidden="true">✉</span><strong>info@tonerymaxim.sk</strong></a>
-          </section>
-          <div class="tm-printer-mobile-footer">© 2026 ToneryMaxim.sk</div>
+          <a class="finder-photo" href="/hladat-fotkou#skenovat"><Icon name="camera" />Odfotiť štítok tlačiarne<Icon name="next" /></a>
         </main>
 
-        <div class="tm-printer-bottom-search tm-smart-search-wrap">
-          <form action="/produkty" method="get" data-smart-search>
-            <span aria-hidden="true">⌕</span>
-            <input type="search" name="s" data-smart-search-input placeholder="Hľadať toner" aria-label="Hľadať toner" />
-            <button type="submit">Hľadať</button>
-          </form>
-        </div>
+
       </section>
 
       <main class="printer-desktop-fallback">
