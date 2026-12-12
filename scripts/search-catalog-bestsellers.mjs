@@ -1,3 +1,4 @@
+import {inkOffer, inkCopy} from './search-catalog-ink.mjs';
 // Only use this copy for the verified paid offer. A renamed or recycled SKU falls back to catalog copy.
 const offers = {
   '37617': {
@@ -79,6 +80,9 @@ const offers = {
 };
 
 export function bestseller(product) {
+  if (product.choice) return {brand:'HP', series:product.series, code:product.series, choice:true};
+  const ink = inkOffer(product);
+  if (ink) return ink;
   const offer = offers[product.id];
   if (!offer || product.refurbished || product.isSet !== Boolean(offer.set)) return;
   if (new URL(product.url).pathname.replace(/\/$/, '') !== '/produkt/' + offer.slug) return;
@@ -88,6 +92,7 @@ export function bestseller(product) {
 }
 
 export function bestsellerAd(product, group, offer) {
+  if (offer.series) return assemble(product, group, inkCopy(offer));
   const {code, models, set, pages} = offer;
   const brand = product.brand;
   const modelHeadline = models[0].replace('Expression Premium ', '').replace('i-SENSYS ', '');
@@ -110,13 +115,17 @@ export function bestsellerAd(product, group, offer) {
   if (offer.excludePlus) {
     descriptions[0] = 'Čierny toner ' + offer.name + ' (' + code + ') na približne ' + pages + ' strán. Nefunguje v tlačiarňach HP+.';
   }
+  return assemble(product, group, {headlines, descriptions, pinDescription:offer.excludePlus});
+}
+
+function assemble(product, group, {headlines, descriptions, pinDescription}) {
   for (const [parts, max] of [[headlines, 30], [descriptions, 90]]) {
     if (new Set(parts).size !== parts.length || parts.some(s => [...s].length > max)) {
-      throw new Error('Invalid Search assets for ' + code + ': ' + parts.filter(s => [...s].length > max).join(' / '));
+      throw new Error('Invalid Search assets for ' + product.id + ': ' + parts.filter(s => [...s].length > max).join(' / '));
     }
   }
   return {adGroup: group, status: 'ENABLED', ad: {finalUrls: [product.url], responsiveSearchAd: {
     headlines: headlines.map((text, i) => i === 0 ? {text, pinnedField: 'HEADLINE_1'} : {text}),
-    descriptions: descriptions.map((text, i) => offer.excludePlus && i === 0 ? {text, pinnedField:'DESCRIPTION_1'} : {text}),
+    descriptions: descriptions.map((text, i) => pinDescription && i === 0 ? {text, pinnedField:'DESCRIPTION_1'} : {text}),
   }}};
 }

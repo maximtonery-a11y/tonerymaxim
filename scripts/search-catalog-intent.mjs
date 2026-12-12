@@ -1,6 +1,8 @@
+import {isInkFamily} from './search-catalog-ink.mjs';
 // Reviewed overlaps in SK Search, 2026-12-12. Match the exact query AND both feed IDs.
 // A change of edition, colour, type or candidates must never silently select another SKU.
 const routes = new Map([
+  ['sada hp 940xl', ['52706', '52639']],
   ['sada canon crg 718', ['55128', '52858']],
   ['čierny toner hp cf244a', ['38893', '37649']],
   ['toner canon crg 057', ['41494', '51276']],
@@ -66,7 +68,7 @@ const singles = new Set([
 
 export function refineIntent(products, owner, alternatives, assigned, identity) {
   function available(term) {
-    return term && term.length <= 80 && term.split(' ').length <= 10 && !assigned.has(identity(term));
+    return term && !isInkFamily(term) && term.length <= 80 && term.split(' ').length <= 10 && !assigned.has(identity(term));
   }
   function add(term, p) {
     if (!available(term)) return false;

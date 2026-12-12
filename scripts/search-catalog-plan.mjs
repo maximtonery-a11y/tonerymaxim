@@ -1,3 +1,4 @@
+import {addInkChoices, isInkFamily} from './search-catalog-ink.mjs';
 import {refineIntent} from './search-catalog-intent.mjs';
 import {bestseller, bestsellerAd} from './search-catalog-bestsellers.mjs';
 
@@ -6,7 +7,13 @@ const identity = word => word.toLowerCase().replace(/[-\s]+/g, ' ').trim();
 
 export function groupName(product) {
   const priority = bestseller(product);
+  if (priority?.choice) return prefix + 'HP | ' + priority.code + ' | výber náplní';
+  if (priority?.series && !priority.set) return prefix + 'HP | ' + priority.code + ' | ' + priority.color.toLowerCase() + ' náplň';
   if (priority) return prefix + product.brand + ' | ' + priority.code + (priority.set ? ' | sada' : ' | čierny toner');
+  return standardGroup(product);
+}
+
+function standardGroup(product) {
   const family = product.kind === 'ink' ? 'atramentové náplne' : 'tonery';
   const type = product.refurbished ? 'Renovované' : 'Kompatibilné';
   return prefix + product.brand + ' | ' + type + ' ' + (product.isSet ? 'sady – ' : '') + family;
@@ -21,7 +28,7 @@ export function keywordRoute(selection, owned, ads) {
   for (const [term, p] of selection) {
     const name = groupName(p);
     if (!bestseller(p)?.stage) continue;
-    const fallback = prefix + 'HP | Kompatibilné tonery';
+    const fallback = standardGroup(p);
     if (!existing.has(fallback + '\n' + term)) continue;
     const rows = ads.filter(r => r.adGroup.name === name && r.adGroupAd.status === 'ENABLED');
     const ad = rows[0]?.adGroupAd;
@@ -51,7 +58,7 @@ export function selectKeywords(products, reserved = []) {
   const choices = new Map();
   for (const p of products) {
     const terms = p.terms.filter(term => {
-      if (taken.has(identity(term))) return false;
+      if (isInkFamily(term) || taken.has(identity(term))) return false;
       const peers = alternatives.get(term);
       // A printer series alone must not arbitrarily pick a colour or a bundle.
       return peers.every(x => x.color === p.color && x.isSet === p.isSet && x.kind === p.kind);
@@ -84,6 +91,7 @@ export function selectKeywords(products, reserved = []) {
     }
   }
   refineIntent(products, owner, alternatives, assigned, identity);
+  addInkChoices(products, owner, assigned, identity);
   return owner;
 }
 

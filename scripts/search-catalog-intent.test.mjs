@@ -76,3 +76,71 @@ for (const [id, code, short, slug, model, pages, plus] of [
     assert.equal(keywordRoute(selected,[],[])(term,p),name);
   });
 }
+
+const inks = ['Čierna','Azúrová','Purpurová','Žltá'].map((color,i) => {
+  const part = 'c490' + (i+6) + 'ae';
+  return {id:String(36724+i),color,brand:'HP',isSet:false,kind:'ink',refurbished:false,
+    url:'https://www.tonerymaxim.sk/produkt/hp-'+part+'-no-940xl-kompatibilna-atramentova-napln',
+    terms:['hp 940xl',color.toLowerCase()+' náplň hp 940xl','hp '+part,'náplň hp '+part]};
+});
+const bundle = {id:'52639',brand:'HP',isSet:true,kind:'ink',color:'CMYK',refurbished:false,
+  terms:['sada hp 940xl','cmyk sada hp 940xl'],url:'https://www.tonerymaxim.sk/produkt/hp-940xl-cmyk-kompatibilna-sada-atramentovych-naplni'};
+test('940XL routes codes, colours, sets and the family to distinct destinations', () => {
+  const premium = {...bundle,id:'52706',refurbished:true,terms:[...bundle.terms,'renovovaná sada hp 940xl cmyk'],
+    url:'https://www.tonerymaxim.sk/produkt/hp-940xl-cmyk-renovovana-sada-atramentovych-naplni-premium'};
+  const products = [...inks,bundle,premium];
+  const selection = selectKeywords(products);
+  assert.equal(selection.get('sada hp 940xl'),bundle);
+  assert.equal(selection.get('renovovaná sada hp 940xl cmyk'),premium);
+  assert.equal(selection.get('hp 940xl multipack'),bundle);
+  assert.equal(selection.get('hp 940xl').url,'https://www.tonerymaxim.sk/produkty?s=940XL&type=compatible');
+  for (const [i,p] of inks.entries()) {
+    assert.equal(selection.get('c490'+(6+i)+'ae'),p);
+    assert.equal(selection.get('hp 940xl '+p.color.toLowerCase()),p);
+    const ad = searchAd(p,groupName(p)).ad;
+    assert.deepEqual(ad.finalUrls,[p.url]);
+    assert.ok(ad.responsiveSearchAd.headlines[0].text.includes(p.color.toLowerCase()));
+  }
+  assert.equal(selectKeywords(products,['hp 940xl','c4906ae']).has('hp 940xl'),false);
+  assert.equal(selectKeywords(products,['c4906ae']).has('c4906ae'),false);
+  assert.equal(selectKeywords(products.slice(1)).has('hp 940xl'),false);
+  assert.equal(selectKeywords([inks[0]]).has('hp 940xl'),false);
+  const depleted = selectKeywords([{...inks[0],terms:['hp 940xl','čierna náplň hp 940xl','náplň hp 940xl']}]);
+  assert.ok(!depleted.has('hp 940xl') && !depleted.has('náplň hp 940xl'));
+  const mismatch = [{...inks[0],color:'Žltá'},...products.slice(1)];
+  assert.equal(selectKeywords(mismatch).has('c4906ae'),false);
+  assert.equal(selectKeywords(mismatch).has('hp 940xl'),false);
+});
+test('924e uses a pinned HP+ warning and does not displace a pending ink keyword', () => {
+  const term = 'čierna náplň hp 924e';
+  const p = {...inks[0],id:'51536',terms:[term,'hp 4k0v0ne'],
+    url:'https://www.tonerymaxim.sk/produkt/kompatibilna-kazeta-pre-hp-924e-4k0v0ne-black-nefunkcne-v-programe-hp-1000-stran'};
+  const selected = selectKeywords([p]);
+  const name = groupName(p);
+  const old = 'SK | Katalóg | HP | Kompatibilné atramentové náplne';
+  const owned = [{adGroup:{name:old},adGroupCriterion:{keyword:{text:term}}}];
+  const {ad} = searchAd(p,name);
+  assert.equal(selected.get('4k0v0ne'),p);
+  const first = ad.responsiveSearchAd.descriptions[0];
+  assert.equal(first.pinnedField,'DESCRIPTION_1');
+  assert.match(first.text,/Nefunguje v HP\+/);
+  const before = keywordRoute(selected,owned,[]);
+  assert.equal(before(term,p),old);
+  assert.equal(before('4k0v0ne',p),name);
+  const approved = {ad,status:'ENABLED',primaryStatus:'ELIGIBLE',policySummary:{approvalStatus:'APPROVED'}};
+  assert.equal(keywordRoute(selected,owned,[{adGroup:{name},adGroupAd:approved}])(term,p),name);
+});
+test('364XL and T1285 multipacks keep the previously assigned set keywords while pending', () => {
+  for (const [id,brand,series] of [['36740','HP','364xl'],['36582','Epson','t1285']]) {
+    const base = brand.toLowerCase()+' '+series;
+    const p = {...bundle,id,brand,terms:['sada '+base],
+      url:'https://www.tonerymaxim.sk/produkt/'+base.replace(' ','-')+'-multipack-kompatibilne-atramentove-naplne'};
+    const selection = selectKeywords([p]);
+    const old = 'SK | Katalóg | '+brand+' | Kompatibilné sady – atramentové náplne';
+    const route = keywordRoute(selection,[{adGroup:{name:old},adGroupCriterion:{keyword:{text:p.terms[0]}}}],[]);
+    assert.equal(route(p.terms[0],p),old);
+    assert.equal(selection.get(base+' multipack'),p);
+    assert.equal(selection.has(base),brand==='Epson');
+    assert.equal(searchAd(p,groupName(p)).ad.finalUrls[0],p.url);
+  }
+});
