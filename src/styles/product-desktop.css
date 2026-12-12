@@ -359,7 +359,7 @@
   }
   [data-pc-detail] #alternativy h2,
   .pc-information > div > h2,
-  [data-pc-detail] .companions > h2 {
+  .product-detail-page .tm-detail[data-pc-detail] .companions > h2 {
     font-size: clamp(21px, 1.52vw, 28px);
     font-weight: 700;
     letter-spacing: -0.025em;
@@ -472,6 +472,22 @@
   [data-pc-detail] #alternativy:not(.pc-expanded) [data-check-required] {
     grid-column: 1/-1;
     font-size: 14px;
+  }
+  [data-pc-detail]
+    #alternativy:not(.pc-expanded)
+    .comparison-delta:not([hidden]):has(b.saving),
+  [data-pc-detail] #alternativy:not(.pc-expanded) .comparison-change:has(span) {
+    display: block;
+    grid-column: 1/-1;
+    font-size: 14px;
+    line-height: 1.35;
+    margin: 0;
+  }
+  [data-pc-detail] #alternativy:not(.pc-expanded) .comparison-delta b.saving {
+    font-size: inherit;
+  }
+  [data-pc-detail] #alternativy:not(.pc-expanded) .comparison-delta span {
+    display: none;
   }
   [data-pc-detail] #alternativy.pc-expanded .offer {
     font-size: var(--minor);
@@ -656,7 +672,7 @@
     flex: 1 1 270px;
     min-width: 0;
   }
-  [data-pc-detail] .companions {
+  .product-detail-page .tm-detail[data-pc-detail] .companions {
     padding: 24px 0 0;
     border: 0;
     border-top: var(--hairline);
@@ -667,29 +683,52 @@
   .pc-information .companions > h2 {
     font-size: var(--reading);
   }
-  [data-pc-detail] .companions .companion-list {
+  .product-detail-page .tm-detail[data-pc-detail] .companions .companion-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 342px), 1fr));
     gap: 12px;
   }
-  [data-pc-detail] .companions .companion-list > * {
+  .product-detail-page
+    .tm-detail[data-pc-detail]
+    .companions
+    .companion-list
+    > * {
     max-width: none;
     min-width: 0;
     font-size: var(--minor);
   }
-  [data-pc-detail] .companions .companion-list strong {
+  .product-detail-page
+    .tm-detail[data-pc-detail]
+    .companions
+    .companion-list
+    strong {
     font-size: var(--minor);
     color: #14426b;
   }
-  [data-pc-detail] [data-group="maintenance"] .companion-list {
+  .product-detail-page
+    .tm-detail[data-pc-detail]
+    [data-group="maintenance"]
+    .companion-list {
     display: block;
   }
-  [data-pc-detail] [data-group="maintenance"] .companion-list > :not([hidden]) {
+  .product-detail-page
+    .tm-detail[data-pc-detail]
+    [data-group="maintenance"]
+    .companion-list
+    > :not([hidden]) {
     display: block;
     border-radius: 0;
     border-bottom: var(--hairline);
     background: white;
     padding: 0;
+  }
+  .product-detail-page
+    .tm-detail[data-pc-detail]
+    [data-group="maintenance"]
+    .companion-list
+    > * {
+    width: 100%;
+    max-width: none;
   }
   .pc-parts summary {
     display: flex;
@@ -710,8 +749,13 @@
   .pc-parts summary strong {
     margin-left: auto;
   }
-  [data-pc-detail] .companions .pc-parts a:not([hidden]),
-  [data-pc-detail]
+  .product-detail-page
+    .tm-detail[data-pc-detail]
+    .companions
+    .pc-parts
+    a:not([hidden]),
+  .product-detail-page
+    .tm-detail[data-pc-detail]
     [data-group="maintenance"]
     .companion-list
     > [data-related-id]:not([hidden]) {
