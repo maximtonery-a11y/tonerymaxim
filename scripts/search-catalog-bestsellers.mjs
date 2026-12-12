@@ -1,5 +1,6 @@
 import {reviewedOffer, reviewedCopy} from './search-catalog-cf217.mjs';
 import {inkOffer, inkCopy} from './search-catalog-ink.mjs';
+import {reviewedCatalogCopy} from './search-catalog-reviewed-copy.mjs';
 // Only use this copy for the verified paid offer. A renamed or recycled SKU falls back to catalog copy.
 const offers = {
   '37617': {
@@ -95,6 +96,8 @@ export function bestseller(product) {
 }
 
 export function bestsellerAd(product, group, offer) {
+  const updatedCopy = reviewedCatalogCopy[product.id];
+  if (updatedCopy) return assemble(product, group, {...updatedCopy, pinnedHeadlines: 3, pinDescription: true});
   if (offer.compare || offer.drum || offer.cf217) return assemble(product, group, reviewedCopy(offer));
   if (offer.series) return assemble(product, group, inkCopy(offer));
   const {code, models, set, pages} = offer;
@@ -122,14 +125,14 @@ export function bestsellerAd(product, group, offer) {
   return assemble(product, group, {headlines, descriptions, pinDescription:offer.excludePlus});
 }
 
-function assemble(product, group, {headlines, descriptions, pinDescription}) {
+function assemble(product, group, {headlines, descriptions, pinDescription, pinnedHeadlines = 1}) {
   for (const [parts, max] of [[headlines, 30], [descriptions, 90]]) {
     if (new Set(parts).size !== parts.length || parts.some(s => [...s].length > max)) {
       throw new Error('Invalid Search assets for ' + product.id + ': ' + parts.filter(s => [...s].length > max).join(' / '));
     }
   }
   return {adGroup: group, status: 'ENABLED', ad: {finalUrls: [product.url], responsiveSearchAd: {
-    headlines: headlines.map((text, i) => i === 0 ? {text, pinnedField: 'HEADLINE_1'} : {text}),
+    headlines: headlines.map((text, i) => i < pinnedHeadlines ? {text, pinnedField: 'HEADLINE_1'} : {text}),
     descriptions: descriptions.map((text, i) => pinDescription && i === 0 ? {text, pinnedField:'DESCRIPTION_1'} : {text}),
   }}};
 }
