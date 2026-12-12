@@ -144,3 +144,54 @@ test('364XL and T1285 multipacks keep the previously assigned set keywords while
     assert.equal(searchAd(p,groupName(p)).ad.finalUrls[0],p.url);
   }
 });
+
+const cfA = {...hp, id:'37635', reviewedYield:'1 600', reviewedModels:['M102a','M102w','M130fw'],
+  terms:['hp cf217a','čierny toner hp cf217a','toner hp cf217a'],
+  url:'https://www.tonerymaxim.sk/produkt/hp-cf217a-17a-kompatibilny-toner'};
+const cfXXL = {...cfA, id:'37650', reviewedYield:'5 000', terms:['hp cf217xxl','toner hp cf217xxl'],
+  url:'https://www.tonerymaxim.sk/produkt/hp-cf217xxl-kompatibilny-toner'};
+
+test('CF217 capacity, common models and safe migration of existing exact terms', () => {
+  const pair = [cfA,cfXXL];
+  const selection = selectKeywords(pair, ['toner hp-m102a']);
+  assert.ok(!selection.has('toner hp m102a'));
+  assert.ok(!selection.has('toner hp m130nw'));
+  assert.equal(selection.get('hp 17a'), cfA);
+  assert.equal(selection.get('cf217xxl'), cfXXL);
+  const own = 'SK | Katalóg | HP | Kompatibilné tonery';
+  for (const p of pair) {
+    const term = p.terms[0];
+    const group = groupName(p);
+    const ad = searchAd(p, group).ad;
+    assert.equal(ad.finalUrls[0],p.url);
+    assert.ok(ad.responsiveSearchAd.descriptions[0].text.includes(p.reviewedYield));
+    const owned = [{adGroup:{name:own},adGroupCriterion:{keyword:{text:term}}}];
+    assert.equal(keywordRoute(selection,owned,[])(term,p),own);
+    const ads = [{adGroup:{name:group},adGroupAd:{ad,status:'ENABLED',primaryStatus:'ELIGIBLE',policySummary:{approvalStatus:'APPROVED'}}}];
+    assert.equal(keywordRoute(selection,owned,ads)(term,p),group);
+  }
+  const pick = selection.get('toner hp m130fw');
+  assert.equal(pick.url,'https://www.tonerymaxim.sk/produkty?s=CF217&type=compatible');
+  assert.ok(searchAd(pick,groupName(pick)).ad.responsiveSearchAd.headlines[0].text.includes('M130fw'));
+  for (const change of [{reviewedYield:''}, {url:cfXXL.url+'-x'}, {refurbished:true}, {color:'Žltá'}, {terms:['hp cf217a']}]) {
+    assert.ok(!selectKeywords([cfA,{...cfXXL,...change}]).has('hp cf217'));
+  }
+  assert.ok(!selectKeywords([cfA]).has('toner hp m102w'));
+  assert.ok(!selectKeywords([cfA,{...cfXXL,reviewedModels:['M102a','M102w']}]).has('toner hp m130fw'));
+});
+
+test('DR-2300 goes to a single compatible drum, never a toner or a set', () => {
+  const drum = {...hp,kind:'drum',brand:'Brother',id:'37507',terms:['optický valec brother dr 2300'],
+    url:'https://www.tonerymaxim.sk/produkt/brother-dr-2300-cierny-kompatibilny-opticky-valec'};
+  const selection = selectKeywords([drum],['brother dr-2300']);
+  assert.equal(selection.get('dr2300'),drum);
+  assert.ok(!selection.has('brother dr 2300'));
+  assert.ok([...selection.keys()].every(q=>!q.includes('toner')));
+  const ad = searchAd(drum,groupName(drum)).ad;
+  assert.equal(ad.finalUrls[0],drum.url);
+  assert.ok(ad.responsiveSearchAd.headlines[0].text.includes('valec DR-2300'));
+  assert.ok(ad.responsiveSearchAd.descriptions[0].text.includes('Toner sa predáva samostatne'));
+  for (const change of [{isSet:true},{refurbished:true},{id:'37508'},{url:drum.url+'-x'}]) {
+    assert.ok(!selectKeywords([{...drum,...change}]).has('dr2300'));
+  }
+});

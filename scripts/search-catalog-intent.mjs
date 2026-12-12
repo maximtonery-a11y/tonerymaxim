@@ -15,6 +15,7 @@ const routes = new Map([
   ['toner brother tn 423y', ['38606', '37513']],
   ['toner hp ce505x', ['38910', '37589']],
   ['toner hp cf226a', ['38766', '37617']],
+  ['čierny toner hp cf217a', ['43603', '37635']],
   ['toner hp cf217a', ['38891', '37635']],
   ['toner hp cf230a', ['38890', '37636']],
   ['toner hp cf230x', ['41611', '37637']],

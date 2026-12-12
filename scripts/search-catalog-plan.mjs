@@ -1,3 +1,4 @@
+import {addTonerChoices} from './search-catalog-cf217.mjs';
 import {addInkChoices, isInkFamily} from './search-catalog-ink.mjs';
 import {refineIntent} from './search-catalog-intent.mjs';
 import {bestseller, bestsellerAd} from './search-catalog-bestsellers.mjs';
@@ -7,6 +8,8 @@ const identity = word => word.toLowerCase().replace(/[-\s]+/g, ' ').trim();
 
 export function groupName(product) {
   const priority = bestseller(product);
+  if (priority?.drum) return prefix + 'Brother | DR-2300 | optický valec';
+  if (priority?.compare) return prefix + 'HP | CF217 | ' + (priority.model || 'výber tonerov');
   if (priority?.choice) return prefix + 'HP | ' + priority.code + ' | výber náplní';
   if (priority?.series && !priority.set) return prefix + 'HP | ' + priority.code + ' | ' + priority.color.toLowerCase() + ' náplň';
   if (priority) return prefix + product.brand + ' | ' + priority.code + (priority.set ? ' | sada' : ' | čierny toner');
@@ -92,6 +95,7 @@ export function selectKeywords(products, reserved = []) {
   }
   refineIntent(products, owner, alternatives, assigned, identity);
   addInkChoices(products, owner, assigned, identity);
+  addTonerChoices(products, owner, assigned, identity);
   return owner;
 }
 
