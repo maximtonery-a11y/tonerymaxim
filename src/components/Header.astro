@@ -15,7 +15,7 @@ const privateNoIndexPaths = new Set([
   "/zabudnute-heslo", "/reset-hesla",
 ]);
 const pathname = Astro.url.pathname;
-// Only catalog and detail pages opt in. Preserve the existing order elsewhere.
+// Only catalog pages opt in. Preserve the existing order elsewhere.
 interface Props { deferTags?: boolean }
 const { deferTags = false } = Astro.props;
 const promotePhotoSearch = showPhotoSearch(Astro.url);

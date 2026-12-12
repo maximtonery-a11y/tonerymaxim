@@ -182,7 +182,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
 
   <body class="product-detail-body">
     <div class="page">
-      <Header deferTags />
+      <Header />
 
       <main class="product-detail-page" data-product-slug={slug}>
         <script id="tm-product-initial-data" type="application/json" is:inline set:html={initialProductJson}></script>
@@ -284,10 +284,11 @@ const initialProductJson = JSON.stringify(interactiveProduct)
       </section>
 
       <Footer />
-      <script>
-        import "../../scripts/product-detail.js";
-      </script>
       <FloatingAdvisor />
     </div>
+
+    <script>
+      import "../../scripts/product-detail.js";
+    </script>
   </body>
 </html>

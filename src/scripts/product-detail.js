@@ -1117,7 +1117,7 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
     }
   }
 
-  function initDetail() {
+  document.addEventListener("DOMContentLoaded", () => {
     const catalog = document.querySelector('.product-seo-relations');
     if (catalog) {
       // The server-rendered links stay available without JS and on wide screens.
@@ -1153,9 +1153,5 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
     refreshDispatchMessages(document);
     window.setInterval(() => refreshDispatchMessages(document), 60000);
     window.setTimeout(() => refreshDispatchMessages(document), 250);
-  }
-
-  // Module scripts run after parsing. Do not wait for unrelated modules to finish.
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initDetail, { once: true });
-  else initDetail();
+  });
 })();
