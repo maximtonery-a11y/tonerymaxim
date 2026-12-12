@@ -63,3 +63,76 @@ test('a paused Shopping campaign verifies the tree and defers pending product-gr
   await assert.rejects(activateLabels({ customer, campaign, search, request, mode: 'activate', selectionFile }),
     /The remaining labels must be excluded/);
 });
+
+import {allocation, buildSplit, checkTree, paths, verifySettings} from './shopping-split.mjs';
+
+test('approved partial budget split is atomic and neither campaign is started', () => {
+  const keyword = {text:'test',matchType:'EXACT'};
+  const ops = buildSplit(criteria+'1',[keyword]);
+  assert.equal(ops[0].campaignBudgetOperation.update.amountMicros,'8000000');
+  assert.equal(ops[1].campaignBudgetOperation.create.amountMicros,'2000000');
+  assert.equal(ops[2].campaignOperation.create.status,'PAUSED');
+  assert.equal(ops[2].campaignOperation.create.targetSpend.cpcBidCeilingMicros,'300000');
+  assert.equal(ops.filter(o=>o.campaignCriterionOperation?.create.adSchedule?.startHour===1).length,7);
+  const nodes=ops.flatMap(o=>o.adGroupCriterionOperation?.create ? [o.adGroupCriterionOperation.create] : []);
+  assert.deepEqual(nodes.find(n=>n.keyword)?.keyword,keyword);
+  const main=nodes.filter(n=>n.adGroup===group);
+  const ink=nodes.filter(n=>n.adGroup!==group && n.listingGroup);
+  checkTree(main,false);
+  checkTree(ink,true);
+  assert.throws(()=>checkTree(ink,false));
+  assert.throws(()=>checkTree(main.slice(1),false));
+  assert.equal(paths(true).filter(path=>path.at(-1)).length,1);
+  assert.deepEqual(paths(true)[0],['2:ads-set','1:ink','4:paid-shipping',true]);
+  const invalid = {campaign:{status:'ENABLED'},campaignBudget:{}};
+  assert.throws(()=>verifySettings([invalid],true));
+});
+
+test('feed matches paid sets with shipping, does not drop single inks or count duplicates', () => {
+  const p = (itemId,customAttribute1,customAttribute2,customAttribute4)=>({
+    shoppingProduct:{itemId,customAttribute1,customAttribute2,customAttribute4}
+  });
+  const expected={a:'ads-set',b:'ads-set',c:'ads-standard',d:'ads-set'};
+  const products=[p('a','ink','ads-set','paid-shipping'),p('b','ink','ads-set','free-shipping'),
+    p('c','ink','ads-standard','paid-shipping'),p('d','toner','ads-set','paid-shipping')];
+  assert.deepEqual(allocation(products,expected),{main:3,ink:1});
+  assert.throws(()=>allocation(products.slice(1),expected));
+  assert.throws(()=>allocation([...products,products[0]],expected));
+});
+
+test('migration validates, checks snapshot, writes once and verifies both paused trees', async () => {
+  const {splitShopping} = await import('./shopping-split.mjs');
+  const second=customer+'/campaigns/2', otherGroup=customer+'/adGroups/2';
+  const products=Array.from({length:2103},(_,i)=>({shoppingProduct:{itemId:String(i),customAttribute2:i<61?'ads-set':'ads-standard',
+    customAttribute1:i<61?'ink':'toner',customAttribute4:'paid-shipping'}}));
+  const expected=Object.fromEntries(products.map(({shoppingProduct:p})=>[p.itemId,p.customAttribute2]));
+  const before = [{resourceName:criteria+'1',listingGroup:{type:'SUBDIVISION'}}];
+  let committed=false, drift=false;
+  const calls=[];
+  const row = (resourceName,amountMicros)=>({campaign:{resourceName,name:resourceName===second?'TM SK | Atramentové sady s platenou dopravou':'SK',
+    status:drift?'ENABLED':'PAUSED',biddingStrategyType:'TARGET_SPEND',targetSpend:{cpcBidCeilingMicros:'300000'},
+    shoppingSetting:{feedLabel:'SK',merchantId:'9068319'},geoTargetTypeSetting:{positiveGeoTargetType:'PRESENCE'},
+    containsEuPoliticalAdvertising:'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING'},campaignBudget:{referenceCount:1,
+      resourceName:customer+'/campaignBudgets/'+(resourceName===second?'2':'16121417941'),amountMicros}});
+  const search=async (_,q)=>{
+    if(q.includes('FROM campaign WHERE')) return committed?[row(campaign,8000000),row(second,2000000)]:[row(campaign,10000000)];
+    if(q.includes('FROM campaign_criterion')) return [{campaignCriterion:{type:'DEVICE',device:{type:'MOBILE'}}},...buildSplit('root',[]).filter(o=>o.campaignCriterionOperation)
+      .map(o=>({campaignCriterion:{type:o.campaignCriterionOperation.create.location?'LOCATION':'AD_SCHEDULE',...o.campaignCriterionOperation.create}}))];
+    if(q.includes("type='KEYWORD'")) return Array.from({length:132},(_,i)=>({adGroupCriterion:{keyword:{text:'term'+i,matchType:'EXACT'}}}));
+    if(q.includes('FROM ad_group') && !q.includes('FROM ad_group_')) return [{adGroup:{resourceName:otherGroup,status:'ENABLED'}}];
+    if(q.includes('FROM ad_group_ad')) return [{adGroupAd:{status:'ENABLED'}}];
+    assert.ok(q.startsWith('tree '));
+    if (!committed) return before.map(adGroupCriterion=>({adGroupCriterion}));
+    return calls[1].mutateOperations.map(o=>o.adGroupCriterionOperation?.create)
+      .filter(c=>c?.listingGroup && (c.adGroup===group)===q.includes(group)).map(adGroupCriterion=>({adGroupCriterion}));
+  };
+  const ctx={mode:'split-paused',expected,products,before,treeQuery:'tree '+group,planFor:()=>[],search,
+    request:async (_,data)=>{calls.push(data);if (!data.validateOnly) committed=true;}};
+  await splitShopping(ctx);
+  await splitShopping({...ctx,mode:'activate'});
+  assert.equal(calls.length,2);
+  assert.deepEqual(calls[0],{...calls[1],validateOnly:true});
+  assert.equal(calls[1].partialFailure,false);
+  committed=false;
+  await assert.rejects(splitShopping({...ctx,request:async(_,data)=>{assert.ok(data.validateOnly);drift=true;}}),/changed/);
+});

@@ -11,7 +11,7 @@ on:
         required: true
         default: verify
         type: choice
-        options: [verify, preview, activate, search-preview, search-activate, search-pause, demand-activate]
+        options: [verify, preview, activate, split-paused, search-preview, search-activate, search-pause, demand-activate]
   schedule:
     - cron: '17,47 * * * *'
     - cron: '7,37 * * * *'
@@ -32,9 +32,14 @@ jobs:
     permissions:
       actions: write
     env:
+      SPLIT: ${{ startsWith(github.event.head_commit.message, 'Rozdeliť pozastavené Nákupy SK 8+2') }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - run: |
+          if [[ "$SPLIT" == "true" ]]; then
+            gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=split-paused
+            exit 0
+          fi
           gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=activate
           gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=search-activate
           gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=demand-activate
