@@ -435,3 +435,12 @@ button.care-primary:disabled { opacity: .65; cursor: progress; }
   .care-support-grid { grid-template-columns: 1fr; }
   .care-support-panel { padding: 16px; border-radius: 22px; }
 }
+
+@media (max-width:760px) {
+  .info-content .quick-contact-grid { gap:9px; }
+  .info-content .quick-contact-grid .contact-card,.info-content .contact-main-grid :is(.contact-form-card,.company-card) {
+    padding:14px; min-height:0; border-radius:15px; box-shadow:0 3px 9px #0f39560d;
+  }
+  .info-content .contact-main-grid h2 { font-size:20px; }
+  .info-content .tm-contact-form :is(input:not([type=checkbox]),textarea,select) { border-radius:11px; font-size:16px; }
+}

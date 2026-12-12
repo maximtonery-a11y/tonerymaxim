@@ -244,7 +244,7 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
       const isMobileRoot = root.classList.contains("tm-printer-mobile");
 
       popularGrid.innerHTML = items.map((printer) => {
-        const image = printerImage(printer.title);
+        const image = isMobileRoot ? "" : printerImage(printer.title);
         const title = isMobileRoot ? mobilePrinterTitle(printer.title, brand) : printer.title;
         const hasImageClass = image ? " has-printer-image" : "";
         return `

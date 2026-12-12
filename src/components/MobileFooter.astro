@@ -1,0 +1,66 @@
+---
+import Icon from "./MobileIcon.astro";
+const groups = [
+  { icon: "box", title: "Doprava a platba", links: [["Doprava a platba", "/doprava-a-platba"], ["Časté otázky", "/faq"]] },
+  { icon: "help", title: "Reklamácie a vrátenie", links: [["Reklamácie", "/reklamacie"], ["Reklamácia online", "/reklamacia-online"], ["Odstúpenie od zmluvy", "/odstupenie-od-zmluvy"]] },
+  { icon: "docs", title: "O nás a podmienky", links: [["O nás", "/o-nas"], ["Kontakt", "/kontakt"], ["Poradňa", "/poradna"], ["Obchodné podmienky", "/obchodne-podmienky"]] },
+] as const;
+---
+<footer class="shop-foot">
+  <h2>Potrebujete poradiť?</h2>
+  <p>Volajte v pracovné dni od 9.00 do 15.00.</p>
+  <div class="reach">
+    <a href="tel:+421917859206" aria-label="Zavolať +421 917 859 206"><Icon name="phone" /> Zavolať</a>
+    <a href="mailto:info@tonerymaxim.sk"><Icon name="mail" /> Napísať e-mail</a>
+  </div>
+  {groups.map(group => (
+    <details>
+      <summary><Icon name={group.icon} />{group.title}<Icon name="down" /></summary>
+      {group.links.map(([text, path]) => <a href={path}>{text}</a>)}
+    </details>
+  ))}
+  <details class="news">
+    <summary><Icon name="mail" />Novinky a akcie<Icon name="down" /></summary>
+    <form data-footer-newsletter>
+      <input type="email" name="email" required autocomplete="email" aria-label="Váš e-mail" placeholder="Váš e-mail" />
+      <label><input type="checkbox" required /><span>Súhlasím so zasielaním marketingových informácií. <a href="/newsletter">Viac o newsletteri</a></span></label>
+      <button type="submit">Prihlásiť na odber</button>
+      <p data-footer-newsletter-message hidden></p>
+    </form>
+  </details>
+  <nav aria-label="Súkromie">
+    <a href="/ochrana-osobnych-udajov">Ochrana údajov</a>
+    <a href="/cookies#nastavenia" data-open-cookie-settings>Nastavenia cookies</a>
+  </nav>
+  <small>© {new Date().getFullYear()} ToneryMaxim.sk</small>
+</footer>
+
+<style>
+  .shop-foot {
+    padding:20px max(16px, (100% - 560px)/2) calc(26px + env(safe-area-inset-bottom, 0px));
+    color:white; background:linear-gradient(115deg,#073454,#071b37);
+    border-top:4px solid; border-image:linear-gradient(90deg,#00b7ee,#1769df,#e80078,#ffcb00) 1;
+    font:inherit; font-size:14px; line-height:1.45; text-align:left;
+  }
+  h2 { color:white; font-size:21px; margin:0; letter-spacing:-.5px; }
+  p,small { color:#d5e8f7; margin:4px 0 0; font-size:13px; }
+  a,summary,button { display:flex; align-items:center; gap:9px; color:white; text-decoration:none; min-height:44px; font-weight:700; cursor:pointer; }
+  .reach { display:grid; grid-template-columns:1fr 1.15fr; gap:10px; margin:16px 0; }
+  .reach a,button { justify-content:center; border-radius:11px; border:1px solid #8eabbf; font-size:clamp(12px,3.55vw,15px); gap:6px; }
+  .reach a:first-child,button { background:white; color:#073454; }
+  details,nav { border-top:1px solid #ffffff40; }
+  summary { list-style:none; font-size:15px; min-height:50px; }
+  summary::-webkit-details-marker { display:none; }
+  summary :global(svg:first-child) { color:#75e3ff; }
+  summary :global(svg:last-child) { margin-left:auto; width:17px; }
+  [open] summary :global(svg:last-child) { transform:rotate(180deg); }
+  details>a { margin-left:30px; color:#d6edff; }
+  input[type=email],button { width:100%; min-height:46px; border:0; border-radius:10px; padding:0 12px; font-size:16px; }
+  input[type=email] { color:#071b37; background:white; }
+  label { display:flex; align-items:flex-start; margin:12px 0; gap:10px; font-size:13px; }
+  label a { display:inline; text-decoration:underline; }
+  input[type=checkbox] { margin:0; width:20px; height:20px; flex:none; }
+  form { padding:4px 0 16px; }
+  nav { display:flex; flex-wrap:wrap; gap:0 18px; font-size:13px; }
+  small { display:block; font-size:12px; }
+</style>

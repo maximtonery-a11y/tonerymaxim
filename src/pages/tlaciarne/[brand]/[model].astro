@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import { localPrinterImage } from "../../../lib/printer-images";
 import SeoCatalogPage from "../../../components/SeoCatalogPage.astro";
 import { canonRegionalPrinterAlias } from "../../../data/canon-regional-printer-guides";
 import { getProductsCache, isSpecialChipVariantProduct } from "../../../lib/tm-products-cache";
@@ -566,6 +567,7 @@ const typeFacts = [
     ? "Požadovaný model tlačiarne sa v katalógu nenašiel."
     : modelDescription}
   image={modelImage}
+  printerPhoto={localPrinterImage(printerName)}
   canonicalPath={canonicalPath}
   eyebrow={notFound ? "Neznámy model" : "Náplne podľa modelu tlačiarne"}
   heading={notFound ? "Model tlačiarne sa nenašiel" : pageHeading}

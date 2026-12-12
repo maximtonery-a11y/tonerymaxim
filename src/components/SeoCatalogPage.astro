@@ -36,6 +36,7 @@ interface Props {
   title: string;
   description: string;
   image?: string;
+  printerPhoto?: string;
   canonicalPath: string;
   eyebrow: string;
   heading: string;
@@ -64,6 +65,7 @@ const {
   title,
   description,
   image,
+  printerPhoto,
   canonicalPath,
   eyebrow,
   heading,
@@ -197,6 +199,7 @@ const jsonLd = [
               ))}
             </nav>
             <p class="eyebrow">{eyebrow}</p>
+            {printerPhoto && <img class="selected-printer-photo" src={printerPhoto} width="84" height="66" loading="lazy" decoding="async" alt="" />}
             <h1>{heading}</h1>
             <p class="seo-catalog-lead">{buyingGuide?.answer || intro}</p>
             {buyingGuide && <PurchaseGuide guide={buyingGuide} answerShown />}

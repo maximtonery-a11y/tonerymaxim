@@ -58,12 +58,17 @@ async function checkCameraPromotion(page, origin, width, touch) {
     await drawer.getByRole('button', { name: 'Zavrieť menu' }).click();
     await drawer.waitFor({ state: 'hidden' });
     const cards = home.locator('.home-cards');
+    const news = cards.locator('footer details.news');
+    assert.equal(await news.locator('form').isVisible(), false);
+    await news.locator('summary').click();
     assert.equal(await page.locator('[data-footer-newsletter]:visible').count(), 1);
     assert.ok(await cards.locator('a[href="/firemna-tlac"]').isVisible());
     assert.ok(await cards.locator('a[href="/kalkulacka-ceny-tlace"]').isVisible());
     assert.ok(await cards.locator('footer [data-open-cookie-settings]').isVisible());
     assert.ok(await cards.locator('input[type="checkbox"][required]').isVisible());
     assert.equal(await cards.locator('input[type="checkbox"]').isChecked(), false);
+    await news.locator('summary').click();
+    assert.equal(await news.locator('form').isVisible(), false);
   } else {
     const menu = page.locator('.site-advice-menu');
     await menu.locator('summary').click();

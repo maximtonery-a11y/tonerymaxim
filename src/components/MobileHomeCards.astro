@@ -1,4 +1,5 @@
 ---
+import MobileFooter from "./MobileFooter.astro";
 import Icon from "./MobileIcon.astro";
 ---
 <div class="home-cards">
@@ -32,13 +33,6 @@ import Icon from "./MobileIcon.astro";
     <a class="secondary" href="/ucet/odmeny">Moje odmeny</a>
   </section>
 
-  <section class="card help">
-    <h2><span class="tile green"><Icon name="chat" /></span>Potrebujete poradiť?</h2>
-    <p>Pomôžeme vám vybrať správnu náplň.</p>
-    <a href="tel:+421917859206"><Icon name="phone" />+421 917 859 206</a>
-    <a href="mailto:info@tonerymaxim.sk"><Icon name="mail" />Napísať správu</a>
-  </section>
-
   <section class="card business">
     <h2><span class="tile"><Icon name="office" /></span>Pre firmy, školy a prevádzky</h2>
     <p>Koľko vás stojí jedna strana? Porovnáme náklady podľa faktúry alebo zoznamu tlačiarní.</p>
@@ -46,67 +40,14 @@ import Icon from "./MobileIcon.astro";
     <a class="secondary" href="/kalkulacka-ceny-tlace"><Icon name="calc" />Vypočítať cenu za stranu</a>
   </section>
 
-  <section class="card">
-    <h2><span class="tile"><Icon name="mail" /></span>Novinky a akcie</h2>
-    <form data-footer-newsletter>
-      <input type="email" name="email" required autocomplete="email" aria-label="Váš e-mail" placeholder="Váš e-mail" />
-      <label>
-        <input type="checkbox" required />
-        <span>Súhlasím so zasielaním marketingových informácií. <a href="/newsletter">Viac o newsletteri</a></span>
-      </label>
-      <button class="action" type="submit">Prihlásiť na odber <Icon name="arrow" /></button>
-      <p data-footer-newsletter-message hidden></p>
-    </form>
-  </section>
-
-  <footer>
-    <nav aria-label="Užitočné odkazy">
-      <a href="/kontakt">Kontakt</a>
-      <a href="/doprava-a-platba">Doprava a platba</a>
-      <a href="/reklamacie">Reklamácie</a>
-      <a href="/ochrana-osobnych-udajov">Ochrana údajov</a>
-      <a href="/cookies#nastavenia" data-open-cookie-settings>Nastavenia cookies</a>
-    </nav>
-    <small>© {new Date().getFullYear()} ToneryMaxim.sk</small>
-  </footer>
+  <MobileFooter />
 </div>
 
-<script>
-  // Only watch controls under the launcher. No per-scroll layout reads.
-  const launcher = document.querySelector<HTMLElement>('[data-ai-sales-assistant]');
-  const mobile = matchMedia('(hover: none) and (pointer: coarse), (max-width: 760px)');
-  let observer: IntersectionObserver | undefined;
-  function watchControls() {
-    observer?.disconnect();
-    launcher?.classList.remove('over-home-control');
-    if (!launcher || !mobile.matches || !('IntersectionObserver' in window)) return;
-    const style = getComputedStyle(launcher);
-    const top = Math.max(0, innerHeight - parseFloat(style.bottom) - 54);
-    const left = Math.max(0, innerWidth - parseFloat(style.right) - 54);
-    const covered = new Set<Element>();
-    observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) covered.add(entry.target);
-        else covered.delete(entry.target);
-      }
-      launcher?.classList.toggle('over-home-control', covered.size > 0);
-    }, { rootMargin: `-${top}px 0px 0px -${left}px` });
-    document.querySelectorAll('.home-cards a, .home-cards form').forEach(el => observer?.observe(el));
-  }
-  watchControls();
-  window.addEventListener('resize', watchControls);
-  mobile.addEventListener('change', watchControls);
-</script>
-
 <style>
-  :global(.tm-ai-assistant.over-home-control:not(.is-open)) {
-    visibility:hidden;
-    pointer-events:none;
-  }
   .home-cards { display:grid; gap:14px; font-size:14px; line-height:1.4; }
   .card { padding:14px; border-radius:15px; background:white; border:1px solid #dfeaf4; box-shadow:var(--card-shadow); }
   .card[hidden] { display:none; }
-  h2, .feature, .action, .secondary, .help a, footer a {
+  h2, .feature, .action, .secondary {
     display:flex; align-items:center; gap:10px; min-height:44px;
   }
   h2 { margin:0 0 8px; min-height:0; font-size:19px; line-height:1.2; letter-spacing:-.55px; }
@@ -127,27 +68,12 @@ import Icon from "./MobileIcon.astro";
   .action:disabled { opacity:.65; }
   .secondary { margin:3px 0 -7px; color:#006655; }
   .home-cards :global(svg) { flex:none; }
-  .help { background:#effbf7; border-color:#a1dbca; }
-  .help p { margin-bottom:5px; }
-  .help a { font-size:15px; width:fit-content; }
-  .help :global(svg) { color:#00725f; }
   .business { background:linear-gradient(130deg,#fff,#e4f6ff); border-color:#b9daf1; }
   .business h2 { font-size:18px; }
-  input[type=email] { width:100%; height:46px; border:1px solid #aebed0; border-radius:10px; padding:0 12px; font-size:16px; }
-  label { display:flex; align-items:flex-start; gap:9px; margin:12px 0; font-size:13px; color:#465975; }
-  label a { text-decoration:underline; font-weight:inherit; }
-  input[type=checkbox] { width:18px; height:18px; margin:0; flex:none; accent-color:#00725f; }
-  form p { margin-top:10px; }
-  .is-error { color:#ae1939; }
-  .is-success { color:#006655; }
-  footer { padding:0 4px; }
-  footer nav { display:grid; grid-template-columns:max-content auto; column-gap:22px; font-size:13px; }
-  footer a { width:fit-content; }
-  footer a:last-child { grid-column:1/-1; }
-  small { font-size:12px; color:#536578; }
+  .home-cards :global(.shop-foot) { margin:0 -12px calc(-88px - env(safe-area-inset-bottom)); }
   @media(max-width:360px) {
     .card { padding:12px; }
     .action { font-size:14px; gap:6px; }
-    footer nav { column-gap:12px; }
+
   }
 </style>

@@ -1,4 +1,5 @@
 ---
+import Icon from "../../components/MobileIcon.astro";
 import MobileActions from "../../components/MobileActions.astro";
 import "../../styles/global.css";
 import "../../styles/printer-finder.css";
@@ -136,17 +137,14 @@ const jsonLd = [
         </div>
 
         <main class="tm-printer-mobile-content tm-printer-mobile-content--brand">
-          <a class="tm-printer-back" href="/tlaciarne">← Zmeniť značku</a>
-
-          <div class="tm-printer-mobile-field tm-printer-mobile-field--brand">
-            <span>Značka tlačiarne</span>
-            <a href="/tlaciarne">{selectedBrand}</a>
-          </div>
-
+          <a class="tm-printer-back" href="/tlaciarne">
+            <strong>{selectedBrand}</strong> Zmeniť značku <Icon name="down" />
+          </a>
           <div class="tm-printer-mobile-field tm-printer-mobile-field--model">
             <label for="tm-printer-model-input">Model tlačiarne</label>
             <div class="tm-printer-model-control">
-              <input id="tm-printer-model-input" type="search" data-printer-input placeholder="Začnite písať model" autocomplete="off" />
+              <Icon name="find" />
+              <input id="tm-printer-model-input" type="search" data-printer-input placeholder="Zadajte model" autocomplete="off" />
               <button type="button" data-clear-printer hidden aria-label="Vymazať model">×</button>
             </div>
             <div class="printer-suggestions tm-printer-model-suggestions" data-printer-suggestions hidden></div>
@@ -157,21 +155,17 @@ const jsonLd = [
             <div class="printer-popular-grid" data-printer-popular-grid></div>
           </section>
 
-          <section class="tm-printer-mobile-help" aria-label="Pomoc s výberom">
-            <h2>Radi vám pomôžeme</h2>
-            <a href="tel:+421917859206" class="tm-printer-help-row"><span aria-hidden="true">☎</span><strong>+421 917 859 206</strong></a>
-            <a href="mailto:info@tonerymaxim.sk" class="tm-printer-help-row"><span aria-hidden="true">✉</span><strong>info@tonerymaxim.sk</strong></a>
-          </section>
-          <div class="tm-printer-mobile-footer">© 2026 ToneryMaxim.sk</div>
-        </main>
-
-        <div class="tm-printer-bottom-search tm-smart-search-wrap">
+          <a class="finder-photo" href="/hladat-fotkou#skenovat"><Icon name="camera" />Odfotiť štítok tlačiarne<Icon name="next" /></a>
+          <div class="tm-printer-bottom-search tm-printer-brand-search tm-smart-search-wrap">
           <form action="/produkty" method="get" data-smart-search>
-            <span aria-hidden="true">⌕</span>
+            <Icon name="find" />
             <input type="search" name="s" data-smart-search-input placeholder="Hľadať toner" aria-label="Hľadať toner" />
             <button type="submit">Hľadať</button>
           </form>
         </div>
+        </main>
+
+
       </section>
 
       <main class="printer-finder-page printer-desktop-fallback" data-printer-finder data-brand={selectedBrand}>

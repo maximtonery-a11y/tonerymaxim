@@ -107,17 +107,65 @@ const quickPrompts = quickPromptsForPath(Astro.url.pathname);
   // size. CSS handles visibility without reading layout on every scroll event.
   const assistant = document.querySelector<HTMLElement>('[data-ai-sales-assistant]');
   const selector = '[data-mobile-sticky-cart], [data-cart-mobile-sticky], [data-checkout-mobile-sticky]';
+  // Observe only the small viewport rectangle occupied by the closed launcher.
+  // Rebuild it on layout changes, without any listeners on scroll.
+  const mobile = matchMedia('(hover: none) and (pointer: coarse), (max-width: 760px)');
+  const controls = [
+    '.home-cards a', '.shop-foot :is(a,summary,form)', '.account-content :is(.order-item,.order-total,.account-list-row,.tm-btn,.account-link-pill)',
+    '.auth-form :is(input,button)', '.checkout-form :is(label,button)', '.checkout-summary :is(button,.summary-total,.summary-line)',
+    '.tm-row-buy button', '.printer-popular-card', '.tm-printer-brand-logo', '.finder-photo', '.jump-to-alternatives',
+    '.compat-preview button', '.purchase-panel button', '.alternative-card button', '.contact-form-card button',
+  ].join(',');
+  let overlap: IntersectionObserver | undefined;
+  let frame = 0;
+  function refreshControls() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      overlap?.disconnect();
+      assistant?.classList.remove('over-shop-control');
+      if (!assistant || !mobile.matches || !('IntersectionObserver' in window)) return;
+      const style = getComputedStyle(assistant);
+      const bottom = parseFloat(style.bottom) || 0;
+      const left = Math.max(0, innerWidth - (parseFloat(style.right) || 0) - 54);
+      const top = Math.max(0, innerHeight - bottom - 54);
+      const covered = new Set<Element>();
+      overlap = new IntersectionObserver((entries, observer) => {
+        if (observer !== overlap) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting) covered.add(entry.target);
+          else covered.delete(entry.target);
+        }
+        assistant.classList.toggle('over-shop-control', covered.size > 0);
+      }, { rootMargin: `-${top}px 0px -${Math.max(0, bottom - 4)}px -${left}px` });
+      document.querySelectorAll(controls).forEach(el => overlap?.observe(el));
+    });
+  }
+  if (assistant) {
+    refreshControls();
+    window.addEventListener('resize', refreshControls);
+    mobile.addEventListener('change', refreshControls);
+    // Product rows, printer suggestions and account pages can be replaced after load.
+    const lists = new MutationObserver(refreshControls);
+    document.querySelectorAll('[data-catalog-grid],.tm-printer-mobile [data-printer-popular-grid],.account-shell').forEach(el =>
+      lists.observe(el, { childList:true, subtree:el.matches('.account-shell') }));
+  }
   if (assistant && 'ResizeObserver' in window) {
+    const visibility = new MutationObserver(refreshControls);
     const sizes = new ResizeObserver(([entry]) => {
       const height = entry.borderBoxSize?.[0]?.blockSize ?? (entry.target as HTMLElement).offsetHeight;
       if (height > 0) assistant.style.setProperty('--tm-purchase-height', Math.ceil(height) + 'px');
+      refreshControls();
     });
     let current: Element | null = null;
     const watchBar = () => {
       const next = document.querySelector(selector);
       if (next === current) return;
       sizes.disconnect();
+      visibility.disconnect();
       current = next;
+      if (next) visibility.observe(next, { attributes:true, attributeFilter:['class','hidden'] });
+      refreshControls();
       if (next) sizes.observe(next, { box: 'border-box' });
     };
     watchBar();
