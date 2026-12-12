@@ -1,4 +1,18 @@
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  /* Render the comparison together with the product. If JS fails, release the server links. */
+  @media (scripting: enabled) {
+    .tm-product-hydrating > [data-product-head] ~ * {
+      animation: pc-wait-for-detail 1.5s step-end;
+    }
+  }
+  @keyframes pc-wait-for-detail {
+    from {
+      visibility: hidden;
+    }
+    to {
+      visibility: visible;
+    }
+  }
   /* Enhance only after the product is loaded. The HTML fallback stays usable on its own. */
   .product-detail-page [data-pc-detail] {
     --reading: clamp(15px, 1.08vw, 18px);
