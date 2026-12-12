@@ -94,9 +94,10 @@
   .home-page .hero-art {
     position: absolute;
     top: calc(var(--pc-unit) * 1.7);
-    right: 2.4%;
+    /* Keep the 720 × 342 printer centered above the photo controls after type stops scaling. */
+    right: max(2.4%, 18.4% - var(--pc-unit) * 14);
     min-height: 0;
-    width: 32%;
+    width: min(32%, var(--pc-unit) * 28);
     height: auto;
     pointer-events: none;
   }
