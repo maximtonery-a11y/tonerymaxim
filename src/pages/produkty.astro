@@ -157,6 +157,9 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {initialCatalog?.products.some((item: { image?: string }) => item.image?.startsWith("https://www.coloriq.store/")) && (
+      <link rel="preconnect" href="https://www.coloriq.store" />
+    )}
     <SeoHead title={title} description={description} noindex={noindex} canonical={`${SEO_ORIGIN}${canonicalPath}`} jsonLd={breadcrumbJsonLd(SEO_ORIGIN, [{ name: "Domov", path: "/" }, { name: "Produkty", path: canonicalPath }])} />
     {initialPage > 1 && <link rel="prev" href={`${SEO_ORIGIN}${pageHref(initialPage - 1)}`} />}
     {initialCatalog && initialPage < initialCatalog.total_pages && <link rel="next" href={`${SEO_ORIGIN}${pageHref(initialPage + 1)}`} />}
@@ -302,14 +305,13 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
 
       <Footer showTrust={false} />
 
+      <script is:inline id="tm-catalog-initial-data" type="application/json" set:html={initialCatalogJson}></script>
+      <script>
+        import "../scripts/catalog.js";
+        import "../scripts/smart-search.js";
+      </script>
       <FloatingAdvisor />
     </div>
-
-    <script is:inline id="tm-catalog-initial-data" type="application/json" set:html={initialCatalogJson}></script>
-    <script>
-      import "../scripts/catalog.js";
-      import "../scripts/smart-search.js";
-    </script>
     <script>
       const bottomSearchInput = document.querySelector<HTMLInputElement>('[data-catalog-bottom-search-input]');
       if (bottomSearchInput) {

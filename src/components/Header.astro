@@ -15,6 +15,8 @@ const privateNoIndexPaths = new Set([
   "/zabudnute-heslo", "/reset-hesla",
 ]);
 const pathname = Astro.url.pathname;
+// Keep the original tracking order on transactional and account pages.
+const deferTags = !privateNoIndexPaths.has(pathname.replace(/\/$/, "")) && !pathname.startsWith("/ucet");
 const promotePhotoSearch = showPhotoSearch(Astro.url);
 const analyticsEnabled = String(
   process.env.TM_ANALYTICS_ENABLED || import.meta.env.TM_ANALYTICS_ENABLED || '',
@@ -125,9 +127,9 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
 <MobileMenu />
 {promotePhotoSearch && <template id="tm-photo-fallback"><PhotoSearchFallback /></template>}
 {includeGoogleTag && (
-  <script is:inline src="/tm-google-tags.js" data-google-tag-id={googleTagId}></script>
+  <script is:inline defer={deferTags} src="/tm-google-tags.js" data-google-tag-id={googleTagId}></script>
 )}
-{includeGoogleTag && <script is:inline src="/tm-ecommerce.js"></script>}
+{includeGoogleTag && <script is:inline defer={deferTags} src="/tm-ecommerce.js"></script>}
 <script is:inline>
   (() => {
     const RETRY_PARAM = '__tm_assets_retry';

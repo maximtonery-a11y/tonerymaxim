@@ -787,7 +787,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
     let previousMobileGroup = "";
 
-    products.forEach((product) => {
+    products.forEach((product, index) => {
       const type = typeData(product);
       const chip = chipVariant(product);
       const mobileGroupKey = type.key || "product";
@@ -811,7 +811,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
         <div class="tm-row-type">
           <div class="tm-row-symbol" aria-hidden="true">
-            ${type.iconImage ? `<img src="${esc(type.iconImage)}" alt="">` : `<span>•</span>`}
+            ${type.iconImage ? `<img src="${esc(type.iconImage)}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : `<span>•</span>`}
           </div>
           <div class="tm-row-type-copy">
             <span class="tm-type-badge">${esc(type.label)}</span>
@@ -823,7 +823,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         <a href="${esc(cartProductUrl(product))}" class="tm-row-photo" aria-label="Otvoriť produkt">
           <picture>
             <source media="(min-width: 761px)" srcset="${esc(desktopProductImageSrc(product.image, product))}">
-            <img src="${esc(productImageSrc(product.image, product))}" alt="${esc(product.name)}" loading="lazy" class="tm-product-fit-image">
+            <img src="${esc(productImageSrc(product.image, product))}" alt="${esc(product.name)}" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="tm-product-fit-image">
           </picture>
         </a>
 
@@ -989,7 +989,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     }
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initCatalog() {
     updateCartBadge();
 
     const url = new URL(window.location.href);
@@ -1141,5 +1141,9 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       currentPage += 1;
       loadProducts({ scrollToCatalog: true });
     });
-  });
+  }
+
+  // Module scripts run after parsing. Do not wait for unrelated modules to finish.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initCatalog, { once: true });
+  else initCatalog();
 })();
