@@ -120,3 +120,36 @@ test('Only a payment gateway return on the receipt page ignores the referral', (
   assert.equal(config('https://www.google.sk/', '/platba-dokoncena').ignore_referrer, undefined);
   assert.equal(config('https://checkout.gopay.com/', '/produkty').ignore_referrer, undefined);
 });
+
+test('Receipt and subsequent pages never include payment parameters in GA4 URLs', () => {
+  const tag = readFileSync(new URL('../public/tm-google-tags.js', import.meta.url), 'utf8');
+  const origin = 'https://www.tonerymaxim.sk';
+  const clean = origin + '/platba-dokoncena';
+  const receipt = clean + '/?id=1001&access=TEST_ONLY#fragment';
+  function config(href:string, referrer:string) {
+    const calls: any[] = [];
+    const location = new URL(href);
+    const window = { gtag: (...args:any[]) => calls.push(args), addEventListener() {}, localStorage: { getItem: () => '{"analytics":true}' } };
+    runInNewContext(tag, { window, document: { currentScript: { dataset: { googleTagId: 'G-TEST' } }, referrer }, location, URL });
+    assert.equal(location.href, href);
+    assert.equal(calls.filter(call => call[0] === 'config').length, 1);
+    return calls.find(call => call[0] === 'config')[2];
+  }
+  for (const ref of ['https://checkout.gopay.com/', 'https://gate.gopay.com/', 'https://gate.gopay.cz/']) {
+    const result = config(receipt,ref);
+    assert.equal(result.page_location,clean);
+    assert.equal(result.ignore_referrer,true);
+    assert.equal(result.send_page_view,true);
+  }
+  assert.equal(config(clean + '?order=TEST&method=cod','').page_location,clean);
+  assert.equal(config(receipt,'https://www.google.sk/').ignore_referrer,undefined);
+  assert.equal(config(receipt,receipt).page_referrer,clean);
+  const product = origin + '/produkt/test?gclid=TEST_CLICK&utm_source=google';
+  const next = config(product,receipt);
+  assert.equal(next.page_referrer,clean);
+  assert.equal(next.page_location,undefined);
+  assert.equal(next.ignore_referrer,undefined);
+  assert.equal(config(product,'https://external.example/platba-dokoncena').page_referrer,undefined);
+  assert.equal(config(product,'https://www.google.sk/').page_referrer,undefined);
+  assert.equal(config(receipt,'bad URL').page_location,clean);
+});
