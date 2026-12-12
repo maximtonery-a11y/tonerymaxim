@@ -98,7 +98,7 @@ export function bindComparisons(root, product, addToCart) {
         node.hidden = unconfirmed || !supports(node, key) || colors.has(node.dataset.color);
         if (!node.hidden && group.dataset.group === 'colors') colors.add(node.dataset.color);
       }
-      group.hidden = !group.querySelector('.companion-list > :not([hidden])');
+      group.hidden = !group.querySelector('.companion-list [data-color]:not([hidden]), .companion-list [data-related-id]');
     }
     if (!section) return;
     const eligible = [];

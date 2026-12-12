@@ -1,3 +1,4 @@
+import { setupDesktopDetail } from "./product-desktop.js";
 import { bindComparisons } from "./product-comparisons.js";
 import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant } from "../lib/product-chip.ts";
@@ -1001,11 +1002,18 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
     }
 
     const updateComparisons = bindComparisons(root, product, addToCart);
+    const desktop = setupDesktopDetail(root, product, {
+      printers, printerProductsUrl, productYield, productColor, productWarrantyValue,
+      bulk: hasCompatibleBulkDiscount(product), qtyInput,
+    });
 
     bindPrinterCheck(root, () => {
       const labels = product.compatible_printers?.length ? product.compatible_printers : product.printers;
       return getPrinters({ compatible_printers: labels });
-    }, product, chip, printerProductsUrl, updateComparisons);
+    }, product, chip, printerProductsUrl, (key, unconfirmed) => {
+      updateComparisons(key, unconfirmed);
+      desktop.modelChanged(key, unconfirmed);
+    });
 
     root.querySelectorAll("[data-show-compatible]").forEach((button) => {
       button.addEventListener("click", () => {
