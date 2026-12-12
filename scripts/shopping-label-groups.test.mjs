@@ -107,7 +107,7 @@ test('migration validates, checks snapshot, writes once and verifies both paused
     customAttribute1:i<61?'ink':'toner',customAttribute4:'paid-shipping'}}));
   const expected=Object.fromEntries(products.map(({shoppingProduct:p})=>[p.itemId,p.customAttribute2]));
   const before = [{resourceName:criteria+'1',listingGroup:{type:'SUBDIVISION'}}];
-  let committed=false, drift=false;
+  let committed=false, drift=false, mainOnly=[];
   const calls=[];
   const row = (resourceName,amountMicros)=>({campaign:{resourceName,name:resourceName===second?'TM SK | Atramentové sady s platenou dopravou':'SK',
     status:drift?'ENABLED':'PAUSED',biddingStrategyType:'TARGET_SPEND',targetSpend:{cpcBidCeilingMicros:'300000'},
@@ -118,7 +118,11 @@ test('migration validates, checks snapshot, writes once and verifies both paused
     if(q.includes('FROM campaign WHERE')) return committed?[row(campaign,8000000),row(second,2000000)]:[row(campaign,10000000)];
     if(q.includes('FROM campaign_criterion')) return [{campaignCriterion:{type:'DEVICE',device:{type:'MOBILE'}}},...buildSplit('root',[]).filter(o=>o.campaignCriterionOperation)
       .map(o=>({campaignCriterion:{type:o.campaignCriterionOperation.create.location?'LOCATION':'AD_SCHEDULE',...o.campaignCriterionOperation.create}}))];
-    if(q.includes("type='KEYWORD'")) return Array.from({length:132},(_,i)=>({adGroupCriterion:{keyword:{text:'term'+i,matchType:'EXACT'}}}));
+    if(q.includes("type='KEYWORD'")) {
+      const shared=Array.from({length:132},(_,i)=>({text:'term'+i,matchType:'EXACT'}));
+      const keywords=q.includes(group) ? [...shared,...mainOnly] : shared;
+      return keywords.map(keyword=>({adGroupCriterion:{keyword}}));
+    }
     if(q.includes('FROM ad_group') && !q.includes('FROM ad_group_')) return [{adGroup:{resourceName:otherGroup,status:'ENABLED'}}];
     if(q.includes('FROM ad_group_ad')) return [{adGroupAd:{status:'ENABLED'}}];
     assert.ok(q.startsWith('tree '));
@@ -129,7 +133,10 @@ test('migration validates, checks snapshot, writes once and verifies both paused
   const ctx={mode:'split-paused',expected,products,before,treeQuery:'tree '+group,planFor:()=>[],search,
     request:async (_,data)=>{calls.push(data);if (!data.validateOnly) committed=true;}};
   await splitShopping(ctx);
+  mainOnly=['farebne tlaciarne','nay sk'].map(text=>({text,matchType:'EXACT'}));
   await splitShopping({...ctx,mode:'activate'});
+  mainOnly.push({text:'nay sk',matchType:'PHRASE'});
+  await assert.rejects(splitShopping({...ctx,mode:'activate'}),/Exclusion mismatch/);
   assert.equal(calls.length,2);
   assert.deepEqual(calls[0],{...calls[1],validateOnly:true});
   assert.equal(calls[1].partialFailure,false);
