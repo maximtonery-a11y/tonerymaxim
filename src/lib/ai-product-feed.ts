@@ -1,5 +1,6 @@
 import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
+import { SUPPORT_TIME, REPLACEMENT, DELIVERY_OPTIONS, STOCK_DISPATCH } from "./customer-service-facts.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from "./product-publication-policy.ts";
@@ -103,7 +104,9 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     `      <tm:shipping country="SK" carriers="DPD GLS">${ORIGIN}/doprava-a-platba</tm:shipping>`,
     `      <tm:help>${ORIGIN}/poradna/kategoria/riesenie-problemov</tm:help>`,
     "      <tm:store_reviews>https://obchody.heureka.sk/tonerymaxim-sk/recenze/</tm:store_reviews>",
-    "      <tm:support>Bežné problémy riešime telefonicky alebo e-mailom do 24 hodín. Dohodnutú výmenu posielame obratom.</tm:support>",
+    `      <tm:support>${xml(SUPPORT_TIME)} ${xml(REPLACEMENT)}</tm:support>`,
+    `      <tm:shipping_details>${xml(DELIVERY_OPTIONS)} ${xml(STOCK_DISPATCH)}</tm:shipping_details>`,
+    `      <tm:claims_policy>${ORIGIN}/reklamacie</tm:claims_policy>`,
     "      <tm:phone>+421917859206</tm:phone><tm:email>info@tonerymaxim.sk</tm:email>",
     `      <tm:account>${ORIGIN}/registracia</tm:account>`,
     "    </tm:seller>",

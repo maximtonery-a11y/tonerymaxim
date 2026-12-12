@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import { SUPPORT_TIME, REPLACEMENT, DELIVERY_OPTIONS, STOCK_DISPATCH } from "../../../lib/customer-service-facts";
 import SeoCatalogPage from "../../../components/SeoCatalogPage.astro";
 import { canonRegionalPrinterAlias } from "../../../data/canon-regional-printer-guides";
 import { getProductsCache, isSpecialChipVariantProduct } from "../../../lib/tm-products-cache";
@@ -504,7 +505,7 @@ if (!notFound) lowerContentSections.push({
     "Náplne priradené v katalógu k tomuto modelu tlačiarne.",
     ...(stats.compatible ? ["Na kompatibilné náplne získate zľavu 10 % pri nákupe 2–3 kusov a 25 % pri nákupe 4 a viac kusov."] : []),
     "Doprava zdarma pri hodnote objednávky od 29 €.",
-    "Skladový tovar objednaný v pracovný deň do 15:00 spravidla expedujeme v ten istý deň; po 15:00, cez víkend alebo sviatok najbližší pracovný deň.",
+    STOCK_DISPATCH,
     "Pri každom produkte uvádzame aktuálnu cenu, skladovú dostupnosť a dostupné technické parametre.",
   ],
 });
@@ -540,6 +541,16 @@ const printerFaq = !notFound ? [
 ] : [];
 const exactPrinterLinks = exactRelatedPrinterLinks();
 const lowerLinkGroups = [
+  ...(!notFound ? [{
+    heading: "Doručenie a pomoc pri probléme s náplňou",
+    intro: `${DELIVERY_OPTIONS} ${SUPPORT_TIME} ${REPLACEMENT}`,
+    links: [
+      { href: "/doprava-a-platba", label: "Spôsoby a časy doručenia" },
+      { href: "/reklamacie", label: "Postup reklamácie a výmeny" },
+      { href: "/reklamacia-online", label: "Nahlásiť reklamáciu online" },
+      { href: "/poradna/tlaciaren-po-vymene-nerozpoznala-toner", label: "Pomoc pri nerozpoznanej náplni" },
+    ],
+  }] : []),
   ...(exactPrinterLinks.length ? [{
     heading: mainKind === "ink" ? "Ďalšie tlačiarne s rovnakou sadou atramentových náplní" : mainKind === "toner" ? "Ďalšie tlačiarne s rovnakou sadou tonerov" : "Ďalšie tlačiarne s rovnakým spotrebným materiálom",
     intro: "Tieto modely používajú rovnaký spotrebný materiál z aktuálnej ponuky.",

@@ -1,4 +1,5 @@
 ---
+import { SUPPORT_TIME, REPLACEMENT, DELIVERY_OPTIONS } from "../lib/customer-service-facts";
 import HeurekaSummary from "./HeurekaSummary.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 ---
@@ -7,12 +8,12 @@ import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
   <div class="service-grid">
     <article>
       <h3>Keď tlačiareň náplň nerozpozná</h3>
-      <p>Zavolajte na <a href="tel:+421917859206">+421 917 859 206</a> alebo napíšte na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>. Uveďte model tlačiarne a chybové hlásenie. Bežné problémy vieme telefonicky alebo e-mailom vyriešiť do 24 hodín. Telefonicky sme dostupní v pracovné dni od 9.00 do 15.00.</p>
+      <p>Zavolajte na <a href="tel:+421917859206">+421 917 859 206</a> alebo napíšte na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>. Uveďte model tlačiarne a chybové hlásenie. {SUPPORT_TIME} Telefonicky sme dostupní v pracovné dni od 9.00 do 15.00.</p>
       <p>V <a href="/poradna/kategoria/riesenie-problemov">odbornej poradni</a> nájdete aj <a href="/poradna/tlaciaren-po-vymene-nerozpoznala-toner">postup pri nerozpoznanej náplni</a>.</p>
     </article>
     <article>
       <h3>Reklamácia a rýchla výmena</h3>
-      <p><a href="/reklamacia-online">Online reklamáciu</a> môžete vytvoriť aj bez registrácie. Priložte číslo objednávky a podľa možnosti fotografiu chyby. Podnet môžeme začať riešiť hneď. Ak problém vyžaduje výmenu, dohodneme ju s vami a náhradný produkt odošleme obratom.</p>
+      <p><a href="/reklamacia-online">Online reklamáciu</a> môžete vytvoriť aj bez registrácie. Priložte číslo objednávky a podľa možnosti fotografiu chyby. Podnet môžeme začať riešiť hneď. {REPLACEMENT}</p>
       <a href="/reklamacie">Postup a podmienky reklamácie</a>
     </article>
     <article>
@@ -21,7 +22,7 @@ import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
     </article>
     <article>
       <h3>Doručenie do boxu alebo na výdajné miesto</h3>
-      <p>V pokladni si vyberiete dostupné miesto DPD Pickup alebo GLS. Na Slovensku má <a href="https://www.dpd.com/sk/sk/pickup/pickup-station-dorucenie-do-samoobsluzneho-boxu/">sieť DPD viac ako 3 000 miest a boxov</a>. <a href="https://gls-group.com/SK/sk/o-gls/">GLS uvádza viac ako 1 100 Balíkomatov a 400 ParcelShopov</a>.</p>
+      <p>{DELIVERY_OPTIONS} Na Slovensku má <a href="https://www.dpd.com/sk/sk/pickup/pickup-station-dorucenie-do-samoobsluzneho-boxu/">sieť DPD viac ako 3 000 miest a boxov</a>. <a href="https://gls-group.com/SK/sk/o-gls/">GLS uvádza viac ako 1 100 Balíkomatov a 400 ParcelShopov</a>.</p>
       <p>Box alebo výdajné miesto stojí 2,90 €, kuriér 3,90 €. Pri hodnote tovaru po zľavách od 29 € je doprava zdarma.</p>
       <a href="/doprava-a-platba">Možnosti a ceny dopravy</a>
     </article>

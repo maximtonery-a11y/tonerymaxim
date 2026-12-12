@@ -6,6 +6,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import InfoPageShell from "../components/InfoPageShell.astro";
+import { SUPPORT_TIME, REPLACEMENT } from "../lib/customer-service-facts";
 import SeoHead from "../components/SeoHead.astro";
 const notices = [
   ["↺", "Reklamáciu nám najskôr oznámte", "Napíšte na info@tonerymaxim.sk a uveďte číslo objednávky."],
@@ -24,6 +25,7 @@ const steps = [
   <section class="notice-row">{notices.map(([icon,title,text]) => <article class="notice-card"><span class="info-icon">{icon}</span><div><b>{title}</b><small>{text}</small></div></article>)}</section>
   <section class="care-support-panel" aria-label="Online formuláre zákazníckej podpory">
     <h2>Online formuláre zákazníckej podpory</h2>
+    <p>Ak tlačiareň náplň nerozpozná alebo tlačí chybne, pripravte si model tlačiarne, číslo objednávky a podľa možnosti fotografiu chyby. {SUPPORT_TIME} {REPLACEMENT}</p>
     <p>Reklamáciu aj odstúpenie od zmluvy môžete vybaviť priamo na webe alebo si stiahnuť PDF formulár.</p>
     <div class="care-support-grid">
       <a class="care-support-card" href="/reklamacia-online">
