@@ -1,5 +1,20 @@
 // Only use this copy for the verified paid offer. A renamed or recycled SKU falls back to catalog copy.
 const offers = {
+  '37617': {
+    slug: 'hp-cf226a-kompatibilny-toner', code: 'CF226A', name: '26A',
+    models: ['LaserJet Pro M402dn', 'LaserJet Pro M402dw'], pages: '3 100',
+    stage: true, headline: 'Kompatibilný toner HP CF226A', queries: ['toner hp 26a', 'toner hp cf226a pre m402dn'],
+  },
+  '37717': {
+    slug: 'hp-w1350a-135a-kompatibilny-toner', code: 'W1350A', name: '135A',
+    models: ['LaserJet M207dw', 'LaserJet M209dw'], pages: '1 100',
+    stage: true, excludePlus: true, queries: ['hp w1350a', 'toner hp 135a pre m207dw'],
+  },
+  '39951': {
+    slug: 'hp-w1420a-no-142a-kompatibilny-toner', code: 'W1420A', name: '142A',
+    models: ['LaserJet M110w', 'LaserJet M109w'], pages: '950',
+    stage: true, excludePlus: true, queries: ['hp w1420a', 'toner hp 142a pre m110w'],
+  },
   '37649': {
     slug: 'hp-cf244a-44a-kompatibilny-toner', code: 'CF244A', name: '44A',
     models: ['LaserJet Pro M15a', 'LaserJet Pro M15w'], pages: '1 000',
@@ -79,7 +94,7 @@ export function bestsellerAd(product, group, offer) {
   const noun = set ? 'kompatibilná sada' : 'kompatibilný toner';
   const identity = (brand === 'HP' || brand === 'Epson' ? brand + ' ' : '') + (offer.name || code);
   const headlines = [
-    identity + ' – ' + noun, set ? 'Sada ' + code + ' pre ' + brand : 'Náhrada za ' + brand + ' ' + code,
+    offer.headline || identity + ' – ' + noun, set ? 'Sada ' + code + ' pre ' + brand : 'Náhrada za ' + brand + ' ' + code,
     'Pre model ' + modelHeadline, set ? offer.highlight : 'Približne ' + pages + ' strán',
     set ? 'Objednajte si celú sadu' : 'Objednajte si čierny toner',
     'Overte si svoj model', 'Doprava zdarma od 29 €', 'ToneryMAXIM.sk',
@@ -91,6 +106,10 @@ export function bestsellerAd(product, group, offer) {
     set ? offer.details : 'Porovnajte kód ' + code + ' s označením na pôvodnej kazete a vyberte si správny toner.',
     'Pri objednávke od 29 € po zľavách máte dopravu zdarma.',
   ];
+  if (offer.headline) headlines[1] = 'Náhrada za HP ' + offer.name;
+  if (offer.excludePlus) {
+    descriptions[0] = 'Čierny toner ' + offer.name + ' (' + code + ') na približne ' + pages + ' strán. Nefunguje v tlačiarňach HP+.';
+  }
   for (const [parts, max] of [[headlines, 30], [descriptions, 90]]) {
     if (new Set(parts).size !== parts.length || parts.some(s => [...s].length > max)) {
       throw new Error('Invalid Search assets for ' + code + ': ' + parts.filter(s => [...s].length > max).join(' / '));
@@ -98,6 +117,6 @@ export function bestsellerAd(product, group, offer) {
   }
   return {adGroup: group, status: 'ENABLED', ad: {finalUrls: [product.url], responsiveSearchAd: {
     headlines: headlines.map((text, i) => i === 0 ? {text, pinnedField: 'HEADLINE_1'} : {text}),
-    descriptions: descriptions.map(text => ({text})),
+    descriptions: descriptions.map((text, i) => offer.excludePlus && i === 0 ? {text, pinnedField:'DESCRIPTION_1'} : {text}),
   }}};
 }
