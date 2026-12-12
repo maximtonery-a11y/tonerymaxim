@@ -51,10 +51,19 @@
       configured = true;
       gtag('js', new Date());
       var config = { send_page_view: true };
-      if (document.referrer && location.pathname.replace(/\/$/, '') === '/platba-dokoncena') {
+      // Keep payment credentials out of both the receipt view and the next page.
+      // Leave the actual URL for payment verification and all landing tags intact.
+      var receipt = '/platba-dokoncena';
+      var onReceipt = typeof location !== 'undefined' && location.pathname.replace(/\/$/, '') === receipt;
+      if (onReceipt) config.page_location = location.origin + receipt;
+      if (document.referrer) {
         try {
-          var host = new URL(document.referrer).hostname;
-          if (host === 'checkout.gopay.com' || host === 'gate.gopay.cz' || host === 'gate.gopay.com') {
+          var previous = new URL(document.referrer);
+          if (previous.origin === location.origin && previous.pathname.replace(/\/$/, '') === receipt) {
+            config.page_referrer = previous.origin + receipt;
+          }
+          var host = previous.hostname;
+          if (onReceipt && (host === 'checkout.gopay.com' || host === 'gate.gopay.cz' || host === 'gate.gopay.com')) {
             config.ignore_referrer = true;
           }
         } catch (_) {}
