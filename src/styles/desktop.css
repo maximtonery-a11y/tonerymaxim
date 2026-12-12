@@ -1040,6 +1040,32 @@
   body .page .cart-layout {
     padding-block: 30px;
   }
+  /* Reserve the first screen while the client restores the basket and checkout. */
+  body .cart-page .cart-layout,
+  body .checkout-page .checkout-wrap {
+    min-height: 100vh;
+  }
+  .cart-page .cart-empty[hidden] ~ .cart-list:empty ~ .cart-trust-panel {
+    visibility: hidden;
+  }
+
+  /* Keep the timed tip inside the side gutter on shopping screens. */
+  @media (max-width: 1870px) {
+    body:has(.catalog-list, .product-detail-page, .cart-page, .checkout-page)
+      .tm-ai-nudge {
+      top: auto;
+      right: 3px;
+      bottom: calc(100% + 8px);
+      width: 38px;
+      height: max-content;
+      padding: 12px 2px 4px;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+    .tm-ai-nudge .tm-ai-nudge__question {
+      white-space: nowrap;
+    }
+  }
   body
     :is(
       .cart-summary,
