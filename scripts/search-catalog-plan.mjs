@@ -13,6 +13,32 @@ export function groupName(product) {
 }
 export const isCatalogGroup = name => name.startsWith(prefix);
 
+// Keep existing direct keywords in their original group during review. New, unclaimed
+// terms can already be submitted with the new ad. Never move a keyword back on re-review.
+export function keywordRoute(selection, owned, ads) {
+  const existing = new Set(owned.map(r => r.adGroup.name + '\n' + r.adGroupCriterion.keyword.text));
+  const routes = new Map();
+  for (const [term, p] of selection) {
+    const name = groupName(p);
+    if (!bestseller(p)?.stage) continue;
+    const fallback = prefix + 'HP | Kompatibilné tonery';
+    if (!existing.has(fallback + '\n' + term)) continue;
+    const rows = ads.filter(r => r.adGroup.name === name && r.adGroupAd.status === 'ENABLED');
+    const ad = rows[0]?.adGroupAd;
+    if (rows.length !== 1 || ad.policySummary?.approvalStatus !== 'APPROVED' ||
+        ad.primaryStatus !== 'ELIGIBLE' || !sameProductAd(ad.ad, searchAd(p, name).ad)) {
+      routes.set(term, fallback);
+    }
+  }
+  return (term, p) => routes.get(term) ?? groupName(p);
+}
+
+export function sameProductAd(actual, expected) {
+  const assets = parts => (parts || []).map(p => (p.pinnedField || 'UNSPECIFIED') + ':' + p.text).sort().join('\n');
+  return actual?.finalUrls?.length === 1 && actual.finalUrls[0] === expected.finalUrls[0] &&
+    ['headlines', 'descriptions'].every(k => assets(actual.responsiveSearchAd?.[k]) === assets(expected.responsiveSearchAd[k]));
+}
+
 export function selectKeywords(products, reserved = []) {
   const taken = new Set(reserved.map(identity));
   const alternatives = new Map();

@@ -94,7 +94,13 @@ const categories = [
     }
   });
   media.addEventListener('change', () => { if (!media.matches) dialog.close(); });
-  window.addEventListener('pagehide', () => { if (dialog.open) dialog.close(); });
+  // A page restored from the back/forward cache can still contain an open dialog.
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && dialog.open) {
+      dialog.close();
+      syncMenu();
+    }
+  });
 </script>
 
 <style>
