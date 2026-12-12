@@ -321,6 +321,11 @@ async function checkProductDock(page, width, height) {
   }
   await page.locator('[data-ai-toggle]').click();
   await page.locator('[data-ai-panel]').waitFor();
+  // This is a later product in the same tab, with no conversation started.
+  await page.locator('[data-ai-home]').waitFor();
+  await page.locator('[data-ai-mode="shop"]').click();
+  await page.locator('.tm-ai-msg--welcome').waitFor();
+  await page.locator('[data-ai-back]').click();
   await bar.waitFor({ state: 'hidden' });
   await page.locator('[data-ai-close]').click();
   await action.waitFor();
@@ -413,6 +418,12 @@ async function checkLayout(page, origin, [width, height, touch]) {
   if (phone) {
     assert.equal(await page.locator('[data-ai-nudge]').isVisible(), false);
     assert.ok(await page.locator('.return-to-product').isVisible());
+    const launcher = await page.locator('[data-ai-toggle]').boundingBox();
+    const controls = page.locator('.comparison-button:visible, [data-more]:visible, .add-main:visible, .buy-now:visible');
+    for (const control of await controls.all()) {
+      const box = await control.boundingBox();
+      assert.ok(box.x + box.width <= launcher.x, 'purchase controls clear the assistant during scrolling');
+    }
     assert.equal(await page.locator('[data-mobile-sticky-add]').isVisible(), false);
   }
   const card = page.locator('[data-alternative-id="11"]');

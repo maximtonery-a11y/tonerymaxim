@@ -2917,6 +2917,10 @@ body.product-detail-body .related-section-stacked .accessory-grid {
   .product-detail-page :is(button,input,a) { scroll-margin-bottom:156px; }
   .product-detail-page .qty-row { max-width:min(220px, calc(100% - 48px)); grid-template-columns:48px minmax(0,1fr) 48px; height:48px; }
   .product-detail-page .qty-row input { min-width:0; }
+  /* Leave the fixed launcher clear of the right edge of in-page purchase actions. */
+  .product-detail-page :is(.add-main, .buy-now, .comparison-button, [data-more], .companion-list button) {
+    max-width:calc(100% - 48px - env(safe-area-inset-right, 0px));
+  }
   .product-detail-page .cost-per-page { padding-right:48px; }
   .product-detail-page .printer-check-actions { padding-right: 42px; gap: 0 10px; }
 }
