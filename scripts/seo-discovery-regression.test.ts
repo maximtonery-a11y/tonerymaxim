@@ -176,7 +176,7 @@ test("Shopping preserves the identity of a new mixed pack and does not infer mis
     compatible_printers: [], description: "Sada obsahuje päť atramentových náplní pre farebnú tlač.",
   });
   const { xml } = buildMerchantFeed([pack], GENERATED_AT, config);
-  assert.match(xml, /<g:title>Kompatibilné pre Canon PGI-5\/CLI-8 BK\+CMYK – sada atramentových náplní \(5 ks\)<\/g:title>/);
+  assert.match(xml, /<g:title>Kompatibilná sada 5 náplní pre Canon PGI-5\/CLI-8 BK\+CMYK<\/g:title>/);
   assert.doesNotMatch(xml, /Určené pre tlačiarne/);
 });
 
@@ -191,7 +191,7 @@ test("refurbished ink and toner advertise their own identity, colour and conditi
   assert.equal(toMerchantProduct(multiBlack, ORIGIN)?.color, "BK+2×MBK+CMY");
   const [inkXml, tonerXml] = buildMerchantFeed([pack, toner], GENERATED_AT, config).xml.split("<item>").slice(1);
   assert.match(inkXml, /<g:condition>refurbished<\/g:condition>/);
-  assert.match(inkXml, /<g:title>Renovovaná sada atramentových náplní pre Brother LC-123XL CMYK Premium \(4 ks\)<\/g:title>/);
+  assert.match(inkXml, /<g:title>Renovovaná sada 4 náplní pre Brother LC-123XL CMYK Premium<\/g:title>/);
   assert.match(inkXml, /<g:color>CMYK<\/g:color>/);
   assert.match(inkXml, /<g:custom_label_2>ads-set<\/g:custom_label_2>/);
   assert.doesNotMatch(inkXml, /<g:(?:gtin|brand|mpn|excluded_destination)>/);
@@ -317,9 +317,9 @@ test("Paid single inks and toners identify compatibility before the printer manu
     product_brand: "Canon", compatible_printers: ["Canon i-SENSYS MF465dw"] });
   const hp = product({ id: 3, slug: "hp-30x", name: "HP CF230X (30X) čierny kompatibilný toner", product_brand: "HP" });
   const { xml } = buildMerchantFeed([ink, toner, approved, hp], GENERATED_AT, config);
-  assert.match(xml, /<g:title>Kompatibilná atramentová náplň pre Brother LC-3237BK – čierna<\/g:title>/);
-  assert.match(xml, /<g:title>Kompatibilný toner pre Brother TN-2421 – čierna<\/g:title>/);
-  assert.match(xml, /Kompatibilný toner pre HP CF230X \(30X\)/);
+  assert.match(xml, /<g:title>Kompatibilná čierna atramentová náplň pre Brother LC-3237BK<\/g:title>/);
+  assert.match(xml, /<g:title>Kompatibilný čierny toner pre Brother TN-2421<\/g:title>/);
+  assert.match(xml, /Kompatibilný čierny toner pre HP CF230X \(30X\)/);
   assert.match(xml, /Určené pre tlačiarne Canon i-SENSYS MF465dw\./);
 });
 
@@ -416,4 +416,19 @@ test("supplier unit 300918 with a matching visible cartridge description publish
   for (const changes of [{ sku: "another" }, { description: "Alternatíva ku kazete ORINK" }, { description: "Kompatibilný toner ORINK pre Canon C-EXV 35" }]) {
     assert.equal(buildChatGptProductFeed([{ ...item, ...changes }]).count, 0);
   }
+});
+
+test("Paid pack quantity stays visible without inventing counts, yields or other variants", async () => {
+  const {shoppingTitle, shoppingDescription} = await import("../src/lib/shopping-text.ts");
+  const pack = (s: string) => shoppingTitle(s, "ads-set", "ink", "", "");
+  assert.equal(pack("Renovovaná sada atramentových náplní pre Canon PFI-102 BK+2×MBK+CMY (6 ks)"),
+    "Renovovaná sada 6 náplní pre Canon PFI-102 BK+2×MBK+CMY");
+  assert.equal(pack("Kompatibilné pre Brother LC-552XL CMYK – sada atramentových náplní"),
+    "Kompatibilná sada náplní pre Brother LC-552XL CMYK");
+  assert.match(pack("Kompatibilné pre HP 924E CMYK – sada nefunguje v HP+ (4 ks)"), /4 náplní pre HP 924E CMYK – nefunguje v HP\+$/);
+  const title = "Kompatibilný toner pre Canon CRG-067HBK – čierna";
+  const single = (description: string) => shoppingTitle(title, "ads-standard", "toner", "CRG-067HBK", description);
+  assert.match(single("Canon CRG-067HBK čierny kompatibilný toner. 3130 strán."), /3 130 strán$/);
+  assert.doesNotMatch(single("Canon CRG-067BK čierny kompatibilný toner. 1350 strán."), /strán/);
+  assert.equal(shoppingDescription("Test.. Určené pre tlačiarne ABC. 2.5 ml.", "XYZ"), "Kód náplne: XYZ. Test. Určené pre tlačiarne ABC. 2.5 ml.");
 });
