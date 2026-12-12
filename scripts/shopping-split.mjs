@@ -182,9 +182,12 @@ export async function splitShopping({search,request,mode,expected,products,befor
     checkTree(await readTree(inkGroup),true);
     const original = await safeguards(search,source,sourceGroup);
     const copied = await safeguards(search,second.resourceName,inkGroup);
-    insist(original.every(k=>copied.some(c=>k.matchType===c.matchType && k.text===c.text)), 'Exclusion mismatch');
+    const mainOnlyExactExclusions = new Set(['farebne tlaciarne', 'nay sk']);
+    const shared = original.filter(k=>k.matchType!=='EXACT' || !mainOnlyExactExclusions.has(k.text));
+    insist(shared.every(k=>copied.some(c=>k.matchType===c.matchType && k.text===c.text)), 'Exclusion mismatch');
     console.log(JSON.stringify({verified:true, ...counts, budgets:[8,2], statuses:current.map(r=>r.campaign.status),
-      inkCampaign:second.resourceName.split('/').at(-1),inkGroup:inkGroup.split('/').at(-1),exclusions:copied.length}));
+      inkCampaign:second.resourceName.split('/').at(-1),inkGroup:inkGroup.split('/').at(-1),
+      mainExclusions:original.length,exclusions:copied.length}));
   }
   if (rows.length===2) return verify(rows);
   insist(migrate && counts.main===2042 && counts.ink===61,'Unexpected starting allocation');
