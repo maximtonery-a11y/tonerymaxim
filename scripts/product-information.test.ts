@@ -61,7 +61,8 @@ test('the shop SKU is a visible fact alongside the OEM, including for older cata
 test('single toners and other products retain explicit facts, use legacy attributes and omit missing ones', () => {
   const facts = productSpecifications({ name:'HP CE285A čierny kompatibilný toner', color:'Čierna', capacity:'2000 strán', product_type_key:'compatible',
     attributes_all: [], attributes:[{ name:'Typ produktu', value:'toner' }, { name:'Čip', value:'Bez čipu' }, { name:'Povrch', value:'Matný' }] }).facts;
-  assert.deepEqual(facts.map(f => f.label), ['Typ náplne','Farba','Výťažnosť','Čip','Povrch']);
+  assert.deepEqual(facts.map(f => f.label), ['Typ náplne','Značka','Farba','Výťažnosť','Čip','Povrch']);
+  assert.equal(facts.find(f => f.label === 'Značka')?.value, 'toneryMAXIM');
   assert.equal(facts.find(f => f.label === 'Čip')?.value, 'Bez čipu');
   assert.equal(productSpecifications({ name:'Papier A4', attributes:[{ name:'Gramáž', options:['80 g/m²'] }] }).facts[0].value,'80 g/m²');
   assert.deepEqual(productSpecifications({ color:'Neuvedené' }).facts, []);
