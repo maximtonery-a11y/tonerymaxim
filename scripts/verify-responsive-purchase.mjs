@@ -64,15 +64,6 @@ async function checkCameraPromotion(page, origin, width, touch) {
     assert.ok(await cards.locator('footer [data-open-cookie-settings]').isVisible());
     assert.ok(await cards.locator('input[type="checkbox"][required]').isVisible());
     assert.equal(await cards.locator('input[type="checkbox"]').isChecked(), false);
-    // Closing the assistant restores focus to its launcher. The next action must remain usable.
-    const launcher = page.locator('[data-ai-toggle]');
-    await launcher.focus();
-    await cards.locator('a[href="/firemna-tlac"]').evaluate(action => {
-      window.scrollTo({ top: scrollY + action.getBoundingClientRect().top - innerHeight + 62, behavior: 'instant' });
-    });
-    await launcher.waitFor({ state: 'hidden' });
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await launcher.waitFor({ state: 'visible' });
   } else {
     const menu = page.locator('.site-advice-menu');
     await menu.locator('summary').click();
@@ -677,6 +668,16 @@ async function checkAdvisorHint(browser, origin, mobile) {
       assert.equal(await cookies.isVisible(), false);
       await page.locator('[data-ai-nudge-close]').click();
       assert.equal(await page.locator('[data-ai-panel]').isVisible(), false);
+      // Closing the assistant restores focus to its launcher. The next action must remain usable.
+      const cards = page.locator('.home-cards');
+      await launcher.waitFor({ state: 'visible' });
+      await launcher.focus();
+      await cards.locator('a[href="/firemna-tlac"]').evaluate(action => {
+        window.scrollTo({ top: scrollY + action.getBoundingClientRect().top - innerHeight + 62, behavior: 'instant' });
+      });
+      await launcher.waitFor({ state: 'hidden' });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await launcher.waitFor({ state: 'visible' });
     } else {
       const left = await cookies.boundingBox();
       assert.ok(left.x === 0 && Math.abs(left.y - box.y) < 1);
