@@ -16,10 +16,18 @@ function packTitle(title: string, material: string): string {
   return note ? result + " – " + note : result;
 }
 
-export function shoppingTitle(title: string, label: string, material: string, primary: string, description: string): string {
+export function shoppingTitle(title: string, label: string, material: string, primary: string, description: string, color = ""): string {
   if (label === "ads-set") {
     const pack = packTitle(title, material);
     return pack.length <= 150 ? pack : title;
+  }
+  // Only an unqualified single cartridge. Never infer a colour from the OEM suffix.
+  const plain = material === "toner" && (label === "ads-standard" || label === "ads-premium")
+    && title.match(/^Renovovaný toner pre ((?:[A-Z][a-z]+|[A-Z]+|Konica Minolta) [A-Z0-9-]*\d[A-Z0-9-]*(?: \([A-Z0-9-]+\))?)$/u);
+  const shade = color.trim().toLocaleLowerCase("sk");
+  if (plain && Object.hasOwn(tonerColor, shade) && description.startsWith(plain[1] + " renovovaný toner.")) {
+    const colored = `Renovovaný ${tonerColor[shade]} toner pre ${plain[1]}`;
+    if (colored.length <= 150) return colored;
   }
   const normalized = title
     .replace(/^Kompatibilný toner pre (.+) – (čierna|azúrová|purpurová|žltá)$/u,

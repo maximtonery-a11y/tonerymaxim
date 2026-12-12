@@ -290,7 +290,7 @@ export function buildMerchantFeed(
     const original = approved?.title ?? (product.catalogPackTitle || optimizedMerchantTitle(product));
     const format = !approved && labels[2]?.startsWith("ads-");
     const code = product.oemCodes[0] || "";
-    const title = format ? shoppingTitle(original, labels[2], product.materialType, code, product.description) : original;
+    const title = format ? shoppingTitle(original, labels[2], product.materialType, code, product.description, product.color) : original;
     let description = approved?.description ?? (format
       ? cleanFeedText(shoppingDescription(product.description, code), 5_000)
       : optimizedMerchantDescription(product, title));
