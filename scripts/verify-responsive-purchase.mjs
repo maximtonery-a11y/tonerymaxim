@@ -64,6 +64,15 @@ async function checkCameraPromotion(page, origin, width, touch) {
     assert.ok(await cards.locator('footer [data-open-cookie-settings]').isVisible());
     assert.ok(await cards.locator('input[type="checkbox"][required]').isVisible());
     assert.equal(await cards.locator('input[type="checkbox"]').isChecked(), false);
+    // Closing the assistant restores focus to its launcher. The next action must remain usable.
+    const launcher = page.locator('[data-ai-toggle]');
+    await launcher.focus();
+    await cards.locator('a[href="/firemna-tlac"]').evaluate(action => {
+      window.scrollTo({ top: scrollY + action.getBoundingClientRect().top - innerHeight + 62, behavior: 'instant' });
+    });
+    await launcher.waitFor({ state: 'hidden' });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await launcher.waitFor({ state: 'visible' });
   } else {
     const menu = page.locator('.site-advice-menu');
     await menu.locator('summary').click();
