@@ -507,7 +507,7 @@ test('Product brand agrees on details, JSON-LD, AI XML and both CSVs for singles
     const facts = productSpecifications(item).facts.filter(f => f.label.startsWith('Značka'));
     assert.deepEqual(facts.map(f => f.value), [expected]);
     const ld = productJsonLd(ORIGIN, item);
-    assert.equal(ld.brand?.name, expected);
+    assert.deepEqual(ld.brand, { '@type': 'Brand', name: expected });
     assert.ok(buildAiProductFeed([item], GENERATED_AT).includes('<tm:brand>' + expected + '</tm:brand>'));
     const csv = buildChatGptProductFeed([item]).body;
     assert.ok(csv.includes('"' + expected + '","ToneryMAXIM.sk"'));
