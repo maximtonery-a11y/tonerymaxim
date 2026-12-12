@@ -1,3 +1,4 @@
+import {refineIntent} from './search-catalog-intent.mjs';
 import {bestseller, bestsellerAd} from './search-catalog-bestsellers.mjs';
 
 const prefix = 'SK | Katalóg | ';
@@ -56,6 +57,7 @@ export function selectKeywords(products, reserved = []) {
       }
     }
   }
+  refineIntent(products, owner, alternatives, assigned, identity);
   return owner;
 }
 

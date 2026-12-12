@@ -77,11 +77,11 @@ if (mode === 'search-pause') {
     if (c.keyword.matchType !== 'EXACT') throw new Error('Unexpected non-exact keyword in a managed group.');
     const k = key(row.adGroup.name,c.keyword.text);
     const target = planned.get(k);
+    if (c.status !== 'ENABLED') throw new Error('A catalog keyword was manually paused. Preserving that choice.');
     if (!target) {
       // Retire only feed-owned keywords whose product/term is no longer in scope.
       operations.push({adGroupCriterionOperation:{remove:c.resourceName}});
     } else {
-      if (c.status !== 'ENABLED') throw new Error('A catalog keyword was manually paused. Preserving that choice.');
       if (c.finalUrls?.length !== 1 || c.finalUrls[0] !== target) {
         operations.push({adGroupCriterionOperation:{update:{resourceName:c.resourceName,finalUrls:[target]},updateMask:'final_urls'}});
       }
@@ -107,7 +107,8 @@ if (mode === 'search-pause') {
     seenGroups.add(create.adGroup);
     return true;
   });
-  await mutate(sample,true);
+  // Validate both sides of a route change together when the daily operation allowance permits.
+  await mutate(operations.length <= 550 ? operations : sample,true);
   if (mode === 'search-activate') {
     await mutate(operations,false);
     const liveGroups = managed(await loadGroups()).filter(r=>r.adGroup.status==='ENABLED');
