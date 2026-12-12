@@ -1,3 +1,4 @@
+import { applyDrumColorRule, isStandaloneDrum } from "./drum-color.ts";
 import { beginCatalogSync, finishCatalogSync, sampleCatalogSync } from "./storefront-memory-diagnostics.ts";
 import { parsePageYieldValue } from './ai-page-yield.ts';
 import { fillVerifiedCompatibility } from '../data/catalog-verified-compatibility.ts';
@@ -562,7 +563,9 @@ function detectType(product: any) {
 }
 
 function detectColor(product: any) {
-  const text = normalize(`${product.name || ""} ${stripHtml(product.short_description || product.description || "")}`);
+  // A shared drum may list separate black and colour yields. These are not its colour.
+  const text = isStandaloneDrum(product) ? normalize(product.name)
+    : normalize(`${product.name || ""} ${stripHtml(product.short_description || product.description || "")}`);
   if (text.includes("black") || text.includes("cierna") || text.includes("čierna")) return "Čierna";
   if (text.includes("cyan") || text.includes("azurov") || text.includes("azúrov")) return "Azúrová";
   if (text.includes("magenta") || text.includes("purpurov")) return "Purpurová";
@@ -876,7 +879,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     "safety_information",
     "safety_warning",
   ]);
-  return {
+  return applyDrumColorRule({
     id: product.id,
     sku: product.sku || "",
     name: product.name || "",
@@ -931,7 +934,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     printers: compatiblePrinters,
     categories,
     search_text: searchableText,
-  };
+  });
 }
 
 function isFresh(cache: CacheFile) {
@@ -953,6 +956,7 @@ function parseCacheFile(text: string): CacheFile | null {
     // Fill explicitly labelled yields from existing titles immediately after
     // redeploy, as well as during later imports. Never invent printer models.
     for (const product of data.products) {
+      applyDrumColorRule(product);
       fillMissingPageYield(product);
       if (fillVerifiedCompatibility(product) && data.runtime_compact) compactRuntimeProduct(product);
     }
@@ -970,6 +974,7 @@ function parseCacheFile(text: string): CacheFile | null {
 }
 
 function compactRuntimeProduct(product: TmProduct): TmProduct {
+  applyDrumColorRule(product);
   product.oem_codes = productOemIdentityValue(product).trim();
   // Polia attributes a povodny search_text opakovali modely tlaciarni a dalsie
   // udaje vo viacerych podobach. Pri 7 000+ produktoch zvacsovali JSON na
@@ -1548,12 +1553,12 @@ function compactProductDetail(product: TmProduct): TmProduct {
 
 function canonicalWarrantyProduct(product: TmProduct): TmProduct {
   const warranty = product.warranty || product.zaruka || DEFAULT_WARRANTY;
-  return {
+  return applyDrumColorRule({
     ...product,
     description_html: normalizeDescriptionWarranty(product.description_html, warranty),
     short_description_html: normalizeDescriptionWarranty(product.short_description_html, warranty),
     description: normalizeDescriptionWarranty(product.description, warranty),
-  };
+  });
 }
 
 async function loadProductDetail(cache: CacheFile, product: TmProduct): Promise<TmProduct> {

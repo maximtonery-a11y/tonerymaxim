@@ -109,3 +109,32 @@ test('one shared CMYK drum is not a set of drums', () => {
   const rows = names.map((name, id) => ({ ...products[0], id, name, search_text: normalize(name) }));
   assert.deepEqual(filterProducts(rows, {}).map(p => p.id), [3, 2, 0, 1]);
 });
+
+test('Woo drum titles, descriptions, metadata and colours reserve CMYK for four drums sold together', async () => {
+  const { mapProduct } = await import('../src/lib/tm-products-cache.ts');
+  const raw = {
+    id: 21, slug: 'hp-ce314a', sku: 'CE314A', name: 'HP CE314A CMYK kompatibilný optický valec',
+    short_description: '<p>HP CE314A CMYK kompatibilný optický valec. Farba: CMYK. 14 000 strán.</p>',
+    description: '<h2>HP CE314A CMYK</h2><ul><li>Farba: CMYK.</li><li>14 000 strán</li></ul>',
+    meta_data: [{ key: 'metadescription', value: 'HP CE314A CMYK' }],
+    attributes: [{ name: 'Farba', options: ['CMYK'] }, { name: 'OEM', options: ['CE314A'] }],
+  };
+  for (const name of [raw.name, 'Epson ČB/CMYK originálny optický valec', 'Brother DR-321CL CMYK originálna jednotka optických valcov']) {
+    const item = mapProduct({ ...raw, name });
+    for (const field of ['name', 'color', 'farba', 'description_html', 'short_description_html', 'description', 'seo_description', 'attributes', 'attributes_all', 'search_text']) {
+      assert.doesNotMatch(JSON.stringify(item[field]), /CMYK|ČB\//i, field);
+    }
+    assert.equal(item.slug, raw.slug);
+    assert.match(item.description_html, /<li>14 000 strán<\/li>/);
+    assert.match(JSON.stringify(item.attributes), /CE314A/);
+  }
+  const single = mapProduct({ ...raw, name: 'Brother DR-248 azúrový optický valec', attributes: [{ name: 'Farba', options: ['Azúrová'] }] });
+  assert.equal(single.color, 'Azúrová');
+  assert.doesNotMatch(single.description_html, /CMYK/i);
+  for (const name of ['Brother DR-248 CMYK kompatibilná sada optických valcov (4 ks)', 'Brother DR-243CL CMYK originálne optické valce (4 ks)', 'HP 117A CMYK sada tonerov']) {
+    const item = mapProduct({ ...raw, name });
+    assert.equal(item.name, name);
+    assert.equal(item.color, 'CMYK');
+    assert.match(item.description_html, /CMYK/);
+  }
+});
