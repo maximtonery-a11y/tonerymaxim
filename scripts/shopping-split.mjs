@@ -1,3 +1,5 @@
+import {sharedExactExclusions} from './shopping-label-shared-exclusions.mjs';
+
 // One atomic, explicitly dispatched migration. There is deliberately no resume operation.
 const customer = 'customers/6100997864';
 const source = customer + '/campaigns/24552695450';
@@ -132,7 +134,6 @@ async function safeguards(search, campaign, group) {
   const exclusions = await search(customer, `SELECT ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type
     FROM ad_group_criterion WHERE ad_group.resource_name = '${group}' AND ad_group_criterion.type='KEYWORD'
     AND ad_group_criterion.negative = TRUE AND ad_group_criterion.status='ENABLED'`);
-  insist(exclusions.length>=132, 'Missing negative keywords');
   return exclusions.map(({adGroupCriterion:{keyword:k}})=>({text:k.text,matchType:k.matchType}))
     .sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
@@ -167,7 +168,7 @@ export async function splitShopping({search,request,mode,expected,products,befor
   verifySettings(rows,migrate);
   const counts = allocation(products, expected);
   const readTree = async group => (await search(customer,treeQuery.replace(sourceGroup,group))).map(r=>r.adGroupCriterion);
-  async function verify(current) {
+  async function verify(current, migratedExclusions) {
     insist(current.length===2, 'Second campaign missing');
     verifySettings(current,migrate);
     const second = current[1].campaign;
@@ -182,16 +183,17 @@ export async function splitShopping({search,request,mode,expected,products,befor
     checkTree(await readTree(inkGroup),true);
     const original = await safeguards(search,source,sourceGroup);
     const copied = await safeguards(search,second.resourceName,inkGroup);
-    const mainOnlyExactExclusions = new Set([
-      'farebne tlaciarne', 'nay sk', 'farebné tlačiarne hp', 'planeo elektro', 'planeo elektro vrable',
-      'faxcopy zvolen', 'nay nitra', 'brother dcp l3560cdw recenze',
-      'alza sk rýchly a pohodlný nákup odkiaľkoľvek alza sk',
-    ]);
-    const shared = original.filter(k=>k.matchType!=='EXACT' || !mainOnlyExactExclusions.has(k.text));
-    insist(shared.every(k=>copied.some(c=>k.matchType===c.matchType && k.text===c.text)), 'Exclusion mismatch');
+    for (const [label, exclusions] of [['main', original], ['ink', copied]]) {
+      const exact = new Set(exclusions.filter(k=>k.matchType==='EXACT').map(k=>k.text));
+      const missing = sharedExactExclusions.filter(term=>!exact.has(term)).length;
+      insist(!missing, `Missing ${missing} shared exact exclusions in ${label} Shopping`);
+      if (migratedExclusions) {
+        insist(stable(exclusions)===stable(migratedExclusions), `Shopping split exclusion copy mismatch in ${label}`);
+      }
+    }
     console.log(JSON.stringify({verified:true, ...counts, budgets:[8,2], statuses:current.map(r=>r.campaign.status),
       inkCampaign:second.resourceName.split('/').at(-1),inkGroup:inkGroup.split('/').at(-1),
-      mainExclusions:original.length,exclusions:copied.length}));
+      mainExclusions:original.length,exclusions:copied.length,sharedExclusions:sharedExactExclusions.length}));
   }
   if (rows.length===2) return verify(rows);
   insist(migrate && counts.main===2042 && counts.ink===61,'Unexpected starting allocation');
@@ -199,6 +201,8 @@ export async function splitShopping({search,request,mode,expected,products,befor
     'Review original exclusions before splitting');
   const root=before.find(r=>!r.listingGroup.parentAdGroupCriterion);
   const negatives=await safeguards(search,source,sourceGroup);
+  insist(sharedExactExclusions.every(term=>negatives.some(k=>k.matchType==='EXACT'&&k.text===term)),
+    'Missing shared exact exclusions before splitting');
   const data = {partialFailure:false,mutateOperations:buildSplit(root.resourceName,negatives)};
   const endpoint=customer+'/googleAds:mutate';
   await request(endpoint,{...data,validateOnly:true});
@@ -206,5 +210,5 @@ export async function splitShopping({search,request,mode,expected,products,befor
     && stable(negatives)===stable(await safeguards(search,source,sourceGroup)), 'Shopping changed during validation');
   await request(endpoint,data);
   console.log('Committed atomic paused split. Verifying both campaigns.');
-  await verify(await settings(search));
+  await verify(await settings(search),negatives);
 }

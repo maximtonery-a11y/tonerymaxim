@@ -102,12 +102,13 @@ test('feed matches paid sets with shipping, does not drop single inks or count d
 
 test('migration validates, checks snapshot, writes once and verifies both paused trees', async () => {
   const {splitShopping} = await import('./shopping-split.mjs');
+  const {sharedExactExclusions} = await import('./shopping-label-shared-exclusions.mjs');
   const second=customer+'/campaigns/2', otherGroup=customer+'/adGroups/2';
   const products=Array.from({length:2103},(_,i)=>({shoppingProduct:{itemId:String(i),customAttribute2:i<61?'ads-set':'ads-standard',
     customAttribute1:i<61?'ink':'toner',customAttribute4:'paid-shipping'}}));
   const expected=Object.fromEntries(products.map(({shoppingProduct:p})=>[p.itemId,p.customAttribute2]));
   const before = [{resourceName:criteria+'1',listingGroup:{type:'SUBDIVISION'}}];
-  let committed=false, drift=false, mainOnly=[];
+  let committed=false, drift=false, mainOnly=[], inkOnly=[], missingInkExact=false;
   const calls=[];
   const row = (resourceName,amountMicros)=>({campaign:{resourceName,name:resourceName===second?'TM SK | Atramentové sady s platenou dopravou':'SK',
     status:drift?'ENABLED':'PAUSED',biddingStrategyType:'TARGET_SPEND',targetSpend:{cpcBidCeilingMicros:'300000'},
@@ -119,9 +120,9 @@ test('migration validates, checks snapshot, writes once and verifies both paused
     if(q.includes('FROM campaign_criterion')) return [{campaignCriterion:{type:'DEVICE',device:{type:'MOBILE'}}},...buildSplit('root',[]).filter(o=>o.campaignCriterionOperation)
       .map(o=>({campaignCriterion:{type:o.campaignCriterionOperation.create.location?'LOCATION':'AD_SCHEDULE',...o.campaignCriterionOperation.create}}))];
     if(q.includes("type='KEYWORD'")) {
-      const shared=Array.from({length:132},(_,i)=>({text:'term'+i,matchType:'EXACT'}));
-      const keywords=q.includes(group) ? [...shared,...mainOnly]
-        : [...shared,{text:'tlaciaren na fotky',matchType:'EXACT'}];
+      const shared=sharedExactExclusions.map(text=>({text,matchType:'EXACT'}));
+      if (missingInkExact && !q.includes(group)) shared[0].matchType='PHRASE';
+      const keywords=q.includes(group) ? [...shared,...mainOnly] : [...shared,...inkOnly];
       return keywords.map(keyword=>({adGroupCriterion:{keyword}}));
     }
     if(q.includes('FROM ad_group') && !q.includes('FROM ad_group_')) return [{adGroup:{resourceName:otherGroup,status:'ENABLED'}}];
@@ -136,13 +137,12 @@ test('migration validates, checks snapshot, writes once and verifies both paused
   await splitShopping(ctx);
   mainOnly=['farebne tlaciarne','nay sk','planeo elektro','faxcopy zvolen','planeo elektro vrable',
     'brother dcp l3560cdw recenze','nay nitra','alza sk rýchly a pohodlný nákup odkiaľkoľvek alza sk',
-    'farebné tlačiarne hp'].map(text=>({text,matchType:'EXACT'}));
+    'farebné tlačiarne hp','iné vylúčenie'].map(text=>({text,matchType:'EXACT'}));
+  inkOnly=[{text:'tlaciaren na fotky',matchType:'EXACT'}];
   await splitShopping({...ctx,mode:'activate'});
-  mainOnly.push({text:'iné vylúčenie',matchType:'EXACT'});
-  await assert.rejects(splitShopping({...ctx,mode:'activate'}),/Exclusion mismatch/);
-  mainOnly.pop();
-  mainOnly.push({text:'nay sk',matchType:'PHRASE'});
-  await assert.rejects(splitShopping({...ctx,mode:'activate'}),/Exclusion mismatch/);
+  missingInkExact=true;
+  await assert.rejects(splitShopping({...ctx,mode:'activate'}),/Missing 1 shared exact exclusions in ink Shopping/);
+  missingInkExact=false;
   assert.equal(calls.length,2);
   assert.deepEqual(calls[0],{...calls[1],validateOnly:true});
   assert.equal(calls[1].partialFailure,false);
