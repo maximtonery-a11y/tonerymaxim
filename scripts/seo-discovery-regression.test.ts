@@ -341,11 +341,21 @@ test("changed Woo price reaches Google, Heureka, public AI XML and ChatGPT CSV f
     assert.doesNotMatch(heureka, /<MANUFACTURER>/);
     const ai = buildAiProductFeed([item], GENERATED_AT);
     assert.ok(ai.includes(`<g:price>${price} EUR</g:price>`));
+    assert.match(ai, /<tm:regular_price>25\.00 EUR<\/tm:regular_price>/);
+    assert.ok(ai.includes(`<tm:sale_price>${price} EUR</tm:sale_price>`));
     assert.ok(ai.includes("<g:condition>refurbished</g:condition>"));
     assert.ok(buildChatGptProductFeed([item]).body.includes(`"SK","${price} EUR"`));
   }
 });
 
+
+test("AI XML emits sale prices only for a valid discount at EUR precision", () => {
+  for (const regular_price of [undefined, 20, 19, 20.001, "invalid", Infinity]) {
+    const xml = buildAiProductFeed([product({ regular_price })], GENERATED_AT);
+    assert.match(xml, /<g:price>20\.00 EUR<\/g:price>/);
+    assert.doesNotMatch(xml, /<tm:(?:regular|sale)_price>/);
+  }
+});
 
 test("Heureka delivery includes pickup, courier and COD at both sides of the free shipping threshold", (t) => {
   setEnv(t, "HEUREKA_FEED_MIN_PRODUCTS", "1");
