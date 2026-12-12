@@ -277,7 +277,7 @@ async function checkAssistantClearance(page, selector) {
 
 async function checkLayout(page, origin, [width, height, touch]) {
   const phone = touch && Math.min(width, height) <= 600;
-  for (const [id, count] of [[41, 0], [21, 1], [31, 2], [12, 3]]) {
+  for (const [id, count] of [[41, 0], [21, 1], [31, 2], [32, 2], [12, 3]]) {
     await page.goto(origin + productPath + id, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-add-main]').waitFor();
     if (id === 41) {
@@ -300,7 +300,18 @@ async function checkLayout(page, origin, [width, height, touch]) {
       assert.equal(await page.locator('.comparison-card:visible').count(), count);
     }
     await fits(page.locator('.comparison-card, .comparison-action, .comparison-facts dd, .comparison-button'));
+    if (id === 32) {
+      const first = page.locator('.comparison-card').first();
+      assert.equal(await first.getAttribute('data-alternative-id'), '31');
+      assert.match(await first.locator('[data-best]').innerText(), /Najnižšia cena za kus aj za stranu/);
+      assert.equal(await page.locator('[data-alternative-id="33"] [data-best]').innerText(), 'Najvýhodnejší skladom');
+      const teaser = await page.locator('.jump-to-alternatives').innerText();
+      assert.match(teaser, /Ušetríte 22,00/);
+      assert.match(teaser, /Na objednávku.*3–10/);
+      assert.match(teaser, /Ušetríte 9,00/);
+    }
     if (id === 21) {
+      assert.equal(await page.locator('.comparison-card [data-best]').innerText(), '');
       assert.equal(await page.locator('a.comparison-button').getAttribute('href'), productPath + '22#compatible-printers');
       assert.equal(await page.locator('[data-alternative-cart]').count(), 0);
       await page.locator('[data-check-toggle]').click();

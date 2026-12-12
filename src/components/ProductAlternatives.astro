@@ -27,19 +27,20 @@ const paper = catalog.find(p => p.slug === 'kancelarsky-papier-a4-80g-500-harkov
 const groups = [
   { title: 'Ďalšie farby pre vašu tlačiareň', rows: related.colors, key: 'colors' },
   { title: 'Kompletné sady pre vašu tlačiareň', rows: related.sets, key: 'sets' },
-  { title: 'Špeciálne varianty čipu', rows: related.special, key: 'special' },
-  { title: 'Údržba tlačiarne a príslušenstvo', rows: related.maintenance, key: 'maintenance' },
+  { title: 'Špeciálne varianty', rows: related.special, key: 'special' },
+  { title: 'Ostatné príslušenstvo', rows: related.maintenance, key: 'maintenance' },
 ];
 const maintenanceNotes: Record<string, string> = {
   drum: 'Pri výzve na výmenu valca', waste: 'Pri naplnení odpadovej nádoby',
   belt: 'Pri výzve na výmenu pásu', fuser: 'Pri výzve na výmenu zapekacej jednotky',
 };
+const pack = baseline.size > 1;
 const rows = [{variant: baseline, delta: null, partial: false, difference: 0, unitSaving: null, basis: null}, ...alternatives];
 ---
 {alternatives.length > 0 && <section id="alternativy" data-alternatives-section aria-labelledby="alternativy-title">
   <h2 id="alternativy-title">Porovnajte možnosti{product.color && ' · ' + product.color}</h2>
   <p class="comparison-current">Prezeráte si <strong>{product.name}</strong> · {euro.format(product.price)} s DPH{baseline.pages ? ' · ' + number.format(baseline.pages) + ' strán' : baseline.capacity ? ' · ' + baseline.capacity : ''}</p>
-  <div class="comparison-grid" id="tm-comparisons" style={'--cols:' + Math.min(rows.length, 5)}>
+  <div class="comparison-grid" id="tm-comparisons" data-pack={pack ? 'yes' : undefined} style={'--cols:' + Math.min(rows.length, 5)}>
     {rows.map(({variant, delta, partial, difference, unitSaving, basis}, index) => {
       const item = variant.product;
       const active = index === 0;
@@ -49,11 +50,11 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
       const unit = variant.pages ? Number(item.price) * 1000 / variant.pages : variant.ml && variant.size === 1 ? Number(item.price) / variant.ml : null;
       const equalOriginal = !active && savingsAgainstOriginal(product, item);
       const change = basis === 'pages' ? (difference > 0 ? 'Vyššia výťažnosť' : 'Nižšia výťažnosť') : (difference > 0 ? 'Väčší objem' : 'Menší objem');
-      const priceText = delta === null ? '' : delta < 0 ? 'Ušetríte ' + money(delta) : delta > 0 ? 'Priplatíte ' + money(delta) : 'Rovnaká cena';
+      const priceText = delta === null ? 'Cena za balenie' : delta < 0 ? 'Ušetríte ' + money(delta) : delta > 0 ? 'Priplatíte ' + money(delta) : 'Rovnaká cena';
       const unitText = unitSaving ? 'O ' + percent.format(Math.abs(unitSaving)) + ' % ' + (unitSaving > 0 ? 'menej' : 'viac') + (basis === 'pages' ? ' za stranu' : ' za ml') : '';
       return <article class:list={['offer',active ? 'viewed' : 'comparison-card',item.product_type_key]}
           data-alternative-id={active ? undefined : item.id} data-restrict={partial ? modelRestriction(baseline,variant) : undefined}
-          data-price={Math.round(item.price * 100)} data-delta={delta} data-saving={unitSaving} data-unit={unit} data-measure={variant.pages ? 'pages' : variant.ml ? 'ml' : ''}
+          data-pages={variant.pages} data-price={Math.round(item.price * 100)} data-delta={delta} data-saving={unitSaving} data-unit={unit} data-measure={variant.pages ? 'pages' : variant.ml ? 'ml' : ''}
           data-stock={isAvailableNow(item) ? 'yes' : 'no'} data-original-saving={equalOriginal || undefined}
           data-sku={item.sku} data-kind={item.product_type_key}>
         <div class="comparison-head">
@@ -89,7 +90,7 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
     })}
   </div>
   <button type="button" data-more hidden aria-controls="tm-comparisons" aria-expanded="false"></button>
-  <p class="fine">Rozdiel za 1 kus s DPH oproti prezeranému produktu, bez dopravy a dodatočných zliav. Cena tlače vychádza z deklarovanej výťažnosti. ¹ Doprava zdarma od 29 € po zľavách.</p>
+  <p class="fine">{pack ? 'Ceny sú za celé balenie s DPH bez dopravy a dodatočných zliav.' : 'Rozdiel za 1 kus s DPH oproti prezeranému produktu, bez dopravy a dodatočných zliav. Cena tlače vychádza z deklarovanej výťažnosti.'} ¹ Doprava zdarma od 29 € po zľavách.</p>
 </section>}
 {groups.map(({title,rows,key}) => {
   const withPaper = key === 'maintenance' && paper;
@@ -121,6 +122,8 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
   .offer { display:grid; grid-row:span 7; grid-template-rows:subgrid; min-width:0; padding:14px; border:1px solid #d7e3ef; border-radius:14px; background:white; font-size:.88rem; line-height:1.35; }
   .viewed { background:#eff5ff; border-color:#bad1f8; }
   .offer.winner { background:#effbf5; border-color:#58b58d; }
+  .offer.stock-pick { border-color:#84b1ef; background:#f4f9ff; }
+  .stock-pick [data-best] { color:#164e88; }
   .comparison-head { display:flex; align-items:center; gap:9px; }
   .comparison-head img { width:46px; height:46px; object-fit:contain; flex:none; }
   h3 { margin:2px 0 0; font-size:.97rem; line-height:1.32; }

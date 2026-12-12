@@ -172,3 +172,17 @@ test('capacity families keep printer suffixes, colour slots and series boundarie
   assert.equal(selectProductAlternatives({ ...hp, compatible_printers: ['HP DeskJet 2720e'] }, [alt]).alternatives.length, 0);
   assert.equal(selectProductAlternatives(current, [{ ...original, compatible_printers: ['Brother HL-L2352DW+'] }]).alternatives.length, 0);
 });
+
+test('TN-2421 ranks orderable offers by price, keeping unverified printers separate', () => {
+  const cheap = { ...current, stock_status: 'outofstock', stock_quantity: 0, price: 14.34 };
+  const stock = { ...renovated, stock_status: 'instock', stock_quantity: 10 };
+  const partial = { ...smaller, price: 9, compatible_printers: ['Brother DCP-L2512D'] };
+  const offers = [stock, partial, cheap, { ...cheap, id: 8, sku: 'disabled', purchasable: false, price: 4 },
+    { ...cheap, id: 9, sku: 'retired', stock_status: 'discontinued', price: 3 }];
+  const ranked = selectProductAlternatives(original, offers).alternatives;
+  assert.deepEqual(ranked.map(r => [r.variant.product.sku, r.partial, r.delta]), [
+    ['C1', false, -9032], ['R3', false, -6339], ['O4', true, -9566],
+  ]);
+  assert.equal(ranked[0].unitSaving, 86.3);
+  assert.equal(selectProductAlternatives(original, [cheap, { ...stock, price: 12 }]).alternatives[0].variant.product.sku, 'R3');
+});

@@ -24,7 +24,7 @@ function variant(id, type, price, code = 'TN-2421', pages = 3000) {
 const products = [product, variant(12, 'original', 104.66), variant(13, 'renovated', 41.27),
   variant(14, 'renovated', 58.71, 'TN-2411', 1200),
   variant(21, 'compatible', 10, 'TN-1030'), { ...variant(22, 'original', 27, 'TN-1030'), compatible_printers: ['Brother DCP-L2512D'] },
-  variant(31, 'compatible', 10, 'TN-3430'), variant(32, 'original', 32, 'TN-3430'), variant(33, 'renovated', 23, 'TN-3430'),
+  { ...variant(31, 'compatible', 10, 'TN-3430'), stock_status: 'outofstock', stock_quantity: 0 }, variant(32, 'original', 32, 'TN-3430'), variant(33, 'renovated', 23, 'TN-3430'),
   { ...variant(41, 'original', 42, 'TN-2010'),
     description_html: '<h2>TN-2010</h2><p>Originálny toner pre testovanú tlačiareň.</p><h3>Obsah balenia</h3><ul><li>Jedna kazeta</li></ul><h3>Pokyny</h3><p>Posledný odsek pôvodného popisu.</p>' },
   { ...variant(51, 'compatible', 10.17, 'CE285A', 2000), product_brand: 'HP', name: 'HP CE285A čierny kompatibilný toner', compatible_printers: ['HP LaserJet P1102'] },
