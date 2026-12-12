@@ -14,6 +14,9 @@ export function readAdsPurchasePrices():Map<string,{purchase_price:number}>{
 
 export async function refreshAdsPurchasePrices(){
   const parsed=await fetchAbixPurchasePrices();
+  if (!parsed.prices.size || parsed.diagnostics.duplicates) {
+    throw new Error('Abix: prázdny alebo nejednoznačný cenník. Pôvodné ceny zostali zachované.');
+  }
   const target=file();await mkdir(dirname(target),{recursive:true});const temp=`${target}.${process.pid}.tmp`;await writeFile(temp,JSON.stringify({generated_at:new Date().toISOString(),diagnostics:parsed.diagnostics,prices:[...parsed.prices.values()]}),{encoding:'utf8',mode:0o600});await rename(temp,target);
   return {records:parsed.prices.size,diagnostics:parsed.diagnostics};
 }

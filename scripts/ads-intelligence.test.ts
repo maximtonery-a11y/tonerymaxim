@@ -154,3 +154,42 @@ test('záťažová agregácia 200 000 udalostí zachová presné súčty',()=>{
   assert.equal(rows.length,1000); assert.equal(rows.reduce((sum,row)=>sum+row.clicks,0),200_000); assert.equal(Math.round(rows.reduce((sum,row)=>sum+row.costEur,0)),2000);
   assert.ok(elapsed<5_000,`Agregácia trvala ${elapsed.toFixed(1)} ms`);
 });
+
+test('Abix ITEM_ID preserves leading zeros and uses the net EUR cost in Ads', async () => {
+  const {parseAbixFeed} = await import('../src/lib/abix-purchase-prices.ts');
+  const {buildCatalogEconomics} = await import('../src/lib/product-economics.ts');
+  const {prices, diagnostics} = parseAbixFeed(`<SHOP>
+    <SHOPITEM><ITEM_ID>00123</ITEM_ID><PRICE_VAT>12.30</PRICE_VAT><PRICE_NO_VAT>10,00</PRICE_NO_VAT><CURRENCY>EUR</CURRENCY><VAT>23%</VAT></SHOPITEM>
+    <SHOPITEM><SKU>ABC</SKU><PRICE_VAT>6.15</PRICE_VAT><VAT>23%</VAT></SHOPITEM>
+    <SHOPITEM><ITEM_ID>foreign</ITEM_ID><PRICE_NO_VAT>7</PRICE_NO_VAT><CURRENCY>CZK</CURRENCY></SHOPITEM>
+    <SHOPITEM><ITEM_ID>gross</ITEM_ID><PRICE_VAT>7</PRICE_VAT></SHOPITEM>
+    <SHOPITEM><ITEM_ID>zero</ITEM_ID><PRICE_NO_VAT>0</PRICE_NO_VAT></SHOPITEM>
+  </SHOP>`);
+  assert.equal(diagnostics.records_seen,5);
+  assert.deepEqual([...prices.keys()],['00123','abc']);
+  assert.equal(prices.get('abc')?.purchase_price,5);
+  const [one, other] = buildCatalogEconomics([product({sku:'00123',price:'24.60'}),product({sku:'123'})],{purchasePrices:prices});
+  assert.equal(one.purchase_price_source,'abix');
+  assert.equal(one.estimated_gross_margin,10);
+  assert.equal(other.purchase_price_source,'estimated');
+});
+
+test('Abix refresh does not overwrite the last good cost file with empty or duplicate data', async t => {
+  const {refreshAdsPurchasePrices,readAdsPurchasePrices} = await import('../src/lib/ads-purchase-price-store.ts');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'tm-abix-test-'));
+  const prev = process.env.TM_PERSISTENT_DATA_DIR;
+  process.env.TM_PERSISTENT_DATA_DIR = dir;
+  t.after(() => {
+    if(prev === undefined) delete process.env.TM_PERSISTENT_DATA_DIR;
+    else process.env.TM_PERSISTENT_DATA_DIR = prev;
+    fs.rmSync(dir,{recursive:true,force:true});
+  });
+  const item = (sku:string) => '<SHOPITEM><ITEM_ID>'+sku+'</ITEM_ID><PRICE_NO_VAT>7</PRICE_NO_VAT></SHOPITEM>';
+  let xml = item('001')+item('002');
+  t.mock.method(globalThis,'fetch',async () => new Response('<SHOP>'+xml+'</SHOP>'));
+  assert.equal((await refreshAdsPurchasePrices()).records,2);
+  for (xml of [item('')+item(''),item('004')+item('004')]) {
+    await assert.rejects(refreshAdsPurchasePrices(),/cenník/);
+    assert.deepEqual([...readAdsPurchasePrices().keys()],['001','002']);
+  }
+});
