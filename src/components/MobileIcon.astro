@@ -1,0 +1,29 @@
+---
+const paths = {
+  x: "M6 6l12 12M6 18 18 6",
+  next: "M9 5l7 7-7 7",
+  down: "M5 9l7 7 7-7",
+  arrow: "M3 12h18m-7-7 7 7-7 7",
+  printer: "M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1",
+  camera: "M3 6h5l2-3h4l2 3h5v14H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  toner: "M2 7h20v10H2zM5 7V4h14v3M5 17v3h14v-3M6 11h5",
+  ink: "M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0C19 10 14 6 12 2zM8 14q0 3 3 3",
+  drum: "M5 6q-6 6 0 12h14q6-6 0-12H5M5 6q6 6 0 12M1 12h4m16 0h2",
+  part: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  calendar: "M3 5h18v16H3zM3 10h18M7 3v4M17 3v4M8 14h2m4 0h2m-8 3h2",
+  user: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0z",
+  box: "M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M8 5l9 5",
+  help: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01",
+  docs: "M5 2h10l4 4v16H5zM9 9h6m-6 4h6m-6 4h4",
+  heart: "M12 21 3 12C-2 4 8 0 12 7c4-7 14-3 9 5z",
+  phone: "M6 3H3c-1 10 8 19 18 18v-5l-5-2-2 2-6-6 2-2-2-5z",
+  chat: "M3 3h18v14H9l-6 4zM7 8h10M7 12h6",
+  calc: "M5 2h14v20H5zM8 6h8v3H8zM9 13h.1m3 0h.1m3 0h.1M9 17h.1m3 0h.1m3 0h.1",
+  mail: "M2 5h20v14H2zM2 5l10 8L22 5",
+  office: "M4 21V3h11v18M15 10h5v11M2 21h20M8 7h3m-3 4h3m-3 4h3",
+} as const;
+interface Props { name: keyof typeof paths }
+---
+<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d={paths[Astro.props.name]} />
+</svg>

@@ -1,0 +1,146 @@
+---
+import Icon from "./MobileIcon.astro";
+import logo from "../assets/tonerymaxim-logo-420.webp";
+import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
+import { PHOTO_GUIDE_MENU_LABEL, PHOTO_GUIDE_PATH, PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
+
+const photo = showPhotoSearch(Astro.url);
+const categories = [
+  ["toner", "/tonery", "Tonery"],
+  ["ink", "/atramentove-naplne", "Atramentové náplne"],
+  ["drum", "/opticke-valce", "Optické valce"],
+  ["part", "/komponenty-do-tlaciarni", "Komponenty"],
+  ["calendar", "/kalendare/", "Kalendáre 2027"],
+] as const;
+---
+<dialog id="shop-menu" aria-label="Menu" data-tm-global-menu>
+  <div class="sheet">
+    <div class="head">
+      <a href="/" aria-label="ToneryMaxim domov">
+        <img src={logo.src} width={logo.width} height={logo.height} alt="ToneryMaxim" loading="lazy" />
+      </a>
+      <button type="button" aria-label="Zavrieť menu" autofocus><Icon name="x" /></button>
+    </div>
+    <nav aria-label="Mobilné menu">
+      <div class="quick">
+        <a href="/tlaciarne"><Icon name="printer" />Podľa tlačiarne</a>
+        {photo && <a href={PHOTO_SEARCH_PATH + '#skenovat'}><Icon name="camera" />Podľa fotky</a>}
+      </div>
+      <strong>Produkty</strong>
+      <div class="group">
+        {categories.map(([icon, href, title]) => (
+          <a href={href}><Icon name={icon} />{title}<Icon name="next" /></a>
+        ))}
+      </div>
+      <div class="group">
+        <details>
+          <summary><Icon name="user" />Môj účet<Icon name="down" /></summary>
+          <a href="/prihlasenie" data-guest-link>Prihlásenie</a>
+          <a href="/ucet">Môj účet</a>
+          <a href="/ucet/tlaciarne">Moje tlačiarne</a>
+          <a href="/ucet/produkty">Uložené produkty</a>
+          <a href="/vernostny-program">Vernostný program</a>
+        </details>
+        <a href="/ucet/objednavky"><Icon name="box" />Moje objednávky<Icon name="next" /></a>
+        <details>
+          <summary><Icon name="help" />Poradňa a pomoc<Icon name="down" /></summary>
+          <a href="/faq">Časté otázky</a>
+          <a href="/poradna">Odborná poradňa</a>
+          {photo && <a href={PHOTO_GUIDE_PATH}>{PHOTO_GUIDE_MENU_LABEL}</a>}
+          <a href={HP_TONER_HELP_PATH}>HP+ a kompatibilné tonery</a>
+          <a href="/toner-bez-starosti">Toner bez starostí</a>
+          <a href="/doprava-a-platba">Doprava a platba</a>
+          <a href="/reklamacie">Reklamácie</a>
+          <a href="/reklamacia-online">Reklamácia online</a>
+        </details>
+        <details>
+          <summary><Icon name="docs" />Informácie a podmienky<Icon name="down" /></summary>
+          <a href="/o-nas">O nás</a>
+          <a href="/spatny-odber-tonerov">Spätný odber tonerov</a>
+          <a href="/odstupenie-od-zmluvy">Odstúpenie od zmluvy</a>
+          <a href="/obchodne-podmienky">Obchodné podmienky</a>
+          <a href="/ochrana-osobnych-udajov">Ochrana osobných údajov</a>
+          <a href="/partneri-a-tretie-strany">Partneri a tretie strany</a>
+          <a href="/cookies">Informácie o cookies</a>
+        </details>
+      </div>
+      <div class="bottom">
+        <a href="/kontakt">Kontakt</a>
+        <a href="/cookies#nastavenia" data-open-cookie-settings>Nastavenia cookies</a>
+      </div>
+    </nav>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#shop-menu')!;
+  const triggers = document.querySelectorAll<HTMLButtonElement>('[aria-controls="shop-menu"]');
+  const media = window.matchMedia('(hover: none) and (pointer: coarse), (max-width: 760px)');
+  function syncMenu() {
+    document.documentElement.classList.toggle('tm-menu-open', dialog.open);
+    triggers.forEach(button => button.setAttribute('aria-expanded', String(dialog.open)));
+  }
+  triggers.forEach(button => button.addEventListener('click', () => {
+    dialog.querySelectorAll('details').forEach(section => section.open = false);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    syncMenu();
+  }));
+  dialog.addEventListener('close', syncMenu);
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog || (event.target instanceof Element && event.target.closest('button, a'))) {
+      dialog.close();
+      syncMenu();
+    }
+  });
+  media.addEventListener('change', () => { if (!media.matches) dialog.close(); });
+  window.addEventListener('pagehide', () => { if (dialog.open) dialog.close(); });
+</script>
+
+<style>
+  #shop-menu {
+    position:fixed; inset:0 auto 0 0; margin:0; border:0; padding:0;
+    width:min(390px,100%); max-width:100%; height:100%; max-height:100%;
+    overflow:auto; overscroll-behavior:contain; background:#f3f8fd; color:#091e3c;
+    box-shadow:0 12px 40px #061e3e38; scroll-padding-top:64px;
+  }
+  #shop-menu::backdrop { background:#061e3e66; }
+  .sheet { min-height:100%; background:linear-gradient(white,#eff6fc); }
+  .head, a, summary, button, .quick, .bottom { display:flex; align-items:center; }
+  .head, .bottom { justify-content:space-between; }
+  .head {
+    position:sticky; top:0; z-index:1; padding:env(safe-area-inset-top) 10px 0 16px;
+    background:white; border-bottom:1px solid #e3ecf4; min-height:58px;
+  }
+  .head img { width:min(183px,60vw); height:auto; }
+  button { justify-content:center; width:44px; height:44px; background:none; color:inherit; border:0; cursor:pointer; }
+  nav { padding:14px 14px calc(18px + env(safe-area-inset-bottom)); }
+  a, summary { min-height:44px; gap:12px; color:inherit; font-size:15px; font-weight:700; line-height:1.3; text-decoration:none; }
+  .quick { gap:9px; margin-bottom:15px; }
+  .quick a {
+    flex:1; justify-content:center; gap:6px; min-height:52px; padding:6px;
+    text-align:center; font-size:14px; border-radius:15px; color:white; background:#083457;
+  }
+  .quick a + a { background:#e2f9f1; color:#006652; border:1px solid #a2dacb; }
+  strong { display:block; font-size:17px; margin:0 3px 7px; }
+  .group { border-radius:15px; border:1px solid #dfeaf4; background:white; padding:0 14px; margin-bottom:12px; box-shadow:0 2px 6px #00234b09; }
+  .group > * + * { border-top:1px solid #e7eef4; }
+  .group > a, summary { min-height:50px; padding-block:6px; }
+  summary { cursor:pointer; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  #shop-menu :global(svg) { flex:none; }
+  .group :global(svg:first-child) { color:#087d9a; }
+  .group :global(svg:last-child) { margin-left:auto; width:16px; color:#3d5572; }
+  details[open] summary :global(svg:last-child) { transform:rotate(180deg); }
+  details a { padding:6px 0 6px 33px; font-size:14px; color:#234a65; font-weight:500; }
+  a[hidden] { display:none; }
+  .bottom a { font-size:14px; color:#07695e; }
+  :is(a,summary,button):focus-visible { outline:2px solid #087cab; outline-offset:1px; }
+  :is(a,summary,button):active { opacity:.75; }
+  @media(max-width:360px) {
+    nav { padding-inline:10px; }
+    .quick a { font-size:12px; gap:4px; }
+    .group { padding-inline:10px; }
+    .group > a, summary { font-size:14px; gap:8px; }
+  }
+</style>

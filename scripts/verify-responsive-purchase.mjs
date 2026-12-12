@@ -43,13 +43,27 @@ async function checkCameraPromotion(page, origin, width, touch) {
   assert.equal(await cta.getAttribute('href'), touch ? '/hladat-fotkou#skenovat' : '/hladat-fotkou');
   if (touch) {
     await page.getByRole('button', { name: 'Otvoriť menu' }).click();
+    await page.locator('#shop-menu summary').filter({ hasText: 'Poradňa a pomoc' }).click();
     assert.ok(await page.locator('[data-tm-global-menu]').getByRole('link', { name: 'Ako nájsť náplň fotoaparátom' }).isVisible());
   }
   await page.goto(origin);
   if (touch) {
     await home.getByRole('button', { name: 'Otvoriť menu' }).click();
-    assert.equal(await home.getByRole('link', { name: 'Ako nájsť náplň fotoaparátom' }).getAttribute('href'), guidePath);
-    await home.getByRole('button', { name: 'Zavrieť menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+    await drawer.waitFor();
+    assert.ok(await drawer.getByRole('link', { name: 'Kalendáre 2027' }).isVisible());
+    assert.equal(await drawer.getByRole('link', { name: 'Podľa fotky' }).getAttribute('href'), '/hladat-fotkou#skenovat');
+    await drawer.locator('summary').filter({ hasText: 'Poradňa a pomoc' }).click();
+    assert.equal(await drawer.getByRole('link', { name: 'Ako nájsť náplň fotoaparátom' }).getAttribute('href'), guidePath);
+    await drawer.getByRole('button', { name: 'Zavrieť menu' }).click();
+    await drawer.waitFor({ state: 'hidden' });
+    const cards = home.locator('.home-cards');
+    assert.equal(await page.locator('[data-footer-newsletter]:visible').count(), 1);
+    assert.ok(await cards.locator('a[href="/firemna-tlac"]').isVisible());
+    assert.ok(await cards.locator('a[href="/kalkulacka-ceny-tlace"]').isVisible());
+    assert.ok(await cards.locator('footer [data-open-cookie-settings]').isVisible());
+    assert.ok(await cards.locator('input[type="checkbox"][required]').isVisible());
+    assert.equal(await cards.locator('input[type="checkbox"]').isChecked(), false);
   } else {
     const menu = page.locator('.site-advice-menu');
     await menu.locator('summary').click();

@@ -2,7 +2,7 @@
 import CartIcon from "./CartIcon.astro";
 import MobileActions from "./MobileActions.astro";
 import HeurekaSummary from "./HeurekaSummary.astro";
-import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
+import MobileMenu from "./MobileMenu.astro";
 import logo420 from "../assets/tonerymaxim-logo-420.webp";
 import mobileLogo from "../assets/tonerymaxim-logo-840.webp";
 import TrustBar from "./TrustBar.astro";
@@ -83,7 +83,7 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
 
 
   <div class="tm-global-mobile-bar" aria-label="Mobilná navigácia">
-    <button class="tm-global-mobile-menu-button" type="button" aria-label="Otvoriť menu" aria-expanded="false" data-tm-global-menu-toggle>
+    <button class="tm-global-mobile-menu-button" type="button" aria-label="Otvoriť menu" aria-expanded="false" aria-controls="shop-menu" aria-haspopup="dialog" data-tm-global-menu-toggle>
       <span></span>
       <span></span>
       <span></span>
@@ -105,60 +105,9 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
     <MobileActions />
   </div>
 
-  <div class="tm-global-mobile-drawer" data-tm-global-menu aria-hidden="true">
-    <div class="tm-global-mobile-drawer-panel">
-      <div class="tm-global-mobile-drawer-head">
-        <strong>Menu</strong>
-        <button type="button" aria-label="Zavrieť menu" data-tm-global-menu-close>×</button>
-      </div>
-
-      <section>
-        <strong>Môj účet</strong>
-        <a href="/prihlasenie">Prihlásenie</a>
-        <a href="/ucet">Môj účet</a>
-        <a href="/ucet/objednavky">Moje objednávky</a>
-      </section>
-
-      <section>
-        <strong>Informácie a pomoc</strong>
-        <a href="/o-nas">O nás</a>
-        <a href="/kontakt">Kontakt</a>
-        <a href="/faq">FAQ – časté otázky</a>
-        <a href="/poradna">Odborná poradňa</a>
-        {promotePhotoSearch && <a href={PHOTO_GUIDE_PATH}>{PHOTO_GUIDE_MENU_LABEL}</a>}
-        <a href={HP_TONER_HELP_PATH}>HP+ a kompatibilné tonery</a>
-        <a href="/doprava-a-platba">Doprava a platba</a>
-        <a href="/toner-bez-starosti">Toner bez starostí</a>
-        <a href="/spatny-odber-tonerov">Spätný odber tonerov</a>
-        <a href="/vernostny-program">Vernostný program</a>
-        <a href="/reklamacie">Reklamácie</a>
-        <a href="/reklamacia-online">Reklamácia online</a>
-        <a href="/odstupenie-od-zmluvy">Odstúpenie od zmluvy</a>
-        <a href="/obchodne-podmienky">Obchodné podmienky</a>
-        <a href="/ochrana-osobnych-udajov">Ochrana osobných údajov</a>
-        <a href="/partneri-a-tretie-strany">Partneri a tretie strany</a>
-        <a href="/cookies">Informácie o cookies</a>
-        <a href="/cookies#nastavenia" data-open-cookie-settings>Upraviť nastavenia cookies</a>
-      </section>
-
-      <section>
-        <strong>Ponuka</strong>
-        <a href="/tonery">Tonery</a>
-        <a href="/atramentove-naplne">Atramentové náplne</a>
-        <a href="/opticke-valce">Valce</a>
-        <a href="/komponenty-do-tlaciarni">Komponenty</a>
-        <a href="/kalendare/">Kalendáre 2027</a>
-      </section>
-
-      <section>
-        <strong>Ďalšie</strong>
-      </section>
-
-    </div>
-  </div>
-
   <TrustBar />
 </header>
+<MobileMenu />
 {promotePhotoSearch && <template id="tm-photo-fallback"><PhotoSearchFallback /></template>}
 {includeGoogleTag && (
   <script is:inline src="/tm-google-tags.js" data-google-tag-id={googleTagId}></script>
@@ -250,28 +199,10 @@ body.has-add-cart-drawer { overflow: hidden; }
   import "../scripts/cart.js";
   import "../scripts/smart-search.js";
 
-  const globalMenuToggle = document.querySelector("[data-tm-global-menu-toggle]");
-  const globalMenu = document.querySelector("[data-tm-global-menu]");
-  const globalMenuClose = document.querySelector("[data-tm-global-menu-close]");
   const adviceMenu = document.querySelector<HTMLDetailsElement>(".site-advice-menu");
 
-  function setGlobalMenu(open: boolean) {
-    if (!globalMenu || !globalMenuToggle) return;
-    globalMenu.classList.toggle("is-open", open);
-    globalMenu.setAttribute("aria-hidden", String(!open));
-    globalMenuToggle.setAttribute("aria-expanded", String(open));
-    document.documentElement.classList.toggle("tm-menu-open", open);
-  }
-
-  globalMenuToggle?.addEventListener("click", () => setGlobalMenu(!globalMenu?.classList.contains("is-open")));
-  globalMenuClose?.addEventListener("click", () => setGlobalMenu(false));
-  globalMenu?.addEventListener("click", (event) => {
-    if (event.target === globalMenu) setGlobalMenu(false);
-    if (event.target instanceof Element && event.target.closest("a")) setGlobalMenu(false);
-  });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      setGlobalMenu(false);
       if (adviceMenu?.open) {
         if (adviceMenu.contains(document.activeElement)) adviceMenu.querySelector("summary")?.focus();
         adviceMenu.open = false;
@@ -287,6 +218,8 @@ body.has-add-cart-drawer { overflow: hidden; }
     if (!links.length) return;
     const cacheKey = 'tm_header_account_v1';
     const render = (customer: any) => {
+      document.querySelectorAll<HTMLElement>('[data-guest-link]').forEach(el => el.hidden = !!customer);
+      document.querySelectorAll<HTMLElement>('[data-member-link]').forEach(el => el.hidden = !customer);
       document.querySelectorAll<HTMLAnchorElement>('[data-mobile-account]').forEach(link => {
         link.href = customer ? '/ucet' : '/prihlasenie';
         link.setAttribute('aria-label', customer ? 'Môj účet' : 'Prihlásenie alebo účet');

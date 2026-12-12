@@ -589,9 +589,6 @@
   body:has(.tm-cookie-consent.tm-cookie-is-open) .tm-ai-assistant,
   body:has(.catalog-mobile-bottom-search:focus-within) .tm-ai-assistant,
   body:has(.tm-printer-bottom-search:focus-within) .tm-ai-assistant,
-  body:has(.tm-printer-mobile-drawer.is-open) .tm-ai-assistant,
-  body:has(.tm-mobile-drawer.is-open) .tm-ai-assistant,
-  body:has(.tm-global-mobile-drawer.is-open) .tm-ai-assistant,
   body:has(dialog[open]) .tm-ai-assistant,
   body.image-zoom-open .tm-ai-assistant,
   body.has-add-cart-drawer .tm-ai-assistant {

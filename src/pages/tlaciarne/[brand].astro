@@ -126,43 +126,13 @@ const jsonLd = [
 
       <section class="tm-printer-mobile" aria-label={`Vybrať tlačiareň ${selectedBrand}`} data-printer-finder data-brand={selectedBrand}>
         <div class="tm-printer-mobile-topbar">
-          <button class="tm-printer-mobile-menu-button" type="button" aria-label="Otvoriť menu" aria-expanded="false" data-tm-printer-menu-toggle>
+          <button class="tm-printer-mobile-menu-button" type="button" aria-label="Otvoriť menu" aria-expanded="false" aria-controls="shop-menu" aria-haspopup="dialog" data-tm-printer-menu-toggle>
             <span></span><span></span><span></span>
           </button>
           <a class="tm-printer-mobile-logo-link" href="/" aria-label="ToneryMaxim domov">
             <img src={mobileLogo.src} alt="ToneryMaxim" width={mobileLogo.width} height={mobileLogo.height} loading="eager" decoding="async" />
           </a>
           <MobileActions />
-        </div>
-
-        <div class="tm-printer-mobile-drawer" data-tm-printer-menu aria-hidden="true">
-          <div class="tm-printer-mobile-drawer-panel">
-            <div class="tm-printer-mobile-drawer-head">
-              <strong>Menu</strong>
-              <button type="button" aria-label="Zavrieť menu" data-tm-printer-menu-close>×</button>
-            </div>
-            <section>
-              <strong>Môj účet</strong>
-              <a href="/prihlasenie">Prihlásenie</a>
-              <a href="/ucet">Môj účet</a>
-              <a href="/ucet/objednavky">Moje objednávky</a>
-            </section>
-            <section>
-              <strong>Informácie</strong>
-              <a href="/kontakt">Kontakt</a>
-              <a href="/doprava-a-platba">Doprava a platba</a>
-              <a href="/reklamacie">Reklamácie</a>
-              <a href="/obchodne-podmienky">Obchodné podmienky</a>
-              <a href="/ochrana-osobnych-udajov">Ochrana osobných údajov</a>
-            </section>
-            <section>
-              <strong>Ponuka</strong>
-              <a href="/tonery">Tonery</a>
-              <a href="/atramentove-naplne">Atramentové náplne</a>
-              <a href="/opticke-valce">Valce</a>
-              <a href="/komponenty-do-tlaciarni">Komponenty</a>
-            </section>
-          </div>
         </div>
 
         <main class="tm-printer-mobile-content tm-printer-mobile-content--brand">
@@ -334,20 +304,6 @@ const jsonLd = [
       import "../../scripts/printer-finder.js";
       import "../../scripts/smart-search.js";
 
-      const menuToggle = document.querySelector('[data-tm-printer-menu-toggle]');
-      const menu = document.querySelector('[data-tm-printer-menu]');
-      const menuClose = document.querySelector('[data-tm-printer-menu-close]');
-      function setMenu(open: boolean) {
-        if (!menu || !menuToggle) return;
-        menu.classList.toggle('is-open', open);
-        menu.setAttribute('aria-hidden', String(!open));
-        menuToggle.setAttribute('aria-expanded', String(open));
-        document.documentElement.classList.toggle('tm-menu-open', open);
-      }
-      menuToggle?.addEventListener('click', () => setMenu(!menu?.classList.contains('is-open')));
-      menuClose?.addEventListener('click', () => setMenu(false));
-      menu?.addEventListener('click', (event) => { if (event.target === menu) setMenu(false); });
-      document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setMenu(false); });
     </script>
   </body>
 </html>
