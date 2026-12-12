@@ -419,6 +419,18 @@ async function checkLayout(page, origin, [width, height, touch]) {
   await page.locator('[data-checkout-form]').waitFor();
   const next = page.locator('[data-checkout-next="delivery"]');
   if (await next.isVisible()) {
+    const guide = page.locator('[data-checkout-mobile-guide]');
+    await guide.waitFor();
+    const bounds = await guide.evaluate(el => {
+      const rect = selector => document.querySelector(selector).getBoundingClientRect();
+      const { top, bottom } = el.getBoundingClientRect();
+      return {
+        headerEnd: Math.max(rect('.site-header').bottom, rect('.tm-trust-bar').bottom),
+        top, bottom, contact: rect('[data-checkout-step="contact"]').top,
+      };
+    });
+    assert.ok(bounds.top >= bounds.headerEnd, 'checkout progress clears the benefits bar');
+    assert.ok(bounds.contact >= bounds.bottom, 'checkout progress clears the contact form');
     await page.locator('#email').fill('test@example.invalid');
     await page.locator('#phone').fill('0900123456');
     await next.click();

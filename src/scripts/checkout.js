@@ -1873,7 +1873,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   function checkoutScrollOffset() {
     const header = document.querySelector(".checkout-page .site-header");
     const guide = isCheckoutMobileLayout() ? document.querySelector("[data-checkout-mobile-guide]") : null;
-    return Math.max(16, Math.round((header?.getBoundingClientRect().height || 0) + (guide?.getBoundingClientRect().height || 0) + 12));
+    const bottom = Math.max(header?.getBoundingClientRect().bottom || 0, guide?.getBoundingClientRect().bottom || 0);
+    return Math.max(16, Math.ceil(bottom) + 12);
   }
 
   function scrollToCheckoutElement(element, behavior = "smooth") {
@@ -1943,7 +1944,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const guide = document.querySelector("[data-checkout-mobile-guide]");
     const header = document.querySelector(".checkout-page .site-header");
     if (!guide || !header) return;
-    guide.style.setProperty("--checkout-mobile-guide-top", `${Math.max(0, Math.round(header.getBoundingClientRect().height))}px`);
+    // The absolutely positioned benefits bar extends below the header box.
+    const bar = header.querySelector(".tm-trust-bar");
+    const bottom = Math.max(header.getBoundingClientRect().bottom, bar?.getBoundingClientRect().bottom || 0);
+    guide.style.setProperty("--checkout-mobile-guide-top", `${Math.ceil(bottom)}px`);
     document.documentElement.style.setProperty("--checkout-mobile-guide-height", `${Math.max(0, Math.ceil(guide.getBoundingClientRect().height))}px`);
   }
 
@@ -2009,6 +2013,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       const header = document.querySelector(".checkout-page .site-header");
       const observer = new ResizeObserver(syncMobileCheckoutGuidePosition);
       if (header) observer.observe(header);
+      const bar = header?.querySelector(".tm-trust-bar");
+      if (bar) observer.observe(bar);
       const guide = document.querySelector("[data-checkout-mobile-guide]");
       if (guide) observer.observe(guide);
     }
