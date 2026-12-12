@@ -74,6 +74,29 @@ export function verifiedFeedBrand(product: TmProduct): string {
   return /\bHATONA\b/i.test(String(product.name || "")) ? "HATONA" : "";
 }
 
+// Some older imports have no consumable type. The supplier lists these three
+// TN227 colours as compatible and the five refill inks as universal.
+const untypedAlternatives = new Set(["443281769", "443281770", "443281771", "30017", "30021", "30022", "30023", "30024"]);
+
+/** Shared by product details, Product JSON-LD, AI XML and both GPT catalogues.
+ * Paid channels retain their separate verified identifier policy. */
+export function storefrontBrand(product: TmProduct): string {
+  const verified = verifiedFeedBrand(product);
+  if (verified) return /^hatona$/i.test(verified) ? "Hatona" : verified;
+  if (product.product_type_key === "renovated") return "Abix";
+  const sku = clean(product.sku);
+  if (product.product_type_key === "product") {
+    if (!untypedAlternatives.has(sku) && !/(?:^alt\.\s|\bcomp\.?$)/i.test(clean(product.name))) {
+      // Preserve the existing catalogue brand for equipment and other goods.
+      return canonical(product.product_brand);
+    }
+  } else if (product.product_type_key !== "compatible") return "";
+
+  // A changed identity on the ORINK record must be reviewed, not rebranded.
+  if (sku === "300918" || /\bORINK\b/i.test(product.name + " " + (product.description || "").slice(0, 250))) return "";
+  return "toneryMAXIM";
+}
+
 export function isAlternativeCartridge(product: TmProduct): boolean {
   return product.product_type_key === "compatible" || product.product_type_key === "renovated";
 }

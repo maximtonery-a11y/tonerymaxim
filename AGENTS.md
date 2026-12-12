@@ -12,3 +12,9 @@ Tento postup platí pri každom zásahu do repozitára vrátane rozpracovanej ve
 ## Katalógové pravidlo pre optické valce
 
 Označenie CMYK patrí výlučne sade štyroch optických valcov C, M, Y a K predávanej ako jeden produkt. Pri samostatnom čiernobielom valci, jednotlivom farebnom valci aj spoločnej zobrazovacej jednotke vynechaj CMYK z názvu, krátkeho aj dlhého popisu, SEO popisu a atribútu farby. Zachovaj overenú konkrétnu farbu. Pravidlo platí aj pri nových produktoch, opakovanom importe a opravách vo WooCommerce.
+
+## Značka výrobku v katalógu
+
+Pri vytváraní, importe a aktualizácii jednotlivých produktov aj sád kontroluj parameter **Značka**. Pri origináloch použi značku výrobcu (napr. HP, Canon, OKI). Pri kompatibilných produktoch a sadách bez inej značky použi presne **toneryMAXIM**. Pri renovovaných produktoch a sadách Hatona používaj **Hatona**, pri ostatných renovovaných **Abix**. Zachovaj inú doloženú značku výrobku, napríklad ORINK. Dodávateľské označenie prever pri zmene SKU alebo sporných údajoch.
+
+Vo WooCommerce eviduj značku náplne oddelene od značky tlačiarne. Použi atribút „Značka náplne“ alebo pole `tm_cartridge_brand`. Pri alternatívach nepreberaj značku, GTIN ani MPN originálu zo zoznamu kompatibility. Pri nových položkách vždy vyplň typ a pri inom tovare over značku v katalógu. Po importe porovnaj parameter, Product JSON-LD, XML pre AI a oba CSV pre GPT. V plnom CSV skontroluj aj položky bez fotografie. Do importného CSV patrí len výrobok s použiteľným obrázkom.

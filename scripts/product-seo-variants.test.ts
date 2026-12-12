@@ -60,12 +60,12 @@ test('product pages distinguish the cartridge brand from the printer it fits', (
   const origin = 'https://www.tonerymaxim.sk';
   const name = 'Canon CRG-075H (6369C002) čierny kompatibilný toner';
   const item = { ...fixture('compatible', name), product_brand: 'Canon' };
-  assert.equal(productJsonLd(origin, item).brand, undefined);
-  assert.equal(productJsonLd(origin, { ...item, product_type_key: 'renovated' }).brand, undefined);
+  assert.equal(productJsonLd(origin, item).brand.name, 'toneryMAXIM');
+  assert.equal(productJsonLd(origin, { ...item, product_type_key: 'renovated' }).brand.name, 'Abix');
   assert.deepEqual(productJsonLd(origin, { ...item, product_type_key: 'original' }).brand, { '@type': 'Brand', name: 'Canon' });
-  assert.deepEqual(productJsonLd(origin, { ...item, name: 'Canon CRG-075HBK čierny renovovaný toner HATONA', product_type_key: 'renovated' }).brand, { '@type': 'Brand', name: 'HATONA' });
+  assert.deepEqual(productJsonLd(origin, { ...item, name: 'Canon CRG-075HBK čierny renovovaný toner HATONA', product_type_key: 'renovated' }).brand, { '@type': 'Brand', name: 'Hatona' });
   assert.deepEqual(productJsonLd(origin, { ...item, manufacturer_brand: 'Výrobca náplní' }).brand, { '@type': 'Brand', name: 'Výrobca náplní' });
-  assert.equal(productJsonLd(origin, { ...item, product_brand: '', attributes: [{ name: 'Product brand', options: ['Canon'] }] }).brand, undefined);
+  assert.equal(productJsonLd(origin, { ...item, product_brand: '', attributes: [{ name: 'Product brand', options: ['Canon'] }] }).brand.name, 'toneryMAXIM');
 });
 
 test('a fallback snippet includes whole printer names rather than a cut series', () => {

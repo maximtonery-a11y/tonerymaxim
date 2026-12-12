@@ -100,7 +100,7 @@ test("orderable stock transitions match the product page and preserve price and 
   }
 });
 
-test("AI catalogue includes unbranded alternatives with printer brand and exact OEM references", () => {
+test("AI catalogue includes private label alternatives with printer brand and exact OEM references", () => {
   const yellow = product({
     name: "Canon CRG-075H žltý kompatibilný toner", product_brand: "Canon", product_type_key: "compatible",
     oem_codes: "6366C002 CRG-075HY", color: "Žltá",
@@ -109,12 +109,12 @@ test("AI catalogue includes unbranded alternatives with printer brand and exact 
   assert.match(xml, /<tm:printer_brand>Canon<\/tm:printer_brand>/);
   assert.match(xml, /<tm:oem_codes>6366C002 CRG-075HY<\/tm:oem_codes>/);
   assert.match(xml, /<tm:color>Žltá<\/tm:color>/);
-  assert.doesNotMatch(xml, /<tm:brand>/);
-  assert.equal(buildChatGptProductFeed([yellow]).count, 0);
+  assert.match(xml, /<tm:brand>toneryMAXIM<\/tm:brand>/);
+  assert.equal(buildChatGptProductFeed([yellow]).count, 1);
   const legacy = { ...yellow, name: "Canon CRG-075H (6366C002) žltý kompatibilný toner", oem_codes: "" };
   assert.match(buildAiProductFeed([legacy], GENERATED_AT), /<tm:search_codes>CRG-075H CRG075H 6366C002<\/tm:search_codes>/);
   const renovated = { ...yellow, name: "Canon CRG-075HY renovovaný toner HATONA", product_type_key: "renovated" };
-  assert.match(buildAiProductFeed([renovated], GENERATED_AT), /<tm:brand>HATONA<\/tm:brand>/);
+  assert.match(buildAiProductFeed([renovated], GENERATED_AT), /<tm:brand>Hatona<\/tm:brand>/);
 });
 
 test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing", () => {
@@ -135,14 +135,14 @@ test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing
     product({ id: 22, product_type_key: "original", images: ["https://user:pass@example.com/toner.png"] }),
     product({ id: 23, product_type_key: "original", price: 0 }),
   ]);
-  assert.equal(feed.count, 2);
+  assert.equal(feed.count, 3);
   assert.match(feed.body, /"refurbished","https:\/\/www.tonerymaxim.sk","true","14","https:\/\/www.tonerymaxim.sk\/odstupenie-od-zmluvy"/);
   assert.match(feed.body, /Interný kód obchodu \(SKU\): 054480/);
   assert.match(buildAiProductFeed([original], GENERATED_AT), /<tm:sku>054480<\/tm:sku>/);
   assert.match(feed.body, /^item_id,title,description,url,brand,seller_name,image_url,availability,price,target_countries,store_country,sale_price,condition,seller_url,accepts_returns,return_deadline_in_days,return_policy,gtin,mpn\r\n/);
   assert.match(feed.body, /"17","Brother TN-2421 čierny originálny toner","Originál, kazeta ""Black""\. Interný kód obchodu/);
   assert.match(feed.body, /"in_stock","22.00 EUR","\[""SK""\]","SK","18.50 EUR"/);
-  assert.match(feed.body, /"HATONA","ToneryMAXIM\.sk".*"backorder"/);
+  assert.match(feed.body, /"Hatona","ToneryMAXIM\.sk".*"backorder"/);
 });
 
 test("Shopping set titles identify the exact family and descriptions use only that set’s printers", () => {
@@ -400,7 +400,7 @@ test("the imported cartridge identity agrees across the shop, ads and shopping c
   assert.match(he, /<MANUFACTURER>Test factory<\/MANUFACTURER>/);
   assert.match(he, /<VAL>TestPrint<\/VAL>/);
   assert.match(he, /<EAN>4006381333931<\/EAN>/);
-  assert.ok(productSpecifications(mapped).facts.some(f => f.label === "Značka náplne" && f.value === "TestPrint"));
+  assert.ok(productSpecifications(mapped).facts.some(f => f.label === "Značka" && f.value === "TestPrint"));
   assert.equal(productJsonLd(ORIGIN, mapped).mpn, "TEST-3000");
   assert.equal(toAdsProduct(mapped, ORIGIN)?.brand, "TestPrint");
   for (const label of ["Brother", "ToneryMAXIM.sk", "Generic", "Bez značky", ""]) {
@@ -408,7 +408,7 @@ test("the imported cartridge identity agrees across the shop, ads and shopping c
     const ads = toAdsProduct(generic, ORIGIN);
     assert.equal(ads?.brand, "");
     assert.equal(ads?.identifier_exists, false);
-    assert.equal(buildChatGptProductFeed([generic]).count, 0);
+    assert.equal(buildChatGptProductFeed([generic]).count, 1);
     assert.equal(productJsonLd(ORIGIN, generic).mpn, undefined);
     assert.doesNotMatch(buildHeurekaFeed([generic]).xml, /<EAN>|<MANUFACTURER>/);
     assert.match(buildMerchantFeed([generic], GENERATED_AT, config).xml, /<g:identifier_exists>no</);
@@ -443,7 +443,7 @@ test("Paid pack quantity stays visible without inventing counts, yields or other
   assert.equal(shoppingDescription("Test.. Určené pre tlačiarne ABC. 2.5 ml.", "XYZ"), "Kód náplne: XYZ. Test. Určené pre tlačiarne ABC. 2.5 ml.");
 });
 
-test('Full GPT catalog separates printer, seller and missing brand without weakening merchant rules', async () => {
+test('Full GPT catalog separates printer, seller and product brand without weakening merchant rules', async () => {
   const { buildGptCatalog } = await import('../src/lib/gpt-catalog.ts');
   const models = Array.from({length: 17}, (_, i) => 'Brother DCP-' + i);
   const items = [
@@ -457,7 +457,7 @@ test('Full GPT catalog separates printer, seller and missing brand without weake
   const [header, first, second, third, fourth, end] = result.body.split('\r\n');
   assert.equal(end, '');
   assert.match(header, /product_type,brand,printer_brand/);
-  assert.match(first, /"compatible","","Brother"/);
+  assert.match(first, /"compatible","toneryMAXIM","Brother"/);
   assert.match(first, /"ToneryMAXIM.sk","SK","",""/);
   assert.match(first, /Brother DCP-16","17"/);
   assert.match(first, /placeholder-box.jpg","true"/);
@@ -465,7 +465,7 @@ test('Full GPT catalog separates printer, seller and missing brand without weake
   assert.match(second, /"12.35","backorder","0"/);
   assert.match(second, /Text, ""test"" nový/);
   assert.match(third, /"original","Brother","Brother"/);
-  assert.match(fourth, /"renovated","HATONA","Brother"/);
+  assert.match(fourth, /"renovated","Hatona","Brother"/);
   assert.equal(buildChatGptProductFeed(items.slice(0, 2)).count, 0);
 });
 
@@ -481,7 +481,7 @@ test('Full GPT catalog preserves all public IDs across batches and refreshes pri
   assert.equal(updated.count, original.count);
   const rows = original.body.trim().split('\r\n').slice(1);
   assert.equal(new Set(rows.map(line => line.split(',')[0])).size, 205);
-  assert.ok(rows.every(line => line.includes('"compatible","","Brother"')));
+  assert.ok(rows.every(line => line.includes('"compatible","toneryMAXIM","Brother"')));
   assert.equal(rows.filter(line => line.includes('"backorder"')).length, 103);
   assert.match(updated.body.split('\r\n')[1], /"11.76","in_stock","5"/);
   assert.ok(updated.body.includes('2026-12-12T08:30:00Z'));

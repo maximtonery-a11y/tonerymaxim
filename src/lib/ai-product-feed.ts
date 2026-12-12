@@ -2,7 +2,7 @@ import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from "./product-publication-policy.ts";
+import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, storefrontBrand } from "./product-publication-policy.ts";
 import { productOemIdentityValue } from "./catalog-query.ts";
 import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from "./product-availability.ts";
 
@@ -56,7 +56,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const availability = catalogOfferAvailability(product);
     const printerBrand = resolvedPublicationBrand(product);
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
-    const brand = isAlternative ? verifiedFeedBrand(product) : printerBrand;
+    const brand = storefrontBrand(product);
     const oemCodes = text(productOemIdentityValue(product), 1000);
     const ownIds = cartridgeIdentifiers(product);
     const gtin = product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : ownIds.gtin;
