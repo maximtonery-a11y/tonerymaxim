@@ -227,6 +227,20 @@ async function checkDescription(page) {
   } finally { page.off('request', observe); }
 }
 
+async function checkProductSupport(page) {
+  const panel = page.locator('#sluzby-pri-nakupe');
+  const claims = panel.locator('details').filter({ has: page.locator('a[href="/reklamacia-online"]') });
+  assert.equal(await panel.locator('details > summary').count(), 6);
+  assert.equal(await panel.locator('details[open]').count(), 0);
+  assert.match(await claims.textContent(), /odpoveďou na potvrdzovací e-mail/);
+  const summary = claims.locator('summary');
+  await summary.press('Enter');
+  assert.ok(await claims.locator('a[href="/reklamacia-online"]').isVisible());
+  await fits(panel.locator('summary, .answer:visible, .contact, .review'));
+  await summary.press('Space');
+  assert.equal(await panel.locator('details[open]').count(), 0);
+}
+
 async function checkDescriptionWithoutScript(browser, origin) {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
@@ -235,8 +249,15 @@ async function checkDescriptionWithoutScript(browser, origin) {
     assert.equal(await page.locator('.tm-product-loading').isVisible(), false);
     assert.equal(await page.locator('.pd-info-facts').getByText('SKU-41', { exact: true }).isVisible(), true);
     assert.equal(await page.locator('.pd-info-pop').isVisible(), false);
+    await checkProductSupport(page);
     await page.locator('.pd-info-reading summary').click();
     assert.equal(await page.getByText('Posledný odsek pôvodného popisu.', { exact: true }).isVisible(), true);
+    for (const [id, text] of [[61, 'počítadlo valca'], [920, 'kontrolu trysiek']]) {
+      await page.goto(origin + productPath + id);
+      const panel = page.locator('#sluzby-pri-nakupe');
+      assert.ok((await panel.textContent()).includes(text));
+      assert.equal(await panel.locator('a[href*="nerozpoznala-toner"]').count(), 0);
+    }
   } finally { await context.close(); }
 }
 
@@ -251,7 +272,10 @@ async function checkLayout(page, origin, [width, height, touch]) {
       if (width === 390) await checkPrinterJourney(page, origin);
     }
     await page.locator('[data-accessories-section] [data-related-id="91"]').waitFor();
-    if (id === 41) await checkDescription(page);
+    if (id === 41) {
+      await checkDescription(page);
+      await checkProductSupport(page);
+    }
     assert.equal(await page.locator('.comparison-card').count(), count);
     assert.equal(await page.locator('.jump-to-alternatives').count(), Number(count > 0));
     if (!count) continue;

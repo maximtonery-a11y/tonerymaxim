@@ -1,13 +1,13 @@
 ---
 import type { TmProduct } from '../lib/tm-products-cache';
-import { productDescription, productSpecifications } from '../lib/product-information';
+import { productDescription, type productSpecifications } from '../lib/product-information';
 import Icon from './ProductInfoIcon.astro';
 import '../styles/product-information.css';
 
-interface Props { product: TmProduct }
+interface Props { product: TmProduct; specs: ReturnType<typeof productSpecifications> }
 const { product } = Astro.props;
 const copy = productDescription(product);
-const { facts, yields, extraCodes } = productSpecifications(product);
+const { facts, yields, extraCodes } = Astro.props.specs;
 ---
 <article class="pd-info" aria-label="Informácie o produkte">
   {(copy.html || copy.teaser) && <section class="pd-info-intro" aria-labelledby="pd-info-description">

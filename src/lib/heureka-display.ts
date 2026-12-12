@@ -8,7 +8,7 @@ export function heurekaDisplay(data: HeurekaStats | null) {
   const sample = Boolean(!profile && rating);
   return {
     score: rating ? rating.toLocaleString("sk-SK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "/5" : "Heureka",
-    detail: sample ? "Priemer z hodnotení v exporte Heureky (" + number + ")" : number ? "Recenzie obchodu (" + number + ")" : "Recenzie obchodu",
+    detail: sample ? "Heureka · priemer zo vzorky (" + number + ")" : number ? "Recenzie obchodu (" + number + ")" : "Recenzie obchodu",
     stars: rating ? "★".repeat(Math.round(rating)) + "☆".repeat(5 - Math.round(rating)) : "",
     recommendation: data?.recommendationPercent ? data.recommendationPercent + " % odporúča" : "",
   };

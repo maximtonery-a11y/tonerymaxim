@@ -503,14 +503,8 @@
     bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
 
-  body.product-detail-body:has(.product-mobile-sticky-cart.is-visible) .tm-ai-assistant:not(.is-open) {
-    right: 16px;
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  }
-
   body:has(.catalog-mobile-bottom-search) .tm-ai-assistant:not(.is-open) .tm-ai-assistant__launcher,
-  body:has(.tm-printer-bottom-search) .tm-ai-assistant:not(.is-open) .tm-ai-assistant__launcher,
-  body.product-detail-body:has(.product-mobile-sticky-cart.is-visible) .tm-ai-assistant:not(.is-open) .tm-ai-assistant__launcher {
+  body:has(.tm-printer-bottom-search) .tm-ai-assistant:not(.is-open) .tm-ai-assistant__launcher {
     width: 44px;
     height: 44px;
     min-height: 44px;
@@ -1073,4 +1067,23 @@
  .tm-ai-singles-toggle{position:relative;z-index:1}
  .tm-ai-assistant.has-keyboard .tm-ai-assistant__tools{display:none!important}
  .tm-ai-assistant.has-keyboard .tm-ai-assistant__panel{grid-template-rows:64px minmax(0,1fr) 54px!important}
+}
+
+/* Keep the closed product helper clear of the mobile checkout controls. */
+@media (max-width: 880px), (hover: none) and (pointer: coarse) {
+  body.product-detail-body .tm-ai-assistant:not(.is-open) {
+    right: 0 !important;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body.product-detail-body .tm-ai-assistant:not(.is-open) .tm-ai-assistant__launcher {
+    width: 44px;
+    height: 54px;
+    min-height: 54px;
+    border: 0;
+    border-radius: 16px 0 0 16px;
+    padding: 0;
+    justify-content: center;
+    box-shadow: 0 3px 12px #08265333;
+  }
+  body.product-detail-body .tm-ai-assistant__label { display: none; }
 }

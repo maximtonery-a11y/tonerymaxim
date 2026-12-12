@@ -1,50 +1,211 @@
 ---
 import HeurekaSummary from "./HeurekaSummary.astro";
+import Icon from "./ProductInfoIcon.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
+import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help";
+import { isAvailableNow, ORDER_DELIVERY_LABEL } from "../lib/product-availability";
+import type { productMaterial } from "../lib/product-alternatives";
+import { isSearchPack } from "../lib/catalog-query";
+import type { productSpecifications } from "../lib/product-information";
+import type { TmProduct } from "../lib/tm-products-cache";
+
+interface Props { product: TmProduct; specs: ReturnType<typeof productSpecifications>; kind: ReturnType<typeof productMaterial> }
+const { product, specs, kind } = Astro.props;
+const toner = kind === 'toner';
+const ink = kind === 'ink';
+const drum = kind === 'drum';
+const printer = Boolean(kind || product.compatible_printers?.length);
+const pack = isSearchPack(product) || /\b(?:[2-9]|\d{2})\s*ks\b/i.test(product.name);
+const compatible = product.product_type_key === 'compatible';
+const renovated = product.product_type_key === 'renovated';
+const hpAlternative = toner && (compatible || renovated) && /^HP\b/i.test(product.name);
+const title = !printer ? "Čo si overiť pred nákupom?" : pack ? "Čo obsahuje sada?" :
+  drum ? "Je to správny optický valec?" : ink ? "Bude táto náplň pasovať?" :
+  toner ? "Bude tento toner pasovať?" : "Je diel vhodný pre moju tlačiareň?";
+const codes = specs.codes.join(", ");
+const example = product.compatible_printers?.find((value: unknown) => typeof value === "string" && value.trim().length > 3);
+const chip = specs.chip || String(product.name).match(/\b(?:bez čipu|s (?:OEM )?čipom)\b/i)?.[0] || "";
+const hint = [codes.length <= 38 ? codes : '', (ink || toner) && chip.length <= 24 ? chip : '']
+  .filter(Boolean).join(" · ") || (printer ? "Overte celý model tlačiarne" : "Označenie a obsah balenia");
+const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentovou náplňou" :
+  toner ? "Tlačiareň nerozpoznala toner" : printer ? "Problém po výmene dielu" : "Problém s objednávkou";
 ---
 <section id="sluzby-pri-nakupe" aria-labelledby="sluzby-nadpis">
-  <h2 id="sluzby-nadpis">Doručenie, vrátenie a pomoc pri nákupe v ToneryMAXIM</h2>
-  <div class="service-grid">
-    <article>
-      <h3>Keď tlačiareň náplň nerozpozná</h3>
-      <p>Zavolajte na <a href="tel:+421917859206">+421 917 859 206</a> alebo napíšte na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>. Uveďte model tlačiarne a chybové hlásenie. Bežné problémy vieme telefonicky alebo e-mailom vyriešiť do 24 hodín. Telefonicky sme dostupní v pracovné dni od 9.00 do 15.00.</p>
-      <p>V <a href="/poradna/kategoria/riesenie-problemov">odbornej poradni</a> nájdete aj <a href="/poradna/tlaciaren-po-vymene-nerozpoznala-toner">postup pri nerozpoznanej náplni</a>.</p>
-    </article>
-    <article>
-      <h3>Reklamácia a rýchla výmena</h3>
-      <p><a href="/reklamacia-online">Online reklamáciu</a> môžete vytvoriť aj bez registrácie. Priložte číslo objednávky a podľa možnosti fotografiu chyby. Podnet môžeme začať riešiť hneď. Ak problém vyžaduje výmenu, dohodneme ju s vami a náhradný produkt odošleme obratom.</p>
-      <a href="/reklamacie">Postup a podmienky reklamácie</a>
-    </article>
-    <article>
-      <h3>Vrátenie do 14 dní</h3>
-      <p>Ako spotrebiteľ môžete do 14 dní od prevzatia tovaru odstúpiť od zmluvy bez uvedenia dôvodu. Môžete použiť <a href="/odstupenie-od-zmluvy">online formulár na vrátenie tovaru</a>. Keď dostaneme tovar alebo doklad o jeho odoslaní, peniaze vám vrátime obratom.</p>
-    </article>
-    <article>
-      <h3>Doručenie do boxu alebo na výdajné miesto</h3>
-      <p>V pokladni si vyberiete dostupné miesto DPD Pickup alebo GLS. Na Slovensku má <a href="https://www.dpd.com/sk/sk/pickup/pickup-station-dorucenie-do-samoobsluzneho-boxu/">sieť DPD viac ako 3 000 miest a boxov</a>. <a href="https://gls-group.com/SK/sk/o-gls/">GLS uvádza viac ako 1 100 Balíkomatov a 400 ParcelShopov</a>.</p>
-      <p>Box alebo výdajné miesto stojí 2,90 €, kuriér 3,90 €. Pri hodnote tovaru po zľavách od 29 € je doprava zdarma.</p>
-      <a href="/doprava-a-platba">Možnosti a ceny dopravy</a>
-    </article>
-    <article>
-      <h3>Výhody účtu a opakovaný nákup</h3>
-      <p>Po <a href="/registracia">registrácii</a> máte v účte <a href="/ucet/faktury">faktúry</a>, <a href="/ucet/reklamacie">reklamácie</a> aj <a href="/ucet/odmeny">zľavy a odmeny</a>. Na prvý nákup máte 5 % počas 30 dní. Po dokončenej objednávke získate 7 % na ďalší nákup kompatibilných tonerov. V histórii jedným kliknutím otvoríte „Objednať znova“ a pred vložením do košíka uvidíte dnešné ceny a dostupnosť.</p>
-      <p>Uložte si tlačiareň a <a href="/toner-bez-starosti">nastavte si pripomienku ďalšieho nákupu</a> podľa toho, ako dlho vám náplň vydrží.{showPhotoSearch(Astro.url) && <> Novú náplň nájdete aj <a href={PHOTO_SEARCH_PATH}>fotoaparátom podľa štítku</a>.</>}</p>
-    </article>
-    <article>
-      <h3>Ako zákazníci hodnotia ToneryMAXIM</h3>
-      <a class="shop-rating" data-service-rating href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/"><HeurekaSummary compact /></a>
-      <p>Overené hodnotenia obchodu pochádzajú z dotazníkov, ktoré Heureka posiela zákazníkom po nákupe.</p>
-    </article>
+  <h2 id="sluzby-nadpis">Nákup a podpora</h2>
+  <div class="support-layout">
+    <div class="questions">
+      <details>
+        <summary><Icon name="shield"/><span><b>{title}</b><small>{hint}</small></span><Icon name="chevron"/></summary>
+        <div class="answer">
+          {pack && <p><strong>{product.name}</strong>{specs.pack && <> · {specs.pack}</>}
+            {specs.capacity && <> · {specs.capacity}</>}</p>}
+          {printer ? <p>{example && <>V zozname kompatibilných tlačiarní je napríklad <strong>{example}</strong>. </>}
+            Overte celý model tlačiarne vrátane písmen na konci.
+            {codes && <> Porovnajte označenie <strong>{codes}</strong> s pôvodným výrobkom.</>}
+            {drum && <> Optický valec vytvára obraz. Toner sa kupuje samostatne, ak nie je súčasťou balenia.</>}
+            {pack && <> Pri porovnaní ceny sady so samostatnými položkami zohľadnite počet kusov aj kapacitu každej farby.</>}
+          </p> : <p>Skontrolujte názov, parametre a počet kusov v balení. Pri otázkach nám pošlite názov produktu{product.sku && <> alebo kód {product.sku}</>}.</p>}
+          {renovated && (toner || ink) && <p>Renovovaná kazeta využíva pôvodné telo kazety, ktoré sa po kontrole opätovne naplní. Tým sa znižuje spotreba nových materiálov.</p>}
+          {hpAlternative && <p>Pri aktívnej službe HP+ vyberte originálnu kazetu HP. Rozpoznanie inej kazety môže ovplyvniť aj firmvér tlačiarne.</p>}
+          <div class="actions">
+            {printer && showPhotoSearch(Astro.url) && <a class="action" href={PHOTO_SEARCH_PATH}>Vyhľadať podľa fotky</a>}
+            {printer ? <a href="/ako-overujeme-kompatibilitu">Ako overujeme kompatibilitu</a> : <a href="/kontakt">Kontaktovať podporu</a>}
+            {hpAlternative && <a href={HP_TONER_HELP_PATH}>HP+ a kompatibilné tonery</a>}
+            {renovated && toner && <a href="/poradna/renovovany-toner-vyhody-a-obmedzenia">Výhody a obmedzenia renovácie</a>}
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><Icon name="truck"/><span><b>Doprava a platba</b><small>Doprava zdarma od 29 € po zľavách</small></span><Icon name="chevron"/></summary>
+        <div class="answer">
+          <p>Za doručenie do boxu alebo na výdajné miesto DPD či GLS zaplatíte 2,90 €, za kuriéra na adresu 3,90 €. Od 29 € s DPH po zľavách je doprava po Slovensku zdarma. Príplatok za dobierku je 1,20 €.</p>
+          <p>{isAvailableNow(product) ? "Tovar skladom pri objednávke v pracovný deň do 15.00 spravidla odošleme ešte v ten deň, inak najbližší pracovný deň. Dopravca ho zvyčajne doručí za 1 až 2 pracovné dni od prevzatia." : ORDER_DELIVERY_LABEL + "."} Pri platbe prevodom začneme objednávku pripravovať po pripísaní úhrady.</p>
+          <a class="action" href="/doprava-a-platba">Možnosti dopravy a platby</a>
+        </div>
+      </details>
+      <details>
+        <summary><Icon name="gift"/><span><b>Zľavy a výhody účtu</b><small>5 % na prvý nákup po registrácii</small></span><Icon name="chevron"/></summary>
+        <div class="answer">
+          {compatible && <p>Pri kúpe 2–3 kusov rovnakého kompatibilného produktu získate zľavu 10 %, pri 4 a viac kusoch 25 %. Zľava sa uplatní automaticky v košíku.{pack && <> Jedna sada sa počíta ako jeden kus.</>}</p>}
+          <p>Po registrácii máte 30 dní na využitie zľavy 5 % na prvý nákup. Po dokončenej objednávke získate 7 % na ďalší nákup kompatibilných tonerov.</p>
+          <p>Za každé 1 € z dokončenej objednávky získate v účte 1 bod. Za 100 bodov si môžete uplatniť zľavu 1 €.</p>
+          <p>V účte nájdete <a href="/ucet/faktury">faktúry</a>, <a href="/ucet/reklamacie">reklamácie</a> a <a href="/ucet/odmeny">odmeny</a>. V histórii objednávok zvoľte „Objednať znova“ a pred nákupom skontrolujte aktuálne ceny a dostupnosť.{printer && <> Môžete si tiež uložiť tlačiareň a <a href="/toner-bez-starosti">nastaviť pripomienku výmeny</a>.</>}</p>
+          <div class="actions"><a class="action" href="/registracia">Vytvoriť účet</a><a href="/vernostny-program">Vernostný program</a></div>
+        </div>
+      </details>
+      <details>
+        <summary><Icon name={printer ? "printer" : "box"}/><span><b>{issue}</b><small>{printer ? "Čo skontrolovať po výmene" : "Ako kontaktovať podporu"}</small></span><Icon name="chevron"/></summary>
+        <div class="answer">
+          {drum && <p>Skontrolujte, či hlásenie označuje valec (Drum) alebo toner. Po výmene valca overte v návode k vášmu modelu, či treba vynulovať počítadlo valca. Reset vykonajte len po výmene a podľa návodu výrobcu.</p>}
+          {ink && <p>Skontrolujte kód náplne a farbu. Pri kazete overte odstránenie prepravnej poistky a správne osadenie. Ak chýba farba na výtlačku, spustite kontrolu trysiek podľa návodu tlačiarne.</p>}
+          {toner && <p>Porovnajte kód kazety s pôvodnou. Skontrolujte, či ste odstránili prepravné poistky a či toner správne dosadol. Kazetu neupravujte a nedotýkajte sa elektrických kontaktov.</p>}
+          {printer && !drum && !ink && !toner && <p>Porovnajte označenie dielu s pôvodným a overte postup výmeny v návode výrobcu. Diel nevkladajte nasilu.</p>}
+          <p>{printer ? "Ak problém pretrváva, pošlite nám presný model tlačiarne, kód výrobku a chybové hlásenie. Pomôže aj fotografia displeja alebo výtlačku." : "Pošlite nám číslo objednávky a stručný opis problému."} Bežné problémy vieme telefonicky alebo e-mailom vyriešiť do 24 hodín.</p>
+          <div class="actions">
+            {toner && <a class="action" href="/poradna/tlaciaren-po-vymene-nerozpoznala-toner">Postup pri nerozpoznanom toneri</a>}
+            {drum && <a class="action" href="/poradna/toner-alebo-opticky-valec">Rozlíšiť valec a toner</a>}
+            {printer && <a href="/poradna/kategoria/riesenie-problemov">Odborná poradňa</a>}
+            <a href="mailto:info@tonerymaxim.sk">Napísať podpore</a>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary><Icon name="pages"/><span><b>Ako reklamovať tovar?</b><small>Online aj bez registrácie</small></span><Icon name="chevron"/></summary>
+        <div class="answer">
+          <p>Vo formulári uveďte číslo objednávky, názov produktu a stručný opis chyby. <strong>Fotografie a doklady môžete doposlať odpoveďou na potvrdzovací e-mail.</strong></p>
+          <p>Ak nemáte číslo objednávky, napíšte nám na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>. Ak sa dohodneme na výmene, náhradný produkt odošleme obratom.</p>
+          <div class="actions"><a class="action" href="/reklamacia-online">Podať reklamáciu</a><a href="/reklamacie">Podmienky reklamácie</a></div>
+        </div>
+      </details>
+      <details>
+        <summary><Icon name="back"/><span><b>Vrátenie tovaru</b><small>14 dní na odstúpenie pre spotrebiteľa</small></span><Icon name="chevron"/></summary>
+        <div class="answer">
+          <p>Pri nákupe cez e-shop môžete ako spotrebiteľ spravidla do 14 dní od prevzatia tovaru odstúpiť od zmluvy bez uvedenia dôvodu. Môžete použiť formulár alebo nám poslať jednoznačné oznámenie e-mailom na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>.</p>
+          <p>Tovar odošlite späť do 14 dní od odstúpenia. Náklady na spätné odoslanie hradíte vy, ak sa nedohodneme inak.</p>
+          <a class="action" href="/odstupenie-od-zmluvy">Postup a formulár na vrátenie</a>
+        </div>
+      </details>
+    </div>
+    <aside aria-label="Zákaznícka podpora a hodnotenie obchodu">
+      <div class="contact">
+        <div class="top"><div class="headset"><Icon name="help"/></div><div><h3>Potrebujete poradiť?</h3><span>Po – Pi &nbsp; 9.00 – 15.00</span></div></div>
+        <p>{printer ? "Stačí nám model tlačiarne alebo fotka štítku. Pomôžeme vám s výberom." : "Pošlite nám označenie produktu. Radi vám poradíme s výberom."}</p>
+        <div class="calls">
+          <a href="tel:+421917859206"><Icon name="phone"/>+421 917 859 206</a>
+          <a href="mailto:info@tonerymaxim.sk"><Icon name="mail"/>info@tonerymaxim.sk</a>
+        </div>
+      </div>
+      <div class="review">
+        <h3>Hodnotenie obchodu</h3>
+        <a data-service-rating href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/"><HeurekaSummary compact /></a>
+      </div>
+    </aside>
   </div>
 </section>
 <style>
-  section { margin: 20px 0; padding: clamp(16px, 3vw, 28px); border: 1px solid #d5e4ef; border-radius: 20px; background: white; color: #102640; scroll-margin-top: 85px; }
-  h2 { margin: 0 0 12px; font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.25; }
-  .service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px 24px; }
-  article { padding-top: 12px; border-top: 1px solid #e1e9ef; overflow-wrap: anywhere; }
-  h3 { margin: 0; font-size: 1.03rem; }
-  p, article > a { font-size: .94rem; line-height: 1.5; }
-  p { margin: 7px 0; }
-  a { color: #075988; text-underline-offset: .15em; }
-  .shop-rating { display: inline-flex; gap: .5em; flex-wrap: wrap; align-items: baseline; margin-top: 7px; }
+  section {
+    --support-green: #00694d;
+    --support-line: #dce5eb;
+    margin: 22px 0;
+    padding: clamp(20px, 2.5vw, 36px);
+    border: 1px solid #d5e3e9;
+    border-radius: 18px;
+    background: white;
+    color: #0c243e;
+    box-shadow: 0 4px 16px #1a344408;
+    overflow-wrap: anywhere;
+    scroll-margin-top: var(--product-anchor-offset, 11rem);
+    font: 400 1rem/1.45 Satoshi, Inter, system-ui, sans-serif;
+  }
+  h2, h3, p { margin: 0; }
+  h2 { font-size: clamp(1.38rem, 2vw, 1.7rem); line-height: 1.25; letter-spacing: -.025em; margin-bottom: 18px; }
+  h3 { font-size: 1.1rem; letter-spacing: -.02em; }
+  .support-layout { display: grid; grid-template-columns: minmax(0, 1.96fr) minmax(310px, 1fr); gap: 4%; align-items: start; }
+  .questions { border-top: 1px solid var(--support-line); }
+  details { border-bottom: 1px solid var(--support-line); }
+  summary, a { scroll-margin-block: var(--product-anchor-offset, 11rem) 155px; }
+  summary { display: flex; align-items: center; gap: 16px; cursor: pointer; min-height: 70px; padding: 11px 8px 11px 5px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary b { display: block; font-size: 1.04rem; letter-spacing: -.01em; }
+  summary small { display: block; color: #50647a; font-size: .88rem; margin-top: 2px; }
+  summary :global(svg:first-child) { color: var(--support-green); width: 23px; height: 23px; }
+  summary :global(svg:last-child) { margin-left: auto; width: 20px; height: 20px; color: #52657a; }
+  [open] summary :global(svg:last-child) { transform: rotate(180deg); }
+  [open] summary b, summary:hover b { color: var(--support-green); }
+  a { color: #065f89; text-decoration: underline; text-underline-offset: .17em; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid #0086b6; outline-offset: 2px; border-radius: 6px; }
+  .answer { max-width: 77ch; padding: 0 24px 20px 44px; line-height: 1.6; font-size: .98rem; color: #31495f; }
+  .answer p + p { margin-top: 10px; }
+  .actions { display: flex; align-items: center; gap: 13px 20px; flex-wrap: wrap; }
+  .actions, .answer > .action { margin-top: 16px; font-size: .94rem; font-weight: 700; }
+  .action, .calls a:first-child { background: #007654; color: white; text-decoration: none; border-radius: 10px; }
+  .action { padding: 11px 16px; display: inline-block; }
+  .action:hover, .calls a:first-child:hover { background: #005e44; }
+  aside { display: grid; gap: 16px; }
+  .contact { padding: clamp(17px, 1.8vw, 28px); background: #edf8f5; border: 1px solid #d5eae3; border-radius: 16px; }
+  .top, .calls a { display: flex; align-items: center; gap: 12px; }
+  .headset { display: grid; place-items: center; background: #d3f0e5; border-radius: 50%; width: 44px; height: 44px; flex: none; color: var(--support-green); }
+  .headset :global(svg) { width: 25px; height: 25px; }
+  .top span { color: #51667b; font-size: .9rem; }
+  .contact p { color: #345060; line-height: 1.55; margin: 18px 0; }
+  .calls a { justify-content: center; font-weight: 700; min-height: 45px; text-decoration: none; }
+  .calls a:first-child { min-height: 49px; font-size: 1.08rem; }
+  .calls a:last-child { color: var(--support-green); font-size: .96rem; margin-top: 6px; }
+  .calls a:last-child:hover, .review a:hover { text-decoration: underline; }
+  .review { position: relative; border: 1px solid var(--support-line); padding: 17px; border-radius: 15px; }
+  .review h3 { font-size: .98rem; margin-left: 108px; }
+  .review a { display: grid; align-items: center; grid-template-columns: 108px 1fr; color: inherit; text-decoration: none; }
+  .review a::after { position: absolute; inset: 0; content: ""; }
+  .review :global(strong) { margin-top: -22px; font-size: 1.12rem; white-space: nowrap; }
+  .review :global(strong)::before { content: "★ "; color: #f3a700; }
+  .review :global(small) { color: #50647a; font-size: .82rem; }
+  @media (max-width: 900px), (pointer: coarse) and (max-width: 1000px) {
+    .support-layout { display: block; }
+    aside { margin-top: 18px; gap: 12px; }
+    .contact { padding: 16px; }
+    .contact p { display: none; }
+    .top { justify-content: center; }
+    .calls { margin-top: 12px; display: flex; align-items: center; gap: 12px; }
+    .calls a { flex: 1; }
+    .calls a:last-child { margin: 0; }
+  }
+  @media (max-width: 880px), (hover: none) and (pointer: coarse) {
+    /* Keep links and disclosure arrows outside the edge launcher when scrolling. */
+    .questions { padding-right: 19px; }
+  }
+  @media (max-width: 580px) {
+    section { padding: 19px 15px 15px; }
+    summary { gap: 10px; min-height: 65px; padding: 10px 0; }
+    summary :global(svg:first-child) { width: 20px; }
+    summary b { font-size: .98rem; line-height: 1.35; }
+    summary small { font-size: .83rem; }
+    .answer { padding: 0 0 17px; }
+    .calls { display: block; }
+    .contact { padding: 14px; }
+    h3 { font-size: 1rem; }
+    .review { padding: 14px 10px; }
+    .review h3 { margin-left: 94px; font-size: .9rem; }
+    .review a { grid-template-columns: 94px 1fr; }
+    .review :global(strong) { font-size: 1rem; }
+  }
 </style>
