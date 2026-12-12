@@ -27,6 +27,28 @@ test('renovated singles, HATONA and sets publish a refurbished Offer', () => {
   }
 });
 
+test('SK delivery times include the courier once and keep the free shipping threshold', () => {
+  const origin = 'https://www.tonerymaxim.sk';
+  for (const [stock_status, stock_quantity, price, rate, min, max] of [
+    ['instock', 1, 28.99, 3.9, 0, 1],
+    ['instock', null, 29, 0, 0, 1],
+    ['instock', 0, 29, 0, 2, 8],
+    ['outofstock', 0, 12, 3.9, 2, 8],
+    ['onbackorder', 0, 45, 0, 2, 8],
+  ] as const) {
+    const item = { ...fixture('renovated'), stock_status, stock_quantity, price };
+    const { shippingDetails } = JSON.parse(JSON.stringify(productJsonLd(origin, item))).offers;
+    assert.equal(shippingDetails.shippingDestination.addressCountry, 'SK');
+    assert.deepEqual(shippingDetails.shippingRate, { '@type': 'MonetaryAmount', currency: 'EUR', value: rate });
+    assert.deepEqual(shippingDetails.deliveryTime, {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: { '@type': 'QuantitativeValue', minValue: min, maxValue: max, unitCode: 'DAY' },
+      transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
+    });
+  }
+  assert.equal(productJsonLd(origin, { ...fixture('renovated'), price: 0 }).offers, undefined);
+});
+
 test('original and newly made compatible products retain NewCondition', () => {
   for (const type of ['original', 'compatible', 'product']) {
     const data = productJsonLd('https://www.tonerymaxim.sk', fixture(type));

@@ -131,15 +131,20 @@ function productBrandName(product: TmProduct): string | undefined {
   return eligibleBrand(value);
 }
 
+function shippingDays(minValue: number, maxValue: number) {
+  return { '@type': 'QuantitativeValue', minValue, maxValue, unitCode: 'DAY' };
+}
+
 export function productJsonLd(origin: string, product: TmProduct) {
   const url = productDetailUrl(origin, product);
   const image = (Array.isArray(product.images) ? product.images : [product.image]).filter(Boolean).map((v) => absoluteUrl(origin, v));
+  const stock = catalogOfferAvailability(product);
   const availability = {
     in_stock: "https://schema.org/InStock",
     backorder: "https://schema.org/BackOrder",
     pre_order: "https://schema.org/PreOrder",
     unknown: undefined,
-  }[catalogOfferAvailability(product)];
+  }[stock];
   const price = Number(product.price || 0);
   const brand = productBrandName(product);
   const ownIds = isAlternativeCartridge(product) ? cartridgeIdentifiers(product) : undefined;
@@ -175,6 +180,12 @@ export function productJsonLd(origin: string, product: TmProduct) {
         '@type': 'OfferShippingDetails',
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'SK' },
         shippingRate: { '@type': 'MonetaryAmount', currency: 'EUR', value: availableOptions('SK', price, 'dpd_courier').selectedShipping?.price },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          // The product page's 3–10 days for non-stock orders already include 1–2 days in transit.
+          handlingTime: stock === 'in_stock' ? shippingDays(0, 1) : shippingDays(2, 8),
+          transitTime: shippingDays(1, 2),
+        },
         shippingSettingsLink: origin + '/doprava-a-platba',
       },
       hasMerchantReturnPolicy: {
