@@ -3071,3 +3071,14 @@ body.product-detail-body .related-section-stacked .accessory-grid {
 .jump-to-alternatives.has-saving strong { font-size:1.1rem; }
 .jump-to-alternatives.has-saving span:first-of-type { font-weight:500; }
 .jump-to-alternatives.has-saving span:last-child { text-decoration:underline; }
+
+/* The comparison shortcut can come into view before the main buy button.
+   Keep the magnifier with its purchase bar and reserve the right edge for Tomáš. */
+@media (max-width: 880px), (hover: none) and (pointer: coarse) {
+  body.product-detail-body:not(:has(.product-mobile-sticky-cart.is-visible)) .product-mobile-search-shortcut {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .product-detail-page .jump-to-alternatives.has-saving { padding-right: 60px; }
+  .product-detail-page .printer-check-actions { padding-right: 42px; gap: 0 10px; }
+}

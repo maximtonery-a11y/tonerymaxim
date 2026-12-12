@@ -330,7 +330,9 @@ async function checkLayout(page, origin, [width, height, touch]) {
     await columns(page, 1);
   }
   if (phone && width === 390) {
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // The XL savings link can intentionally hide the bar at the top.
+    // Move past the comparison and main action to exercise the real sticky state.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     const bar = page.locator('[data-mobile-sticky-cart].is-visible');
     await bar.waitFor();
     await checkAssistantClearance(page, '[data-mobile-sticky-cart].is-visible');
