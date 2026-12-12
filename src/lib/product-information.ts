@@ -136,7 +136,7 @@ export function productSpecifications(product: Product) {
   const count = Number(name.match(/\b(\d{1,2})\s*ks\b/)?.[1]);
   const pack = count > 1 && (ink || toner) ? count + ' ' + (ink ? (count < 5 ? 'atramentové náplne' : 'atramentových náplní') : (count < 5 ? 'tonery' : 'tonerov')) : '';
   const alternative = isAlternativeCartridge(product);
-  const brand = storefrontBrand(product);
+  const brand = alternative || product.product_type_key === 'original' ? storefrontBrand(product) : '';
   add('Značka', brand, 'tag');
   add('Obsah balenia', field(packKeys) || pack, 'box');
   const colour = present(product.color) || present(product.farba) || field(colourKeys);

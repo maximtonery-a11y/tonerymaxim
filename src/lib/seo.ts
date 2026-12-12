@@ -102,7 +102,7 @@ function productDetailUrl(origin: string, product: TmProduct): string {
 }
 
 function productBrandName(product: TmProduct): string | undefined {
-  const brand = storefrontBrand(product);
+  const brand = isAlternativeCartridge(product) || product.product_type_key === 'original' ? storefrontBrand(product) : '';
   if (brand || isAlternativeCartridge(product)) return brand || undefined;
   const eligibleBrand = (value: unknown) => cleanProductBrand(value) || undefined;
   const taxonomyBrand = Array.isArray(product.brands)

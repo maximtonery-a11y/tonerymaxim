@@ -486,3 +486,39 @@ test('Full GPT catalog preserves all public IDs across batches and refreshes pri
   assert.match(updated.body.split('\r\n')[1], /"11.76","in_stock","5"/);
   assert.ok(updated.body.includes('2026-12-12T08:30:00Z'));
 });
+
+test('Product brand agrees on details, JSON-LD, AI XML and both CSVs for singles and sets', async () => {
+  const { productSpecifications } = await import('../src/lib/product-information.ts');
+  const { productJsonLd } = await import('../src/lib/seo.ts');
+  const { buildGptCatalog } = await import('../src/lib/gpt-catalog.ts');
+  for (const [type, printer, label, expected] of [
+    ['original', 'HP', 'originálny toner', 'HP'],
+    ['original', 'Canon', 'originálny toner', 'Canon'],
+    ['original', 'OKI', 'originálny valec', 'OKI'],
+    ['compatible', 'Brother', 'kompatibilný toner', 'toneryMAXIM'],
+    ['compatible', 'Canon', 'CMYK kompatibilná sada tonerov (4 ks)', 'toneryMAXIM'],
+    ['renovated', 'HP', 'renovovaný toner HATONA', 'Hatona'],
+    ['renovated', 'Canon', 'CMYK renovovaná sada tonerov Hatona (4 ks)', 'Hatona'],
+    ['renovated', 'OKI', 'renovovaný toner', 'Abix'],
+    ['renovated', 'Brother', 'CMYK renovovaná sada tonerov (4 ks)', 'Abix'],
+  ]) {
+    const item = product({ name: printer + ' ' + label, sku: '001', product_brand: printer, product_type_key: type,
+      attributes: [{ name: 'Značka', options: [printer] }], mpn: 'AB123', gtin: '9780306406157' });
+    const facts = productSpecifications(item).facts.filter(f => f.label.startsWith('Značka'));
+    assert.deepEqual(facts.map(f => f.value), [expected]);
+    const ld = productJsonLd(ORIGIN, item);
+    assert.equal(ld.brand?.name, expected);
+    assert.ok(buildAiProductFeed([item], GENERATED_AT).includes('<tm:brand>' + expected + '</tm:brand>'));
+    const csv = buildChatGptProductFeed([item]).body;
+    assert.ok(csv.includes('"' + expected + '","ToneryMAXIM.sk"'));
+    assert.ok((await buildGptCatalog([item], GENERATED_AT)).body.includes('"' + expected + '","' + printer + '"'));
+    if (type !== 'original') {
+      assert.equal(ld.mpn, undefined);
+      assert.ok(csv.endsWith(',"",""\r\n'));
+    }
+  }
+  const unknown = product({ product_type_key: 'product', name: 'Páska', sku: '041955' });
+  assert.equal(productSpecifications(unknown).facts.some(f => f.label === 'Značka'), false);
+  assert.equal(buildChatGptProductFeed([unknown]).count, 0);
+  assert.ok((await buildGptCatalog([unknown], GENERATED_AT)).body.includes('"product","",""'));
+});

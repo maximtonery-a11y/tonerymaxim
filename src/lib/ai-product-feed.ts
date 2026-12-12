@@ -56,7 +56,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const availability = catalogOfferAvailability(product);
     const printerBrand = resolvedPublicationBrand(product);
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
-    const brand = storefrontBrand(product);
+    const brand = isAlternative ? storefrontBrand(product) : printerBrand;
     const oemCodes = text(productOemIdentityValue(product), 1000);
     const ownIds = cartridgeIdentifiers(product);
     const gtin = product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : ownIds.gtin;

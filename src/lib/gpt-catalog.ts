@@ -48,7 +48,7 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
     ids.add(id);
     const type = product.product_type_key || 'product';
     const original = type === 'original';
-    const brand = storefrontBrand(product);
+    const brand = type === 'product' ? '' : storefrontBrand(product);
     const names = new Map<string, string>();
     for (const model of Array.isArray(product.compatible_printers) ? product.compatible_printers : []) {
       const name = clean(stripHtml(String(model ?? '')));
