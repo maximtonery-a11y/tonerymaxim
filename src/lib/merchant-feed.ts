@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { shoppingDescription, shoppingTitle } from "./shopping-text.ts";
 import { approvedListings } from "./merchant-approved-listings.ts";
 import { buildMerchantProducts, type MerchantMaterialType, type MerchantProductType } from "./merchant-products.ts";
 import { getProductsCache, type TmProduct } from "./tm-products-cache.ts";
@@ -286,8 +287,13 @@ export function buildMerchantFeed(
     const labels = product.labels.slice(0, 5);
     const printerBrand = printerBrandFromMerchantProduct(product);
     const approved = curatedListing(product);
-    const title = approved?.title ?? (product.catalogPackTitle || optimizedMerchantTitle(product));
-    let description = approved?.description ?? optimizedMerchantDescription(product, title);
+    const original = approved?.title ?? (product.catalogPackTitle || optimizedMerchantTitle(product));
+    const format = !approved && labels[2]?.startsWith("ads-");
+    const code = product.oemCodes[0] || "";
+    const title = format ? shoppingTitle(original, labels[2], product.materialType, code, product.description) : original;
+    let description = approved?.description ?? (format
+      ? cleanFeedText(shoppingDescription(product.description, code), 5_000)
+      : optimizedMerchantDescription(product, title));
     if (approved && product.printerCompatibility && !approved.hasCuratedPrinterList) {
       description = cleanFeedText(`${product.printerCompatibility} ${approved.description}`, 5_000);
     }
