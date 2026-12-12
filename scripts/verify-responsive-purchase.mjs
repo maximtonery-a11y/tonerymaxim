@@ -58,6 +58,8 @@ async function checkCameraPromotion(page, origin, width, touch) {
     await drawer.getByRole('button', { name: 'Zavrieť menu' }).click();
     await drawer.waitFor({ state: 'hidden' });
     const cards = home.locator('.home-cards');
+    // The consent dialog has priority over the bottom of the page.
+    await page.locator('#tm-cookie-reject').click();
     const news = cards.locator('footer details.news');
     assert.equal(await news.locator('form').isVisible(), false);
     await news.locator('summary').click();
@@ -171,7 +173,13 @@ async function checkPrinterFit(page, origin) {
 
 async function checkPrinterJourney(page, origin) {
   const model = 'Brother DCP-L2512D';
-  await page.goto(origin + '/tlaciarne/brother/brother-dcp-l2512d');
+  await page.goto(origin + '/tlaciarne');
+  await page.locator('.tm-printer-brand-logo--brother').click();
+  const choice = page.locator('.tm-printer-mobile .printer-popular-card').filter({ hasText: 'DCP-L2512D' });
+  await choice.waitFor();
+  assert.equal(await choice.locator('img').count(), 0);
+  await choice.click();
+  await page.waitForURL(origin + '/tlaciarne/brother/brother-dcp-l2512d');
   const listing = page.url();
   const tonerLink = page.locator('a[href="' + productPath + '22"]').first();
   const row = tonerLink.locator('xpath=ancestor::article');
@@ -300,7 +308,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
     await page.goto(origin + productPath + id, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-add-main]').waitFor();
     if (id === 41) {
-      await page.locator('#tm-cookie-reject').click();
+      if (width !== 390) await page.locator('#tm-cookie-reject').click();
       await checkPrinterFit(page, origin);
       if (width === 390) await checkPrinterJourney(page, origin);
     }
