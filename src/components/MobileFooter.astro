@@ -42,6 +42,8 @@ const groups = [
     border-top:4px solid; border-image:linear-gradient(90deg,#00b7ee,#1769df,#e80078,#ffcb00) 1;
     font:inherit; font-size:14px; line-height:1.45; text-align:left;
   }
+  /* Reserve the lower right corner for the launcher above a tall purchase bar. */
+  :global(.product-detail-body) .shop-foot { padding-bottom:calc(58px + env(safe-area-inset-bottom, 0px)); }
   h2 { color:white; font-size:21px; margin:0; letter-spacing:-.5px; }
   p,small { color:#d5e8f7; margin:4px 0 0; font-size:13px; }
   a,summary,button { display:flex; align-items:center; gap:9px; color:white; text-decoration:none; min-height:44px; font-weight:700; cursor:pointer; }
