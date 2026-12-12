@@ -6,7 +6,7 @@
   }
   window.__TM_SMART_SEARCH_MODULE_READY__ = true;
 
-  const CACHE_KEY = "tm_smart_search_v8";
+  const CACHE_KEY = "tm_smart_search_v9";
   const CACHE_TTL = 20 * 60 * 1000;
   const WARMED_AT = "tm_smart_search_warmed_at_v1";
   // Nášepkávač štartuje od 3 znakov. Krátky debounce iba zlučuje veľmi rýchle

@@ -671,11 +671,11 @@ function filteredStaticSuggestions(query: QueryInfo) {
   return { brands, categories };
 }
 
-function sortSuggestionProducts(items: any[], query: string) {
+function sortSuggestionProducts(items: any[], query: string, printerQuery = false) {
   return [...items].sort((a, b) => {
     const typeDiff = (TYPE_ORDER[a.type] || 99) - (TYPE_ORDER[b.type] || 99);
     if (!explicitlyRequestsSpecialChipVariant(query) && typeDiff) return typeDiff;
-    const packDiff = searchPackPriority(b, query) - searchPackPriority(a, query);
+    const packDiff = searchPackPriority(b, query, printerQuery) - searchPackPriority(a, query, printerQuery);
     if (packDiff) return packDiff;
     const relevanceDiff = Number(b.relevance || 0) - Number(a.relevance || 0);
     if (relevanceDiff) return relevanceDiff;
@@ -722,13 +722,13 @@ function findPrinterSuggestions(printers: IndexedPrinter[], query: QueryInfo) {
     });
 }
 
-function findProductSuggestions(items: IndexedProduct[], query: QueryInfo, relatedPackIds = new Set<number>(), includeOem = false) {
+function findProductSuggestions(items: IndexedProduct[], query: QueryInfo, relatedPackIds = new Set<number>(), includeOem = false, printerQuery = false) {
   const candidates = items.filter((item) => relatedPackIds.has(item.product.id) || isLikelyCandidate(item, query));
   return sortSuggestionProducts(
     candidates
       .map((item) => productItem(item, Math.max(relatedPackIds.has(item.product.id) ? 65 : 0, relevanceScore(item, query)), includeOem))
       .filter((item) => item.relevance >= 65),
-    query.raw,
+    query.raw, printerQuery,
   );
 }
 
@@ -801,7 +801,8 @@ export const GET: APIRoute = async ({ url }) => {
     const suggestionItems = relatedPackIds.size
       ? [...new Set([...candidateItems, ...index.items.filter(item => relatedPackIds.has(item.product.id))])]
       : candidateItems;
-    const suggestedProducts = findProductSuggestions(suggestionItems, query, relatedPackIds, includeOem);
+    const printerQuery = exactPrinterProducts.size > 0 || partialPrinterProducts.size > 0;
+    const suggestedProducts = findProductSuggestions(suggestionItems, query, relatedPackIds, includeOem, printerQuery);
     // Nášepkávač je súčasťou bežného katalógu. Bezčipové, OEM-čipové a
     // Hatona varianty v ňom nesmú presakovať iba preto, že sú kompatibilné
     // s nájdenou tlačiarňou. Zobrazia sa len pri výslovnom dopyte na daný typ.

@@ -346,6 +346,32 @@ export function isSearchPack(product: CatalogProduct) {
   return /\b(?:sada|sady|suprava|set|multipack|multi-pack|cmyk|twin)\b/.test(normalize(product.name || product.title || ''));
 }
 
+// The same product objects recur in printer lists, category pages and search.
+// Use the title first: waste bottles and drums can also be filed under Tonery.
+const compatibleRanks = new WeakMap<CatalogProduct, number>();
+export function compatibleSupplyRank(product: CatalogProduct): number {
+  if ((product.product_type_key || product.type) !== 'compatible') return 0;
+  const cached = compatibleRanks.get(product);
+  if (cached !== undefined) return cached;
+  const name = normalize(product.name || product.title);
+  const component = /\b(?:odpad|waste|udrzb|maintenance|servisn|zapekac|fixac|fuser|prenosov|transfer|paska|ribbon|cistiac|cip\b)/.test(name);
+  const drum = /\b(?:foto)?val(?:ec|ce|ca|cov|com|ci)\b|\b(?:drum|opc|imaging unit|image unit|zobrazovac\w* jednotk\w*)\b/;
+  const refill = /\b(?:toner|atrament|napln|kazet|cartridge|ink\b|inkjet)/;
+  const categories = !component && !drum.test(name) && !refill.test(name) && Array.isArray(product.categories)
+    ? normalize(product.categories.map((cat: any) => cat.name || cat.label || cat.slug || cat.value).join(' ')) : '';
+  const isDrum = drum.test(name) || drum.test(categories);
+  const pack = isSearchPack(product) || /\b(?:duopack|dual pack|twinpack|multi pack|[2-9]\s*ks)\b/.test(name);
+  // Toner/ink sets, drum sets, single cartridges, separate drums, then accessories.
+  let rank = 4;
+  if (!component) {
+    if (pack) rank = isDrum ? 1 : 0;
+    else if (isDrum) rank = 3;
+    else if (refill.test(name) || refill.test(categories)) rank = 2;
+  }
+  compatibleRanks.set(product, rank);
+  return rank;
+}
+
 /** An unfinished OEM may name a pack through a printed family alias:
  * CF530A (205A) -> HP 205A CMYK. Require brand AND printer agreement too. */
 export function relatedPrefixPacks(products: CatalogProduct[], matches: CatalogProduct[]) {
@@ -368,7 +394,7 @@ export function relatedPrefixPacks(products: CatalogProduct[], matches: CatalogP
 }
 
 /** Rank only already-matched results; a pack must never widen compatibility. */
-export function searchPackPriority(product: CatalogProduct, query: string) {
+export function searchPackPriority(product: CatalogProduct, query: string, printerQuery = false) {
   const text = normalize(query);
   const name = normalize(product.name || product.title || '');
   const isPack = isSearchPack(product);
@@ -383,7 +409,9 @@ export function searchPackPriority(product: CatalogProduct, query: string) {
       /\b(?:purpur\w*|magenta)\b/, /\b(?:zlt\w*|yellow)\b/];
     return colors.some(color => color.test(text) && color.test(`${name} ${normalize(product.color || '')}`)) ? 2 : 1;
   }
-  if (specificCode) return isPack ? 0 : 1;
+  // A printer model such as HL-L3220CW also looks like a colour-specific OEM.
+  if (specificCode && !printerQuery) return isPack ? 0 : 1;
+  if ((product.product_type_key || product.type) === 'compatible') return -compatibleSupplyRank(product);
   return isPack ? 1 : 0;
 }
 

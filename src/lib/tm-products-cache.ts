@@ -4,7 +4,7 @@ import { fillVerifiedCompatibility } from '../data/catalog-verified-compatibilit
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { TM_PRODUCT_CACHE_ROOT } from './runtime-paths.ts';
-import { analyzeCatalogQuery, productOemIdentityValue, exactPrinterModelMatch, findExactPrinterModelMatches, findExactProductIdentityMatches, partialPrinterModelMatch, partialProductCodeMatch, productPrinterValues, relatedPrefixPacks, searchPackPriority } from './catalog-query.ts';
+import { compatibleSupplyRank, analyzeCatalogQuery, productOemIdentityValue, exactPrinterModelMatch, findExactPrinterModelMatches, findExactProductIdentityMatches, partialPrinterModelMatch, partialProductCodeMatch, productPrinterValues, relatedPrefixPacks, searchPackPriority } from './catalog-query.ts';
 import { normalizedCompletenessRatio, requiredProductCount } from './product-cache-policy.ts';
 import { notifyIndexNowAfterProductSync, type IndexNowResult } from './indexnow.ts';
 import { recordAndAnnotatePrices } from './price-history.ts';
@@ -745,6 +745,8 @@ export function sortProducts(products: TmProduct[]) {
   return [...products].sort((a, b) => {
     const rank = typeRank(a.product_type_key) - typeRank(b.product_type_key);
     if (rank !== 0) return rank;
+    const supply = compatibleSupplyRank(a) - compatibleSupplyRank(b);
+    if (supply !== 0) return supply;
     const stockA = a.stock_status === "instock" ? 0 : 1;
     const stockB = b.stock_status === "instock" ? 0 : 1;
     if (stockA !== stockB) return stockA - stockB;
@@ -1870,12 +1872,13 @@ export function filterProducts(products: TmProduct[], filters: { search?: string
     if (branded) return 2;
     return searchAnalysis.referenceTokens.some((reference) => name.includes(reference)) ? 1 : 0;
   };
+  const printerQuery = exactPrinterProducts.size > 0 || partialPrinterProducts.size > 0;
   const ranked = search ? filtered.sort((left, right) =>
     (explicitlyRequestsSpecialChipVariant(filters.search || '') ? 0 : typeRank(left.product_type_key) - typeRank(right.product_type_key))
-    || searchPackPriority(right, filters.search || '') - searchPackPriority(left, filters.search || '')
+    || searchPackPriority(right, filters.search || '', printerQuery) - searchPackPriority(left, filters.search || '', printerQuery)
     || visibleReferenceRank(right) - visibleReferenceRank(left)
     || Number(exactSearchScores.get(right) || 0) - Number(exactSearchScores.get(left) || 0)
-    || String(left.name || "").localeCompare(String(right.name || ""), "sk")) : filtered;
+    || String(left.name || "").localeCompare(String(right.name || ""), "sk")) : sortProducts(filtered);
 
   productCache.set(filterKey, ranked);
   while (productCache.size > FILTERED_PRODUCTS_CACHE_MAX) {

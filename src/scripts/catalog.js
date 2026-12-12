@@ -118,7 +118,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   const CART_KEY = "tm_cart_v1";
 
-  const CATALOG_CACHE_VERSION = "tm_catalog_v5";
+  const CATALOG_CACHE_VERSION = "tm_catalog_v6";
   const CATALOG_CACHE_TTL = 10 * 60 * 1000;
 
   let currentPage = 1;
@@ -175,28 +175,6 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       // Detail produktu sa načíta aj bez rýchlej cache.
     }
   }
-
-  function typeRank(product) {
-    const key = product?.product_type_key || "product";
-    if (key === "compatible") return 0;
-    if (key === "original") return 1;
-    if (key === "renovated") return 2;
-    return 3;
-  }
-
-  function sortProducts(products) {
-    return [...(products || [])].sort((a, b) => {
-      const rank = typeRank(a) - typeRank(b);
-      if (rank !== 0) return rank;
-
-      const stockA = a.stock_status === "instock" ? 0 : 1;
-      const stockB = b.stock_status === "instock" ? 0 : 1;
-      if (stockA !== stockB) return stockA - stockB;
-
-      return String(a.name || "").localeCompare(String(b.name || ""), "sk");
-    });
-  }
-
 
   function filterLabel(kind, value) {
     const labels = {
@@ -804,13 +782,12 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       return;
     }
 
-    // Textové vyhľadávanie už zoradil server podľa kódu, farby a požadovaného balenia.
-    const sortedProducts = currentSearch ? products : sortProducts(products);
-    status.textContent = `Načítané produkty: ${sortedProducts.length}`;
+    // Server zoradí celý výpis pred stránkovaním aj pri zmene filtrov.
+    status.textContent = `Načítané produkty: ${products.length}`;
 
     let previousMobileGroup = "";
 
-    sortedProducts.forEach((product) => {
+    products.forEach((product) => {
       const type = typeData(product);
       const chip = chipVariant(product);
       const mobileGroupKey = type.key || "product";
