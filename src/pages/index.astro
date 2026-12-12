@@ -3,7 +3,6 @@ import MobileActions from "../components/MobileActions.astro";
 import MobilePrinterHero from "../components/MobilePrinterHero.astro";
 import { cachedHeureka } from "../lib/heureka-reviews";
 import { heurekaDisplay } from "../lib/heureka-display";
-import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
 import "../styles/global.css";
 import "../styles/hero.css";
 import "../styles/benefits.css";
@@ -13,7 +12,7 @@ import "../styles/home-mobile.css";
 import Header from "../components/Header.astro";
 import HeroSearch from "../components/HeroSearch.astro";
 import PhotoSearchPromo from "../components/PhotoSearchPromo.astro";
-import { PHOTO_GUIDE_MENU_LABEL, PHOTO_GUIDE_PATH, PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
+import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 import ProductFinder from "../components/ProductFinder.astro";
 import Benefits from "../components/Benefits.astro";
 import AccountBenefits from "../components/AccountBenefits.astro";
@@ -21,7 +20,7 @@ import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import logo420 from "../assets/tonerymaxim-logo-420.webp";
 import mobileLogo from "../assets/tonerymaxim-logo-840.webp";
-import tmHelpVisual from "../assets/tm-help-kontaktujte-final.jpg";
+import MobileHomeCards from "../components/MobileHomeCards.astro";
 import SeoHead from "../components/SeoHead.astro";
 import { organizationJsonLd, websiteJsonLd } from "../lib/seo";
 
@@ -48,7 +47,7 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
       <main>
         <section class="tm-mobile-home-final" aria-label="Mobilná úvodná stránka ToneryMaxim">
           <div class="tm-mobile-topbar">
-            <button class="tm-mobile-menu-button" type="button" aria-label="Otvoriť menu" aria-expanded="false" data-tm-mobile-menu-toggle>
+            <button class="tm-mobile-menu-button" type="button" aria-label="Otvoriť menu" aria-expanded="false" aria-controls="shop-menu" aria-haspopup="dialog" data-tm-mobile-menu-toggle>
               <span></span>
               <span></span>
               <span></span>
@@ -69,54 +68,6 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
             </a>
 
             <MobileActions />
-          </div>
-
-          <div class="tm-mobile-drawer" data-tm-mobile-menu aria-hidden="true">
-            <div class="tm-mobile-drawer-panel">
-              <div class="tm-mobile-drawer-head">
-                <strong>Menu</strong>
-                <button type="button" aria-label="Zavrieť menu" data-tm-mobile-menu-close>×</button>
-              </div>
-
-              <section>
-                <strong>Môj účet</strong>
-                <a href="/prihlasenie">Prihlásenie</a>
-                <a href="/ucet">Môj účet</a>
-                <a href="/ucet/objednavky">Moje objednávky</a>
-              </section>
-
-              <section>
-                <strong>Informácie a pomoc</strong>
-                <a href="/o-nas">O nás</a>
-                <a href="/kontakt">Kontakt</a>
-                <a href="/faq">FAQ – časté otázky</a>
-                <a href="/poradna">Odborná poradňa</a>
-                {showLabelSearch && <a href={PHOTO_GUIDE_PATH}>{PHOTO_GUIDE_MENU_LABEL}</a>}
-                <a href={HP_TONER_HELP_PATH}>HP+ a kompatibilné tonery</a>
-                <a href="/doprava-a-platba">Doprava a platba</a>
-                <a href="/toner-bez-starosti">Toner bez starostí</a>
-                <a href="/spatny-odber-tonerov">Spätný odber tonerov</a>
-                <a href="/vernostny-program">Vernostný program</a>
-                <a href="/reklamacie">Reklamácie</a>
-                <a href="/reklamacia-online">Reklamácia online</a>
-                <a href="/odstupenie-od-zmluvy">Odstúpenie od zmluvy</a>
-                <a href="/obchodne-podmienky">Obchodné podmienky</a>
-                <a href="/ochrana-osobnych-udajov">Ochrana osobných údajov</a>
-                <a href="/partneri-a-tretie-strany">Partneri a tretie strany</a>
-                <a href="/cookies">Informácie o cookies</a>
-                <a href="/cookies#nastavenia" data-open-cookie-settings>Upraviť nastavenia cookies</a>
-              </section>
-
-              <section>
-                <strong>Ponuka</strong>
-                <a href="/tonery">Tonery</a>
-                <a href="/atramentove-naplne">Atramentové náplne</a>
-                <a href="/opticke-valce">Valce</a>
-                <a href="/komponenty-do-tlaciarni">Komponenty</a>
-                <a href="/kalendare/">Kalendáre 2027</a>
-              </section>
-
-            </div>
           </div>
 
           <div class="tm-mobile-content">
@@ -197,20 +148,7 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
               </a>
             </nav>
 
-            <AccountBenefits mobile />
-
-            <section class="tm-mobile-help-card" aria-label="Pomoc s výberom">
-              <a class="tm-mobile-help-card-link" href="/kontakt" aria-label="Kontaktujte nás">
-                <img class="tm-mobile-help-card-image" src={tmHelpVisual.src} alt="Potrebujete poradiť? Sme tu pre vás. Kontaktujte nás." width={tmHelpVisual.width} height={tmHelpVisual.height} loading="lazy" decoding="async" />
-              </a>
-            </section>
-
-            <div class="tm-mobile-footer-lock" aria-label="Copyright">
-              <span>© 2026 ToneryMaxim.sk</span>
-              <nav aria-label="Ďalšie odkazy">
-                <a href="/cookies#nastavenia" data-open-cookie-settings>Cookies</a>
-              </nav>
-            </div>
+            <MobileHomeCards />
           </div>
         </section>
 
@@ -251,33 +189,10 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
         </section>
       </main>
 
-      <Footer showTrust={false} />
+      <Footer showTrust={false} mobileNewsletter={false} />
       <FloatingAdvisor />
     </div>
 
-    <script>
-      const menuToggle = document.querySelector('[data-tm-mobile-menu-toggle]');
-      const menu = document.querySelector('[data-tm-mobile-menu]');
-      const menuClose = document.querySelector('[data-tm-mobile-menu-close]');
-
-      function setMenu(open: boolean) {
-        if (!menu || !menuToggle) return;
-        menu.classList.toggle('is-open', open);
-        menu.setAttribute('aria-hidden', String(!open));
-        menuToggle.setAttribute('aria-expanded', String(open));
-        document.documentElement.classList.toggle('tm-menu-open', open);
-      }
-
-      menuToggle?.addEventListener('click', () => setMenu(!menu?.classList.contains('is-open')));
-      menuClose?.addEventListener('click', () => setMenu(false));
-      menu?.addEventListener('click', (event) => {
-        if (event.target === menu) setMenu(false);
-        if (event.target instanceof Element && event.target.closest('a')) setMenu(false);
-      });
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') setMenu(false);
-      });
-    </script>
     <style>
       .geo-guide{padding:8px 0 24px}.geo-guide-details{max-width:1180px;margin:0 auto;border-top:1px solid #e4e8ef;border-bottom:1px solid #e4e8ef}.geo-guide-details summary{padding:15px 4px;cursor:pointer;font-weight:800;color:#18304f;list-style-position:inside}.geo-guide-content{padding:0 4px 17px}.geo-guide-content p{max-width:1000px;margin:7px 0;line-height:1.6;color:#475569}.geo-guide-content nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}.geo-guide-content nav a{font-weight:700;text-underline-offset:3px}@media(max-width:760px){.geo-guide{display:none!important}}
       .business-entry{padding:10px 0 20px;background:#fff}.business-entry-panel{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:28px 32px;border:1px solid #cfe2f2;border-radius:25px;background:linear-gradient(135deg,#061735,#0a3268);box-shadow:0 18px 48px rgba(6,23,53,.14)}.business-entry-panel>div{max-width:700px}.business-entry-panel span{color:#8ed7ff;font-size:12px;font-weight:950;letter-spacing:.07em;text-transform:uppercase}.business-entry-panel h2{margin:7px 0 9px;color:#fff;font-size:clamp(24px,3vw,36px);line-height:1.1}.business-entry-panel p{margin:0;color:#d8e6f7;line-height:1.55}.business-entry-actions{flex:0 0 auto;display:grid;gap:9px}.business-entry-actions a{display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 18px;border:1px solid #89cfff;border-radius:999px;color:#fff;font-weight:900;text-align:center;text-decoration:none}.business-entry-actions a:last-child{border-color:#fff;background:#fff;color:#061735}.business-entry-actions a span{color:inherit;font-size:18px}@media(max-width:760px){.business-entry{padding:0 14px 18px}.business-entry-panel{align-items:flex-start;flex-direction:column;padding:22px;border-radius:22px}.business-entry-actions{width:100%}.business-entry-actions a{width:100%;box-sizing:border-box}}

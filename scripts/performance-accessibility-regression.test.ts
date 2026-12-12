@@ -64,12 +64,13 @@ test('responsive logo markup keeps intrinsic ratio and high-density sources', as
   assert.match(home, /srcset=\{`\$\{logo420\.src\} 420w, \$\{mobileLogo\.src\} 840w`\}/);
 });
 
-test('homepage help image keeps source pixels and cannot be stretched', async () => {
+test('mobile help has readable contact actions and the subscription requires consent', async () => {
   const home = await read('src/pages/index.astro');
-  const homeCss = await read('src/styles/home-mobile.css');
-
-  assert.match(home, /src=\{tmHelpVisual\.src\}/);
-  assert.match(home, /width=\{tmHelpVisual\.width\} height=\{tmHelpVisual\.height\}/);
-  assert.match(homeCss, /\.tm-mobile-help-card-image\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;/s);
-  assert.match(homeCss, /\.tm-mobile-help-card-image\s*\{[^}]*max-height:\s*160px;[^}]*object-fit:\s*contain;/s);
+  const cards = await read('src/components/MobileHomeCards.astro');
+  assert.match(home, /<MobileHomeCards \/>/);
+  assert.match(cards, /href="tel:\+421917859206"/);
+  assert.match(cards, /href="mailto:info@tonerymaxim\.sk"/);
+  assert.match(cards, /<input type="checkbox" required/);
+  assert.match(cards, /data-open-cookie-settings/);
+  assert.doesNotMatch(home, /tmHelpVisual/);
 });

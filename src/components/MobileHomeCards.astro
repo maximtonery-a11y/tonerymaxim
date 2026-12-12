@@ -1,0 +1,153 @@
+---
+import Icon from "./MobileIcon.astro";
+---
+<div class="home-cards">
+  <section class="card" data-guest-link>
+    <h2>Výhody zákazníckeho účtu</h2>
+    <div class="feature">
+      <b class="tile pink">5 %</b>
+      <div><strong>Zľava po registrácii</strong><p>Na prvý nákup do 30 dní.</p></div>
+    </div>
+    <div class="feature">
+      <b class="tile green">7 %</b>
+      <div><strong>Odmena po dokončení objednávky</strong><p>Na ďalší nákup kompatibilných tonerov.</p></div>
+    </div>
+    <div class="feature">
+      <span class="tile"><Icon name="printer" /></span>
+      <div><strong>Uložené tlačiarne</strong><p>Vhodné náplne nájdete bez hľadania.</p></div>
+    </div>
+    <div class="feature">
+      <span class="tile yellow"><Icon name="heart" /></span>
+      <div><strong>Uložené tonery</strong><p>Obľúbenú náplň objednáte znova.</p></div>
+    </div>
+    <a class="action" href="/registracia">Vytvoriť účet a získať 5 % <Icon name="arrow" /></a>
+    <a class="secondary" href="/vernostny-program">Ako fungujú odmeny?</a>
+  </section>
+
+  <section class="card" data-member-link hidden>
+    <h2>Môj účet</h2>
+    <a class="feature" href="/ucet/tlaciarne"><span class="tile"><Icon name="printer" /></span>Moje tlačiarne<Icon name="next" /></a>
+    <a class="feature" href="/ucet/objednavky"><span class="tile green"><Icon name="box" /></span>Moje objednávky<Icon name="next" /></a>
+    <a class="feature" href="/ucet/produkty"><span class="tile yellow"><Icon name="heart" /></span>Uložené produkty<Icon name="next" /></a>
+    <a class="secondary" href="/ucet/odmeny">Moje odmeny</a>
+  </section>
+
+  <section class="card help">
+    <h2><span class="tile green"><Icon name="chat" /></span>Potrebujete poradiť?</h2>
+    <p>Pomôžeme vám vybrať správnu náplň.</p>
+    <a href="tel:+421917859206"><Icon name="phone" />+421 917 859 206</a>
+    <a href="mailto:info@tonerymaxim.sk"><Icon name="mail" />Napísať správu</a>
+  </section>
+
+  <section class="card business">
+    <h2><span class="tile"><Icon name="office" /></span>Pre firmy, školy a prevádzky</h2>
+    <p>Koľko vás stojí jedna strana? Porovnáme náklady podľa faktúry alebo zoznamu tlačiarní.</p>
+    <a class="action" href="/firemna-tlac">Bezplatná kontrola nákladov <Icon name="arrow" /></a>
+    <a class="secondary" href="/kalkulacka-ceny-tlace"><Icon name="calc" />Vypočítať cenu za stranu</a>
+  </section>
+
+  <section class="card">
+    <h2><span class="tile"><Icon name="mail" /></span>Novinky a akcie</h2>
+    <form data-footer-newsletter>
+      <input type="email" name="email" required autocomplete="email" aria-label="Váš e-mail" placeholder="Váš e-mail" />
+      <label>
+        <input type="checkbox" required />
+        <span>Súhlasím so zasielaním marketingových informácií. <a href="/newsletter">Viac o newsletteri</a></span>
+      </label>
+      <button class="action" type="submit">Prihlásiť na odber <Icon name="arrow" /></button>
+      <p data-footer-newsletter-message hidden></p>
+    </form>
+  </section>
+
+  <footer>
+    <nav aria-label="Užitočné odkazy">
+      <a href="/kontakt">Kontakt</a>
+      <a href="/doprava-a-platba">Doprava a platba</a>
+      <a href="/reklamacie">Reklamácie</a>
+      <a href="/ochrana-osobnych-udajov">Ochrana údajov</a>
+      <a href="/cookies#nastavenia" data-open-cookie-settings>Nastavenia cookies</a>
+    </nav>
+    <small>© {new Date().getFullYear()} ToneryMaxim.sk</small>
+  </footer>
+</div>
+
+<script>
+  // Only watch controls under the launcher. No per-scroll layout reads.
+  const launcher = document.querySelector<HTMLElement>('[data-ai-sales-assistant]');
+  const mobile = matchMedia('(hover: none) and (pointer: coarse), (max-width: 760px)');
+  let observer: IntersectionObserver | undefined;
+  function watchControls() {
+    observer?.disconnect();
+    launcher?.classList.remove('over-home-control');
+    if (!launcher || !mobile.matches || !('IntersectionObserver' in window)) return;
+    const style = getComputedStyle(launcher);
+    const top = Math.max(0, innerHeight - parseFloat(style.bottom) - 54);
+    const left = Math.max(0, innerWidth - parseFloat(style.right) - 54);
+    const covered = new Set<Element>();
+    observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) covered.add(entry.target);
+        else covered.delete(entry.target);
+      }
+      launcher?.classList.toggle('over-home-control', covered.size > 0);
+    }, { rootMargin: `-${top}px 0px 0px -${left}px` });
+    document.querySelectorAll('.home-cards a, .home-cards form').forEach(el => observer?.observe(el));
+  }
+  watchControls();
+  window.addEventListener('resize', watchControls);
+  mobile.addEventListener('change', watchControls);
+</script>
+
+<style>
+  :global(.tm-ai-assistant.over-home-control:not(.is-open)) {
+    visibility:hidden;
+    pointer-events:none;
+  }
+  .home-cards { display:grid; gap:14px; font-size:14px; line-height:1.4; }
+  .card { padding:14px; border-radius:15px; background:white; border:1px solid #dfeaf4; box-shadow:var(--card-shadow); }
+  .card[hidden] { display:none; }
+  h2, .feature, .action, .secondary, .help a, footer a {
+    display:flex; align-items:center; gap:10px; min-height:44px;
+  }
+  h2 { margin:0 0 8px; min-height:0; font-size:19px; line-height:1.2; letter-spacing:-.55px; }
+  .feature { min-height:54px; padding:6px 0; }
+  .feature > :global(svg) { margin-left:auto; }
+  p { color:#425870; margin:0; }
+  .feature p { font-size:13px; margin-top:2px; }
+  .tile { display:grid; place-items:center; border-radius:11px; background:#e8f4ff; color:#075b93; font-size:15px; flex:0 0 40px; height:40px; }
+  .pink { color:#b50062; background:#ffe9f4; }
+  .green { color:#037560; background:#d2f3e7; }
+  .yellow { color:#896000; background:#fff3cb; }
+  a { text-decoration:none; color:inherit; font-weight:700; }
+  .action, .secondary { justify-content:center; text-align:center; }
+  .action {
+    border:0; width:100%; min-height:46px; border-radius:12px; background:#063354; color:white;
+    margin-top:12px; padding:10px; font:inherit; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .action:disabled { opacity:.65; }
+  .secondary { margin:3px 0 -7px; color:#006655; }
+  .home-cards :global(svg) { flex:none; }
+  .help { background:#effbf7; border-color:#a1dbca; }
+  .help p { margin-bottom:5px; }
+  .help a { font-size:15px; width:fit-content; }
+  .help :global(svg) { color:#00725f; }
+  .business { background:linear-gradient(130deg,#fff,#e4f6ff); border-color:#b9daf1; }
+  .business h2 { font-size:18px; }
+  input[type=email] { width:100%; height:46px; border:1px solid #aebed0; border-radius:10px; padding:0 12px; font-size:16px; }
+  label { display:flex; align-items:flex-start; gap:9px; margin:12px 0; font-size:13px; color:#465975; }
+  label a { text-decoration:underline; font-weight:inherit; }
+  input[type=checkbox] { width:18px; height:18px; margin:0; flex:none; accent-color:#00725f; }
+  form p { margin-top:10px; }
+  .is-error { color:#ae1939; }
+  .is-success { color:#006655; }
+  footer { padding:0 4px; }
+  footer nav { display:grid; grid-template-columns:max-content auto; column-gap:22px; font-size:13px; }
+  footer a { width:fit-content; }
+  footer a:last-child { grid-column:1/-1; }
+  small { font-size:12px; color:#536578; }
+  @media(max-width:360px) {
+    .card { padding:12px; }
+    .action { font-size:14px; gap:6px; }
+    footer nav { column-gap:12px; }
+  }
+</style>

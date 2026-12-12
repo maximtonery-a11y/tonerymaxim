@@ -8,8 +8,12 @@ const read = (path: string) => readFileSync(path, "utf8");
 test("kalendáre sú v mobilnom menu domovskej aj ostatných stránok", () => {
   const home = read("src/pages/index.astro");
   const header = read("src/components/Header.astro");
-  assert.match(home, /<a href="\/kalendare\/">Kalendáre 2027<\/a>/);
-  assert.match(header, /<a href="\/kalendare\/">Kalendáre 2027<\/a>/);
+  const menu = read("src/components/MobileMenu.astro");
+  assert.match(header, /<MobileMenu \/>/);
+  assert.match(menu, /"\/kalendare\/", "Kalendáre 2027"/);
+  for (const source of [home, header, read("src/pages/tlaciarne.astro"), read("src/pages/tlaciarne/[brand].astro")]) {
+    assert.match(source, /aria-controls="shop-menu"/);
+  }
   assert.match(home, /data-tm-mobile-menu/);
   assert.match(header, /data-tm-global-menu/);
 });
