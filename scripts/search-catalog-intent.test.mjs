@@ -34,7 +34,28 @@ test('choose the unique part over an ambiguous family and protect external keywo
   assert.equal(result.get('hp cf411a'),b);
 });
 
-import {groupName, keywordRoute, searchAd} from './search-catalog-plan.mjs';
+import {groupName, keywordRoute, sameProductAd, searchAd} from './search-catalog-plan.mjs';
+
+test('preserves the reviewed Epson 26XL ad and its verified product destination', () => {
+  const product = {
+    id: '53008', brand: 'Epson', kind: 'ink', color: 'CMYK', isSet: true, refurbished: false,
+    url: 'https://www.tonerymaxim.sk/produkt/epson-26xl-5-farebna-kompatibilna-sada-atramentovych-naplni-5-ks',
+  };
+  const group = groupName(product);
+  const {ad} = searchAd(product, group);
+  const {headlines, descriptions} = ad.responsiveSearchAd;
+  assert.deepEqual(ad.finalUrls, [product.url]);
+  assert.equal(headlines.length, 15);
+  assert.deepEqual(headlines.filter(item => item.pinnedField === 'HEADLINE_1').map(item => item.text), [
+    'Sada náplní Epson 26XL', 'Epson 26XL – sada 5 náplní', '5 náplní pre Epson 26XL',
+  ]);
+  assert.equal(descriptions.length, 4);
+  assert.deepEqual(descriptions[0], {
+    text: 'Kompatibilná sada Epson 26XL obsahuje päť náplní s čipom.', pinnedField: 'DESCRIPTION_1',
+  });
+  assert.equal(sameProductAd({...ad, finalUrls: [product.url + '-ina']}, ad), false);
+  assert.notEqual(groupName({...product, url: product.url + '-ina'}), group);
+});
 for (const [id, code, short, slug, model, pages, plus] of [
   ['37617','CF226A','26A','cf226a','M402dn','3 100',false],
   ['37717','W1350A','135A','w1350a-135a','M207dw','1 100',true],
