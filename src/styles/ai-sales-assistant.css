@@ -1067,3 +1067,6 @@
     pointer-events:none;
   }
 }
+
+/* Choosing a mode before typing should leave a prompt in the conversation. */
+.tm-ai-assistant.is-started .tm-ai-msg--welcome:only-child { display:grid !important; }

@@ -1110,6 +1110,35 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    const catalog = document.querySelector('.product-seo-relations');
+    if (catalog) {
+      // The server-rendered links stay available without JS and on wide screens.
+      catalog.querySelectorAll('.catalog-toggle').forEach(button => {
+        button.addEventListener('click', () => {
+          const opening = button.getAttribute('aria-expanded') !== 'true';
+          button.setAttribute('aria-expanded', String(opening));
+          if (opening && (button.getBoundingClientRect().bottom > window.innerHeight - 280)) button.scrollIntoView({ block: 'start', behavior: 'instant' });
+        });
+      });
+      const search = catalog.querySelector('.catalog-model-filter input');
+      if (search) {
+        const normalize = value => value.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const links = Array.from(search.closest('.catalog-links').querySelectorAll('a'),
+          link => ({ link, name: normalize(link.textContent) }));
+        const status = catalog.querySelector('[role="status"]');
+        search.addEventListener('input', () => {
+          const term = normalize(search.value);
+          let found = 0;
+          for (const { link, name } of links) {
+            const match = name.includes(term);
+            link.classList.toggle('is-filtered', !match);
+            if (match) found++;
+          }
+          status.textContent = !term ? '' : found ? `Počet výsledkov: ${found}` : 'Model sa v zozname nenašiel. Skúste kratší kód.';
+        });
+      }
+      catalog.classList.add('is-ready');
+    }
     bindProductDescription();
     updateCartBadge();
     loadProduct();

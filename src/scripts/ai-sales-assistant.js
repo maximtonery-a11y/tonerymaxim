@@ -82,7 +82,6 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   const topCartTotal = root.querySelector('[data-ai-cart-total-top]');
   const mobileQuery = window.matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)');
   const initialMessagesHtml = messages.innerHTML;
-  setPanelSize(state.size);
 
   function openPanel() {
     if (document.querySelector('.tm-cookie-consent.tm-cookie-is-open')) return;
@@ -196,14 +195,22 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     if(!item||!Array.isArray(sources)||!sources.length)return;
     const box=document.createElement('div');box.className='tm-ai-msg__sources';box.innerHTML=`<b>Priame odkazy:</b> ${sources.slice(0,4).map(source=>`<a href="${escapeHtml(source.url||'/faq')}" data-ai-source>${escapeHtml(source.label||'Viac informácií')}</a>`).join(' · ')}`;item.appendChild(box);
   }
-  if(saved.uiMessages){
-    messages.innerHTML=saved.uiMessages;
-    state.started=true;
-    root.classList.add('is-started');
-    home.hidden=true;
-    back.hidden=false;
-    setExperience(state.mode==='shop'||state.cart.length?'shop':'advice');
+  // Every page saves the welcome card. Only resume a conversation with actual messages.
+  // Older tabs can also have uiStarted set with just the welcome card.
+  if (saved.uiMessages && saved.uiStarted !== false && saved.uiMessages !== initialMessagesHtml) {
+    messages.innerHTML = saved.uiMessages;
   }
+  state.started = Boolean(messages.querySelector('.tm-ai-msg:not(.tm-ai-msg--welcome)'));
+  if (state.started) {
+    root.classList.add('is-started');
+    home.hidden = true;
+    back.hidden = false;
+    setExperience(state.mode === 'shop' || state.cart.length ? 'shop' : 'advice');
+  } else {
+    messages.innerHTML = initialMessagesHtml;
+  }
+  // Sizing also persists the panel, so restore the saved contents first.
+  setPanelSize(state.size);
   function openHandoff(question='',reason='customer_request'){
     if(!handoff)return;
     handoff.hidden=false;handoff.classList.remove('is-success');handoff.dataset.reason=reason;

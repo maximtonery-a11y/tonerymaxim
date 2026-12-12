@@ -321,6 +321,11 @@ async function checkProductDock(page, width, height) {
   }
   await page.locator('[data-ai-toggle]').click();
   await page.locator('[data-ai-panel]').waitFor();
+  // This is a later product in the same tab, with no conversation started.
+  await page.locator('[data-ai-home]').waitFor();
+  await page.locator('[data-ai-mode="shop"]').click();
+  await page.locator('.tm-ai-msg--welcome').waitFor();
+  await page.locator('[data-ai-back]').click();
   await bar.waitFor({ state: 'hidden' });
   await page.locator('[data-ai-close]').click();
   await action.waitFor();
@@ -384,7 +389,18 @@ async function checkLayout(page, origin, [width, height, touch]) {
       await page.locator('[data-accessories-section] [data-related-id="91"]').waitFor();
     }
   }
-  if (phone && width <= 430) await checkProductDock(page, width, height);
+  if (phone && width <= 430) {
+    const models = page.locator('#catalog-model a');
+    const toggle = page.locator('[aria-controls="catalog-model"]');
+    assert.equal(await models.count(), 2);
+    assert.equal(await models.first().isVisible(), false);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(await models.first().isVisible() && await models.last().isVisible());
+    await toggle.click();
+    assert.equal(await models.first().isVisible(), false);
+    await checkProductDock(page, width, height);
+  }
   if (width === 390) {
     await page.setViewportSize({ width: height, height: width });
     await page.waitForSelector('html.tm-device-mobile-landscape');
@@ -413,6 +429,12 @@ async function checkLayout(page, origin, [width, height, touch]) {
   if (phone) {
     assert.equal(await page.locator('[data-ai-nudge]').isVisible(), false);
     assert.ok(await page.locator('.return-to-product').isVisible());
+    const launcher = await page.locator('[data-ai-toggle]').boundingBox();
+    const controls = page.locator('.comparison-button:visible, [data-more]:visible, .add-main:visible, .buy-now:visible');
+    for (const control of await controls.all()) {
+      const box = await control.boundingBox();
+      assert.ok(box.x + box.width <= launcher.x, 'purchase controls clear the assistant during scrolling');
+    }
     assert.equal(await page.locator('[data-mobile-sticky-add]').isVisible(), false);
   }
   const card = page.locator('[data-alternative-id="11"]');

@@ -133,6 +133,14 @@ const brandLinks = [...new Map(
     .filter(Boolean)
     .map((brand) => [brand!.slug, { href: `/znacky/${brand!.slug}`, label: brand!.name }]),
 ).values()];
+const catalogGroups = [
+  { key: 'oem', title: 'Podľa OEM označenia', label: 'Kód produktu (OEM)', few: 'kódy', many: 'kódov', links: oemLinks,
+    icon: 'M3 5v14M6 5v14M10 5v14M14 5v14M16 5v14M21 5v14' },
+  { key: 'model', title: 'Podľa modelu tlačiarne', label: 'Model tlačiarne', few: 'modely', many: 'modelov', links: printerLinks.slice(0, 30),
+    icon: 'M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM17 11h1' },
+  { key: 'brand', title: 'Podľa značky tlačiarne', label: 'Značka tlačiarne', few: 'značky', many: 'značiek', links: brandLinks,
+    icon: 'M3 3h9l9 9a1.5 1.5 0 0 1 0 2l-7 7a1.5 1.5 0 0 1-2 0l-9-9zM8 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2' },
+].filter(group => group.links.length);
 const material = productMaterial(product) || productMaterial({ name: specs.rawType });
 const detailChipVariant = material === "toner" || material === "ink" ? chipVariant(product) : null;
 const productSafetyRows = [
@@ -222,26 +230,34 @@ const initialProductJson = JSON.stringify(interactiveProduct)
               )}
             </div>
           </section>
-          {(oemLinks.length > 0 || printerLinks.length > 0 || brandLinks.length > 0) && (
+          {catalogGroups.length > 0 && (
             <nav class="product-seo-relations" aria-label="Súvisiace katalógové odkazy">
-              {oemLinks.length > 0 && (
-                <section>
-                  <h2>Podľa OEM označenia</h2>
-                  <div>{oemLinks.map((item) => <a href={item.href}>{item.label}</a>)}</div>
+              {catalogGroups.map(({ key, title, label, icon, links, few, many }) => (
+                <section class:list={['catalog-group', { 'is-single': links.length === 1 }]}>
+                  <h2>{title}</h2>
+                  <svg class="catalog-symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={icon} /></svg>
+                  {links.length > 1 && (
+                    <button class="catalog-toggle" type="button" aria-controls={`catalog-${key}`} aria-expanded="false">
+                      <span>{label}</span>
+                      <small>{links.length} {links.length < 5 ? few : many}</small>
+                    </button>
+                  )}
+                  <div class="catalog-links" id={`catalog-${key}`}>
+                    {key === 'model' && links.length > 5 && (
+                      <div class="catalog-model-filter">
+                        <input type="search" autocomplete="off" placeholder="Hľadať model tlačiarne" aria-label="Hľadať v zozname modelov" />
+                        <span role="status"></span>
+                      </div>
+                    )}
+                    {links.map(item => (
+                      <a href={item.href}>
+                        {links.length === 1 && <span class="catalog-label">{label}</span>}
+                        {item.label}
+                      </a>
+                    ))}
+                  </div>
                 </section>
-              )}
-              {printerLinks.length > 0 && (
-                <section>
-                  <h2>Podľa modelu tlačiarne</h2>
-                  <div>{printerLinks.slice(0, 30).map((item) => <a href={item.href}>{item.label}</a>)}</div>
-                </section>
-              )}
-              {brandLinks.length > 0 && (
-                <section>
-                  <h2>Podľa značky tlačiarne</h2>
-                  <div>{brandLinks.map((item) => <a href={item.href}>{item.label}</a>)}</div>
-                </section>
-              )}
+              ))}
             </nav>
           )}
         </div>
