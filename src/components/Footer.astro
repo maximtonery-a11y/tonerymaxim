@@ -4,6 +4,7 @@ import HeurekaSummary from "./HeurekaSummary.astro";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
 import "../styles/footer.css";
 import CookieConsent from "./CookieConsent.astro";
+import pcLogo from "../assets/tonerymaxim-logo-420.webp";
 import siteLogo from "../assets/tonerymaxim-mobile-approved-logo.png";
 
 const { showTrust = true, mobileNewsletter = true } = Astro.props;
@@ -50,7 +51,10 @@ const shippingLogos = [
   <div class="wrap footer-main">
     <div class="footer-brand">
       <a class="footer-logo" href="/" aria-label="ToneryMaxim.sk">
-        <img src={siteLogo.src} alt="ToneryMaxim" width="1270" height="222" loading="lazy" decoding="async" />
+        <picture>
+          <source media="(min-width: 1024px) and (hover: hover) and (pointer: fine)" srcset={pcLogo.src} />
+          <img src={siteLogo.src} alt="ToneryMaxim" width="1270" height="222" loading="lazy" decoding="async" />
+        </picture>
       </a>
       <p>Slovenský špecialista na tonery, atramentové náplne a komponenty pre tlačiarne.</p>
       <form class="footer-newsletter" data-footer-newsletter>

@@ -32,6 +32,15 @@ async function checkCameraPromotion(page, origin, width, touch) {
   assert.equal(loaded.some(url => url.endsWith('/images/qr-hladat-fotkou.png')), !touch);
   const box = await start.boundingBox();
   assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1 && box.height >= 44);
+  if (!touch && width >= 1024) {
+    // All three desktop actions must fit inside the strip even after CSS bundling.
+    const actions = [box, await qr.boundingBox(), await home.locator('.photo-guide').boundingBox()];
+    for (const [i, action] of actions.entries()) {
+      assert.ok(action && action.y >= cameraBox.y - 1 && action.y + action.height <= cameraBox.y + cameraBox.height + 1,
+        'photo action stays inside the desktop strip');
+      if (i) assert.ok(actions[i - 1].x + actions[i - 1].width <= action.x + 1, 'photo actions stay side by side');
+    }
+  }
   if (![390, 1280].includes(width)) return;
 
   const guidePath = '/poradna/ako-najst-napln-fotoaparatom';

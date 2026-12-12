@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="waves" viewBox="0 0 1024 164" preserveAspectRatio="none" aria-hidden="true"><defs>
+<linearGradient id="surf" x1="0" x2="0.97" y1=".43" y2=".51"><stop stop-color="#f8fcff"/><stop offset=".29" stop-color="#c5e8ff"/><stop offset=".53" stop-color="#85cfff"/><stop offset=".92" stop-color="#6ac2ff"/><stop offset="1" stop-color="#aee1ff"/></linearGradient>
+<linearGradient id="surf2" x1="0.08" x2="0.88" y1=".54" y2=".05"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#e1f3ff"/><stop offset=".78" stop-color="#a7dbff"/><stop offset="1" stop-color="#dbf2ff"/></linearGradient>
+</defs>
+<path d="M470 131C595 108 656 4 797 29S955 86 1040 39V164H450Z" fill="url(#surf)"/>
+<path d="M478 154C682 133 844 -44 1026 30V170H496Z" fill="url(#surf2)"/>
+<path d="M681 161Q930 17 1024 44V164Z" fill="url(#surf)" opacity=".8"/>
+<path d="M392 151C565 132 665 34 832 91S951 89 1040 54V173H430Z" fill="url(#surf2)"/>
+<path d="M526 144Q804 27 1034 122V168H530Z" fill="url(#surf)" opacity=".72"/>
+</svg>

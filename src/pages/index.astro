@@ -8,6 +8,7 @@ import "../styles/hero.css";
 import "../styles/benefits.css";
 import "../styles/footer.css";
 import "../styles/home-mobile.css";
+import "../styles/desktop-home.css";
 
 import Header from "../components/Header.astro";
 import HeroSearch from "../components/HeroSearch.astro";
@@ -154,6 +155,23 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
 
         <HeroSearch showPhotoSearch={showLabelSearch} />
 
+        <nav class="wrap pc-rating-strip" aria-label="Výhody nákupu">
+          {[
+            ["/o-nas", "M12 2 3 6l1 8c0 3 5 7 8 8 3-1 8-5 8-8l1-8z M8 12l3 3 5-6", "17 rokov", "skúseností"],
+            ["/o-nas", "M12 2 2 7v10l10 5 10-5V7z M2 7l10 5 10-5m-10 5v10M7 5l10 5v4", "30 000+", "objednávok"],
+            ["/doprava-a-platba", "M2 5h12v12H7m-4 0H2V5m12 4h4l4 5v3h-2m-4 0h-2M7 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m13 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0", "", ""],
+            ["/vernostny-program", "m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z", "Vernostný", "program"],
+          ].map(([href, path, first, second], i) => <a href={href}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d={path} /></svg>
+            {i === 2 ? <span data-tm-dispatch-message>Expedujeme najbližší pracovný deň</span> : <span>{first}<br />{second}</span>}
+          </a>)}
+          <a class="pc-reviews" href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer" aria-label="Hodnotenie obchodu na Heureke">
+            <span class="pc-heureka" aria-hidden="true"></span>
+            <span data-shop-stars aria-hidden="true">{reviews.stars}</span>
+            <strong data-shop-score>{reviews.score}</strong>
+            <small data-shop-detail>{reviews.detail}</small>
+          </a>
+        </nav>
         <ProductFinder />
         <section class="business-entry" aria-labelledby="business-entry-title">
           <div class="wrap business-entry-panel">
