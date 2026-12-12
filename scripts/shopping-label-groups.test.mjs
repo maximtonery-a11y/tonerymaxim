@@ -116,8 +116,8 @@ test('migration validates, checks snapshot, writes once and verifies both paused
       resourceName:customer+'/campaignBudgets/'+(resourceName===second?'2':'16121417941'),amountMicros}});
   const search=async (_,q)=>{
     if(q.includes('FROM campaign WHERE')) return committed?[row(campaign,8000000),row(second,2000000)]:[row(campaign,10000000)];
-    if(q.includes('FROM campaign_criterion')) return buildSplit('root',[]).filter(o=>o.campaignCriterionOperation)
-      .map(o=>({campaignCriterion:{type:o.campaignCriterionOperation.create.location?'LOCATION':'AD_SCHEDULE',...o.campaignCriterionOperation.create}}));
+    if(q.includes('FROM campaign_criterion')) return [{campaignCriterion:{type:'DEVICE',device:{type:'MOBILE'}}},...buildSplit('root',[]).filter(o=>o.campaignCriterionOperation)
+      .map(o=>({campaignCriterion:{type:o.campaignCriterionOperation.create.location?'LOCATION':'AD_SCHEDULE',...o.campaignCriterionOperation.create}}))];
     if(q.includes("type='KEYWORD'")) return Array.from({length:132},(_,i)=>({adGroupCriterion:{keyword:{text:'term'+i,matchType:'EXACT'}}}));
     if(q.includes('FROM ad_group') && !q.includes('FROM ad_group_')) return [{adGroup:{resourceName:otherGroup,status:'ENABLED'}}];
     if(q.includes('FROM ad_group_ad')) return [{adGroupAd:{status:'ENABLED'}}];

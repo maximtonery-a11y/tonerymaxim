@@ -112,7 +112,7 @@ export function verifySettings(rows, paused) {
 
 async function safeguards(search, campaign, group) {
   const targeting = await search(customer, `SELECT campaign_criterion.type, campaign_criterion.negative,
-    campaign_criterion.location.geo_target_constant, campaign_criterion.ad_schedule.day_of_week,
+    campaign_criterion.device.type, campaign_criterion.bid_modifier, campaign_criterion.location.geo_target_constant, campaign_criterion.ad_schedule.day_of_week,
     campaign_criterion.ad_schedule.start_hour, campaign_criterion.ad_schedule.end_hour,
     campaign_criterion.ad_schedule.start_minute, campaign_criterion.ad_schedule.end_minute
     FROM campaign_criterion WHERE campaign.resource_name = '${campaign}' AND campaign_criterion.status = 'ENABLED'`);
@@ -120,6 +120,9 @@ async function safeguards(search, campaign, group) {
   let locations = 0;
   for (const {campaignCriterion:c} of targeting) {
     insist(!c.negative,'Unexpected campaign exclusion');
+    // Google adds device criteria by default. Preserve real adjustments by refusing the migration.
+    if (c.type==='DEVICE' && ['DESKTOP','MOBILE','TABLET'].includes(c.device?.type) &&
+        (c.bidModifier == null || c.bidModifier===1)) continue;
     if (c.type==='LOCATION' && c.location.geoTargetConstant==='geoTargetConstants/2703') locations++;
     else if (c.type==='AD_SCHEDULE' && c.adSchedule.startHour===1 && c.adSchedule.endHour===24 &&
       c.adSchedule.startMinute==='ZERO' && c.adSchedule.endMinute==='ZERO') schedule.push(c.adSchedule.dayOfWeek);
