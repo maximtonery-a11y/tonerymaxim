@@ -34,7 +34,7 @@ export function findPrinterModel(index, query) {
   return { state: choices.length ? "choose" : "unknown", choices };
 }
 
-export function bindPrinterCheck(root, getNames, product, chip, modelUrl) {
+export function bindPrinterCheck(root, getNames, product, chip, modelUrl, onModelChange) {
   const box = root.querySelector("[data-printer-check]");
   if (!box) return;
   const toggle = box.querySelector("[data-check-toggle]");
@@ -55,6 +55,7 @@ export function bindPrinterCheck(root, getNames, product, chip, modelUrl) {
   function selectModel(name) {
     heading.textContent = name ? "Vybraná tlačiareň v zozname kompatibility" : defaultHeading;
     summary.textContent = name || defaultSummary;
+    onModelChange?.(name ? modelKey(name) : "", !name && !!field.value.trim());
   }
 
   function track(result) {

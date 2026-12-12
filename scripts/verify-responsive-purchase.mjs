@@ -113,7 +113,7 @@ async function checkPrinterFit(page, origin) {
   const listen = request => {
     if (/^\/api\/(?:product|products|printers|search|suggest)(?:[/?]|$)/.test(new URL(request.url()).pathname)) lookups.push(request.url());
   };
-  // The existing page may finish its accessory request just after first paint.
+  // The paper offer is rendered from the same catalogue as the alternatives.
   await page.locator('[data-accessories-section] [data-related-id="91"]').waitFor();
   page.on('request', listen);
   try {
@@ -279,11 +279,23 @@ async function checkLayout(page, origin, [width, height, touch]) {
     assert.equal(await page.locator('.comparison-card').count(), count);
     assert.equal(await page.locator('.jump-to-alternatives').count(), Number(count > 0));
     if (!count) continue;
-    await columns(page, phone || width <= 820 ? 1 : Math.min(count, width <= 1100 ? 2 : 3));
+    await columns(page, phone || width <= 820 ? 1 : (width <= 1100 ? Math.min(count, 2) : count + 1));
+    if (await page.locator('[data-more]').isVisible()) {
+      assert.equal(await page.locator('.comparison-card:visible').count(), 1);
+      await page.locator('[data-more]').click();
+      assert.equal(await page.locator('.comparison-card:visible').count(), count);
+    }
     await fits(page.locator('.comparison-card, .comparison-action, .comparison-facts dd, .comparison-button'));
     if (id === 21) {
       assert.equal(await page.locator('a.comparison-button').getAttribute('href'), productPath + '22#compatible-printers');
       assert.equal(await page.locator('[data-alternative-cart]').count(), 0);
+      await page.locator('[data-check-toggle]').click();
+      const modelField = page.locator('#printer-check-model');
+      await modelField.fill('Brother HL-L2352DW');
+      assert.equal(await page.locator('#alternativy').isVisible(), false);
+      await modelField.fill('Brother DCP-L2512D');
+      assert.equal(await page.locator('.comparison-card button').isVisible(), true);
+      await modelField.fill('');
       await page.getByRole('link', { name: 'Overiť tlačiareň' }).click();
       await page.waitForFunction(() => {
         const target = document.querySelector('#compatible-printers h2');
