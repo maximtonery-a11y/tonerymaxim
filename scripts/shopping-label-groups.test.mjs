@@ -120,7 +120,8 @@ test('migration validates, checks snapshot, writes once and verifies both paused
       .map(o=>({campaignCriterion:{type:o.campaignCriterionOperation.create.location?'LOCATION':'AD_SCHEDULE',...o.campaignCriterionOperation.create}}))];
     if(q.includes("type='KEYWORD'")) {
       const shared=Array.from({length:132},(_,i)=>({text:'term'+i,matchType:'EXACT'}));
-      const keywords=q.includes(group) ? [...shared,...mainOnly] : shared;
+      const keywords=q.includes(group) ? [...shared,...mainOnly]
+        : [...shared,{text:'tlaciaren na fotky',matchType:'EXACT'}];
       return keywords.map(keyword=>({adGroupCriterion:{keyword}}));
     }
     if(q.includes('FROM ad_group') && !q.includes('FROM ad_group_')) return [{adGroup:{resourceName:otherGroup,status:'ENABLED'}}];
@@ -133,8 +134,13 @@ test('migration validates, checks snapshot, writes once and verifies both paused
   const ctx={mode:'split-paused',expected,products,before,treeQuery:'tree '+group,planFor:()=>[],search,
     request:async (_,data)=>{calls.push(data);if (!data.validateOnly) committed=true;}};
   await splitShopping(ctx);
-  mainOnly=['farebne tlaciarne','nay sk'].map(text=>({text,matchType:'EXACT'}));
+  mainOnly=['farebne tlaciarne','nay sk','planeo elektro','faxcopy zvolen','planeo elektro vrable',
+    'brother dcp l3560cdw recenze','nay nitra','alza sk rýchly a pohodlný nákup odkiaľkoľvek alza sk',
+    'farebné tlačiarne hp'].map(text=>({text,matchType:'EXACT'}));
   await splitShopping({...ctx,mode:'activate'});
+  mainOnly.push({text:'iné vylúčenie',matchType:'EXACT'});
+  await assert.rejects(splitShopping({...ctx,mode:'activate'}),/Exclusion mismatch/);
+  mainOnly.pop();
   mainOnly.push({text:'nay sk',matchType:'PHRASE'});
   await assert.rejects(splitShopping({...ctx,mode:'activate'}),/Exclusion mismatch/);
   assert.equal(calls.length,2);

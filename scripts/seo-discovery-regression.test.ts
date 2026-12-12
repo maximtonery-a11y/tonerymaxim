@@ -522,3 +522,23 @@ test('Product brand agrees on details, JSON-LD, AI XML and both CSVs for singles
   assert.equal(buildChatGptProductFeed([unknown]).count, 0);
   assert.ok((await buildGptCatalog([unknown], GENERATED_AT)).body.includes('"product","",""'));
 });
+
+test("Single paid refurbished toners use declared colour only on an exact, unqualified reference", async () => {
+  const { shoppingTitle } = await import("../src/lib/shopping-text.ts");
+  const title = "Renovovaný toner pre Kyocera TK-580C";
+  const format = (color: string, name = title, label = "ads-standard", kind = "toner", code = "TK-580C") =>
+    shoppingTitle(name, label, kind, code, `Kyocera ${code} renovovaný toner. Kapacita 2800 strán.`, color);
+  for (const [source, expected] of [["Čierna","čierny"],["Azúrová","azúrový"],["Purpurová","purpurový"],["Žltá","žltý"]]) {
+    const once = format(source);
+    assert.equal(once, `Renovovaný ${expected} toner pre Kyocera TK-580C`);
+    assert.equal(format(source, once), once);
+  }
+  for (const color of ["", "CMYK", "constructor", "Sivá"]) assert.equal(format(color), title);
+  for (const suffix of [" Patent Free", " Hatona", " azúrový", " (4 ks)"]) {
+    assert.equal(format("Azúrová", title + suffix), title + suffix);
+  }
+  assert.equal(format("Azúrová", title, "organic-only"), title);
+  assert.equal(format("Azúrová", title, "ads-set"), title);
+  assert.equal(format("Azúrová", title, "ads-premium", "ink"), title);
+  assert.equal(format("Azúrová", title, "ads-premium", "toner", "TK-580M"), title);
+});
