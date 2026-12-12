@@ -188,7 +188,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
         <script id="tm-product-initial-data" type="application/json" is:inline set:html={initialProductJson}></script>
         <div class="detail-wrap">
           <a class="back-link" href="/produkty">← Späť na produkty</a>
-          <section data-product-root data-product-material={material} class="tm-detail product-seo-initial tm-product-hydrating">
+          <section data-product-root data-product-material={material} data-detail-oem={specs.codes.length === 1 ? specs.codes[0] : undefined} class="tm-detail product-seo-initial tm-product-hydrating">
             <div data-product-head>
               <div class="tm-product-loading" aria-busy="true" aria-label="Načítava sa detail produktu">
                 <div class="tm-product-loading-image"></div>

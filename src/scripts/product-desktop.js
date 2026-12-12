@@ -193,9 +193,8 @@ export function setupDesktopDetail(root, product, options) {
     meta.append(element("span", "", "Záruka " + options.productWarrantyValue));
     const facts = create(element("dl", "pc-spec"));
     const cost = q(".cost-per-page strong")?.textContent?.split(" / ")[0];
-    const code = String(product.oem_codes || "")
-      .trim()
-      .split(/[,;]+/)[0];
+    // Multi-code packs keep their full list in the server-rendered specifications.
+    const code = root.dataset.detailOem;
     const packSize = product.name?.match(/\((\d+)\s*ks\)/i)?.[1];
     const data = [
       ["Balenie", packSize ? "1 sada (" + packSize + " ks)" : ""],
