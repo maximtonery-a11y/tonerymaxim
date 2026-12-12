@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import {request, search} from './ads-request.mjs';
 import {bestseller} from './search-catalog-bestsellers.mjs';
-import {groupName, isCatalogGroup, searchAd, selectKeywords} from './search-catalog-plan.mjs';
+import {groupName, isCatalogGroup, keywordRoute, sameProductAd, searchAd, selectKeywords} from './search-catalog-plan.mjs';
 
 const customer = 'customers/6100997864';
 const campaign = customer + '/campaigns/24546801525';
@@ -55,6 +55,7 @@ if (mode === 'search-pause') {
   const representatives = new Map([...selection.values()].map(p => [groupName(p),p]));
   const groupResources = new Map(groups.map(r=>[r.adGroup.name,r.adGroup.resourceName]));
   const ads = managed(await loadAds());
+  const route = keywordRoute(selection, owned, ads);
   const setup = [];
   let temporaryId = -1;
   for (const [name, product] of representatives) {
@@ -70,7 +71,7 @@ if (mode === 'search-pause') {
     }
   }
   const key = (name,term) => name + '\n' + term;
-  const planned = new Map([...selection].map(([term,p])=>[key(groupName(p),term),p.url]));
+  const planned = new Map([...selection].map(([term,p])=>[key(route(term,p),term),p.url]));
   const operations = [...setup];
   for (const row of owned) {
     const c = row.adGroupCriterion;
@@ -89,7 +90,7 @@ if (mode === 'search-pause') {
     }
   }
   for (const [term,p] of selection) {
-    const name = groupName(p);
+    const name = route(term,p);
     if (planned.has(key(name,term))) operations.push({adGroupCriterionOperation:{create:{
       adGroup:groupResources.get(name),status:'ENABLED',keyword:{text:term,matchType:'EXACT'},finalUrls:[p.url],
     }}});
@@ -118,7 +119,7 @@ if (mode === 'search-pause') {
     const withAd = new Set(liveAds.map(r=>r.adGroup.name));
     const actual = new Map(liveWords.map(r=>[key(r.adGroup.name,r.adGroupCriterion.keyword.text),r.adGroupCriterion.finalUrls?.[0]]));
     for (const [term,p] of selection) {
-      const name = groupName(p);
+      const name = route(term,p);
       if (!enabled.has(name) || !withAd.has(name) || actual.get(key(name,term)) !== p.url) throw new Error('Catalog product readback mismatch.');
     }
     if (actual.size !== selection.size) throw new Error('Unexpected additional catalog keywords.');
@@ -128,14 +129,13 @@ if (mode === 'search-pause') {
       if (!offer) continue;
       const rows = liveAds.filter(r => r.adGroup.name === name);
       const ad = rows[0]?.adGroupAd;
-      const expected = searchAd(product, groupResources.get(name)).ad.responsiveSearchAd;
-      const assets = parts => (parts || []).map(p => (p.pinnedField || 'UNSPECIFIED') + ':' + p.text).sort().join('\n');
-      if (rows.length !== 1 || ad.ad.finalUrls?.length !== 1 || ad.ad.finalUrls[0] !== product.url
-          || assets(ad.ad.responsiveSearchAd?.headlines) !== assets(expected.headlines)
-          || assets(ad.ad.responsiveSearchAd?.descriptions) !== assets(expected.descriptions)) {
+      const expected = searchAd(product, groupResources.get(name)).ad;
+      if (rows.length !== 1 || !sameProductAd(ad.ad, expected)) {
         throw new Error('Product-specific Search ad readback mismatch for ' + product.id);
       }
-      priorityReadback.push({id:product.id,code:offer.code,approval:ad.policySummary?.approvalStatus || 'UNKNOWN',
+      const assigned = [...selection].filter(([,p])=>p.id === product.id);
+      const direct = assigned.filter(([term,p])=>route(term,p) === name).length;
+      priorityReadback.push({id:product.id,code:offer.code,direct,retained:assigned.length-direct,approval:ad.policySummary?.approvalStatus || 'UNKNOWN',
         primaryStatus:ad.primaryStatus || 'UNKNOWN'});
     }
     const approvals = {};
