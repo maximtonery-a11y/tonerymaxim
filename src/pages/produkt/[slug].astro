@@ -20,6 +20,7 @@ import { breadcrumbJsonLd, organizationJsonLd, productJsonLd, absoluteUrl, websi
 import { printerBrandForName, printerLinksFromNames, productOemCodes, validIndexableProduct } from "../../lib/seo-catalog";
 import { currentProductSlug, isLegacyProductSlug } from "../../lib/product-slug-aliases";
 import { productIdForHistoricalSlug } from "../../lib/product-slug-history";
+import { HP_FIRMWARE_GUIDE, HP_FIRMWARE_CHECK, hpFirmwareSupportFamily } from "../../lib/hp-toner-help";
 import { isAvailableNow } from "../../lib/product-availability";
 
 const { slug } = Astro.params;
@@ -67,6 +68,10 @@ if (!product) {
   });
 }
 const SEO_ORIGIN = 'https://www.tonerymaxim.sk';
+const detailChipVariant = chipVariant(product);
+const firmwareFamily = detailChipVariant && detailChipVariant.key !== "no-chip"
+  ? hpFirmwareSupportFamily(productOemCodes(product))
+  : "";
 const productSeo = buildProductSeo(product, cache?.products || []);
 const title = productSeo.title;
 const description = productSeo.description;
@@ -130,7 +135,7 @@ const brandLinks = [...new Map(
     .filter(Boolean)
     .map((brand) => [brand!.slug, { href: `/znacky/${brand!.slug}`, label: brand!.name }]),
 ).values()];
-const detailChipVariant = chipVariant(product);
+
 const productSafetyRows = [
   ['Výrobca produktu', product.manufacturer_name],
   ['Poštová adresa výrobcu', product.manufacturer_address],
@@ -211,6 +216,13 @@ const initialProductJson = JSON.stringify(interactiveProduct)
             </div>
             {buyingGuide && <PurchaseGuide guide={buyingGuide} />}
             <ProductInformation product={product} />
+            {firmwareFamily && (
+              <section class="product-safety-card" id="funkcny-toner-po-aktualizacii" aria-labelledby="firmware-purchase-title">
+                <h2 id="firmware-purchase-title">Hľadáte funkčný toner {firmwareFamily} po aktualizácii tlačiarne?</h2>
+                <p>{HP_FIRMWARE_CHECK}</p>
+                <p><a href="/kontakt">Overiť vhodný čip pred objednaním</a> · <a href={HP_FIRMWARE_GUIDE}>Čo robiť, keď HP po aktualizácii odmieta toner</a></p>
+              </section>
+            )}
             <ProductCustomerService />
             <div data-product-tail>
               {productSafetyRows.length > 0 && (
