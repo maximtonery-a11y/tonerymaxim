@@ -468,3 +468,21 @@ test('Full GPT catalog separates printer, seller and missing brand without weake
   assert.match(fourth, /"renovated","HATONA","Brother"/);
   assert.equal(buildChatGptProductFeed(items.slice(0, 2)).count, 0);
 });
+
+test('Full GPT catalog preserves all public IDs across batches and refreshes price and availability', async () => {
+  const { buildGptCatalog } = await import('../src/lib/gpt-catalog.ts');
+  const batch = Array.from({ length: 205 }, (_, i) => product({
+    id: i + 1, slug: 'brother-' + i, price: i + 1, images: [],
+    stock_quantity: i % 2, cartridge_brand: '', product_brand: 'Brother',
+  }));
+  const original = await buildGptCatalog(batch, GENERATED_AT);
+  const updated = await buildGptCatalog([product({ id: 1, slug: 'brother-0', price: 11.76 }), ...batch.slice(1)], '2026-12-12T08:30:00Z');
+  assert.equal(original.count, 205);
+  assert.equal(updated.count, original.count);
+  const rows = original.body.trim().split('\r\n').slice(1);
+  assert.equal(new Set(rows.map(line => line.split(',')[0])).size, 205);
+  assert.ok(rows.every(line => line.includes('"compatible","","Brother"')));
+  assert.equal(rows.filter(line => line.includes('"backorder"')).length, 103);
+  assert.match(updated.body.split('\r\n')[1], /"11.76","in_stock","5"/);
+  assert.ok(updated.body.includes('2026-12-12T08:30:00Z'));
+});
