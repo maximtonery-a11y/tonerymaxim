@@ -2855,8 +2855,40 @@ body.product-detail-body .related-section-stacked .accessory-grid {
   text-decoration: none;
 }
 .product-seo-relations a:hover { border-color: #75aef4; background: #edf5ff; }
-@media (max-width: 700px) {
-  .product-seo-relations { margin: 16px 0 4px; padding: 16px; border-radius: 16px; }
+.product-seo-relations :is(.catalog-label,.catalog-symbol,.catalog-toggle,.catalog-model-filter) { display:none; }
+
+@media (max-width: 880px) {
+  .product-seo-relations { margin:16px 0 4px; padding:14px; border-radius:18px; }
+  .product-seo-relations.is-ready { gap:0; padding:0 16px; }
+  .product-seo-relations.is-ready .catalog-group { position:relative; gap:0; min-width:0; }
+  .product-seo-relations.is-ready .catalog-group + .catalog-group { border-top:1px solid #e3ebf3; }
+  .product-seo-relations.is-ready h2 { display:none; }
+  .product-seo-relations.is-ready .catalog-symbol {
+    position:absolute; top:15px; left:0; display:block; box-sizing:border-box; width:38px; height:38px;
+    padding:9px; border-radius:12px; color:#15539c; background:#edf5ff; pointer-events:none;
+  }
+  .product-seo-relations.is-ready .catalog-links { display:grid; gap:0; min-width:0; }
+  .product-seo-relations.is-ready .catalog-toggle[aria-expanded="false"] + .catalog-links { display:none; }
+  .product-seo-relations.is-ready :is(a,.catalog-toggle) {
+    display:grid; align-content:center; min-height:68px; width:100%; min-width:0; position:relative;
+    gap:4px; background:none; border:0; border-radius:0; box-sizing:border-box; padding:10px 24px 10px 50px;
+    color:#526781; font:inherit; font-size:14px; font-weight:550; line-height:1.28; text-align:left;
+    overflow-wrap:anywhere; cursor:pointer; scroll-margin-top:106px;
+  }
+  .product-seo-relations.is-ready :is(.catalog-label,.catalog-toggle span) { display:block; font-size:16px; font-weight:750; color:#081f3e; }
+  .product-seo-relations.is-ready .catalog-toggle small { font:inherit; }
+  .product-seo-relations.is-ready :is(a,.catalog-toggle)::after {
+    content:''; position:absolute; right:6px; top:50%; width:8px; height:8px;
+    border:solid #506985; border-width:0 2px 2px 0; transform:translateY(-50%) rotate(-45deg);
+  }
+  .product-seo-relations.is-ready .catalog-toggle::after { transform:translateY(-70%) rotate(45deg); }
+  .product-seo-relations.is-ready .catalog-toggle[aria-expanded="true"]::after { transform:translateY(-25%) rotate(225deg); }
+  .product-seo-relations.is-ready .catalog-group:not(.is-single) a { min-height:48px; padding-left:2px; color:#143961; font-size:15px; border-top:1px solid #edf1f7; }
+  .product-seo-relations.is-ready .catalog-model-filter { display:grid; margin:0 0 10px; }
+  .catalog-model-filter input { box-sizing:border-box; width:100%; min-width:0; min-height:46px; padding:10px 12px; border:1px solid #bfcee0; border-radius:10px; color:#102a47; background:#f7fafd; font:inherit; font-size:16px; }
+  .catalog-model-filter span:not(:empty) { font-size:14px; color:#415b76; margin:10px 2px; }
+  .product-seo-relations.is-ready .catalog-links a.is-filtered { display:none; }
+  .product-seo-relations.is-ready :focus-visible { outline:2px solid #1665be; outline-offset:1px; border-radius:8px; }
 }
 
 /* Chip variant: clear secondary information without changing product logic. */

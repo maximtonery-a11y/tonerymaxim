@@ -389,7 +389,18 @@ async function checkLayout(page, origin, [width, height, touch]) {
       await page.locator('[data-accessories-section] [data-related-id="91"]').waitFor();
     }
   }
-  if (phone && width <= 430) await checkProductDock(page, width, height);
+  if (phone && width <= 430) {
+    const models = page.locator('#catalog-model a');
+    const toggle = page.locator('[aria-controls="catalog-model"]');
+    assert.equal(await models.count(), 2);
+    assert.equal(await models.first().isVisible(), false);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(await models.first().isVisible() && await models.last().isVisible());
+    await toggle.click();
+    assert.equal(await models.first().isVisible(), false);
+    await checkProductDock(page, width, height);
+  }
   if (width === 390) {
     await page.setViewportSize({ width: height, height: width });
     await page.waitForSelector('html.tm-device-mobile-landscape');
