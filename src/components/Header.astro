@@ -195,15 +195,24 @@ body.has-add-cart-drawer { overflow: hidden; }
 
 @media (max-width:640px) {
   .add-cart-drawer .add-cart-panel { border-radius:20px 20px 0 0; padding:16px 16px calc(18px + env(safe-area-inset-bottom)); }
-  .add-cart-panel .add-cart-status { padding:7px 12px; font-size:14px; }
-  .add-cart-panel .add-cart-product { padding:12px 0; margin:8px 0; }
   .add-cart-product .add-cart-product-info h2 { font-size:17px; line-height:1.2; margin-bottom:5px; }
   .add-cart-product .add-cart-meta { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:13px; }
-  .add-cart-panel .add-cart-summary { margin:8px 0; padding:11px; gap:7px; border-radius:12px; }
-  .add-cart-panel .add-cart-summary p { font-size:13px; line-height:1.35; }
-  .add-cart-panel .add-cart-actions { gap:7px; margin:12px 0; }
-  .add-cart-panel .add-cart-actions > * { min-height:46px; border-radius:11px; }
-  .add-cart-panel .tm-drawer-benefits { padding:13px; margin-top:10px; box-shadow:none; border-radius:14px; }
+  /* Keep all purchase choices together even on a narrow phone. */
+  .add-cart-panel .add-cart-status { margin:0 44px 0 0; padding:6px 8px; font-size:13px; }
+  .add-cart-panel .add-cart-product { grid-template-columns:52px minmax(0,1fr); gap:10px; margin:4px 0; padding:10px 0; }
+  .add-cart-panel .add-cart-thumb { width:52px; height:52px; }
+  .add-cart-panel .add-cart-thumb img { max-width:48px; max-height:48px; }
+  .add-cart-panel .add-cart-meta { margin:4px 0; }
+  .add-cart-panel .add-cart-meta > span:not(.cart-stock) { display:none; }
+  .add-cart-panel .add-cart-pricebox { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 6px; }
+  .add-cart-panel .add-cart-pricebox span { font-size:12px; }
+  .add-cart-panel .add-cart-summary { margin:0; padding:8px 0; gap:5px; border-radius:12px; }
+  .add-cart-panel .add-cart-summary div { font-size:14px; gap:8px; }
+  .add-cart-panel .add-cart-summary p { font-size:13px; line-height:1.35; padding:8px 10px; margin:2px 0 0; }
+  .add-cart-panel .add-cart-actions { gap:8px; grid-template-columns:1fr 1fr; margin:6px 0 0; }
+  .add-cart-panel .add-cart-actions > * { min-height:48px; border-radius:11px; display:grid; place-items:center; font-size:14px; padding:8px 4px; }
+  .add-cart-panel .add-cart-actions .btn-link { grid-column:1/-1; border:none; min-height:44px; }
+  .add-cart-panel .tm-drawer-benefits { display:none; }
 }
 </style>
 

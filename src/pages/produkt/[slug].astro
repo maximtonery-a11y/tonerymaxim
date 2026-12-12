@@ -175,10 +175,6 @@ const initialProductJson = JSON.stringify(interactiveProduct)
     <div class="page">
       <Header />
 
-      <a class="product-mobile-search-shortcut" href="/produkty" aria-label="Hľadať toner alebo tlačiareň">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-      </a>
-
       <main class="product-detail-page" data-product-slug={slug}>
         <script id="tm-product-initial-data" type="application/json" is:inline set:html={initialProductJson}></script>
         <div class="detail-wrap">

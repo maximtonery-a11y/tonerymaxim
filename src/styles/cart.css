@@ -1347,8 +1347,15 @@ body.has-add-cart-drawer { overflow: hidden; }
   .cart-page .cart-benefit-card { padding:7px 8px; border:0; border-radius:0; gap:9px; }
   .cart-page .cart-benefit-icon { width:26px; height:26px; font-size:13px; }
   .cart-page .cart-benefit-card small { margin-top:2px; font-size:12px; }
-  .cart-page .cart-benefit-card:first-child { border-radius:12px 12px 0 0; }
-  .cart-page .cart-benefit-card:last-child { border-radius:0 0 12px 12px; }
+  /* The item already shows stock and its discount. Shipping is per order.
+     Keep dispatch warnings for backorders and quantities above stock. */
+  .cart-page .cart-benefit-card { border-radius:12px; }
+  .cart-page .cart-benefit-discount,
+  .cart-page .cart-benefit-auto,
+  .cart-page .cart-benefit-expedition:not(:has([data-tm-dispatch-static])),
+  .cart-page .cart-item:not(:last-child) .cart-benefit-shipping { display:none; }
+  .cart-page .cart-item:not(:last-child) .cart-benefit-grid:not(:has([data-tm-dispatch-static])) { display:none; }
+  .cart-page .cart-benefit-shipping.is-free small { display:none; }
   .cart-page .cart-mobile-sticky { grid-template-columns:54px minmax(0,1fr); gap:8px; }
   .cart-page .cart-mobile-sticky > a { border-radius:14px; min-height:54px; height:56px; padding:0 8px; }
   .cart-page .cart-mobile-sticky-checkout :is(span,strong) { font-size:clamp(15px,4.4vw,19px); }

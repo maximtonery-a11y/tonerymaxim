@@ -302,6 +302,31 @@ async function checkAssistantClearance(page, selector) {
   assert.ok(await page.locator('[data-ai-toggle]').isVisible());
 }
 
+async function checkProductDock(page, width, height) {
+  const bar = page.locator('[data-mobile-sticky-cart]');
+  const action = bar.locator('[data-mobile-sticky-add]');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await action.waitFor();
+  await fits(bar.locator('a,button,strong,span'));
+  for (const [y, h] of [[0, height], [80, height - 58], [220, height], [380, height - 58], [0, height]]) {
+    await page.setViewportSize({ width, height: h });
+    await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await checkAssistantClearance(page, '[data-mobile-sticky-cart]');
+    assert.ok(await action.isVisible(), 'The comparison shortcut must not hide the main action');
+    const [bounds, ai, buy] = await Promise.all([bar.boundingBox(), page.locator('[data-ai-toggle]').boundingBox(), action.boundingBox()]);
+    assert.ok(Math.abs(bounds.y + bounds.height - h) <= 1, 'dock is flush with viewport');
+    assert.ok(Math.abs(bounds.y - ai.y - ai.height - 14) <= 1, 'assistant stays above dock');
+    assert.ok(buy.height >= 48 && buy.x + buy.width <= width);
+  }
+  await page.locator('[data-ai-toggle]').click();
+  await page.locator('[data-ai-panel]').waitFor();
+  await bar.waitFor({ state: 'hidden' });
+  await page.locator('[data-ai-close]').click();
+  await action.waitFor();
+  await checkAssistantClearance(page, '[data-mobile-sticky-cart]');
+}
+
 async function checkLayout(page, origin, [width, height, touch]) {
   const phone = touch && Math.min(width, height) <= 600;
   for (const [id, count] of [[41, 0], [21, 1], [31, 2], [32, 2], [12, 3]]) {
@@ -359,6 +384,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
       await page.locator('[data-accessories-section] [data-related-id="91"]').waitFor();
     }
   }
+  if (phone && width <= 430) await checkProductDock(page, width, height);
   if (width === 390) {
     await page.setViewportSize({ width: height, height: width });
     await page.waitForSelector('html.tm-device-mobile-landscape');
@@ -368,8 +394,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
     await columns(page, 1);
   }
   if (phone && width === 390) {
-    // The XL savings link can intentionally hide the bar at the top.
-    // Move past the comparison and main action to exercise the real sticky state.
+    // The dock must also clear the assistant at the footer, including enlarged text.
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     const bar = page.locator('[data-mobile-sticky-cart].is-visible');
     await bar.waitFor();
@@ -385,7 +410,11 @@ async function checkLayout(page, origin, [width, height, touch]) {
     return location.hash === '#alternativy' && top >= headerBottom - 1 && top < innerHeight
       && !document.querySelector('[data-mobile-sticky-cart]').classList.contains('is-visible');
   });
-  if (phone) assert.equal(await page.locator('[data-ai-nudge]').isVisible(), false);
+  if (phone) {
+    assert.equal(await page.locator('[data-ai-nudge]').isVisible(), false);
+    assert.ok(await page.locator('.return-to-product').isVisible());
+    assert.equal(await page.locator('[data-mobile-sticky-add]').isVisible(), false);
+  }
   const card = page.locator('[data-alternative-id="11"]');
   assert.match(await card.innerText(), /91,61/);
   assert.match(await page.locator('[data-alternative-id="14"]').innerText(), /Nižšia výťažnosť/);
@@ -397,6 +426,11 @@ async function checkLayout(page, origin, [width, height, touch]) {
   await amount(page, '.add-cart-pricebox strong', 1305);
   await drawer.locator('.add-cart-panel').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
   await fits(drawer.locator('.add-cart-panel,.add-cart-meta,.add-cart-actions a'));
+  if (phone && width <= 430) {
+    assert.equal(await drawer.locator('.tm-drawer-benefits').isVisible(), false);
+    assert.ok((await drawer.locator('.add-cart-panel').boundingBox()).height < height * .8);
+    assert.equal(await page.locator('[data-ai-toggle]').isVisible(), false);
+  }
   await drawer.getByRole('link', { name: 'Do košíka', exact: true }).click();
   const qty = page.locator('[data-cart-action="input"][data-sku="SKU-11"]');
   await qty.waitFor();
@@ -469,6 +503,12 @@ async function checkLayout(page, origin, [width, height, touch]) {
     });
     assert.ok(bounds.top >= bounds.headerEnd, 'checkout progress clears the benefits bar');
     assert.ok(bounds.contact >= bounds.bottom, 'checkout progress clears the contact form');
+    if (width === 390) {
+      await page.locator('#email').fill('');
+      await next.click();
+      await page.waitForFunction(() => document.querySelector('#email.is-invalid')?.closest('label').getBoundingClientRect().top
+        >= document.querySelector('[data-checkout-mobile-guide]').getBoundingClientRect().bottom);
+    }
     await page.locator('#email').fill('test@example.invalid');
     await page.locator('#phone').fill('0900123456');
     await next.click();
