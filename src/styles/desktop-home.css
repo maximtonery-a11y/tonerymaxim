@@ -160,13 +160,13 @@
   .pc-promises b {
     font-size: 1.22em;
   }
-  .home-page .hero-copy .photo-promo {
+  .home-page .hero .hero-copy .photo-promo {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     grid-template-areas: "badge title start qr help" "badge copy start qr help";
     column-gap: calc(var(--pc-unit) * 1.4);
     row-gap: 3px;
-    height: max(72px, calc(var(--pc-unit) * 6.45));
+    min-height: max(72px, calc(var(--pc-unit) * 6.45));
     margin: calc(var(--pc-unit) * 1.8) 0 0;
     padding: 0 calc(var(--pc-unit) * 1.55);
     background: linear-gradient(95deg, #eafbf4, #f8fffd 67%, #f2fcf9);
@@ -174,10 +174,10 @@
     border-radius: 16px;
     box-shadow: 0 4px 14px #09745808;
   }
-  .home-page .photo-actions {
+  .home-page .hero .hero-copy .photo-promo .photo-actions {
     display: contents;
   }
-  .home-page .hero-copy .photo-start {
+  .home-page .hero .hero-copy .photo-promo .photo-actions .photo-start {
     grid-area: start;
     background: linear-gradient(#0d3d63, #042341);
     font-size: calc(var(--pc-unit) * 1.25);
@@ -193,7 +193,7 @@
     border-width: 2px 2px 0 0;
     transform: rotate(45deg);
   }
-  .home-page .hero-copy .photo-guide {
+  .home-page .hero .hero-copy .photo-promo .photo-actions .photo-guide {
     grid-area: help;
     border-left: 1px solid #c7e2dc;
     padding-left: calc(var(--pc-unit) * 1.18);
@@ -219,6 +219,7 @@
     height: 27px;
   }
   .home-page .photo-qr:is(:hover, :focus-visible):before {
+    z-index: 4;
     content: "";
     position: absolute;
     top: calc(100% + 6px);
@@ -231,20 +232,20 @@
     box-shadow: 0 5px 22px #08204826;
     image-rendering: pixelated;
   }
-  .home-page .hero-copy .photo-promo h2,
-  .home-page .hero-copy .photo-promo p {
+  .home-page .hero .hero-copy .photo-promo h2,
+  .home-page .hero .hero-copy .photo-promo p {
     margin: 0;
     padding-left: calc(var(--pc-unit) * 1.35);
     border-left: 1px solid #c1e1dc;
     line-height: 1.27;
   }
-  .home-page .hero-copy .photo-promo h2 {
+  .home-page .hero .hero-copy .photo-promo h2 {
     align-self: end;
     font-size: calc(var(--pc-unit) * 1.62);
     color: #071832;
     letter-spacing: -0.04em;
   }
-  .home-page .hero-copy .photo-promo p {
+  .home-page .hero .hero-copy .photo-promo p {
     align-self: start;
     font-size: calc(var(--pc-unit) * 1.08);
     letter-spacing: -0.016em;
@@ -517,18 +518,18 @@
     padding-left: calc(var(--pc-unit) * 1.1);
     gap: calc(var(--pc-unit) * 0.9);
   }
-  .home-page .hero-copy .photo-promo .photo-badge {
+  .home-page .hero .hero-copy .photo-promo .photo-badge {
     display: grid;
   }
-  .home-page .hero-copy .photo-promo .photo-badge svg {
+  .home-page .hero .hero-copy .photo-promo .photo-badge svg {
     width: 77%;
     height: auto;
   }
-  .home-page .hero-copy .photo-promo .photo-qr span {
+  .home-page .hero .hero-copy .photo-promo .photo-qr span {
     width: 27px;
     height: 27px;
   }
-  .home-page .hero-copy .photo-promo .photo-guide {
+  .home-page .hero .hero-copy .photo-promo .photo-guide {
     font-size: calc(var(--pc-unit) * 1.08);
   }
   .pc-rating-strip a:nth-child(3) span {
@@ -555,17 +556,20 @@
     content: "\00a0›";
   }
   @media (max-width: 1140px) {
+    .home-page .hero .hero-copy .photo-promo .photo-badge {
+      display: none;
+    }
     body .site-header .account-link[href="/prihlasenie"]:after {
       font-size: 11px;
     }
-    .home-page .hero-copy .photo-promo {
+    .home-page .hero .hero-copy .photo-promo {
       column-gap: 12px;
       padding: 0 12px;
     }
-    .home-page .hero-copy .photo-promo .photo-qr {
+    .home-page .hero .hero-copy .photo-promo .photo-qr {
       padding-inline: 7px;
     }
-    .home-page .hero-copy .photo-promo .photo-start {
+    .home-page .hero .hero-copy .photo-promo .photo-actions .photo-start {
       font-size: 13px;
       padding: 0 10px;
     }
