@@ -1,3 +1,5 @@
+import { indexPrinterModels } from '../scripts/product-printer-check.js';
+import { chipVariant } from './product-chip.ts';
 import { parsePageYieldValue } from './ai-page-yield.ts';
 import { isAvailableNow } from './product-availability.ts';
 import { resolvedPublicationBrand } from './product-publication-policy.ts';
@@ -32,7 +34,10 @@ function cartridgeCode(product: TmProduct, brand: string) {
 function capacityFamily(code: string, brand: string) {
   // Brother lists these two yields together in the Slovak HL-L2352DW / MFC-L2712DW manuals.
   if (brand === 'Brother' && /^(tn2411|tn2421)$/.test(code)) return 'tn2411/tn2421';
-  if (brand === 'Canon') return code.replace(/^(crg\d+)h(?=bk|[cmyk]$|$)/, '$1').replace(/x{1,2}l/g, '');
+  // Use the scanner's anchored grammar. Keep BK, C, M, Y and photo slots distinct.
+  const ref = parseCapacityReference(brand + ' ' + code);
+  if (ref) return ref.family;
+  if (brand === 'Canon') return code.replace(/^(crg\d+)h(?=bk|[cmyk]$|$)/, '$1');
   if (brand === 'HP') return code.replace(/^((?:cf|ce|cc|cb|w|q)\d+)[ax]$/, '$1').replace(/xl$/, '');
   return code.replace(/x{1,2}l$/, '');
 }
@@ -63,14 +68,28 @@ function profile(product: TmProduct) {
   const color = fold(product.color || product.farba);
   const slot = name.match(/\b(foto|photo|light|svetl|matn|pigment)\w*/)?.[1] || '';
   const printers = product.compatible_printers || product.printers;
+  const labels = Array.isArray(printers) ? printers.map(String) : [];
+  const indexed = indexPrinterModels(labels, { product_type_key: product.product_type_key, product_brand: brand });
   return { product, brand, code, family: capacityFamily(code, brand), kind: productMaterial(product), size,
     color: /^(?:neuveden[eay]|n\/a|[-–])$/.test(color) ? '' : color, slot,
     capacity, pages, ml, hasVolume, extras: (name.match(extraCartridge) || []).join('/').replace(/[ -]/g, ''),
-    models: new Set<string>((Array.isArray(printers) ? printers : []).map((name: string) => fold(name).replace(/[^a-z0-9]/g, '')).filter((name: string) => /\d/.test(name))),
+    models: new Set<string>(indexed.map(({ key }: { key: string }) => key)),
+    incomplete: indexed.length !== labels.length,
   };
 }
 
 type Profile = ReturnType<typeof profile>;
+// As in the printer index, replacement of the catalogue releases the old rows.
+const profiles = new WeakMap<TmProduct, Profile>();
+function candidateProfile(product: TmProduct) {
+  let result = profiles.get(product);
+  if (!result) {
+    result = profile(product);
+    profiles.set(product, result);
+  }
+  return result;
+}
+
 function match(current: Profile, candidate: Profile) {
   if (!current.code || !candidate.code || !current.kind || current.brand !== candidate.brand || current.kind !== candidate.kind
     || current.family !== candidate.family || !current.size || current.size !== candidate.size || current.slot !== candidate.slot || current.extras !== candidate.extras) return null;
@@ -79,13 +98,18 @@ function match(current: Profile, candidate: Profile) {
   if (current.size !== 1 && !exact) return null;
   const shared = [...candidate.models].filter(model => current.models.has(model)).length;
   if (!shared) return null;
-  const partial = shared < current.models.size;
+  const partial = current.incomplete || shared < current.models.size;
   const sameVolume = !current.hasVolume && !candidate.hasVolume || current.ml !== null && current.ml > 0 && current.ml === candidate.ml;
   const sameYield = current.pages !== null && current.pages === candidate.pages;
-  const comparable = exact && current.size === 1 && !partial && shared === candidate.models.size && sameVolume && (sameYield || (current.ml !== null && !current.pages && !candidate.pages));
-  const basis = current.pages && candidate.pages ? 'pages' : current.ml && candidate.ml ? 'ml' : null;
+  const comparable = !candidate.incomplete && exact && current.size === 1 && !partial && shared === candidate.models.size && sameVolume && (sameYield || (current.ml !== null && !current.pages && !candidate.pages));
+  const basis = current.size !== 1 ? null : current.pages && candidate.pages ? 'pages' : !current.pages && !candidate.pages && current.ml && candidate.ml ? 'ml' : null;
   const difference = basis ? candidate[basis]! - current[basis]! : 0;
-  return { exact, shared, partial, comparable, basis, difference };
+  const price = cents(candidate.product);
+  const reference = cents(current.product);
+  const delta = current.size === 1 && price && reference ? price - reference : null;
+  const unitSaving = basis && delta !== null
+    ? Math.round((1 - (price * current[basis]!) / (reference * candidate[basis]!)) * 1000) / 10 : null;
+  return { exact, shared, partial, comparable, basis, difference, delta, unitSaving };
 }
 
 // Recognize capacity suffixes within one series and ink/toner slot. HP A/X toner
@@ -138,25 +162,73 @@ export function compatibleScanAlternatives<T extends ScanSupplyRow>(query: strin
   });
 }
 
+function cents(product: TmProduct) {
+  const value = Math.round(Number(product.price) * 100);
+  return Number.isSafeInteger(value) && value > 0 ? value : 0;
+}
+
+// A partially covered product may only become a direct purchase after an exact selection.
+export function modelRestriction(current: Profile, variant: Profile) {
+  if (!current.incomplete && [...current.models].every(key => variant.models.has(key))) return undefined;
+  return JSON.stringify([...current.models].filter(key => variant.models.has(key)));
+}
+
+function seriesKey(p: Profile) {
+  if (p.brand === 'Brother') return p.code.match(/^((?:tn|lc)\d+)(?:xx?l)?(?:bk|c|m|y)?(?:xx?l)?$/)?.[1];
+  if (p.brand === 'Canon') return p.code.match(/^((?:crg|pgi|cli)\d+)/)?.[1];
+  if (p.brand === 'HP') return p.code.match(/^((?:cf|ce|cb)\d{2}|w\d{3})[0-3][ax]?$/)?.[1] || p.code.match(/^\d{2,3}(?=xl$|$)/)?.[0];
+  if (p.brand === 'Epson') return p.code.match(/^t?\d{2,4}/)?.[0];
+}
+
+function relatedGroup(current: Profile, candidate: Profile) {
+  if (!['toner', 'ink'].includes(current.kind) || current.brand !== candidate.brand || !candidate.kind
+    || ![...candidate.models].some(key => current.models.has(key))) return;
+  if (['drum', 'waste', 'belt', 'fuser'].includes(candidate.kind)) return 'maintenance';
+  if (current.kind !== candidate.kind) return;
+  const family = seriesKey(current);
+  const other = seriesKey(candidate);
+  if (family && other && family !== other) return;
+  if (current.size === 1 && candidate.product.product_type_key !== 'original'
+    && (!current.color || !/\b(?:cierna|black|bk|k)\b/.test(current.color) || /cmyk/.test(fold(candidate.product.name + ' ' + candidate.color)))
+    && /\b(?:sada|set|multipack)\b/.test(fold(candidate.product.name))
+    && /\b(?:cmyk|cmy)\b/.test(fold(candidate.product.name + ' ' + candidate.color))) return 'sets';
+  if (candidate.size === 1 && (current.color || current.size !== 1) && candidate.color && current.color !== candidate.color
+    && !candidate.extras && candidate.product.product_type_key === current.product.product_type_key
+    && (family && family === other || !family && !other && candidate.models.size === current.models.size
+      && [...current.models].every(key => candidate.models.has(key)))) return 'colors';
+}
+
 export function selectProductAlternatives(current: TmProduct, candidates: Iterable<TmProduct>) {
   const baseline = profile(current);
   const seen = new Set([String(current.id)]);
+  const skus = new Set([String(current.sku)]);
   const matches = [];
+  const related: Record<'colors' | 'sets' | 'maintenance' | 'special', Profile[]> =
+    { colors: [], sets: [], maintenance: [], special: [] };
   for (const product of candidates) {
     const id = String(product.id || '');
-    if (!id || seen.has(id) || !product.slug || !product.sku || !types.includes(product.product_type_key)
-      || !(Number.isFinite(Number(product.price)) && Number(product.price) > 0) || specialChipVariantKey(product)) continue;
+    if (!id || seen.has(id) || !product.slug || !product.sku || skus.has(String(product.sku))
+      || !types.includes(product.product_type_key) || !cents(product)) continue;
     seen.add(id);
-    const variant = profile(product);
+    skus.add(String(product.sku));
+    const variant = candidateProfile(product);
     const comparison = match(baseline, variant);
+    if (specialChipVariantKey(product) || chipVariant(product)?.key === 'no-chip') {
+      if (comparison) related.special.push(variant);
+      continue;
+    }
     if (comparison) matches.push({ variant, ...comparison });
+    else {
+      const group = relatedGroup(baseline, variant);
+      if (group) related[group].push(variant);
+    }
   }
-  const ranked = matches.sort((a, b) => Number(b.exact) - Number(a.exact) || Number(b.comparable) - Number(a.comparable)
-    || Number(a.partial) - Number(b.partial) || Number(isAvailableNow(b.variant.product)) - Number(isAvailableNow(a.variant.product))
-    || b.shared - a.shared || Number(a.variant.product.price) - Number(b.variant.product.price));
-  const picked = types.flatMap(type => ranked.filter(item => item.variant.product.product_type_key === type).slice(0, 1));
-  for (const item of ranked) if (picked.length < 3 && !picked.includes(item)) picked.push(item);
-  return { baseline, alternatives: picked };
+  const byPrice = (a: Profile, b: Profile) =>
+    Number(isAvailableNow(b.product)) - Number(isAvailableNow(a.product)) || cents(a.product) - cents(b.product);
+  for (const group of Object.values(related)) group.sort(byPrice);
+  const alternatives = matches.sort((a, b) => Number(a.partial) - Number(b.partial)
+    || byPrice(a.variant, b.variant) || Number(b.exact) - Number(a.exact) || b.shared - a.shared);
+  return { baseline, alternatives, related };
 }
 
 export function savingsAgainstOriginal(variant: TmProduct, original: TmProduct) {

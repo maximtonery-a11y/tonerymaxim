@@ -90,7 +90,7 @@ test("úspora používa aktuálnu cenu rovnocenného originálu", () => {
     assert.equal(savingsAgainstOriginal(current, item), 0);
   }
   const ml = { ...current, name: "Canon PGI-580PGBK čierna atramentová náplň", page_yield: "", capacity: "11,2 ml" };
-  const mlOriginal = { ...ml, id: 2, product_type_key: "original", price: 20.05 };
+  const mlOriginal = { ...ml, id: 2, sku: "OEM-2", product_type_key: "original", price: 20.05 };
   assert.equal(selectProductAlternatives(ml, [mlOriginal]).alternatives[0].variant.pages, null);
   assert.equal(savingsAgainstOriginal(ml, mlOriginal), 7);
   assert.equal(savingsAgainstOriginal(ml, { ...mlOriginal, capacity: "25 ml" }), 0);
@@ -122,4 +122,53 @@ test("mapovanie katalógu používa CIQ výťažnosť bez zásahu do ceny a URL"
   assert.match(cache, /Objem atramentu ani hmotnosť prášku nie sú počet vytlačených strán/);
   assert.match(cache, /detail_url: `\/produkt\/\$\{product\.slug \|\| product\.id\}`/);
   assert.match(cache, /price: cleanPrice\(product\.price\)/);
+});
+
+test('TN-248 compares all four alternatives in both directions using the viewed price', () => {
+  const cyan = (id: number, type: string, price: number, xl = false) => ({
+    ...current, id, sku: 'cyan-' + id, slug: 'cyan-' + id, product_type_key: type, price,
+    color: 'Azúrová', name: 'Brother TN-248' + (xl ? 'XL' : '') + 'C azúrový toner',
+    stock_status: 'instock', stock_quantity: 1, page_yield: xl ? '2 300 strán' : '1 000 strán',
+    compatible_printers: ['Brother DCP-L3515CDW', 'Brother DCP-L3520CDW'],
+  });
+  const base = cyan(1, 'original', 72.59);
+  const xl = cyan(2, 'compatible', 17.91, true);
+  const renewed = cyan(3, 'renovated', 51.03);
+  const renewedXL = cyan(4, 'renovated', 66.37, true);
+  const oemXL = { ...cyan(5, 'original', 131.85, true), stock_quantity: 0 };
+  const offers = [base, renewed, oemXL, renewedXL, xl];
+  const result = selectProductAlternatives(base, offers).alternatives;
+  assert.deepEqual(result.map(r => [r.variant.product.id, r.delta, r.unitSaving, r.difference]), [
+    [2, -5468, 89.3, 1300], [3, -2156, 29.7, 0], [4, -622, 60.2, 1300], [5, 5926, 21, 1300],
+  ]);
+  assert.equal(selectProductAlternatives(xl, offers).alternatives.find(r => r.variant.product.id === 4)?.delta, 4846);
+  assert.equal(savingsAgainstOriginal(xl, oemXL), 113.94);
+  assert.equal(savingsAgainstOriginal(xl, base), 0);
+  assert.equal(selectProductAlternatives(base, [{ ...xl, page_yield: '' }]).alternatives[0].unitSaving, null);
+  const other = { ...xl, id: 8, sku: 'Y', name: 'Brother TN-248XLY žltý toner' };
+  const grouped = selectProductAlternatives(base, [other, { ...other, id: 9, sku: 'newY', color: 'Žltá', product_type_key: 'original' },
+    { ...xl, id: 10, sku: 'set', name: 'Brother TN-248XL CMYK kompatibilná sada tonerov', color: 'CMYK' },
+    { ...xl, id: 11, sku: 'dr', name: 'Brother DR-248CL optický valec' },
+    { ...xl, id: 12, sku: 'chip', name: xl.name + ' bez čipu' }]);
+  assert.equal(grouped.alternatives.length, 0);
+  assert.deepEqual(Object.values(grouped.related).map(list => list.map(r => r.product.id)), [[9], [10], [11], [12]]);
+});
+
+test('capacity families keep printer suffixes, colour slots and series boundaries', () => {
+  for (const [brand, a, b, same] of [
+    ['Brother','LC-427C','LC-427XLC',true], ['Brother','LC-527BK','LC-527XLBK',true],
+    ['Brother','TN-625Y','TN-625XLY',true], ['Brother','TN-248M','TN-248XLM',true],
+    ['Brother','TN-248C','TN-248XLM',false], ['Brother','TN-2420','TN-2421',false],
+    ['Canon','CRG-075C','CRG-075HC',true], ['Canon','PGI-580PGBK','PGI-580XXLPGBK',true],
+    ['HP','W2191A','W2191X',true], ['HP','W2191A','W2192X',false], ['Epson','202','202XL',true],
+  ] as const) {
+    const name = (code: string) => brand + ' ' + code + ' toner';
+    const rows = selectProductAlternatives({ ...current, name:name(a) }, [{ ...original, name:name(b) }]);
+    assert.equal(rows.alternatives.length, Number(same), a + ' / ' + b);
+  }
+  const hp = { ...original, name: 'HP 305 atrament', compatible_printers: ['HP DeskJet 2720', 'HP DeskJet 2720e'] };
+  const alt = { ...current, name: 'HP 305XL atrament', compatible_printers: hp.compatible_printers };
+  assert.equal(selectProductAlternatives(hp,[alt]).alternatives[0].partial, true);
+  assert.equal(selectProductAlternatives({ ...hp, compatible_printers: ['HP DeskJet 2720e'] }, [alt]).alternatives.length, 0);
+  assert.equal(selectProductAlternatives(current, [{ ...original, compatible_printers: ['Brother HL-L2352DW+'] }]).alternatives.length, 0);
 });
