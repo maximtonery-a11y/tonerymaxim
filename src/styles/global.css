@@ -992,12 +992,12 @@ body.product-detail-body .header-heureka {
 
 @media (hover: none) and (pointer: coarse), (max-width: 760px) {
   body:not(.home-page) {
-    padding-top: 104px !important;
+    padding-top: 94px !important;
   }
 
   body:not(.home-page) .site-header {
-    height: 68px;
-    min-height: 68px;
+    height: 58px;
+    min-height: 58px;
     display: block;
     padding: 0;
     border-bottom: 1px solid rgba(216, 228, 241, .72);
@@ -1007,7 +1007,7 @@ body.product-detail-body .header-heureka {
 
   body:not(.home-page) .tm-trust-bar {
     display: block;
-    top: 67px;
+    top: 57px;
     height: 37px;
   }
 
@@ -1039,12 +1039,12 @@ body.product-detail-body .header-heureka {
   }
 
   body:not(.home-page) .tm-global-mobile-bar {
-    height: 68px;
+    height: 58px;
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) 48px;
     align-items: center;
     gap: 10px;
-    padding: 8px 18px;
+    padding: 0 8px;
   }
 
   body:not(.home-page) .tm-global-mobile-menu-button {

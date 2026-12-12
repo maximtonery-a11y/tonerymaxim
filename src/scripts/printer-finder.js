@@ -135,11 +135,6 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
   }
 
   const printerImages = {
-
-
-
-
-
     [compactKey("Samsung SL-M2026W")]: "https://cdn.cs.1worldsync.com/13/d8/13d82067-c91a-420b-9cb1-a86fe1b4db20.jpg",
     [compactKey("Samsung SL-M2070W")]: "https://image.alza.cz/products/PN072x2/PN072x2.jpg",
     [compactKey("Samsung Xpress SL-C430W")]: "https://www.bedienungsanleitung-pdf.de/p/pictures1/samsung-xpress-c430w-farblaserdrucker-wlan-nfc-3016.jpg",

@@ -1,3 +1,4 @@
+import { bindComparisons } from "./product-comparisons.js";
 import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant } from "../lib/product-chip.ts";
 import { bindPrinterCheck } from "./product-printer-check.js";
@@ -253,218 +254,13 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
   function purchaseDecisionHtml(product) {
     const type = String(product?.product_type_key || "");
     const warranty = esc(productWarranty(product));
-    if (type === "compatible") return `<div class="purchase-decision"><strong>Prečo zvoliť tento variant</strong><span>Nižšia cena tlače než pri bežnom originálnom variante.</span><span>Určený pre modely uvedené v kompatibilite.</span><span>Záruka ${warranty}; pri neistote výber pred objednaním overíme.</span></div>`;
+    if (type === "compatible") return `<div class="purchase-decision"><strong>Prečo zvoliť tento variant</strong><span>Alternatíva k originálnej náplni.</span><span>Určený pre modely uvedené v kompatibilite.</span><span>Záruka ${warranty}; pri neistote výber pred objednaním overíme.</span></div>`;
     if (type === "original") return `<div class="purchase-decision"><strong>Prečo zvoliť tento variant</strong><span>Originálny spotrebný materiál výrobcu zariadenia.</span><span>Voľba pre tlač, kde je prioritou predvídateľnosť výrobcu.</span><span>Pred objednaním skontrolujte celý OEM kód, farbu a kapacitu.</span></div>`;
     if (type === "renovated") return `<div class="purchase-decision"><strong>Prečo zvoliť tento variant</strong><span>Odborne obnovená kazeta s opätovne použitým telom.</span><span>Alternatíva medzi novým kompatibilným a originálnym produktom.</span><span>Záruka ${warranty}; kompatibilitu overte podľa presného modelu.</span></div>`;
     return `<div class="purchase-decision"><strong>Kontrola pred objednaním</strong><span>Porovnajte typ dielu, celý kód a presný model tlačiarne.</span><span>Ak si nie ste istí, výber vám bezplatne overíme.</span></div>`;
   }
 
 
-
-  function colorKey(value) {
-    const c = String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    if (c.includes("cier") || c.includes("black") || c === "k") return "black";
-    if (c.includes("cyan") || c.includes("azur") || c.includes("modr")) return "cyan";
-    if (c.includes("purp") || c.includes("magenta") || c.includes("cerv") || c.includes("ruž") || c.includes("ruz")) return "magenta";
-    if (c.includes("yellow") || c.includes("zlt") || c.includes("žlt")) return "yellow";
-    return "";
-  }
-
-  function colorLabelByKey(key) {
-    return {
-      black: "Black",
-      cyan: "Cyan",
-      magenta: "Purpurová",
-      yellow: "Yellow",
-    }[key] || "Farba";
-  }
-
-  function colorKeyFromCode(code) {
-    const clean = normalizeSeriesCode(code);
-    if (!clean) return "";
-
-    let match = clean.match(/^W\d{3}([0-3])A?$/);
-    if (match) return { "0": "black", "1": "cyan", "2": "yellow", "3": "magenta" }[match[1]] || "";
-
-    match = clean.match(/^(?:CF|CE|CB)\d{2}([0-3])(?:A|X|XC|YC|AC)?$/);
-    if (match) return { "0": "black", "1": "cyan", "2": "yellow", "3": "magenta" }[match[1]] || "";
-
-    match = clean.match(/(?:BK|BLACK|K)$/);
-    if (match) return "black";
-    match = clean.match(/(?:C|CYAN)$/);
-    if (match) return "cyan";
-    match = clean.match(/(?:M|MAGENTA)$/);
-    if (match) return "magenta";
-    match = clean.match(/(?:Y|YELLOW)$/);
-    if (match) return "yellow";
-
-    return "";
-  }
-
-  function productColorKey(product) {
-    const direct = colorKey(product?.color || product?.colour || product?.farba || "");
-    if (direct) return direct;
-    for (const code of extractProductCodes(product)) {
-      const fromCode = colorKeyFromCode(code);
-      if (fromCode) return fromCode;
-    }
-    return colorKey(product?.name || "");
-  }
-
-  function extractProductCodes(product) {
-    const text = `${product?.sku || ""} ${product?.name || ""}`.toUpperCase();
-    const codes = [];
-    const patterns = [
-      /\bW\d{4}[A-Z]?\b/g,
-      /\b(?:CF|CE|CB|Q)\d{3}[A-Z]{0,2}\b/g,
-      /\bCRG[-\s]?\d{3,4}[A-Z]{0,3}\b/g,
-      /\b(?:PGI|CLI|PG|CL)\d{2,4}[A-Z]{0,3}\b/g,
-      /\bT\d{3,5}[A-Z]{0,4}\b/g,
-      /\b[A-Z]{2,5}[-\s]?\d{2,5}[A-Z]{0,4}\b/g,
-    ];
-
-    patterns.forEach((pattern) => {
-      for (const match of text.matchAll(pattern)) {
-        const code = match[0].replace(/\s+/g, "").replace(/CRG(\d)/, "CRG-$1").toUpperCase();
-        if (!codes.includes(code)) codes.push(code);
-      }
-    });
-
-    return codes;
-  }
-
-  function productDisplayCode(product) {
-    return extractProductCodes(product)[0] || String(product?.sku || "").toUpperCase() || String(product?.name || "").split(/\s+/).slice(0, 2).join(" ");
-  }
-
-  function normalizeSeriesCode(code) {
-    return String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  }
-
-  function seriesSearchKeyFromCode(code) {
-    const clean = normalizeSeriesCode(code);
-    if (!clean) return "";
-
-    let match = clean.match(/^W(\d{3})[0-3]A?$/);
-    if (match) return `W${match[1]}`;
-
-    match = clean.match(/^(CF|CE|CB)(\d{2})[0-3](?:A|X|XC|YC|AC)?$/);
-    if (match) return `${match[1]}${match[2]}`;
-
-    match = clean.match(/^(CRG)(\d{3,4})(BK|BLACK|C|M|Y|K)$/);
-    if (match) return `${match[1]}${match[2]}`;
-
-    match = clean.match(/^(TN|LC|BU|WT|PGI|CLI|PG|CL|T)(\d{2,5})(BK|BLACK|C|M|Y|K)$/);
-    if (match) return `${match[1]}${match[2]}`;
-
-    match = clean.match(/^(CRG)(\d{3,4})[A-Z]{1,3}$/);
-    if (match) return `${match[1]}${match[2]}`;
-
-    match = clean.match(/^(PGI|CLI|PG|CL)(\d{2,4})[A-Z]{1,3}$/);
-    if (match) return `${match[1]}${match[2]}`;
-
-    match = clean.match(/^(T\d{3,4})[A-Z]{1,4}$/);
-    if (match) return match[1];
-
-    match = clean.match(/^(TN|LC|BU|WT)(\d{2,5})[A-Z]{0,4}$/);
-    if (match) return `${match[1]}${match[2]}`;
-
-    return "";
-  }
-
-  function seriesSearchKey(product) {
-    const codes = extractProductCodes(product);
-    for (const code of codes) {
-      const key = seriesSearchKeyFromCode(code);
-      if (key) return key;
-    }
-    return "";
-  }
-
-  function sameSeries(candidate, key) {
-    const cleanKey = normalizeSeriesCode(key);
-    if (!cleanKey) return false;
-    const candidateCodes = extractProductCodes(candidate).map(normalizeSeriesCode);
-    if (candidateCodes.some((code) => code.startsWith(cleanKey))) return true;
-    const text = `${candidate?.sku || ""} ${candidate?.name || ""}`.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    return text.includes(cleanKey);
-  }
-
-  function buildSeriesColorItem(product) {
-    const key = productColorKey(product);
-    if (!key) return null;
-    return {
-      id: String(product?.id || product?.sku || product?.slug || product?.name || ""),
-      code: productDisplayCode(product),
-      label: colorLabelByKey(key),
-      dot: key,
-      url: product?.detail_url || `/produkt/${product?.slug || product?.id || ""}`,
-    };
-  }
-
-  function isSeriesSetProduct(product) {
-    const text = [
-      product?.name,
-      product?.color,
-      product?.colour,
-      product?.farba,
-      product?.product_type_label,
-      product?.product_type_detail_label,
-    ].filter(Boolean).join(" ").toLowerCase();
-
-    return /\b(?:cmyk|multipack|multi[\s-]?pack|sada|set)\b/.test(text);
-  }
-
-  function seriesColorsHtml(items) {
-    if (!items.length) return "";
-    return `
-      <div class="series-colors-strip" aria-label="Ďalšie farby série">
-        <div class="series-color-pills">
-          ${items.map((item) => `
-            <a class="series-color-pill series-color-pill--${item.dot}" href="${esc(item.url)}" title="${esc(item.code)} ${esc(item.label)}">
-              <span aria-hidden="true"></span>${esc(item.label)}
-            </a>
-          `).join("")}
-        </div>
-      </div>
-    `;
-  }
-
-  async function hydrateSeriesColors(product) {
-    const holder = document.querySelector("[data-series-colors]");
-    if (!holder) return;
-
-    const key = seriesSearchKey(product);
-    if (!key) return;
-
-    try {
-      const currentId = String(product?.id || product?.sku || product?.slug || "");
-      const currentColor = isSeriesSetProduct(product) ? "" : productColorKey(product);
-      const products = await fetchProductsBySearch(key, 96);
-      const sameType = String(product?.product_type_key || "");
-      const pickedByColor = new Map();
-
-      products
-        .filter((item) => String(item?.id || item?.sku || item?.slug || "") !== currentId)
-        .filter((item) => !sameType || item.product_type_key === sameType)
-        .filter((item) => sameSeries(item, key))
-        .filter((item) => !isSeriesSetProduct(item))
-        .forEach((item) => {
-          const itemColor = productColorKey(item);
-          if (!itemColor || itemColor === currentColor || pickedByColor.has(itemColor)) return;
-          const built = buildSeriesColorItem(item);
-          if (built) pickedByColor.set(itemColor, built);
-        });
-
-      const order = ["black", "cyan", "magenta", "yellow"];
-      const items = order.map((itemColor) => pickedByColor.get(itemColor)).filter(Boolean);
-      if (items.length < 1) return;
-      holder.innerHTML = seriesColorsHtml(items);
-      holder.closest("[data-series-wide-section]")?.removeAttribute("hidden");
-    } catch {
-      holder.innerHTML = "";
-    }
-  }
 
   function cartFirstFilled(...values) {
     for (const value of values) {
@@ -904,105 +700,6 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
     return `<div class="compat-grid">${printers.map((printer) => `<a href="${printerProductsUrl(printer)}">${esc(printer)}</a>`).join("")}</div>`;
   }
 
-  function getProductUrl(product) {
-    const direct = String(product?.detail_url || product?.url || "").trim();
-    if (direct.startsWith("/")) return direct;
-    if (direct.startsWith("/produkt/")) return `${direct}`;
-    if (direct.startsWith("produkt/")) return `/${direct}`;
-    if (direct && direct !== "#") return direct;
-    const slug = String(product?.slug || product?.id || "").trim();
-    return slug ? `/produkt/${encodeURIComponent(slug)}` : "#";
-  }
-
-  function accessoryDisplayTitle(product) {
-    if (product.tm_accessory_title) return product.tm_accessory_title;
-    const text = String(product.name || "").toLowerCase();
-    if (text.includes("papier")) return "Kancelársky papier";
-    if (text.includes("šanón") || text.includes("sanon")) return "Pákový šanón";
-    if (text.includes("roller") || text.includes("pilot")) return "Roller";
-    return product.name || "Doplnkový produkt";
-  }
-
-  function accessoryCardHtml(product) {
-    const title = accessoryDisplayTitle(product);
-    const originalName = product.name && product.name !== title ? product.name : "";
-    return `
-      <article class="mini-product accessory-mini product" data-related-id="${esc(product.id || product.sku || product.slug)}">
-        <a class="mini-img accessory-product-image" href="${esc(getProductUrl(product))}">
-          <img src="${esc(productImageSrc(product.image || product.images?.[0] || "", product))}" alt="${esc(title)}" loading="lazy" decoding="async">
-        </a>
-        <div class="mini-copy">
-          <span class="mini-badge">DOPLNKOVÝ PRODUKT</span>
-          <a class="mini-title" href="${esc(getProductUrl(product))}">${esc(title)}</a>
-          ${originalName ? `<small title="${esc(originalName)}">${esc(originalName)}</small>` : `<small>Praktický doplnok k objednávke</small>`}
-          <strong>${money(product.price)}</strong>
-        </div>
-        <button type="button" data-related-add aria-label="Pridať do košíka">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h15l-2 9H8L6 6z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
-        </button>
-      </article>
-    `;
-  }
-
-  async function fetchProductsBySearch(search, perPage = 24) {
-    const url = new URL("/api/products", window.location.origin);
-    url.searchParams.set("s", search);
-    url.searchParams.set("per_page", String(perPage));
-    const response = await fetch(`${url.pathname}?${url.searchParams.toString()}`, { headers: { Accept: "application/json" } });
-    const data = await response.json();
-    return response.ok && data.ok && Array.isArray(data.products) ? data.products : [];
-  }
-
-  async function fetchProductBySlug(slug) {
-    const response = await fetch(`/api/product?slug=${encodeURIComponent(slug)}`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    const data = await response.json().catch(() => ({}));
-    return response.ok && data.ok && data.product ? data.product : null;
-  }
-
-  async function findAccessories(currentProduct) {
-    const queries = [
-      { slug: "kancelarsky-papier-a4-80g-500-harkov", search: "kancelársky papier", title: "Kancelársky papier", match: /kancel[aá]rsky\s+papier|papier\s+a4/i },
-      { search: "pákový šanón", title: "Pákový šanón", match: /p[aá]kov[yý]\s+[sš]an[oó]n/i },
-      { search: "roller", title: "Roller", match: /\broller\b|frixion/i },
-    ];
-    const out = [];
-    const currentId = String(currentProduct?.id || currentProduct?.sku || currentProduct?.slug || "");
-    for (const query of queries) {
-      const exactProduct = query.slug ? await fetchProductBySlug(query.slug) : null;
-      const products = exactProduct ? [exactProduct] : await fetchProductsBySearch(query.search, 18);
-      const picked = products.find((item) => {
-        const itemId = String(item?.id || item?.sku || item?.slug || "");
-        return itemId !== currentId && Number(item.price || 0) > 0 && query.match.test(`${item.name || ""} ${item.slug || ""}`);
-      });
-      if (picked && !out.some((existing) => String(existing.id) === String(picked.id))) {
-        out.push({ ...picked, tm_accessory_title: query.title });
-      }
-    }
-    return out;
-  }
-
-  async function hydrateExtraProducts(currentProduct) {
-    const section = document.querySelector("[data-alternatives-section]");
-    section?.querySelectorAll("[data-alternative-cart]").forEach((button) => {
-      const product = JSON.parse(button.dataset.alternativeCart);
-      button.addEventListener("click", () => addToCart(product, 1));
-    });
-    const root = document.querySelector("[data-accessories]");
-    if (!root) return;
-    const accessories = await findAccessories(currentProduct).catch(() => []);
-    if (!accessories.length) return;
-    root.innerHTML = accessories.map(accessoryCardHtml).join("");
-    root.closest("[data-accessories-section]").hidden = false;
-    const byId = new Map(accessories.map(item => [String(item.id || item.sku || item.slug), item]));
-    root.querySelectorAll("[data-related-add]").forEach(button => {
-      const product = byId.get(button.closest("[data-related-id]")?.dataset.relatedId);
-      if (product) button.addEventListener("click", () => addToCart(product, 1));
-    });
-  }
-
   function render(product) {
     ensureProductImageFitStyles();
     const root = document.querySelector("[data-product-root]");
@@ -1129,13 +826,6 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
             <a href="/reklamacia-online">Reklamácia online aj bez registrácie</a>
           </div>
         </aside>
-      </section>
-
-      <section class="series-wide-section" data-series-wide-section hidden>
-        <div class="section-head">
-          <h2>Farebné možnosti tejto série</h2>
-        </div>
-        <div data-series-colors></div>
       </section>
 
     `;
@@ -1282,16 +972,20 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
         // The floating action buys the main product. Hide it while comparing other cartridges.
         const comparison = document.querySelector("[data-alternatives-section]");
         let mainVisible = true;
+        const jump = root.querySelector(".jump-to-alternatives");
         let comparisonVisible = false;
+        let jumpVisible = false;
         const observer = new IntersectionObserver(entries => {
           for (const entry of entries) {
             if (entry.target === mainAddButton) mainVisible = entry.isIntersecting;
             if (entry.target === comparison) comparisonVisible = entry.isIntersecting;
+            if (entry.target === jump) jumpVisible = entry.isIntersecting;
           }
-          setStickyVisible(!mainVisible, comparisonVisible);
+          setStickyVisible(!mainVisible, comparisonVisible || jumpVisible);
         });
         observer.observe(mainAddButton);
         if (comparison) observer.observe(comparison);
+        if (jump) observer.observe(jump);
       } else {
         const onScroll = () => {
           const comparison = document.querySelector("[data-alternatives-section]")?.getBoundingClientRect();
@@ -1311,13 +1005,12 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
       window.requestAnimationFrame(() => root.querySelector("#compatible-printers")?.scrollIntoView({ block: "start" }));
     }
 
-    hydrateSeriesColors(product);
-    hydrateExtraProducts(product);
+    const updateComparisons = bindComparisons(root, product, addToCart);
 
     bindPrinterCheck(root, () => {
       const labels = product.compatible_printers?.length ? product.compatible_printers : product.printers;
       return getPrinters({ compatible_printers: labels });
-    }, product, chip, printerProductsUrl);
+    }, product, chip, printerProductsUrl, updateComparisons);
 
     root.querySelectorAll("[data-show-compatible]").forEach((button) => {
       button.addEventListener("click", () => {

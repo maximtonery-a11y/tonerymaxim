@@ -3060,3 +3060,14 @@ body.product-detail-body .related-section-stacked .accessory-grid {
 @media (max-width: 760px) {
   .chip-variant { align-items: flex-start; flex-direction: column; gap: 0; padding: 6px 10px; line-height: 1.15; }
 }
+
+.product-detail-page .jump-to-alternatives[hidden] { display: none; }
+.product-detail-page .jump-to-alternatives.has-saving {
+  display:flex; flex-direction:column; align-items:flex-start; gap:5px;
+  padding:12px 14px; margin:12px 0; border-radius:12px; background:#edfbf3;
+  color:#075d38; border:1px solid #a2dac0; line-height:1.35; text-decoration:none;
+  font-size:.9rem; overflow-wrap:anywhere;
+}
+.jump-to-alternatives.has-saving strong { font-size:1.1rem; }
+.jump-to-alternatives.has-saving span:first-of-type { font-weight:500; }
+.jump-to-alternatives.has-saving span:last-child { text-decoration:underline; }
