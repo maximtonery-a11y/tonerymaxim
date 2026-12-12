@@ -97,7 +97,7 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
   return (rows.length > 0 || withPaper) && <section class="companions" data-group={key} hidden={!withPaper} data-accessories-section={key === 'maintenance' ? 'yes' : undefined}>
     <h2>{title}</h2>
     <div class="companion-list">
-      {rows.map(v => <a href={detailUrl(v.product)} data-color={v.color} data-restrict={modelRestriction(baseline,v)} hidden>
+      {rows.map(v => <a href={detailUrl(v.product)} data-color={v.color} data-part={v.kind} data-size={v.size} data-cents={Math.round(v.product.price * 100)} data-restrict={modelRestriction(baseline,v)} hidden>
         <span>{v.product.name}</span>
         {key === 'special' && <small>{chipVariant(v.product)?.note}</small>}
         {key === 'maintenance' && <small>{maintenanceNotes[v.kind]}</small>}
