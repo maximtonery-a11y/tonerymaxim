@@ -130,7 +130,7 @@ export async function activateLabels({ customer, campaign, search, request, mode
   const settings = groups[0]?.campaign;
   const group = groups[0]?.adGroup;
   if (groups.length !== 1 || hash(group?.resourceName || '') !== expectedGroup ||
-      group.status !== 'ENABLED' || settings.status !== 'ENABLED' ||
+      group.status !== 'ENABLED' || !['ENABLED', 'PAUSED'].includes(settings.status) ||
       settings.biddingStrategyType !== 'TARGET_SPEND' || settings.shoppingSetting?.feedLabel !== 'SK') {
     throw Error('Unexpected campaign, ad group, feed or bid strategy.');
   }
@@ -157,6 +157,14 @@ export async function activateLabels({ customer, campaign, search, request, mode
   const planFor = criteria => treePlan(criteria, group.resourceName, excluded, expected);
   const before = await readCriteria();
   const plan = planFor(before);
+  if (settings.status === 'PAUSED') {
+    console.log(JSON.stringify({
+      campaignStatus: settings.status,
+      pendingListingGroupOperations: plan.length,
+      writes: 0,
+    }));
+    return;
+  }
   if (!plan.length) {
     console.log('Verified the three active feed labels and exclusions.');
     return;
