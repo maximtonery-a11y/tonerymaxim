@@ -1,3 +1,4 @@
+import { splitShopping } from './shopping-split.mjs';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
@@ -148,7 +149,7 @@ export async function activateLabels({ customer, campaign, search, request, mode
     AND ad_group_criterion.type = 'LISTING_GROUP' AND ad_group_criterion.status != 'REMOVED'`;
   const merchant = settings.shoppingSetting.merchantId;
   if (hash(String(merchant)) !== '8a340aee90785d4ce9c8c20d56c6fe4fc572d2f344bbe1f1be49fed5dcc39d3e') throw Error('Missing Merchant Center account.');
-  const products = await search(customer, `SELECT shopping_product.item_id, shopping_product.custom_attribute2, shopping_product.language_code, shopping_product.channel
+  const products = await search(customer, `SELECT shopping_product.item_id, shopping_product.custom_attribute1, shopping_product.custom_attribute2, shopping_product.custom_attribute4, shopping_product.language_code, shopping_product.channel
     FROM shopping_product WHERE shopping_product.merchant_center_id = ${merchant} AND shopping_product.feed_label = 'SK'
     AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
   const expected = JSON.parse(await readFile(selectionFile, 'utf8'));
@@ -156,6 +157,10 @@ export async function activateLabels({ customer, campaign, search, request, mode
   const readCriteria = async () => (await search(customer, treeQuery)).map(r => r.adGroupCriterion);
   const planFor = criteria => treePlan(criteria, group.resourceName, excluded, expected);
   const before = await readCriteria();
+  if (mode === 'split-paused' ||
+      before.some(row => row.listingGroup.caseValue?.productCustomAttribute?.index === 'INDEX4')) {
+    return splitShopping({search,request,mode,expected,products,before,treeQuery,planFor});
+  }
   const plan = planFor(before);
   if (settings.status === 'PAUSED') {
     console.log(JSON.stringify({
