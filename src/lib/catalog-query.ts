@@ -360,7 +360,9 @@ export function compatibleSupplyRank(product: CatalogProduct): number {
   const categories = !component && !drum.test(name) && !refill.test(name) && Array.isArray(product.categories)
     ? normalize(product.categories.map((cat: any) => cat.name || cat.label || cat.slug || cat.value).join(' ')) : '';
   const isDrum = drum.test(name) || drum.test(categories);
-  const pack = isSearchPack(product) || /\b(?:duopack|dual pack|twinpack|multi pack|[2-9]\s*ks)\b/.test(name);
+  // A single shared imaging drum (e.g. HP CE314A) can be labelled CMYK.
+  const pack = /\b(?:sada|sady|suprava|set|multi[ -]?pack|duopack|dual pack|twin(?:pack)?|[2-9]\s*ks)\b/.test(name)
+    || (!isDrum && /\bcmyk\b/.test(name));
   // Toner/ink sets, drum sets, single cartridges, separate drums, then accessories.
   let rank = 4;
   if (!component) {

@@ -102,3 +102,10 @@ test('ink packs precede ink cartridges, individual drums and maintenance compone
   const rows = names.map((name, id) => ({ ...products[0], id, name, search_text: normalize(name) }));
   assert.deepEqual(filterProducts(rows, {}).map(p => p.id), [3, 2, 1, 0]);
 });
+
+test('one shared CMYK drum is not a set of drums', () => {
+  const names = ['HP CE314A (126A) CMYK kompatibilný optický valec', 'HP W1120A (120A) CMYK kompatibilný optický valec',
+    'HP W2060A čierny kompatibilný toner', 'HP 117A CMYK kompatibilná sada tonerov'];
+  const rows = names.map((name, id) => ({ ...products[0], id, name, search_text: normalize(name) }));
+  assert.deepEqual(filterProducts(rows, {}).map(p => p.id), [3, 2, 0, 1]);
+});
