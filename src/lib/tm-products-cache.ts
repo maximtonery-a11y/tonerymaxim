@@ -1,10 +1,11 @@
+import { applyDrumColorRule, isStandaloneDrum } from "./drum-color.ts";
 import { beginCatalogSync, finishCatalogSync, sampleCatalogSync } from "./storefront-memory-diagnostics.ts";
 import { parsePageYieldValue } from './ai-page-yield.ts';
 import { fillVerifiedCompatibility } from '../data/catalog-verified-compatibility.ts';
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { TM_PRODUCT_CACHE_ROOT } from './runtime-paths.ts';
-import { analyzeCatalogQuery, productOemIdentityValue, exactPrinterModelMatch, findExactPrinterModelMatches, findExactProductIdentityMatches, partialPrinterModelMatch, partialProductCodeMatch, productPrinterValues, relatedPrefixPacks, searchPackPriority } from './catalog-query.ts';
+import { compatibleSupplyRank, analyzeCatalogQuery, productOemIdentityValue, exactPrinterModelMatch, findExactPrinterModelMatches, findExactProductIdentityMatches, partialPrinterModelMatch, partialProductCodeMatch, productPrinterValues, relatedPrefixPacks, searchPackPriority } from './catalog-query.ts';
 import { normalizedCompletenessRatio, requiredProductCount } from './product-cache-policy.ts';
 import { notifyIndexNowAfterProductSync, type IndexNowResult } from './indexnow.ts';
 import { recordAndAnnotatePrices } from './price-history.ts';
@@ -562,7 +563,9 @@ function detectType(product: any) {
 }
 
 function detectColor(product: any) {
-  const text = normalize(`${product.name || ""} ${stripHtml(product.short_description || product.description || "")}`);
+  // A shared drum may list separate black and colour yields. These are not its colour.
+  const text = isStandaloneDrum(product) ? normalize(product.name)
+    : normalize(`${product.name || ""} ${stripHtml(product.short_description || product.description || "")}`);
   if (text.includes("black") || text.includes("cierna") || text.includes("čierna")) return "Čierna";
   if (text.includes("cyan") || text.includes("azurov") || text.includes("azúrov")) return "Azúrová";
   if (text.includes("magenta") || text.includes("purpurov")) return "Purpurová";
@@ -745,6 +748,8 @@ export function sortProducts(products: TmProduct[]) {
   return [...products].sort((a, b) => {
     const rank = typeRank(a.product_type_key) - typeRank(b.product_type_key);
     if (rank !== 0) return rank;
+    const supply = compatibleSupplyRank(a) - compatibleSupplyRank(b);
+    if (supply !== 0) return supply;
     const stockA = a.stock_status === "instock" ? 0 : 1;
     const stockB = b.stock_status === "instock" ? 0 : 1;
     if (stockA !== stockB) return stockA - stockB;
@@ -874,7 +879,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     "safety_information",
     "safety_warning",
   ]);
-  return {
+  return applyDrumColorRule({
     id: product.id,
     sku: product.sku || "",
     name: product.name || "",
@@ -929,7 +934,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     printers: compatiblePrinters,
     categories,
     search_text: searchableText,
-  };
+  });
 }
 
 function isFresh(cache: CacheFile) {
@@ -951,6 +956,7 @@ function parseCacheFile(text: string): CacheFile | null {
     // Fill explicitly labelled yields from existing titles immediately after
     // redeploy, as well as during later imports. Never invent printer models.
     for (const product of data.products) {
+      applyDrumColorRule(product);
       fillMissingPageYield(product);
       if (fillVerifiedCompatibility(product) && data.runtime_compact) compactRuntimeProduct(product);
     }
@@ -968,6 +974,7 @@ function parseCacheFile(text: string): CacheFile | null {
 }
 
 function compactRuntimeProduct(product: TmProduct): TmProduct {
+  applyDrumColorRule(product);
   product.oem_codes = productOemIdentityValue(product).trim();
   // Polia attributes a povodny search_text opakovali modely tlaciarni a dalsie
   // udaje vo viacerych podobach. Pri 7 000+ produktoch zvacsovali JSON na
@@ -1546,12 +1553,12 @@ function compactProductDetail(product: TmProduct): TmProduct {
 
 function canonicalWarrantyProduct(product: TmProduct): TmProduct {
   const warranty = product.warranty || product.zaruka || DEFAULT_WARRANTY;
-  return {
+  return applyDrumColorRule({
     ...product,
     description_html: normalizeDescriptionWarranty(product.description_html, warranty),
     short_description_html: normalizeDescriptionWarranty(product.short_description_html, warranty),
     description: normalizeDescriptionWarranty(product.description, warranty),
-  };
+  });
 }
 
 async function loadProductDetail(cache: CacheFile, product: TmProduct): Promise<TmProduct> {
@@ -1870,12 +1877,13 @@ export function filterProducts(products: TmProduct[], filters: { search?: string
     if (branded) return 2;
     return searchAnalysis.referenceTokens.some((reference) => name.includes(reference)) ? 1 : 0;
   };
+  const printerQuery = exactPrinterProducts.size > 0 || partialPrinterProducts.size > 0;
   const ranked = search ? filtered.sort((left, right) =>
     (explicitlyRequestsSpecialChipVariant(filters.search || '') ? 0 : typeRank(left.product_type_key) - typeRank(right.product_type_key))
-    || searchPackPriority(right, filters.search || '') - searchPackPriority(left, filters.search || '')
+    || searchPackPriority(right, filters.search || '', printerQuery) - searchPackPriority(left, filters.search || '', printerQuery)
     || visibleReferenceRank(right) - visibleReferenceRank(left)
     || Number(exactSearchScores.get(right) || 0) - Number(exactSearchScores.get(left) || 0)
-    || String(left.name || "").localeCompare(String(right.name || ""), "sk")) : filtered;
+    || String(left.name || "").localeCompare(String(right.name || ""), "sk")) : sortProducts(filtered);
 
   productCache.set(filterKey, ranked);
   while (productCache.size > FILTERED_PRODUCTS_CACHE_MAX) {
