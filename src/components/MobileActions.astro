@@ -1,0 +1,38 @@
+---
+import CartIcon from './CartIcon.astro';
+---
+<div class="tm-mobile-actions">
+  <a href="/prihlasenie" data-mobile-account aria-label="Prihlásenie alebo účet">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85">
+      <circle cx="12" cy="7" r="4"/><path d="M3.8 21a8.2 7.5 0 0 1 16.4 0z" stroke-linejoin="round"/>
+    </svg>
+  </a>
+  <a href="/kosik" aria-label="Košík"><CartIcon /></a>
+</div>
+<style>
+  .tm-mobile-actions { display: flex; justify-self: end; }
+  .tm-mobile-actions a { display:grid; position:relative; place-items:center; width:44px; height:44px; color:#071b3a; }
+  .tm-mobile-actions :global(.cart-dot) { top:0; right:0; }
+  /* Keep the same tap targets and logo clearance in all three mobile headers. */
+  :global(body .page :is(.tm-mobile-topbar,.tm-printer-mobile-topbar,.tm-global-mobile-bar):has(.tm-mobile-actions)) {
+    grid-template-columns:44px minmax(0,1fr) 88px;
+    padding-inline:8px;
+    gap:2px;
+  }
+  :global(body .page :is(.tm-mobile-topbar,.tm-printer-mobile-topbar,.tm-global-mobile-bar) img) {
+    max-width:100%;
+    height:auto;
+    width:min(48vw,230px);
+  }
+  :global(body .page :is(.tm-mobile-topbar,.tm-printer-mobile-topbar,.tm-global-mobile-bar) button) {
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+  }
+  :global(body .page :is(.tm-mobile-topbar,.tm-printer-mobile-topbar,.tm-global-mobile-bar) button span) {
+    width:22px;
+    height:2px;
+    margin:2.5px 0;
+  }
+</style>

@@ -1,5 +1,8 @@
 ---
-import HeurekaSummary from "../components/HeurekaSummary.astro";
+import MobileActions from "../components/MobileActions.astro";
+import MobilePrinterHero from "../components/MobilePrinterHero.astro";
+import { cachedHeureka } from "../lib/heureka-reviews";
+import { heurekaDisplay } from "../lib/heureka-display";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
 import "../styles/global.css";
 import "../styles/hero.css";
@@ -10,7 +13,7 @@ import "../styles/home-mobile.css";
 import Header from "../components/Header.astro";
 import HeroSearch from "../components/HeroSearch.astro";
 import PhotoSearchPromo from "../components/PhotoSearchPromo.astro";
-import { PHOTO_GUIDE_MENU_LABEL, PHOTO_GUIDE_PATH, showPhotoSearch } from "../lib/photo-search-promo";
+import { PHOTO_GUIDE_MENU_LABEL, PHOTO_GUIDE_PATH, PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 import ProductFinder from "../components/ProductFinder.astro";
 import Benefits from "../components/Benefits.astro";
 import AccountBenefits from "../components/AccountBenefits.astro";
@@ -22,6 +25,7 @@ import tmHelpVisual from "../assets/tm-help-kontaktujte-final.jpg";
 import SeoHead from "../components/SeoHead.astro";
 import { organizationJsonLd, websiteJsonLd } from "../lib/seo";
 
+const reviews = heurekaDisplay(cachedHeureka());
 const showLabelSearch = showPhotoSearch(Astro.url);
 const SEO_ORIGIN = 'https://www.tonerymaxim.sk';
 const title = "Tonery a náplne do tlačiarní | ToneryMaxim.sk";
@@ -64,10 +68,7 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
               />
             </a>
 
-            <a class="tm-mobile-cart-link" href="/kosik" aria-label="Košík">
-              <span aria-hidden="true">🛒</span>
-              <strong data-cart-count>0</strong>
-            </a>
+            <MobileActions />
           </div>
 
           <div class="tm-mobile-drawer" data-tm-mobile-menu aria-hidden="true">
@@ -120,40 +121,29 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
 
           <div class="tm-mobile-content">
             <form class="tm-mobile-hero-search" action="/produkty" method="get" data-smart-search>
-              <span class="tm-mobile-search-icon" aria-hidden="true">⌕</span>
+              <button type="submit" aria-label="Vyhľadať">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>
+              </button>
               <input
                 type="search"
                 name="s"
                 data-smart-search-input
-                placeholder="Hľadať toner"
+                placeholder="Hľadať toner, náplň alebo tlačiareň"
                 aria-label="Hľadať tlačiareň alebo toner"
               />
-              <button type="submit" aria-label="Vyhľadať">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-              </button>
+              {showLabelSearch && <a class="tm-search-camera" href={PHOTO_SEARCH_PATH + '#skenovat'} aria-label="Vyhľadať náplň fotkou">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>
+              </a>}
             </form>
 
             <div class="tm-mobile-search-examples" aria-label="Príklady hľadania">
               <a href="/tlaciarne/hp/hp-laserjet-m110w">HP M110w</a>
               <a href="/produkty?s=HP+305&category=atramentove-naplne">HP 305</a>
               <a href="/produkty?s=TN-2421">TN-2421</a>
+              <a href="/tlaciarne" aria-label="Ďalšie modely tlačiarní">Ďalšie <span aria-hidden="true">›</span></a>
             </div>
+            <MobilePrinterHero />
             {showLabelSearch && <PhotoSearchPromo layout="mobile" />}
-
-            <a class="tm-mobile-printer-picker" href="/tlaciarne">
-              <span class="tm-mobile-printer-icon" aria-hidden="true">
-                <svg viewBox="0 0 64 64" fill="none">
-                  <path d="M18 24V12h28v12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M16 44H10a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M18 38h28v14H18V38Z" stroke="currentColor" stroke-linejoin="round"/>
-                  <path d="M48 31h4" stroke="currentColor" stroke-linecap="round"/>
-                </svg>
-              </span>
-              <strong>Vybrať podľa tlačiarne</strong>
-              <span class="tm-mobile-printer-arrow" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
-              </span>
-            </a>
 
             <div class="tm-mobile-trust-row" aria-label="Výhody nákupu">
               <article>
@@ -174,23 +164,38 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
                 <span class="tm-trust-icon tm-yellow" aria-hidden="true">
                   <svg viewBox="0 0 48 48" fill="none"><path d="M6 15h24v18H6V15Z" stroke="currentColor" stroke-linejoin="round"/><path d="M30 22h7l5 6v5H30V22Z" stroke="currentColor" stroke-linejoin="round"/><path d="M14 38a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM36 38a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor"/></svg>
                 </span>
-                <strong>Expedícia</strong>
-                <small data-tm-dispatch-message>najbližší pracovný deň</small>
+                <strong>Rýchla</strong>
+                <small>expedícia</small>
               </article>
-              <a
-                class="tm-mobile-trust-link"
-                href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Otvoriť overené recenzie ToneryMaxim na Heureke"
-              >
+              <article>
                 <span class="tm-trust-icon tm-green" aria-hidden="true">
                   <svg viewBox="0 0 48 48" fill="none"><path d="m24 5 5.5 11.2 12.4 1.8-9 8.8 2.1 12.4L24 33.4l-11 5.8 2.1-12.4-9-8.8 12.4-1.8L24 5Z" stroke="currentColor" stroke-linejoin="round"/></svg>
                 </span>
-                <strong>Heureka</strong>
-                <HeurekaSummary compact />
-              </a>
+                <strong>Vernostný</strong>
+                <small>program</small>
+              </article>
             </div>
+
+            <a class="tm-mobile-reviews" href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">
+              <span class="tm-heureka-logo" role="img" aria-label="Heureka"></span>
+              <span data-shop-stars aria-hidden="true">{reviews.stars}</span>
+              <strong data-shop-score>{reviews.score}</strong>
+              <span data-shop-detail>{reviews.detail}</span>
+              <span aria-hidden="true">›</span>
+            </a>
+            <nav class="tm-home-brands" aria-label="Výber značky tlačiarne">
+              <h2>Vyberte značku vašej tlačiarne</h2>
+              {['HP', 'Canon', 'Brother', 'Epson'].map(brand => (
+                <a href={'/tlaciarne/' + brand.toLowerCase()}>
+                  <span class={'tm-logo-' + brand.toLowerCase()} aria-hidden="true"></span>{brand}
+                </a>
+              ))}
+              <a href="/tlaciarne">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  {[2,13].map(x => [2,13].map(y => <rect x={x} y={y} width="9" height="9" rx="2" />))}
+                </svg>Ďalšie<br/>značky
+              </a>
+            </nav>
 
             <AccountBenefits mobile />
 

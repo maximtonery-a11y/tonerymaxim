@@ -18,7 +18,7 @@ async function checkCameraPromotion(page, origin, width, touch) {
   assert.equal(await page.locator('.photo-promo:visible').count(), 1);
   const exampleLinks = home.locator(touch ? '.tm-mobile-search-examples a' : '.examples a');
   const positions = await exampleLinks.evaluateAll(links => links.map(a => a.getBoundingClientRect().top));
-  assert.equal(positions.length, touch ? 3 : 5);
+  assert.equal(positions.length, touch ? 4 : 5);
   if (touch) assert.equal(new Set(positions).size, 1, 'mobile examples fit on one row');
   const searchBox = await home.locator('form[data-smart-search]').boundingBox();
   const examplesBox = await home.locator(touch ? '.tm-mobile-search-examples' : '.examples').boundingBox();
@@ -261,6 +261,20 @@ async function checkDescriptionWithoutScript(browser, origin) {
   } finally { await context.close(); }
 }
 
+async function checkAssistantClearance(page, selector) {
+  const panel = page.locator(selector);
+  if (!await panel.isVisible()) return;
+  await page.waitForFunction(selector => {
+    const bar = document.querySelector(selector);
+    const launcher = document.querySelector('[data-ai-toggle]');
+    if (!bar || !launcher) return false;
+    const rect = launcher.getBoundingClientRect();
+    return rect.width === 48 && rect.height === 48 && rect.right <= innerWidth - 12 &&
+      rect.bottom + 10 <= bar.getBoundingClientRect().top;
+  }, selector);
+  assert.ok(await page.locator('[data-ai-toggle]').isVisible());
+}
+
 async function checkLayout(page, origin, [width, height, touch]) {
   const phone = touch && Math.min(width, height) <= 600;
   for (const [id, count] of [[41, 0], [21, 1], [31, 2], [12, 3]]) {
@@ -314,6 +328,17 @@ async function checkLayout(page, origin, [width, height, touch]) {
     await page.setViewportSize({ width, height });
     await page.waitForSelector('html.tm-device-mobile-portrait');
     await columns(page, 1);
+  }
+  if (phone && width === 390) {
+    // The XL savings link can intentionally hide the bar at the top.
+    // Move past the comparison and main action to exercise the real sticky state.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    const bar = page.locator('[data-mobile-sticky-cart].is-visible');
+    await bar.waitFor();
+    await checkAssistantClearance(page, '[data-mobile-sticky-cart].is-visible');
+    await bar.evaluate(el => el.style.setProperty('min-height', '115px', 'important'));
+    await checkAssistantClearance(page, '[data-mobile-sticky-cart].is-visible');
+    await bar.evaluate(el => el.style.removeProperty('min-height'));
   }
   await page.locator('.jump-to-alternatives').click();
   await page.waitForFunction(() => {
@@ -389,6 +414,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
     await amount(page, '[' + cart + 'vat]', tax);
     await amount(page, '[' + cart + 'total]', gross);
   }
+  if (compact) await checkAssistantClearance(page, '[data-cart-mobile-sticky]');
   await page.locator(compact ? '.cart-mobile-sticky-checkout' : '.checkout-button').click();
   await page.locator('[data-checkout-form]').waitFor();
   const next = page.locator('[data-checkout-next="delivery"]');

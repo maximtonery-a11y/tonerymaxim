@@ -1,0 +1,68 @@
+<section class="tm-home-intro" aria-label="Tonery a náplne">
+  <div data-guest-offer>
+    <h2>Tonery a náplne<br/>pre vašu tlačiareň</h2>
+    <ul>
+      <li>Garancia kompatibility</li>
+      <li>Zľava až <b>25 %</b> na kompatibilné náplne</li>
+      <li>Doprava zdarma od <b>29 €</b></li>
+    </ul>
+  </div>
+  <div data-saved-offer hidden>
+    <a class="tm-saved-title" href="/ucet/tlaciarne">Vaša tlačiareň</a>
+    <h2 data-saved-title></h2>
+    <a class="tm-supplies" href="/ucet/tlaciarne" data-supplies>Zobraziť vhodné náplne <span aria-hidden="true">›</span></a>
+    <a class="tm-repeat" href="/ucet/objednavky#zopakovat-poslednu">
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3v6h-6M3 21v-6h6M3 9a9.5 9.5 0 0 1 18 0M3 15a9.5 9.5 0 0 0 18 0"/></svg>
+      Zopakovať poslednú objednávku
+    </a>
+    <div class="tm-saved-visual" aria-hidden="true">
+      <svg viewBox="0 0 100 90" fill="white" stroke="#15446c" stroke-width="3" stroke-linejoin="round"><path d="M21 40V8h58v32"/><rect x="7" y="29" width="86" height="39" rx="8"/><path d="M20 53h60v30H20z"/><path d="M31 63h38m-38 9h30"/><circle cx="80" cy="41" r="2" stroke="#009d79"/></svg>
+    </div>
+  </div>
+</section>
+<script>
+  import { localPrinterImage } from '../lib/printer-images';
+
+  const guest = document.querySelector<HTMLElement>('[data-guest-offer]')!;
+  const saved = document.querySelector<HTMLElement>('[data-saved-offer]')!;
+  const account = document.querySelector<HTMLAnchorElement>('.tm-mobile-topbar [data-mobile-account]')!;
+  const mobile = matchMedia('(max-width:760px), (hover:none) and (pointer:coarse)');
+  let pending: AbortController | undefined;
+  async function loadPrinter() {
+    pending?.abort();
+    saved.hidden = true;
+    guest.hidden = false;
+    if (!mobile.matches || account.pathname !== '/ucet') return;
+    const controller = pending = new AbortController();
+    try {
+      const response = await fetch('/api/account/saved-printers', {
+        cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      const printer = data.ok && data.printers?.[0];
+      const title = String(printer?.title || '').trim();
+      if (!title || controller.signal.aborted) return;
+      const link = saved.querySelector<HTMLAnchorElement>('[data-supplies]')!;
+      link.href = /^\/tlaciarne\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(printer.url)
+        ? printer.url : '/produkty?printer=' + encodeURIComponent(title);
+      saved.querySelector('[data-saved-title]')!.textContent = title;
+      const visual = saved.querySelector<HTMLElement>('.tm-saved-visual')!;
+      visual.querySelector('img')?.remove();
+      const image = localPrinterImage(title);
+      if (image) {
+        const img = new Image();
+        img.alt = '';
+        img.onload = () => { if (!controller.signal.aborted) visual.append(img); };
+        img.src = image;
+      }
+      guest.hidden = true;
+      saved.hidden = false;
+    } catch { /* The public offer remains usable if the account is unavailable. */ }
+  }
+
+  new MutationObserver(loadPrinter).observe(account, { attributes: true, attributeFilter: ['href'] });
+  mobile.addEventListener('change', loadPrinter);
+  window.addEventListener('pageshow', event => { if (event.persisted) loadPrinter(); });
+  loadPrinter();
+</script>

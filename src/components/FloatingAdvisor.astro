@@ -101,3 +101,27 @@ const quickPrompts = quickPromptsForPath(Astro.url.pathname);
 <script>
   import "../scripts/ai-sales-assistant.js";
 </script>
+
+<script>
+  // The product renderer inserts its bar asynchronously. Only observe the bar's
+  // size. CSS handles visibility without reading layout on every scroll event.
+  const assistant = document.querySelector<HTMLElement>('[data-ai-sales-assistant]');
+  const selector = '[data-mobile-sticky-cart], [data-cart-mobile-sticky], [data-checkout-mobile-sticky]';
+  if (assistant && 'ResizeObserver' in window) {
+    const sizes = new ResizeObserver(([entry]) => {
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? (entry.target as HTMLElement).offsetHeight;
+      if (height > 0) assistant.style.setProperty('--tm-purchase-height', Math.ceil(height) + 'px');
+    });
+    let current: Element | null = null;
+    const watchBar = () => {
+      const next = document.querySelector(selector);
+      if (next === current) return;
+      sizes.disconnect();
+      current = next;
+      if (next) sizes.observe(next, { box: 'border-box' });
+    };
+    watchBar();
+    const product = document.querySelector('[data-product-root]');
+    if (product) new MutationObserver(watchBar).observe(product, { childList: true, subtree: true });
+  }
+</script>
