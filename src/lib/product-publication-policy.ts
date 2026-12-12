@@ -74,6 +74,19 @@ export function verifiedFeedBrand(product: TmProduct): string {
   return /\bHATONA\b/i.test(String(product.name || "")) ? "HATONA" : "";
 }
 
+/** Shared by product details, Product JSON-LD, AI XML and both GPT catalogues.
+ * Paid channels retain their separate verified identifier policy. */
+export function storefrontBrand(product: TmProduct): string {
+  if (!isAlternativeCartridge(product)) return verifiedFeedBrand(product);
+  const verified = verifiedFeedBrand(product);
+  if (verified) return /^hatona$/i.test(verified) ? "Hatona" : verified;
+  if (product.product_type_key === "renovated") return "Abix";
+
+  // A changed identity on the ORINK record must be reviewed, not rebranded.
+  if (clean(product.sku) === "300918" || /\bORINK\b/i.test(product.name + " " + String(product.description || "").slice(0, 250))) return "";
+  return "toneryMAXIM";
+}
+
 export function isAlternativeCartridge(product: TmProduct): boolean {
   return product.product_type_key === "compatible" || product.product_type_key === "renovated";
 }

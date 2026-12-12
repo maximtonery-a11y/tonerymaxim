@@ -3,7 +3,7 @@ import { feedVariantColor } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { productOemIdentityValue } from "./catalog-query.ts";
-import { cartridgeIdentifiers, verifiedFeedBrand } from "./product-publication-policy.ts";
+import { cartridgeIdentifiers, storefrontBrand } from "./product-publication-policy.ts";
 import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from "./product-availability.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
@@ -40,7 +40,7 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const id = String(product.id ?? "").trim();
     const slug = String(product.slug || "").trim();
     const title = plainText(product.name, 150);
-    const brand = verifiedFeedBrand(product);
+    const brand = storefrontBrand(product);
     const image = imageUrl(product);
     const price = Number(product.price);
     if (!id || ids.has(id) || !slug || !title || !brand || !image || !Number.isFinite(price) || price <= 0) continue;

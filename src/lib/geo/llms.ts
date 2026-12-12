@@ -73,7 +73,7 @@ ToneryMaxim.sk pomáha zákazníkom nájsť správnu náplň podľa presného mo
 ## Strojové indexy
 
 - [Kompletný produktový katalóg a služby predajcu](${ORIGIN}/ai-product-feed.xml)
-- [Úplný CSV katalóg pre GPT vrátane náplní bez značky](${ORIGIN}/chatgpt-product-feed-full.csv) – brand označuje značku výrobku, printer_brand výrobcu tlačiarne a seller_name predajcu. Prázdna značka neznamená nekompatibilitu.
+- [Úplný CSV katalóg pre GPT vrátane kompatibilných náplní a sád](${ORIGIN}/chatgpt-product-feed-full.csv) – brand označuje značku výrobku, printer_brand výrobcu tlačiarne a seller_name predajcu.
 - [ChatGPT produktový feed](${ORIGIN}/chatgpt-product-feed.csv)
 - [Google Merchant produktový feed](${ORIGIN}/merchant-feed.xml)
 - [Heureka produktový feed](${ORIGIN}/heureka.xml)

@@ -1,7 +1,7 @@
 import { setImmediate as yieldToRequests } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { getProductsCache, stripHtml, type TmProduct } from './tm-products-cache.ts';
-import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, verifiedFeedBrand } from './product-publication-policy.ts';
+import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, storefrontBrand } from './product-publication-policy.ts';
 import { cleanGtin, cleanMpn } from './product-identifiers.ts';
 import { feedSearchCodes, feedVariantColor } from './feed-product-fields.ts';
 import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from './product-availability.ts';
@@ -48,7 +48,7 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
     ids.add(id);
     const type = product.product_type_key || 'product';
     const original = type === 'original';
-    const brand = type === 'product' ? '' : verifiedFeedBrand(product);
+    const brand = type === 'product' ? '' : storefrontBrand(product);
     const names = new Map<string, string>();
     for (const model of Array.isArray(product.compatible_printers) ? product.compatible_printers : []) {
       const name = clean(stripHtml(String(model ?? '')));

@@ -3,7 +3,7 @@ import { availableOptions } from "./ai-commerce/options.ts";
 import { compactKey, type TmProduct } from './tm-products-cache.ts';
 import { cleanGtin, cleanMpn, cleanProductBrand, gtinSchemaProperty } from './product-identifiers.ts';
 import { buildProductSeo } from './catalog-seo-text.ts';
-import { cartridgeIdentifiers, isAlternativeCartridge, verifiedFeedBrand } from './product-publication-policy.ts';
+import { cartridgeIdentifiers, isAlternativeCartridge, storefrontBrand } from './product-publication-policy.ts';
 
 export const SEO_SITE_NAME = 'ToneryMaxim.sk';
 export const SEO_COMPANY = {
@@ -102,7 +102,8 @@ function productDetailUrl(origin: string, product: TmProduct): string {
 }
 
 function productBrandName(product: TmProduct): string | undefined {
-  if (isAlternativeCartridge(product)) return verifiedFeedBrand(product) || undefined;
+  const brand = isAlternativeCartridge(product) || product.product_type_key === 'original' ? storefrontBrand(product) : '';
+  if (brand || isAlternativeCartridge(product)) return brand || undefined;
   const eligibleBrand = (value: unknown) => cleanProductBrand(value) || undefined;
   const taxonomyBrand = Array.isArray(product.brands)
     ? product.brands.find((brand: any) => brand?.name)?.name
