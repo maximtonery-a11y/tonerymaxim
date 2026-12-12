@@ -50,7 +50,7 @@ if (mode === 'search-pause') {
   const external = keywords.filter(r => !isCatalogGroup(r.adGroup.name) && r.adGroup.status === 'ENABLED' &&
     r.adGroupCriterion.status === 'ENABLED' && r.adGroupCriterion.keyword.matchType === 'EXACT');
   const selection = selectKeywords(manifest.products, external.map(r=>r.adGroupCriterion.keyword.text));
-  const matchedProducts = new Set([...selection.values()].map(p => p.url)).size;
+  const matchedProducts = new Set([...selection.values()].filter(p=>!p.choice).map(p => p.url)).size;
   if (matchedProducts < 0.95 * manifest.feedCount) throw new Error('Fewer than 95% of the selected offers have distinct suitable queries.');
   const representatives = new Map([...selection.values()].map(p => [groupName(p),p]));
   const groupResources = new Map(groups.map(r=>[r.adGroup.name,r.adGroup.resourceName]));
@@ -143,6 +143,6 @@ if (mode === 'search-pause') {
       const status = r.adGroupAd.policySummary?.approvalStatus || 'UNKNOWN';
       approvals[status] = (approvals[status] || 0) + 1;
     }
-    console.log(JSON.stringify({verifiedProductUrls:new Set(actual.values()).size,enabledCatalogAds:liveAds.length,approvals,priorityReadback}));
+    console.log(JSON.stringify({verifiedProductUrls:new Set([...actual.values()].filter(u=>u.startsWith("https://www.tonerymaxim.sk/produkt/"))).size,enabledCatalogAds:liveAds.length,approvals,priorityReadback}));
   }
 }
