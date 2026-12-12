@@ -1,4 +1,5 @@
-"""Build exact Search terms and their product destinations from the paid SK feed."""
+"""Build exact Search terms from the SK feed, including reviewed Search-only offers."""
+from decimal import Decimal
 import argparse
 import importlib.util
 import json
@@ -67,12 +68,35 @@ def candidates(item, brand, title, kind, is_set, refurbished):
     return list(dict.fromkeys(t for x in forms if (t := clean(x)) and len(t) <= 80 and len(t.split()) <= 10))
 
 
+def search_only_drum(item):
+    # This item stays excluded from Shopping. Never import other organic-only offers.
+    def field(name):
+        return item.findtext(G + name, '').strip()
+
+    expected = {
+        'id': '37507', 'custom_label_0': 'compatible', 'custom_label_1': 'drum',
+        'custom_label_2': 'organic-only', 'custom_label_3': 'oem-dr2300',
+        'availability': 'in_stock', 'condition': 'new', 'color': 'Čierna',
+        'link': 'https://www.tonerymaxim.sk/produkt/brother-dr-2300-cierny-kompatibilny-opticky-valec',
+    }
+    if any(field(k) != v for k, v in expected.items()):
+        return
+    if not re.fullmatch(r'\d+(?:\.\d{1,2})? EUR', field('price')) or Decimal(field('price')[:-4]) <= 10:
+        return
+    if not all(t in field('description') for t in ('Brother DR-2300', '12 000 strán', 'Brother DCP-L2500D', 'Brother HL-L2300D')):
+        return
+    return dict(id='37507', url=field('link'), brand='Brother', kind='drum', isSet=False,
+                refurbished=False, color='Čierna', terms=['optický valec brother dr 2300'])
+
+
 def catalog(xml):
     paid = shopping.selection(xml)
     rows = []
     for item in ET.fromstring(xml).findall('./channel/item'):
         identifier = item.findtext(G + 'id')
         if identifier not in paid:
+            if identifier == '37507' and (drum := search_only_drum(item)):
+                rows.append(drum)
             continue
         title = item.findtext(G + 'title') or item.findtext('title') or item.findtext(G + 'structured_title/' + G + 'content', '')
         url = item.findtext(G + 'link') or item.findtext('link', '')
@@ -90,9 +114,14 @@ def catalog(xml):
         terms = candidates(item, brand, title, kind, is_set, refurbished)
         rows.append(dict(id=identifier, url=url, brand=brand, kind=kind, isSet=is_set,
                          refurbished=refurbished, color=item.findtext(G + 'color', ''), terms=terms))
+        if identifier in ('37635', '37650'):
+            description = item.findtext(G + 'description', '')
+            pages = re.search(r'Kapacita (1 600|5 000) strán', description)
+            rows[-1]['reviewedYield'] = pages.group(1) if pages else ''
+            rows[-1]['reviewedModels'] = re.findall(r'HP LaserJet Pro (?:MFP )?(M102[aw]|M130(?:a|fn|fw|nw))\b', description)
     if len({r['url'] for r in rows}) != len(rows):
         raise ValueError('Duplicate product destination in paid feed.')
-    return dict(feedCount=len(paid), products=sorted(rows, key=lambda x: x['id']))
+    return dict(feedCount=len(paid) + sum(r['kind'] == 'drum' for r in rows), products=sorted(rows, key=lambda x: x['id']))
 
 
 if __name__ == '__main__':

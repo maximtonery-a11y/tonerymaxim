@@ -1,3 +1,4 @@
+import {reviewedOffer, reviewedCopy} from './search-catalog-cf217.mjs';
 import {inkOffer, inkCopy} from './search-catalog-ink.mjs';
 // Only use this copy for the verified paid offer. A renamed or recycled SKU falls back to catalog copy.
 const offers = {
@@ -80,6 +81,8 @@ const offers = {
 };
 
 export function bestseller(product) {
+  const reviewed = reviewedOffer(product);
+  if (reviewed) return reviewed;
   if (product.choice) return {brand:'HP', series:product.series, code:product.series, choice:true};
   const ink = inkOffer(product);
   if (ink) return ink;
@@ -92,6 +95,7 @@ export function bestseller(product) {
 }
 
 export function bestsellerAd(product, group, offer) {
+  if (offer.compare || offer.drum || offer.cf217) return assemble(product, group, reviewedCopy(offer));
   if (offer.series) return assemble(product, group, inkCopy(offer));
   const {code, models, set, pages} = offer;
   const brand = product.brand;
