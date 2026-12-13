@@ -861,7 +861,7 @@
 .tm-detail .purchase-panel .purchase-status.is-unavailable strong {color:#8e4900}
 .tm-detail .purchase-panel .purchase-status [data-tm-dispatch-message] {font-size:clamp(17px,1.25vw,22px);line-height:1.28;color:#0a2141;font-weight:750}
 .tm-detail .purchase-status [data-eta] {color:#235841;font-size:clamp(14px,1vw,16px);line-height:1.4}
-.tm-detail .decision:has(.by-tone)+.chips-inline .chip:nth-child(2) {display:none}
+.tm-detail .decision:has(.by-tone)+.chips-inline .chip-yield {display:none}
 @media(min-width:1024px) and (hover:hover) and (pointer:fine) {
   .tm-detail[data-pc-detail] .detail-hero-card {grid-template-columns:30fr 36fr 34fr;column-gap:clamp(14px,1.35vw,28px)}
   .tm-detail[data-pc-detail] .detail-hero-card>.product-info {
@@ -889,3 +889,31 @@
   .tm-detail .decision-guide:not(.upgrade),.tm-detail .decision .pc-spec:empty {display:none}
   .tm-detail .decision:not(:has(.by-tone,.upgrade)) {display:none}
 }
+
+.tm-detail .product-info .fit-help {padding:16px; border:1px solid #cce0f0; border-radius:14px; background:#f3f9ff; color:#103956; line-height:1.45}
+.tm-detail .fit-help p {margin:6px 0}
+.tm-detail .fit-help a {color:#065785; text-decoration:underline; font-weight:650}
+@media(min-width:1024px) and (hover:hover) and (pointer:fine) {
+  .tm-detail[data-pc-detail] .product-info .decision {align-content:start;gap:14px}
+  .tm-detail[data-pc-detail] .decision .decision-guide {margin-top:4px}
+  .tm-detail[data-pc-detail] .purchase-panel .purchase-status {padding:11px 14px}
+}
+@media(min-width:1024px) and (max-height:820px) and (hover:hover) and (pointer:fine) {
+  .tm-detail[data-pc-detail] .pc-title {margin-bottom:10px}
+  .tm-detail[data-pc-detail] .pc-title h1 {font-size:clamp(26px,2.1vw,34px);line-height:1.15}
+  .tm-detail[data-pc-detail] .detail-hero-card>.product-info,
+  .tm-detail[data-pc-detail] .detail-hero-card>.purchase-panel {padding:14px;gap:8px}
+  .tm-detail[data-pc-detail] .product-info .compat-preview,
+  .tm-detail[data-pc-detail] .product-info .decision-guide,
+  .tm-detail[data-pc-detail] .product-info .jump-to-alternatives.has-saving,
+  .tm-detail[data-pc-detail] .purchase-panel .purchase-status {padding:9px 12px}
+  .tm-detail[data-pc-detail] .product-info .decision {gap:8px}
+  .tm-detail[data-pc-detail] .decision dl>div {padding:6px 0}
+  .tm-detail[data-pc-detail] .pc-presets {margin:5px 0 8px}
+  .tm-detail[data-pc-detail] .pc-presets button {padding:5px 0}
+  .tm-detail[data-pc-detail] .purchase-panel {align-content:start}
+  .tm-detail[data-pc-detail] .purchase-panel .delivery-box {padding:8px 10px;margin:0}
+  .tm-detail[data-pc-detail] .purchase-panel .price-row strong {font-size:35px}
+}
+
+.tm-detail .main-image .tm-illustration {position:absolute;bottom:10px;left:8px;font-size:12px;background:white;color:#43576e;padding:3px}

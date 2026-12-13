@@ -585,7 +585,7 @@ function formatMoney(value) {
     const cart = readCart();
     const sku = String(product.sku || "").trim();
 
-    if (!sku) return;
+    if (!sku || !Number.isFinite(Number(product.price)) || Number(product.price) < 0.01) return;
 
     const incomingReward = isPaperRewardCartItem(product);
     const existing = cart.find((item) => item.sku === sku && isPaperRewardCartItem(item) === incomingReward);

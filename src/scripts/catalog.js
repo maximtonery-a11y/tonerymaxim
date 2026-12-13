@@ -2,7 +2,8 @@ import { parsePicks, groups, facetLabel } from "../lib/catalog-choice.ts";
 import { setupPanel } from "./catalog-panel.js";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
-import { compactYield, productRating } from "../lib/product-presentation.ts";
+import { chipVariant, displayChip } from "../lib/product-chip.ts";
+import { storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { shippingWindow } from "./dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
@@ -78,7 +79,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   }
 
   function desktopProductImageSrc(value, product) {
-    const src = productImageSrc(value, product);
+    const src = storefrontImage(productImageSrc(value, product), product.product_type_key, product.name);
     if (src.includes("/231-1.jpg")) return "/images/products/brother-lc-123xlm-clean.webp";
     if (src.includes("/232-1.jpg")) return "/images/products/brother-lc-123xly-clean.webp";
     return src;
@@ -122,7 +123,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   const CART_KEY = "tm_cart_v1";
 
-  const CATALOG_CACHE_VERSION = "tm_catalog_v7";
+  const CATALOG_CACHE_VERSION = "tm_catalog_v8";
   const CATALOG_CACHE_TTL = 10 * 60 * 1000;
 
   let currentPage = 1;
@@ -204,6 +205,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     if (currentPage > 1) url.searchParams.set("page", String(currentPage));
     else url.searchParams.delete("page");
     url.searchParams.delete("search");
+    url.searchParams.delete("q");
     url.searchParams.delete("q");
     window.history.replaceState({}, "", url.toString());
   }
@@ -436,10 +438,10 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     const params = [];
     const color = product.color || "Neuvedené";
 
-    params.push(`<span class="tm-meta-color"><i style="--swatch:${colorHex(color)}"></i>${esc(color)}</span>`);
+    if (knownSpec(color)) params.push(`<span class="tm-meta-color"><i style="--swatch:${colorHex(color)}"></i>${esc(color)}</span>`);
 
-    params.push(`
-      <span>
+    if (knownSpec(product.yield || product.page_yield || product.capacity || product.kapacita)) params.push(`
+      <span class="tm-yield">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
         ${esc(compactYield(product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené"))}
       </span>
@@ -463,16 +465,6 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     if (c.includes("čier") || c.includes("cier") || c.includes("black")) return "#111827";
     if (c.includes("cmyk") || c.includes("multi")) return "linear-gradient(90deg,#06b6d4,#d946ef,#facc15,#111827)";
     return "#94a3b8";
-  }
-
-  function chipVariant(product) {
-    const key = String(product?.product_type_key || "");
-    if (key !== "compatible" && key !== "renovated") return null;
-    const text = `${product?.name || ""} ${product?.slug || ""} ${product?.description || ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    if (/bez[ -]?cip|no[ -]?chip/.test(text)) return { key: "no-chip", label: "BEZ ČIPU", note: "Vyžaduje pôvodný čip" };
-    if (/hatona/.test(text)) return { key: "hatona", label: "HATONA", note: "Renovovaný variant Hatona" };
-    if (/oem[ -]?cip/.test(text)) return { key: "oem-chip", label: "S OEM ČIPOM", note: "Originálny čip" };
-    return { key: "ready-chip", label: "S ČIPOM", note: "Pripravený na použitie" };
   }
 
   function typeData(product) {
@@ -535,7 +527,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   function compatibilityPreview(product) {
     const printers = getPrinters(product);
-    if (!printers.length) return "Kompatibilita bude doplnená.";
+    if (!printers.length) return "Overíme vhodnosť podľa modelu.";
     return printers.slice(0, 4).join(", ");
   }
 
@@ -569,7 +561,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
     grid.innerHTML = printers.length
       ? printers.map((printer) => `<a href="${printerProductsUrl(printer)}">${esc(printer)}</a>`).join("")
-      : `<span>Kompatibilita bude doplnená.</span>`;
+      : `<span>Overíme vhodnosť podľa modelu.</span>`;
 
     if (modal instanceof HTMLDialogElement) modal.showModal();
   }
@@ -740,8 +732,9 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     let previousMobileGroup = "";
 
     products.forEach((product, index) => {
+      if (!Number.isFinite(Number(product.price)) || Number(product.price) < 0.01) return;
       const type = typeData(product);
-      const chip = chipVariant(product);
+      const chip = displayChip(product);
       const mobileGroupKey = type.key || "product";
 
       if (!sort && mobileGroupKey !== previousMobileGroup) {
@@ -756,6 +749,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       const printers = getPrinters(product);
       const rating = productRating(product);
       const dispatch = dispatchInfo(product);
+      const photo = storefrontImage(productImageSrc(product.image, product), product.product_type_key, product.name);
       const row = document.createElement("article");
       row.className = `tm-product-row tm-product-row--${type.key}`;
 
@@ -776,8 +770,9 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         <a href="${esc(cartProductUrl(product))}" class="tm-row-photo" aria-label="Otvoriť produkt">
           <picture>
             <source media="(min-width: 761px)" srcset="${esc(desktopProductImageSrc(product.image, product))}">
-            <img src="${esc(productImageSrc(product.image, product))}" alt="${esc(product.name)}" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="tm-product-fit-image">
+            <img src="${esc(photo)}" alt="${esc(product.name)}" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="tm-product-fit-image">
           </picture>
+          ${illustration(photo) ? '<small class="tm-illustration">Ilustračné</small>' : ""}
         </a>
 
         <div class="tm-row-main">
@@ -787,7 +782,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           <div class="tm-row-info-line">
             <div class="tm-row-meta">${productParams(product)}</div>
             <div class="tm-row-compat">
-              <button type="button" data-open-printers>Vhodné pre ${printers.length || 0} tlačiarní</button>
+              ${printers.length ? `<button type="button" data-open-printers>${printerCountLabel(printers.length)}</button>` : '<a href="/kontakt" class="tm-fit-help">Pomoc s výberom</a>'}
               <span class="tm-dispatch">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><path d="M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
                 <span class="tm-dispatch-copy" ${isAvailableNow(product) ? "data-instock-dispatch" : ""}>
@@ -811,7 +806,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         </div>
       `;
 
-      row.querySelector("[data-open-printers]").addEventListener("click", () => openPrinterModal(product));
+      row.querySelector("[data-open-printers]")?.addEventListener("click", () => openPrinterModal(product));
 
       row.querySelectorAll("a[href]").forEach((link) => {
         link.addEventListener("mouseenter", () => writeProductDetailCache(product), { once: true });

@@ -119,7 +119,15 @@ export function productSpecifications(product: Product) {
   }));
   const field = (keys: string[]) => fields.find(a => keys.includes(a.key) && a.value)?.value || '';
   const displayCodes = field(['oem']);
-  const codeSource = displayCodes || present(product.mpn) || present(product.oem_codes);
+  // A compact cache can append the same OEM list as space-separated search tokens.
+  // Strip only exact repetitions. Codes containing spaces can be valid on their own.
+  let fallback = present(product.oem_codes);
+  const tokens = fallback.split(/[,;|]\s*/).join(' ').split(/\s+/);
+  const restart = tokens.indexOf(tokens[0], 1);
+  if (restart > 1 && fallback.includes(' ' + tokens[0]) && tokens.length % restart === 0 && tokens.every((t, i) => t === tokens[i % restart])) {
+    fallback = tokens.slice(0, restart).join(', ');
+  }
+  const codeSource = displayCodes || present(product.mpn) || fallback;
   const codes = [...new Set(codeSource.split(displayCodes || /[,;|]/.test(codeSource) ? /\s*[,;|]\s*/ : /\s+/).map(c => c.trim()).filter(Boolean))];
   const capacity = present(product.capacity) || present(product.yield) || present(product.page_yield) || present(product.kapacita) || field(yieldKeys);
   const yields = colourYields(capacity, codes);

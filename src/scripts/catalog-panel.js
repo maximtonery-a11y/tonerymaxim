@@ -1,6 +1,6 @@
 import { groups, facetLabel, matchesChoice } from "../lib/catalog-choice.ts";
 
-export function setupPanel(state, apply) {
+export function setupPanel(state, apply, category = "") {
   const panel = document.querySelector("#choice-panel");
   const area = panel.querySelector("[data-choices]");
   const confirm = panel.querySelector("[data-confirm]");
@@ -32,6 +32,7 @@ export function setupPanel(state, apply) {
   function render() {
     area.replaceChildren();
     for (const [key, label] of Object.entries(groups)) {
+      if (category && key === "category") continue;
       const values = new Set(
         facets.map((item) => item.row[key]).filter(Boolean),
       );
@@ -84,7 +85,7 @@ export function setupPanel(state, apply) {
       const result = await response.json();
       if (controller.signal.aborted) return;
       if (!Array.isArray(result.facets)) throw Error();
-      facets = result.facets;
+      facets = category ? result.facets.filter(item => item.row.category === category) : result.facets;
       render();
       reset.disabled = false;
     } catch {
@@ -99,7 +100,7 @@ export function setupPanel(state, apply) {
       panel.close();
   };
   reset.onclick = () => {
-    draft = {};
+    draft = category ? {category:[category]} : {};
     refresh();
   };
   confirm.onclick = () => {
