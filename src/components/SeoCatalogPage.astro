@@ -194,7 +194,7 @@ const jsonLd = [
     <div class="page">
       <Header deferTags />
 
-      <main class="seo-catalog-page" data-empty-model={productFirst && !notFound && !products.length ? "" : undefined}>
+      <main class="seo-catalog-page" data-mobile-list={shownProducts.length ? "" : undefined} data-empty-model={productFirst && !notFound && !products.length ? "" : undefined}>
         <section class:list={{ "seo-catalog-hero": true, "seo-catalog-hero--product-first": productFirst }}>
           <div class="wrap">
             <nav class="seo-breadcrumbs" aria-label="Drobečková navigácia">

@@ -3,7 +3,7 @@ import { setupPanel } from "./catalog-panel.js";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
-import { storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
+import { storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { shippingWindow } from "./dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
@@ -236,12 +236,15 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     }
     if (target.childElementCount>1) chip("Vymazať filtre",()=>{ picks={} });
     if (currentPrinter) chip(currentPrinter,()=>{currentPrinter=""});
-    if (currentSearch) chip(currentSearch,()=>{
-      currentSearch="";
-      document.querySelector("[data-catalog-search]").value="";
-      syncHeaderQuery("");
-      document.querySelector("[data-catalog-bottom-search-input]").value="";
-    });
+    if (currentSearch) {
+      chip(currentSearch,()=>{
+        currentSearch="";
+        document.querySelector("[data-catalog-search]").value="";
+        syncHeaderQuery("");
+        document.querySelector("[data-catalog-bottom-search-input]").value="";
+      });
+      target.lastElementChild.classList.add("query-copy");
+    }
   }
 
   function readCart() {
@@ -442,9 +445,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
     if (knownSpec(product.yield || product.page_yield || product.capacity || product.kapacita)) params.push(`
       <span class="tm-yield">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
-        ${esc(compactYield(product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené"))}
-      </span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>${esc(compactYield(product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené"))}</span>
     `);
 
     params.push(`
@@ -863,6 +864,8 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   }
 
   function showCount(data) {
+    const n = Number(data.total);
+    document.querySelector(".mobile-count").textContent = productCountLabel(n);
     document.querySelector(".catalog-hero h1").textContent=currentSearch ? 'Výsledky pre „'+currentSearch+'“' : 'Vyberte správnu náplň';
     document.querySelector(".catalog-hero .lead").textContent="Počet produktov "+Number(data.total).toLocaleString("sk-SK");
   }
@@ -876,10 +879,12 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   }
 
   function scrollCatalogToStart() {
-    const target = document.querySelector("[data-catalog-status]") || document.querySelector("[data-catalog-grid]");
+    const mobile = matchMedia("(max-width:760px)").matches;
+    const target = (mobile && document.querySelector(".choice-toolbar")) ||
+      document.querySelector("[data-catalog-status]") || document.querySelector("[data-catalog-grid]");
     if (!target) return;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const headerOffset = 118;
+      const headerOffset = mobile ? 65 : 118;
       const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerOffset);
       window.scrollTo({ top, behavior: "auto" });
     }));
@@ -955,6 +960,11 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       picks = picks.type ? {type:picks.type} : {};
     }
     const select=document.querySelector("[data-sort]");
+    const phone = matchMedia("(max-width:760px)");
+    const orderLabel = select.options[0].textContent;
+    const sizeLabel = () => { select.options[0].textContent = phone.matches ? "Odporúčané" : orderLabel; };
+    sizeLabel();
+    phone.addEventListener("change", sizeLabel);
     select.value=url.searchParams.get("sort") || "";
     sort=select.value;
     select.onchange=()=>{sort=select.value;currentPage=1;loadProducts()};
@@ -1015,7 +1025,8 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         const data = await event.detail.catalogPromise;
         if(version!==revision) return;
         applyCatalogData(data);
-        window.scrollTo({ top: document.querySelector("[data-catalog-grid]")?.offsetTop || 0, behavior: "smooth" });
+        if (matchMedia("(max-width:760px)").matches) scrollCatalogToStart();
+        else window.scrollTo({ top: document.querySelector("[data-catalog-grid]")?.offsetTop || 0, behavior: "smooth" });
       } catch {
         if(version===revision) loadProducts();
       }

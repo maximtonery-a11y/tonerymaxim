@@ -1,3 +1,8 @@
+export function productCountLabel(n: number) {
+  const unit = n === 1 ? "produkt" : n > 1 && n < 5 ? "produkty" : "produktov";
+  return n.toLocaleString("sk-SK") + " " + unit;
+}
+
 export function productRating(p: Record<string, any>) {
   const count = Number(p.rating_count);
   const average = Number(p.average_rating);

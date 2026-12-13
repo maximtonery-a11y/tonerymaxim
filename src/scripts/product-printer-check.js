@@ -55,6 +55,7 @@ export function bindPrinterCheck(root, getNames, product, chip, modelUrl, onMode
   function selectModel(name) {
     heading.textContent = name ? "Vybraná tlačiareň v zozname kompatibility" : defaultHeading;
     summary.textContent = name || defaultSummary;
+    summary.toggleAttribute("data-model-confirmed", Boolean(name));
     onModelChange?.(name ? modelKey(name) : "", !name && !!field.value.trim());
   }
 
@@ -90,6 +91,15 @@ export function bindPrinterCheck(root, getNames, product, chip, modelUrl, onMode
       status.textContent = "Tento model nemáme pri produkte potvrdený. Skontrolujte označenie na tlačiarni.";
     } else {
       status.textContent = "Označenie modelu nájdete na tlačiarni alebo na jej štítku.";
+      // Reuse the eligibility index. Never offer an unverified model or an HP+ exclusion.
+      if (!query && matchMedia("(max-width:760px)").matches && models().length <= 12) {
+        for (const { name } of models()) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = name;
+          options.append(button);
+        }
+      }
     }
     return state;
   }

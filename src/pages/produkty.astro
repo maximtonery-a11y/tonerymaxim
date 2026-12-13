@@ -11,10 +11,11 @@ import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import SeoHead from "../components/SeoHead.astro";
 import CatalogBenefits from "../components/CatalogBenefits.astro";
+import { productCountLabel } from "../lib/product-presentation";
 import CatalogFilter from "../components/CatalogFilter.astro";
 import CatalogInitialRows from "../components/CatalogInitialRows.astro";
 import PhotoSearchFallback from "../components/PhotoSearchFallback.astro";
-import { showPhotoSearch } from "../lib/photo-search-promo";
+import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 import { breadcrumbJsonLd } from "../lib/seo";
 import { explicitlyRequestsSpecialChipVariant, filterProducts, getProductsCache, isSpecialChipVariantProduct, normalize } from "../lib/tm-products-cache";
 import { printerEntities } from "../lib/seo-catalog";
@@ -218,9 +219,9 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
               </nav>}
               <div class="catalog-mobile-bottom-search tm-smart-search-wrap" data-catalog-bottom-search>
                 <form action="/produkty" method="get" data-smart-search>
-                  <Icon name="find" />
+                  {showPhotoSearch(Astro.url) && <a class="catalog-camera" href={PHOTO_SEARCH_PATH + '#skenovat'} aria-label="Hľadať podľa fotky"><Icon name="camera" /></a>}
                   <input type="search" name="s" data-smart-search-input data-catalog-bottom-search-input placeholder="Hľadať toner" aria-label="Hľadať toner" />
-                  <button type="submit">Hľadať</button>
+                  <button type="submit" aria-label="Hľadať"><Icon name="find" /></button>
                 </form>
               </div>
 
@@ -234,6 +235,7 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
                 <button type="button" data-filter="stock" data-filter-value="instock" class="quick-filter quick-filter-stock">✓ Skladom</button>
               </div>
               <div class="choice-tools">
+                <strong class="mobile-count" aria-live="polite">{initialCatalog ? productCountLabel(initialCatalog.total) : ""}</strong>
                 <CatalogFilter />
                 <select data-sort aria-label="Zoradenie produktov">
                   <option value="">Odporúčané poradie</option>
