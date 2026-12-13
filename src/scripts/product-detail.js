@@ -1,10 +1,11 @@
+import { productRating } from "../lib/product-presentation.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { setupDesktopDetail } from "./product-desktop.js";
 import { bindComparisons } from "./product-comparisons.js";
 import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant } from "../lib/product-chip.ts";
 import { bindPrinterCheck } from "./product-printer-check.js";
-import { getDispatchMessage, refreshDispatchMessages } from "./dispatch-message.js";
+import { shippingWindow, getDispatchMessage, refreshDispatchMessages } from "./dispatch-message.js";
 import { lineEstimate } from "./product-estimate.js";
 import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../lib/product-availability.ts";
 
@@ -248,10 +249,17 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       box.querySelector("[data-delivery-fee]").textContent = shipping ? amount(shipping) : "Zadarmo";
       if (isProductInStock(product)) {
         const split = Number(product.stock_quantity) > 0 && qty > Number(product.stock_quantity);
-        stock.toggleAttribute("data-tm-dispatch-static", split);
-        stock.textContent = split ? orderFulfilmentText(product, qty) : dispatchText(product);
+        // This estimate has its own refresh so the generic timer cannot overwrite split deliveries.
+        stock.setAttribute("data-tm-dispatch-static", "");
+        const schedule = shippingWindow();
+        stock.textContent = split ? orderFulfilmentText(product, qty) : schedule.title + " " + schedule.detail;
+        const eta = root.querySelector("[data-eta]");
+        eta.textContent = split ? "" : schedule.eta + " · DPD alebo GLS";
+        eta.hidden = split;
       }
     }
+    window.setInterval(refresh,60000);
+    document.addEventListener("visibilitychange",refresh);
     method.addEventListener("change", refresh);
     qtyInput.addEventListener("input", refresh);
     qtyInput.addEventListener("change", refresh);
@@ -713,9 +721,9 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
   function compatibilitySummary(product) {
     const printers = getPrinters(product);
     if (!printers.length) return "Kompatibilné modely tlačiarní doplníme.";
-    const shown = printers.slice(0, 4).join(", ");
-    const rest = printers.length - 4;
-    return rest > 0 ? `${shown} a ďalších ${rest} modelov` : shown;
+    const shown = printers.slice(0, 2).join(", ");
+    const rest = printers.length - 2;
+    return rest > 0 ? shown + (rest === 1 ? " a 1 ďalší model" : rest < 5 ? ` a ${rest} ďalšie modely` : ` a ďalších ${rest} modelov`) : shown;
   }
 
   function printersListHtml(product) {
@@ -736,6 +744,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const chip = material === "toner" || material === "ink" ? chipVariant(product) : null;
     const productColor = product.color || "Neuvedené";
     const productYield = normalizeYield(product);
+    const rating = productRating(product);
     const productWarrantyValue = productWarranty(product);
     const priceWithoutVat = Number(product.price || 0) / 1.23;
     const printers = getPrinters(product);
@@ -771,6 +780,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           </div>
 
           <h1 id="product-heading">${esc(product.name)}</h1>
+          ${rating ? `<span class="item-stars"><span aria-hidden="true" style="--score:${rating.average*20}%">★★★★★</span> ${esc(rating.label)}</span>` : ""}
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
 
@@ -823,6 +833,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           <div class="purchase-status ${isProductInStock(product) ? "is-available" : "is-unavailable"}">
             <strong>● ${esc(stockText(product))}</strong>
             <span data-tm-dispatch-message${isProductInStock(product) ? "" : " data-tm-dispatch-static"}>${esc(dispatchText(product))}</span>
+            <small data-eta hidden></small>
           </div>
 
           <div class="delivery-box">
@@ -837,7 +848,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
               <b data-delivery-gap></b>
               <div class="delivery-estimate">Spolu s dopravou <strong data-delivery-total></strong></div>
             </div>
-            <small>Odhad pre tento produkt bez osobných zliav.</small>
+            <small>Odhad bez osobných zliav. Pri prevode odosielame po prijatí platby.</small>
           </div>
 
           <label for="tm-product-quantity">Množstvo</label>
@@ -863,12 +874,12 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
     `;
 
-    const rating = root.querySelector("[data-service-rating]")?.cloneNode(true);
-    if (rating) {
-      rating.removeAttribute("data-service-rating");
-      rating.className = "heureka-mini purchase-heureka";
-      rating.setAttribute("aria-label", "Recenzie obchodu ToneryMAXIM na Heureke");
-      root.querySelector("[data-purchase-rating]").append(rating);
+    const shopRating = root.querySelector("[data-service-rating]")?.cloneNode(true);
+    if (shopRating) {
+      shopRating.removeAttribute("data-service-rating");
+      shopRating.className = "heureka-mini purchase-heureka";
+      shopRating.setAttribute("aria-label", "Recenzie obchodu ToneryMAXIM na Heureke");
+      root.querySelector("[data-purchase-rating]").append(shopRating);
     }
 
     root.querySelector("[data-product-tail]").innerHTML = `
@@ -977,6 +988,8 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       qtyInput.value = String(Math.min(99, Number(qtyInput.value || 1) + 1));
     });
 
+    const decision = root.querySelector("[data-decision]");
+    if (decision) root.querySelector(".chips-inline").before(decision);
     bindDeliveryEstimate(root, product, qtyInput);
 
     function addCurrentProductAndConfirm(button) {
@@ -1046,6 +1059,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       return getPrinters({ compatible_printers: labels });
     }, product, chip, printerProductsUrl, (key, unconfirmed) => {
       updateComparisons(key, unconfirmed);
+      decision?.querySelector(".upgrade")?.toggleAttribute("hidden", !!unconfirmed);
       desktop.modelChanged(key, unconfirmed);
     });
 

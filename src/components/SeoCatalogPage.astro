@@ -9,6 +9,7 @@ import FloatingAdvisor from "./FloatingAdvisor.astro";
 import SeoHead from "./SeoHead.astro";
 import PurchaseGuide from "./PurchaseGuide.astro";
 import { priorityBuyingGuide } from "../data/priority-buying-guides";
+import CatalogBenefits from "../components/CatalogBenefits.astro";
 import CatalogInitialRows from "./CatalogInitialRows.astro";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { catalogStats, collectionJsonLd, type EntityLink, type TmProduct } from "../lib/seo-catalog";
@@ -314,7 +315,8 @@ const jsonLd = [
             )}
             {shownProducts.length > 0 ? (
               <>
-                <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť</span><span>Cena</span></div>
+                <CatalogBenefits />
+                <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a odoslanie</span><span>Cena s DPH</span></div>
                 <div class="catalog-list seo-catalog-list">
                   <CatalogInitialRows products={shownProducts} />
                 </div>

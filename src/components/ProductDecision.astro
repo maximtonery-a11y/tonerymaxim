@@ -1,0 +1,71 @@
+---
+import { productSpecifications } from '../lib/product-information';
+import { bundleValues, type selectProductAlternatives } from '../lib/product-alternatives';
+import type { TmProduct } from '../lib/tm-products-cache';
+
+interface Props {
+  baseline: ReturnType<typeof selectProductAlternatives>['baseline'];
+  candidates: Set<TmProduct>;
+  specs: ReturnType<typeof productSpecifications>;
+}
+const {baseline:b, candidates, specs} = Astro.props;
+const p=b.product;
+const {yields, facts, codes}=specs;
+const {total, higher}=bundleValues(b,candidates,yields);
+const higherYields=higher ? productSpecifications(higher).yields : [];
+const numbers=(n:string)=>Number(n.replace(/\s/g,''));
+const delta=yields.map(y=>numbers(higherYields.find(o=>o.key===y.key)?.pages || '')-numbers(y.pages));
+const black=delta[yields.findIndex(y=>y.key==='black')];
+const others=delta.filter((_,i)=>yields[i].key!=='black');
+const upgrade=higher && black>0 && others.length===3 && others[0]>0 && others.every(n=>n===others[0]);
+const euro=new Intl.NumberFormat('sk-SK',{style:'currency',currency:'EUR'});
+const money=(value:number)=>euro.format(value);
+const count=(n:number)=>n.toLocaleString('sk-SK');
+const single=b.size===1;
+const price=Number(p.price);
+const consumable=b.kind==='toner' || b.kind==='ink';
+const paper=/\bpapier\b/i.test(p.name);
+const kind=p.product_type_key;
+const field=(key:string)=>facts.find(f=>f.label===key)?.value;
+const code=codes.length===1 ? codes[0] : String(p.name).match(/^\S+\s+([a-z0-9-]*\d[a-z0-9-]*)\b/i)?.[1];
+const brand=field('Značka');
+const materialNotes:Record<string,string[]>={
+  drum:['Kedy vymeniť optický valec','Valec prenáša obraz pri tlači. Vymeňte ho pri výzve na výmenu valca. Ak dochádza toner, skontrolujte označenie tonerovej kazety.'],
+  waste:['Kedy potrebujete nádobku','Zachytáva zvyškový toner. Pri hlásení o plnej nádobke porovnajte kód dielu s označením v tlačiarni.'],
+  belt:['Kedy vymeniť prenosový pás','Pri výzve na výmenu pásu overte model tlačiarne a označenie pôvodného dielu.'],
+  fuser:['Kedy vymeniť zapekaciu jednotku','Jednotka teplom fixuje toner na papier. Pri výzve tlačiarne skontrolujte označenie dielu a napätie.']
+};
+const note=materialNotes[b.kind] || (paper ? ['Pred vložením papiera','Skontrolujte podporovaný formát a gramáž v nastavení zásobníka.'] :
+  !consumable ? ['Ako overiť správny diel','Porovnajte kód pôvodného dielu a presný model zariadenia vrátane písmen na konci.'] :
+  kind==='renovated' ? ['Opätovné využitie kazety','Pri renovácii sa znova využíva telo pôvodnej kazety. Pri výbere porovnajte aj kapacitu a vyhotovenie čipu.'] :
+  kind==='original' ? ['Originál od výrobcu','Voľba pre zákazníkov, ktorí uprednostňujú náplň výrobcu tlačiarne. Overte aj písmená na konci označenia.'] :
+  b.size>1 ? ['Výmena viacerých farieb','Porovnajte obsah sady s kódmi v tlačiarni. Výťažnosť každej farby je samostatná a závisí od pokrytia tlače.'] :
+  ['Ako vybrať správnu náplň','Porovnajte označenie pôvodnej kazety s kódom náplne a overte presný model tlačiarne. Pri výbere zohľadnite aj kapacitu.']);
+const rows=[
+  ['Označenie', !paper && code],
+  ['Vyhotovenie', !consumable && !paper && field('Typ produktu')],
+  ['Balenie', specs.pack],
+  ['Formát',paper && p.name.match(/\bA[0-6]\b/i)?.[0]],
+  ['Gramáž',paper && p.name.match(/\b(\d+)\s*g\b/i)?.[1]?.concat(' g/m²')],
+  ['Počet hárkov',paper && p.name.match(/\b(\d+)\s*hárk/i)?.[1]],
+  ['Objem',single && b.kind==='ink' && b.ml && b.ml.toLocaleString('sk-SK')+' ml'],
+  ['Cena za ml',single && b.kind==='ink' && b.ml && price>0 && money(price/b.ml)],
+  [consumable?'Výťažnosť':'Životnosť',b.pages ? count(b.pages)+' strán' : !b.hasVolume && (specs.capacity || field('Výťažnosť'))],
+  ['Cena za 1 000 strán',consumable && b.pages && price>0 && money(price*1000/b.pages)],
+  ['Čip',specs.chip],
+  ['Kód produktu',!paper && !code && p.sku]
+].filter(([,v])=>v && !/^(neuveden.|n\/a|-)$/i.test(String(v)));
+---
+<section class="decision" data-decision>
+  <h2>{yields.length ? 'Obsah sady a výťažnosť' : paper ? 'Čo obsahuje balenie' : consumable ? 'Parametre náplne' : 'Parametre dielu'}</h2>
+  {yields.length ? <dl class="pc-spec by-tone">
+    {yields.map(y=><div><dt data-swatch={y.key}>{y.name}</dt><dd>{y.code}</dd><dd>{y.pages} strán</dd></div>)}
+  </dl> : <dl class="pc-spec">{rows.slice(0,6).map(([k,v])=><div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+  {total && total>0 ? <p class="bundle-value">Ušetríte <b>{money(total/100-price)}</b> oproti kúpe štyroch farieb samostatne za {money(total/100)}.</p> : null}
+  {upgrade && higher ? <a class="decision-guide upgrade" href={'/produkt/'+encodeURIComponent(higher.slug)}>
+    <b>{Number(higher.price)>price ? 'Viac strán za príplatok '+money(Number(higher.price)-price) : 'Vyššia výťažnosť'}</b>
+    Vytlačíte až o {count(black)} čiernych strán viac a o {count(others[0])} strán viac pri každej ďalšej farbe.
+    <u>Pozrieť {higher.name.split(" CMYK")[0]} · {money(higher.price)} →</u>
+  </a> : <div class="decision-guide"><b>{note[0]}</b>{note[1]}</div>}
+  {brand && <span hidden data-brand={brand} data-pack={specs.pack}></span>}
+</section>

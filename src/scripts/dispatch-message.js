@@ -129,3 +129,26 @@ export function refreshDispatchMessages(root = document) {
     element.setAttribute("data-tm-dispatch-version", DISPATCH_RULE_VERSION);
   });
 }
+
+// Advance local calendar days in UTC to avoid daylight-saving shifts.
+let scheduleKey, schedule;
+export function shippingWindow(date = new Date()) {
+  const key = Math.floor(date.getTime()/60000);
+  if (key === scheduleKey) return schedule;
+  const {year, month, day} = bratislavaParts(date);
+  const ship = new Date(Date.UTC(year, month - 1, day));
+  function advance() {
+    do { ship.setUTCDate(ship.getUTCDate()+1); }
+    while ([0,6].includes(ship.getUTCDay()) || slovakNonWorkingHolidayKeys(ship.getUTCFullYear()).has(dateKeyFromUtcDate(ship)));
+  }
+  const short = () => ship.getUTCDate()+'. '+(ship.getUTCMonth()+1)+'.';
+  const today = getDispatchMessage(date).includes('dnes');
+  if (!today) advance();
+  const title = today ? 'Odošleme dnes' : 'Odošleme ' + ['v nedeľu','v pondelok','v utorok','v stredu','vo štvrtok','v piatok','v sobotu'][ship.getUTCDay()];
+  const detail = today ? 'pri objednávke do 15:00' : short();
+  advance();
+  const from = short();
+  advance();
+  scheduleKey = key;
+  return schedule = { title, detail, eta: 'Odhad doručenia '+from+' – '+short() };
+}

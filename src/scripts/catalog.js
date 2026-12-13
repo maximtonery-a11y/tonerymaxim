@@ -1,6 +1,9 @@
+import { parsePicks, groups, facetLabel } from "../lib/catalog-choice.ts";
+import { setupPanel } from "./catalog-panel.js";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
-import { getDispatchParts } from "./dispatch-message.js";
+import { compactYield, productRating } from "../lib/product-presentation.ts";
+import { shippingWindow } from "./dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
 (() => {
@@ -113,13 +116,13 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     const pages = numericPageYield(product);
     const price = Number(product?.price || 0);
     if (!pages || !Number.isFinite(price) || price <= 0) return "";
-    const value = (price / pages).toLocaleString("sk-SK", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-    return `<small class="tm-cost-per-page">${esc(value)} € / strana</small>`;
+    const value = (1000 * price / pages).toLocaleString("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `<small class="tm-cost-per-page">${esc(value)} € / 1 000 strán</small>`;
   }
 
   const CART_KEY = "tm_cart_v1";
 
-  const CATALOG_CACHE_VERSION = "tm_catalog_v6";
+  const CATALOG_CACHE_VERSION = "tm_catalog_v7";
   const CATALOG_CACHE_TTL = 10 * 60 * 1000;
 
   let currentPage = 1;
@@ -130,15 +133,13 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     if (input) input.value = query;
   }
   let currentPrinter = "";
-  let currentBrand = "";
-  let currentCategory = "";
-  let currentType = "";
-  let currentColor = "";
-  let currentStock = "";
+  let picks = {};
+  let sort = "";
+  let revision = 0;
   let modalInstalled = false;
 
   function catalogCacheKey() {
-    return [CATALOG_CACHE_VERSION, currentPage, currentSearch || "all", currentPrinter || "all", currentBrand || "all", currentCategory || "all", currentType || "all", currentColor || "all", currentStock || "all"].join(":");
+    return JSON.stringify([CATALOG_CACHE_VERSION,currentPage,currentSearch,currentPrinter,picks,sort]);
   }
 
   function readCatalogCache() {
@@ -181,20 +182,13 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     }
   }
 
-  function filterLabel(kind, value) {
-    const labels = {
-      brand: { HP: "HP", Canon: "Canon", Brother: "Brother", Epson: "Epson", Xerox: "Xerox", Samsung: "Samsung", Lexmark: "Lexmark", Kyocera: "Kyocera", OKI: "OKI", Ricoh: "Ricoh", Utax: "Utax", Toshiba: "Toshiba" },
-      category: {
-        "tonery": "Tonery",
-        "atramentove-naplne": "Atramentové náplne",
-        "opticke-valce": "Optické valce",
-        "ostatne-komponenty": "Ostatné komponenty",
-      },
-      type: { compatible: "Kompatibilné", original: "Originálne", renovated: "Renovované" },
-      color: { cierna: "Čierna", cyan: "Cyan", purpurova: "Purpurová", yellow: "Yellow", multipack: "Multipack" },
-      stock: { instock: "Skladom", "expedujeme-dnes": "Skladom", "10plus": "Viac ako 10 ks" },
-    };
-    return labels[kind]?.[value] || value || "";
+  function setChoices(params) {
+    for (const key of Object.keys(groups)) {
+      if (picks[key]?.length) params.set(key,picks[key].join("|"));
+      else params.delete(key);
+    }
+    if (sort) params.set("sort",sort); else params.delete("sort");
+    if (sort || Object.keys(picks).length) params.set("refine","1"); else params.delete("refine");
   }
 
   function setUrlState() {
@@ -206,11 +200,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
     setOrDelete("s", currentSearch);
     setOrDelete("printer", currentPrinter);
-    setOrDelete("brand", currentBrand);
-    setOrDelete("category", currentCategory);
-    setOrDelete("type", currentType);
-    setOrDelete("color", currentColor);
-    setOrDelete("stock", currentStock);
+    setChoices(url.searchParams);
     if (currentPage > 1) url.searchParams.set("page", String(currentPage));
     else url.searchParams.delete("page");
     url.searchParams.delete("search");
@@ -218,67 +208,38 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     window.history.replaceState({}, "", url.toString());
   }
 
-  function activeFilterItems() {
-    return [
-      currentBrand ? { kind: "brand", label: `Značka: ${filterLabel("brand", currentBrand)}` } : null,
-      currentCategory ? { kind: "category", label: `Kategória: ${filterLabel("category", currentCategory)}` } : null,
-      currentType ? { kind: "type", label: `Typ: ${filterLabel("type", currentType)}` } : null,
-      currentColor ? { kind: "color", label: `Farba: ${filterLabel("color", currentColor)}` } : null,
-      currentStock ? { kind: "stock", label: `${filterLabel("stock", currentStock)}` } : null,
-      currentPrinter ? { kind: "printer", label: `Hľadanie: ${currentPrinter}` } : null,
-      currentSearch ? { kind: "search", label: `Hľadanie: ${currentSearch}` } : null,
-    ].filter(Boolean);
-  }
-
-  function clearFilter(kind) {
-    if (kind === "brand") currentBrand = "";
-    if (kind === "category") currentCategory = "";
-    if (kind === "type") currentType = "";
-    if (kind === "color") currentColor = "";
-    if (kind === "stock") currentStock = "";
-    if (kind === "printer") currentPrinter = "";
-    if (kind === "search") {
-      currentSearch = "";
-      const input = document.querySelector("[data-catalog-search]");
-      if (input) input.value = "";
-      syncHeaderQuery("");
-    }
-
-    currentPage = 1;
-    loadProducts();
-  }
-
   function updateFilterButtons() {
-    document.querySelector("[data-active-filters]")?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-clear-filter]");
-      if (!button) return;
-      clearFilter(button.dataset.clearFilter || "");
+    document.querySelectorAll("[data-filter]").forEach(button=>{
+      const {filter,filterValue} = button.dataset;
+      const active = filterValue ? !!picks[filter]?.includes(filterValue) : !picks[filter]?.length;
+      button.classList.toggle("is-active",active);
+      button.setAttribute("aria-pressed",String(active));
     });
-
-    document.querySelectorAll("[data-filter]").forEach((button) => {
-      const kind = button.dataset.filter;
-      const value = button.dataset.filterValue || "";
-      const active =
-        (kind === "brand" && value === currentBrand) ||
-        (kind === "category" && value === currentCategory) ||
-        (kind === "type" && value === currentType) ||
-        (kind === "color" && value === currentColor) ||
-        (kind === "stock" && value === currentStock);
-      button.classList.toggle("is-active", active);
-    });
-
-    const active = activeFilterItems();
     const target = document.querySelector("[data-active-filters]");
-    if (target) {
-      target.innerHTML = active.length
-        ? active.map((item) => `
-            <button type="button" class="catalog-filter-chip" data-clear-filter="${esc(item.kind)}" aria-label="Zrušiť filter ${esc(item.label)}">
-              <span>${esc(item.label)}</span>
-              <strong aria-hidden="true">×</strong>
-            </button>
-          `).join("")
-        : `<span class="catalog-filter-chip catalog-filter-chip--muted">Zobrazené všetky produkty</span>`;
+    target.replaceChildren();
+    function chip(text,remove) {
+      const button = document.createElement("button");
+      button.type="button";
+      button.className="catalog-filter-chip";
+      button.textContent=text+" ×";
+      button.setAttribute("aria-label","Zrušiť filter "+text);
+      button.onclick=()=>{remove(); currentPage=1; loadProducts()};
+      target.append(button);
     }
+    for (const [key,values] of Object.entries(picks)) {
+      for (const value of values) chip(groups[key]+" · "+facetLabel(value),()=>{
+        picks[key]=values.filter(v=>v!==value);
+        if (!picks[key].length) delete picks[key];
+      });
+    }
+    if (target.childElementCount>1) chip("Vymazať filtre",()=>{ picks={} });
+    if (currentPrinter) chip(currentPrinter,()=>{currentPrinter=""});
+    if (currentSearch) chip(currentSearch,()=>{
+      currentSearch="";
+      document.querySelector("[data-catalog-search]").value="";
+      syncHeaderQuery("");
+      document.querySelector("[data-catalog-bottom-search-input]").value="";
+    });
   }
 
   function readCart() {
@@ -411,10 +372,10 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   }
 
   function dispatchInfo(product) {
-    if (isAvailableNow(product)) return getDispatchParts();
+    if (isAvailableNow(product)) return shippingWindow();
     return {
-      title: "Na objednávku",
-      detail: "dodanie 3–10 pracovných dní",
+      title: "Odhad dodania",
+      detail: "3–10 pracovných dní",
     };
   }
 
@@ -480,7 +441,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     params.push(`
       <span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
-        ${esc(product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené")}
+        ${esc(compactYield(product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené"))}
       </span>
     `);
 
@@ -530,7 +491,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       return {
         key,
         label: "KOMPATIBILNÝ",
-        note: "⭐ Odporúčame, najpredávanejší model",
+        note: "Alternatíva k originálu",
         iconImage: "/design-icons/icon-compatible.png",
       };
     }
@@ -688,21 +649,6 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   }
 
 
-  function updateMobileQuery() {
-    const node = document.querySelector("[data-catalog-mobile-query]");
-    if (!node) return;
-
-    const label = currentPrinter || currentSearch || currentBrand || "";
-    if (!label) {
-      node.hidden = true;
-      node.textContent = "";
-      return;
-    }
-
-    node.hidden = false;
-    node.innerHTML = `Hľadanie: <strong>${esc(label)}</strong>`;
-  }
-
   function renderProducts(products, specialVariants = []) {
     ensureCatalogImageFitStyles();
     const list = document.querySelector("[data-catalog-grid]");
@@ -789,7 +735,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     }
 
     // Server zoradí celý výpis pred stránkovaním aj pri zmene filtrov.
-    status.textContent = `Načítané produkty: ${products.length}`;
+    status.textContent = "";
 
     let previousMobileGroup = "";
 
@@ -798,7 +744,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       const chip = chipVariant(product);
       const mobileGroupKey = type.key || "product";
 
-      if (mobileGroupKey !== previousMobileGroup) {
+      if (!sort && mobileGroupKey !== previousMobileGroup) {
         previousMobileGroup = mobileGroupKey;
         const group = mobileGroupInfo(mobileGroupKey);
         const heading = document.createElement("h2");
@@ -808,6 +754,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       }
 
       const printers = getPrinters(product);
+      const rating = productRating(product);
       const dispatch = dispatchInfo(product);
       const row = document.createElement("article");
       row.className = `tm-product-row tm-product-row--${type.key}`;
@@ -835,6 +782,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
         <div class="tm-row-main">
           <h2><a href="${esc(cartProductUrl(product))}">${esc(product.name)}</a></h2>
+          ${rating ? `<span class="item-stars">★ ${esc(rating.label)}</span>` : ""}
           <p class="tm-row-printers">${esc(compatibilityPreview(product))}</p>
           <div class="tm-row-info-line">
             <div class="tm-row-meta">${productParams(product)}</div>
@@ -842,7 +790,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
               <button type="button" data-open-printers>Vhodné pre ${printers.length || 0} tlačiarní</button>
               <span class="tm-dispatch">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><path d="M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
-                <span class="tm-dispatch-copy">
+                <span class="tm-dispatch-copy" ${isAvailableNow(product) ? "data-instock-dispatch" : ""}>
                   <strong>${esc(dispatch.title)}</strong>
                   <small>${esc(dispatch.detail)}</small>
                 </span>
@@ -853,7 +801,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
         <div class="tm-row-buy">
           <span class="tm-stock-dot ${stockClass(product)}">${esc(stockText(product))}</span>
-          <strong>${money(product.price)}</strong>
+          <strong>${money(product.price)}${Number(product.price)>=29 ? '<small class="row-free">Doprava zdarma</small>' : ""}</strong>
           <small>s DPH</small>
           ${costPerPageHtml(product)}
           ${lowestPriceHtml(product)}
@@ -919,7 +867,13 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     next.setAttribute("aria-disabled", String(currentPage >= totalPages));
   }
 
+  function showCount(data) {
+    document.querySelector(".catalog-hero h1").textContent=currentSearch ? 'Výsledky pre „'+currentSearch+'“' : 'Vyberte správnu náplň';
+    document.querySelector(".catalog-hero .lead").textContent="Počet produktov "+Number(data.total).toLocaleString("sk-SK");
+  }
+
   function applyCatalogData(data) {
+    showCount(data);
     totalPages = Math.max(1, Number(data.total_pages || 1));
     writeCatalogCache(data);
     renderProducts(data.products, data.special_variants || []);
@@ -937,7 +891,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   }
 
   async function loadProducts(options = {}) {
-    updateMobileQuery();
+    const version=++revision;
     updateFilterButtons();
     setUrlState();
     const status = document.querySelector("[data-catalog-status]");
@@ -967,11 +921,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
       if (currentSearch) params.set("search", currentSearch);
       if (currentPrinter) params.set("printer", currentPrinter);
-      if (currentBrand) params.set("brand", currentBrand);
-      if (currentCategory) params.set("category", currentCategory);
-      if (currentType) params.set("type", currentType);
-      if (currentColor) params.set("color", currentColor);
-      if (currentStock) params.set("stock", currentStock);
+      setChoices(params);
 
       const response = await fetch(`/api/products?${params.toString()}`, {
         headers: { Accept: "application/json" },
@@ -982,9 +932,11 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         throw new Error(data.error?.message || data.error || "Nepodarilo sa načítať produkty.");
       }
 
+      if (version!==revision) return;
       applyCatalogData(data);
       if (options.scrollToCatalog) scrollCatalogToStart();
     } catch (error) {
+      if (version!==revision) return;
       if (!hasCachedProducts) {
         status.textContent = error.message || "Chyba načítania produktov.";
         totalPages = 1;
@@ -1001,42 +953,19 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     const url = new URL(window.location.href);
     currentSearch = (url.searchParams.get("s") || url.searchParams.get("search") || url.searchParams.get("q") || "").trim();
     currentPrinter = (url.searchParams.get("printer") || "").trim();
-    currentBrand = (url.searchParams.get("brand") || "").trim();
-    currentCategory = (url.searchParams.get("category") || "").trim();
-    currentType = (url.searchParams.get("type") || "").trim();
-    currentColor = (url.searchParams.get("color") || "").trim();
-    currentStock = (url.searchParams.get("stock") || "").trim();
-
-    // A shared search link may explicitly request compatible, original or
-    // renovated products. Submitting a new search below still clears filters.
-    if (currentSearch) {
-      currentPrinter = "";
-      currentBrand = "";
-      currentCategory = "";
-      if (!["compatible", "original", "renovated"].includes(currentType)) {
-        currentType = "";
-        url.searchParams.delete("type");
-      }
-      currentColor = "";
-      currentStock = "";
-      ["printer", "brand", "category", "color", "stock"].forEach((key) => url.searchParams.delete(key));
-      window.history.replaceState({}, "", url.toString());
+    picks=parsePicks(url.searchParams);
+    if (picks.category?.includes("ostatne-komponenty") && ["ostatné komponenty","ostatne komponenty","komponent"].includes(currentSearch.toLowerCase())) currentSearch="";
+    if (currentSearch && !url.searchParams.has("refine")) {
+      currentPrinter="";
+      picks = picks.type ? {type:picks.type} : {};
     }
-
-    if (currentCategory === "ostatne-komponenty" && ["ostatné komponenty", "ostatne komponenty", "komponent"].includes(currentSearch.toLowerCase())) {
-      currentSearch = "";
-      url.searchParams.delete("s");
-      url.searchParams.delete("search");
-      url.searchParams.delete("q");
-      window.history.replaceState({}, "", url.toString());
-    }
-
-    if (currentBrand && !["HP", "Canon", "Brother"].includes(currentBrand)) {
-      const moreBrands = document.querySelector("[data-more-brands]");
-      if (moreBrands) moreBrands.hidden = false;
-      const toggle = document.querySelector("[data-toggle-more-brands]");
-      if (toggle) toggle.textContent = "− skryť ostatné značky";
-    }
+    const select=document.querySelector("[data-sort]");
+    select.value=url.searchParams.get("sort") || "";
+    sort=select.value;
+    select.onchange=()=>{sort=select.value;currentPage=1;loadProducts()};
+    setupPanel(()=>({search:currentSearch,printer:currentPrinter,picks}),next=>{
+      picks=next;currentPage=1;loadProducts();
+    });
 
     const searchInput = document.querySelector("[data-catalog-search]");
     if (searchInput && currentSearch) searchInput.value = currentSearch;
@@ -1054,7 +983,6 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           totalPages = Math.max(1, Number(initialData.total_pages || 1));
           renderProducts(initialData.products, initialData.special_variants || []);
           updatePagination();
-          updateMobileQuery();
           updateFilterButtons();
           writeCatalogCache(initialData);
           usedInitialCatalog = true;
@@ -1073,18 +1001,15 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       currentPage = 1;
       currentSearch = query;
       currentPrinter = "";
-      currentBrand = "";
-      currentCategory = "";
-      currentType = "";
-      currentColor = "";
-      currentStock = "";
+      picks={};
+      sort=select.value="";
+      const version=++revision;
 
       const mainInput = document.querySelector("[data-catalog-search]");
       const bottomInput = document.querySelector("[data-catalog-bottom-search-input]");
       if (mainInput) mainInput.value = query;
       syncHeaderQuery(query);
       if (bottomInput) bottomInput.value = query;
-      updateMobileQuery();
       updateFilterButtons();
       setUrlState();
 
@@ -1093,10 +1018,11 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
       try {
         const data = await event.detail.catalogPromise;
+        if(version!==revision) return;
         applyCatalogData(data);
         window.scrollTo({ top: document.querySelector("[data-catalog-grid]")?.offsetTop || 0, behavior: "smooth" });
       } catch {
-        loadProducts();
+        if(version===revision) loadProducts();
       }
     });
 
@@ -1107,33 +1033,14 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       window.location.href = `/produkty?s=${encodeURIComponent(query)}`;
     });
 
-    document.querySelector("[data-active-filters]")?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-clear-filter]");
-      if (!button) return;
-      clearFilter(button.dataset.clearFilter || "");
-    });
-
-    document.querySelectorAll("[data-filter]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const kind = button.dataset.filter;
-        const value = button.dataset.filterValue || "";
-
-        if (kind === "brand") currentBrand = value;
-        if (kind === "category") currentCategory = value;
-        if (kind === "type") currentType = value;
-        if (kind === "color") currentColor = value;
-        if (kind === "stock") currentStock = value;
-
-        currentPage = 1;
+    document.querySelectorAll("[data-filter]").forEach(button=>{
+      button.onclick=()=>{
+        const {filter,filterValue}=button.dataset;
+        if (!filterValue || (filter==="stock" && picks.stock?.includes(filterValue))) delete picks[filter];
+        else picks[filter]=[filterValue];
+        currentPage=1;
         loadProducts();
-      });
-    });
-
-    document.querySelector("[data-toggle-more-brands]")?.addEventListener("click", () => {
-      const box = document.querySelector("[data-more-brands]");
-      if (!box) return;
-      box.hidden = !box.hidden;
-      document.querySelector("[data-toggle-more-brands]").textContent = box.hidden ? "+ ostatné značky" : "− skryť ostatné značky";
+      };
     });
 
     document.querySelector("[data-prev-page]")?.addEventListener("click", (event) => {

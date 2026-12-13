@@ -1,11 +1,13 @@
 ---
+import ProductDecision from "./ProductDecision.astro";
+import type { productSpecifications } from "../lib/product-information";
 import { selectProductAlternatives, savingsAgainstOriginal, modelRestriction } from '../lib/product-alternatives';
 import { chipVariant } from '../lib/product-chip';
 import { storefrontStockText, isAvailableNow } from '../lib/product-availability';
 import { findPrinterEntity, printerBrandForName, type EntityLink, type TmProduct } from '../lib/seo-catalog';
 
-interface Props { product: TmProduct; catalog: TmProduct[]; printerLinks: EntityLink[] }
-const { product, catalog, printerLinks } = Astro.props;
+interface Props { specs: ReturnType<typeof productSpecifications>; product: TmProduct; catalog: TmProduct[]; printerLinks: EntityLink[] }
+const { product, catalog, printerLinks, specs } = Astro.props;
 // These printer links have already been resolved against this catalogue generation.
 const candidates = new Set<TmProduct>();
 for (const link of printerLinks) {
@@ -37,6 +39,7 @@ const maintenanceNotes: Record<string, string> = {
 const pack = baseline.size > 1;
 const rows = [{variant: baseline, delta: null, partial: false, difference: 0, unitSaving: null, basis: null}, ...alternatives];
 ---
+<ProductDecision {specs} {baseline} {candidates} />
 {alternatives.length > 0 && <section id="alternativy" data-alternatives-section aria-labelledby="alternativy-title">
   <h2 id="alternativy-title">Porovnajte možnosti{product.color && ' · ' + product.color}</h2>
   <p class="comparison-current">Prezeráte si <strong>{product.name}</strong> · {euro.format(product.price)} s DPH{baseline.pages ? ' · ' + number.format(baseline.pages) + ' strán' : baseline.capacity ? ' · ' + baseline.capacity : ''}</p>

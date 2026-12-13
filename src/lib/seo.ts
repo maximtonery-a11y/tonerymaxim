@@ -1,3 +1,4 @@
+import { productRating } from './product-presentation.ts';
 import { catalogOfferAvailability } from "./product-availability.ts";
 import { availableOptions } from "./ai-commerce/options.ts";
 import { compactKey, type TmProduct } from './tm-products-cache.ts';
@@ -152,9 +153,11 @@ export function productJsonLd(origin: string, product: TmProduct) {
   const gtin = ownIds ? ownIds.gtin : cleanGtin(product.gtin);
   const gtinProperty = gtinSchemaProperty(gtin);
   const mpn = ownIds ? ownIds.mpn : cleanMpn(product.mpn);
+  const rating = productRating(product);
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    ...(rating ? { aggregateRating: { '@type':'AggregateRating', ratingValue:rating.average, ratingCount:rating.count } } : {}),
     '@id': `${url}#product`,
     name: product.name,
     description: productDescription(product),
