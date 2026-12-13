@@ -48,9 +48,10 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
   link.parentElement.querySelector('.offer-detail')?.remove();
   const kind = current.dataset.kind;
   const cheaperPrint = ranked.filter(c => unit(c) < unit(current) && Number(c.dataset.saving) > 0);
+  const lowerCost = ranked.length ? cheaperPrint : eligible.filter(c => Number(c.dataset.saving) > 0).sort((a,b) => unit(a)-unit(b));
   const preferred = kind === 'original' || kind === 'renovated'
-    ? cheaperPrint.find(c => c.dataset.kind === 'compatible')
-      || (kind === 'original' && cheaperPrint.find(c => c.dataset.kind === 'renovated'))
+    ? lowerCost.find(c => c.dataset.kind === 'compatible')
+      || (kind === 'original' && lowerCost.find(c => c.dataset.kind === 'renovated'))
     : null;
   const original = eligible.find(c => c.dataset.originalSaving);
   const lowest = ranked.length && unit(ranked[0]) === unit(current) && unit(ranked.at(-1)) > unit(current);
@@ -58,13 +59,13 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
   reason.className = 'offer-reason';
   if (ranked.length && kind === 'renovated') reason.textContent = 'Renováciou sa znova využilo telo kazety';
   else if (lowest && kind === 'compatible') reason.textContent = 'Odporúčame · najnižšia cena za stranu v porovnaní';
-  else if (preferred) reason.textContent = 'Lacnejšia tlač · ' + labels[preferred.dataset.kind].toLowerCase() + ' toner';
+  else if (preferred && ranked.length) reason.textContent = 'Lacnejšia tlač · ' + labels[preferred.dataset.kind].toLowerCase() + ' toner';
   if (reason.textContent) link.append(reason);
 
   const cheaper = eligible.find(c => Number(c.dataset.delta) < 0);
   const efficient = eligible.filter(c => Number(c.dataset.saving) > 0)
     .sort((a,b) => unit(a) - unit(b))[0];
-  const offer = preferred || (lowest && original ? null : cheaperPrint[0] || cheaper || efficient);
+  const offer = preferred || (original && (lowest || kind === 'compatible') ? null : cheaperPrint[0] || efficient || cheaper);
   if (offer || original || lowest || reason.textContent) {
     const title = document.createElement('strong');
     const info = document.createElement('span');

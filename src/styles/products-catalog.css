@@ -1593,7 +1593,7 @@ button.catalog-filter-chip:hover {
   }
 
   .catalog-toolbar {
-    display: none !important;
+    display: block;
   }
 
   .catalog-pagination {

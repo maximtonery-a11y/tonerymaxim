@@ -1,3 +1,4 @@
+import { refineProducts, facetCounts } from "../../lib/catalog-choice.ts";
 import type { APIRoute } from "astro";
 import { explicitlyRequestsSpecialChipVariant, filterProducts, getProductsCache, isSpecialChipVariantProduct, jsonResponse, type TmProduct } from "../../lib/tm-products-cache.ts";
 
@@ -67,6 +68,8 @@ function slimProduct(product: TmProduct) {
   return {
     id: product.id,
     sku: product.sku || "",
+    average_rating: product.average_rating,
+    rating_count: product.rating_count,
     name: product.name || "",
     slug: product.slug || "",
     price: product.price,
@@ -144,7 +147,9 @@ export const GET: APIRoute = async ({ url }) => {
     // Najprv načítame generáciu katalógu. Inak by starý výsledok z pamäte mohol
     // byť vrátený ešte pred zistením novej products.json po dennom syncu.
     const productsCache = await getProductsCache();
-    const cacheKey = canonicalCacheKey({ generation: productsCache.generated_at, search, brand, category, type, color, stock, printer, page, perPage });
+    const refine = url.searchParams.get("refine") === "1";
+    const facetRequest = url.searchParams.get("facets") === "1";
+    const cacheKey = canonicalCacheKey({ choice: refine || facetRequest ? encodeURIComponent(url.search) : "", generation: productsCache.generated_at, search, brand, category, type, color, stock, printer, page, perPage });
     const cachedBody = getCachedBody(cacheKey);
     if (cachedBody) {
       return new Response(cachedBody, {
@@ -160,9 +165,14 @@ export const GET: APIRoute = async ({ url }) => {
     // Produktová cache je už pri synchronizácii zoradená podľa pravidla:
     // kompatibilný → originál → renovovaný → ostatné, skladom najskôr.
     // Preto tu znovu netriedime celé pole pri každom requeste.
-    const filtered = filterProducts(productsCache.products, { search, brand, category, type, color, stock, printer });
+    const filtered = filterProducts(productsCache.products, refine || facetRequest
+      ? { search, printer } : { search, brand, category, type, color, stock, printer });
     const explicitSpecial = explicitlyRequestsSpecialChipVariant(search);
-    const mainFiltered = explicitSpecial ? filtered : filtered.filter((product) => !isSpecialChipVariantProduct(product));
+    const visible = explicitSpecial ? filtered : filtered.filter((product) => !isSpecialChipVariantProduct(product));
+    if (facetRequest) return new Response(JSON.stringify({facets:facetCounts(visible)}), {
+      headers: { "Content-Type":"application/json", "Cache-Control":"no-store" }
+    });
+    const mainFiltered = refine ? refineProducts(visible, url.searchParams) : visible;
     const start = (page - 1) * perPage;
     const products = mainFiltered.slice(start, start + perPage).map(slimProduct);
 

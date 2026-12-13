@@ -1,4 +1,5 @@
 ---
+import { refineProducts } from "../lib/catalog-choice.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import "../styles/global.css";
 import "../styles/products-catalog.css";
@@ -8,6 +9,7 @@ import "../styles/footer.css";
 import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import SeoHead from "../components/SeoHead.astro";
+import CatalogBenefits from "../components/CatalogBenefits.astro";
 import CatalogInitialRows from "../components/CatalogInitialRows.astro";
 import PhotoSearchFallback from "../components/PhotoSearchFallback.astro";
 import { showPhotoSearch } from "../lib/photo-search-promo";
@@ -33,7 +35,8 @@ const initialFilters = {
   color: query ? "" : clean("color"),
   stock: clean("stock"),
 };
-const hasFilters = Object.values(initialFilters).some(Boolean);
+const refine = clean("refine") === "1";
+const hasFilters = refine || Object.values(initialFilters).some(Boolean);
 const pageSuffix = !hasFilters && initialPage > 1 ? ` – strana ${initialPage}` : "";
 const title = query ? `${query} – tonery a náplne | ToneryMaxim.sk` : `Tonery a náplne do tlačiarní${pageSuffix} | ToneryMaxim.sk`;
 const description = query ? `Výsledky pre ${query}. Porovnajte kompatibilné, originálne a renovované tonery a náplne.` : `Vyhľadajte toner alebo náplň podľa označenia, značky či modelu tlačiarne. Kompatibilné, originálne a renovované produkty na jednom mieste${initialPage > 1 ? ` – strana ${initialPage}` : ""}.`;
@@ -90,13 +93,16 @@ const pageHref = (page: number) => {
 let initialCatalog: any = null;
 try {
   const cache = await getProductsCache();
-  const filtered = filterProducts(cache.products, initialFilters);
+  const filtered = filterProducts(cache.products, refine ? {search:query,printer:printerSelection} : initialFilters);
   const explicitSpecial = explicitlyRequestsSpecialChipVariant(initialFilters.search);
-  const mainFiltered = explicitSpecial ? filtered : filtered.filter((product: any) => !isSpecialChipVariantProduct(product));
+  const visible = explicitSpecial ? filtered : filtered.filter((product: any) => !isSpecialChipVariantProduct(product));
+  const mainFiltered = refine ? refineProducts(visible, Astro.url.searchParams) : visible;
   const start = (initialPage - 1) * 12;
   const slim = (product: any) => ({
     id: product.id,
     sku: product.sku || "",
+    average_rating: product.average_rating,
+    rating_count: product.rating_count,
     name: product.name || "",
     slug: product.slug || "",
     price: product.price,
@@ -202,53 +208,6 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
 
         <section class="catalog-content">
           <div class="wrap catalog-layout">
-            <label class="pc-extra pc-filters"><input type="checkbox" aria-controls="catalog-filters" /> Ďalšie filtre</label>
-            <aside class="catalog-filter" id="catalog-filters" data-catalog-filter>
-              <h2>Značky</h2>
-              <button type="button" data-filter="brand" data-filter-value="" class="is-active">Všetky značky</button>
-              <button type="button" data-filter="brand" data-filter-value="HP">HP</button>
-              <button type="button" data-filter="brand" data-filter-value="Canon">Canon</button>
-              <button type="button" data-filter="brand" data-filter-value="Brother">Brother</button>
-              <button type="button" data-toggle-more-brands>+ ostatné značky</button>
-              <div class="catalog-more-brands" data-more-brands hidden>
-                <button type="button" data-filter="brand" data-filter-value="Epson">Epson</button>
-                <button type="button" data-filter="brand" data-filter-value="Xerox">Xerox</button>
-                <button type="button" data-filter="brand" data-filter-value="Samsung">Samsung</button>
-                <button type="button" data-filter="brand" data-filter-value="Lexmark">Lexmark</button>
-                <button type="button" data-filter="brand" data-filter-value="Kyocera">Kyocera</button>
-                <button type="button" data-filter="brand" data-filter-value="OKI">OKI</button>
-                <button type="button" data-filter="brand" data-filter-value="Ricoh">Ricoh</button>
-                <button type="button" data-filter="brand" data-filter-value="Utax">Utax</button>
-                <button type="button" data-filter="brand" data-filter-value="Toshiba">Toshiba</button>
-              </div>
-
-              <div class="filter-divider"></div>
-
-              <h2>Kategórie</h2>
-              <button type="button" data-filter="category" data-filter-value="" class="is-active">Všetky kategórie</button>
-              <button type="button" data-filter="category" data-filter-value="tonery">Tonery</button>
-              <button type="button" data-filter="category" data-filter-value="atramentove-naplne">Atramentové náplne</button>
-              <button type="button" data-filter="category" data-filter-value="opticke-valce">Optické valce</button>
-              <button type="button" data-filter="category" data-filter-value="ostatne-komponenty">Ostatné komponenty</button>
-
-              <div class="filter-divider"></div>
-
-              <h2>Farba</h2>
-              <button type="button" data-filter="color" data-filter-value="" class="is-active">Všetky farby</button>
-              <button type="button" data-filter="color" data-filter-value="cierna"><span class="filter-dot filter-dot-black"></span> Čierna</button>
-              <button type="button" data-filter="color" data-filter-value="cyan"><span class="filter-dot filter-dot-cyan"></span> Cyan</button>
-              <button type="button" data-filter="color" data-filter-value="purpurova"><span class="filter-dot filter-dot-magenta"></span> Purpurová</button>
-              <button type="button" data-filter="color" data-filter-value="yellow"><span class="filter-dot filter-dot-yellow"></span> Yellow</button>
-              <button type="button" data-filter="color" data-filter-value="multipack"><span class="filter-dot filter-dot-multi"></span> Multipack</button>
-
-              <div class="filter-divider"></div>
-
-              <h2>Skladom</h2>
-              <button type="button" data-filter="stock" data-filter-value="" class="is-active">Všetka dostupnosť</button>
-              <button type="button" data-filter="stock" data-filter-value="instock">Skladom</button>
-              <button type="button" data-filter="stock" data-filter-value="10plus">Viac ako 10 ks</button>
-            </aside>
-
             <div class="catalog-main">
               {okiChoices.length > 1 && <nav aria-label="Varianty tlačiarne OKI" class="oki-variants">
                 <strong>Vyberte presný model</strong>
@@ -262,6 +221,13 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
                 </form>
               </div>
 
+              <CatalogBenefits />
+              <dialog id="choice-panel" aria-labelledby="choice-title">
+                <header><h2 id="choice-title">Filtre produktov</h2><button type="button" aria-label="Zavrieť filtre" data-dismiss>×</button></header>
+                <div data-choices></div>
+                <footer><button type="button" data-reset>Vymazať filtre</button><button type="button" data-confirm aria-live="polite">Zobraziť výsledky</button></footer>
+              </dialog>
+              <div class="choice-toolbar">
               <div class="catalog-quick-filters" aria-label="Rýchle filtre produktov">
                 <button type="button" data-filter="type" data-filter-value="" class="quick-filter quick-filter-all is-active">Všetky</button>
                 <button type="button" data-filter="type" data-filter-value="compatible" class="quick-filter quick-filter-compatible"><span></span> Kompatibilné</button>
@@ -269,8 +235,17 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
                 <button type="button" data-filter="type" data-filter-value="renovated" class="quick-filter quick-filter-renovated"><span></span> Renovované</button>
                 <button type="button" data-filter="stock" data-filter-value="instock" class="quick-filter quick-filter-stock">✓ Skladom</button>
               </div>
+              <div class="choice-tools">
+                <button type="button" aria-haspopup="dialog" aria-controls="choice-panel" data-more-filters>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7h3m6 0h11M2 17h11m6 0h3"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>Ďalšie filtre
+                </button>
+                <select data-sort aria-label="Zoradenie produktov">
+                  <option value="">Odporúčané poradie</option>
+                  <option value="cheap">Od najlacnejších</option>
+                  <option value="stock">Najprv skladom</option>
+                </select>
+              </div></div>
 
-              <div class="catalog-mobile-query" data-catalog-mobile-query hidden></div>
 
               <div class="catalog-toolbar">
                 <div>
@@ -284,7 +259,7 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
                 </div>
               </div>
 
-              <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť</span><span>Cena</span></div>
+              <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a odoslanie</span><span>Cena s DPH</span></div>
               <div data-catalog-grid class="catalog-list">
                 {(query || printerSelection) && initialCatalog?.count === 0 && !initialCatalog.special_variants?.length && showPhotoSearch(Astro.url) && <p><PhotoSearchFallback /></p>}
                 {initialCatalog && <CatalogInitialRows products={initialCatalog.products} specialProducts={initialCatalog.special_variants || []} showSpecialAsProducts={Boolean(initialFilters.search && /bez[ -]?(?:č|c)ipu|no[ -]?chip|oem[ -]?(?:č|c)ip|hatona/i.test(initialFilters.search))} />}

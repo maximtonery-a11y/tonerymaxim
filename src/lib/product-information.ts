@@ -91,7 +91,9 @@ function colourYields(capacity: string, codes: string[]) {
     const pages = match && parsePageYieldValue(match[2]);
     // If a value or colour is ambiguous, keep the entire original specification.
     if (!colour || !pages || result.some(item => item.key === colour.key)) return [];
-    const matchingCodes = codes.filter(code => colour.suffix.test(code));
+    // Woo may supply both CRG-067BK and CRG067BK for the same colour.
+    const matchingCodes = codes.filter(code => colour.suffix.test(code)).filter((code,i,all) =>
+      all.findIndex(other => keyOf(other) === keyOf(code)) === i);
     result.push({ name: colour.name, key: colour.key, pages: numberFormat.format(pages), code: matchingCodes.length === 1 ? matchingCodes[0] : undefined });
   }
   return result.length > 1 ? result : [];

@@ -1,5 +1,6 @@
 ---
-import { getDispatchParts } from "../scripts/dispatch-message.js";
+import { compactYield, productRating } from "../lib/product-presentation.ts";
+import { shippingWindow } from "../scripts/dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability";
 
 type Product = Record<string, any>;
@@ -41,13 +42,13 @@ const pageYield = (product: Product) => {
 const costPerPage = (product: Product) => {
   const pages = pageYield(product);
   const price = Number(product.price || 0);
-  return pages > 0 && price > 0 ? `${(price / pages).toLocaleString("sk-SK", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} € / strana` : "";
+  return pages > 0 && price > 0 ? `${(1000 * price / pages).toLocaleString("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € / 1 000 strán` : "";
 };
 
 const typeData = (product: Product) => {
   const key = product.product_type_key || "product";
   if (key === "original") return { key, label: "ORIGINÁL", note: "🏅 Originálna kvalita výrobcu", iconImage: "/design-icons/icon-original.png" };
-  if (key === "compatible") return { key, label: "KOMPATIBILNÝ", note: "⭐ Odporúčame, najpredávanejší model", iconImage: "/design-icons/icon-compatible.png" };
+  if (key === "compatible") return { key, label: "KOMPATIBILNÝ", note: "Alternatíva k originálu", iconImage: "/design-icons/icon-compatible.png" };
   if (key === "renovated") return { key, label: "RENOVOVANÝ", note: "🏢 Ekologická voľba pre kancelárie", iconImage: "/design-icons/icon-renovated.png" };
   return { key, label: product.product_type_label || "PRODUKT", note: product.product_type_note || "Spotrebný materiál", iconImage: "" };
 };
@@ -68,8 +69,8 @@ const stockText = (product: Product) => {
 
 const stockClass = (product: Product) => storefrontStockClass(product);
 const dispatchInfo = (product: Product) => isAvailableNow(product)
-  ? getDispatchParts()
-  : { title: "Na objednávku", detail: "dodanie 3–10 pracovných dní" };
+  ? shippingWindow()
+  : { title: "Odhad dodania", detail: "3–10 pracovných dní" };
 const colorHex = (value: unknown) => {
   const c = String(value || "").toLowerCase();
   if (c.includes("žlt") || c.includes("zlt") || c.includes("yellow")) return "#facc15";
@@ -120,6 +121,7 @@ const specialGroups = [
   previousGroup = type.key;
   const color = product.color || "Neuvedené";
   const capacity = product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené";
+  const rating = productRating(product);
   const dispatch = dispatchInfo(product);
   const pagePrice = costPerPage(product);
   return (
@@ -145,18 +147,19 @@ const specialGroups = [
         </a>
         <div class="tm-row-main">
           <h2><a href={productDetailUrl(product)}>{product.name}</a></h2>
+          {rating && <span class="item-stars">★ {rating.label}</span>}
           <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Kompatibilita bude doplnená."}</p>
           <div class="tm-row-info-line">
             <div class="tm-row-meta">
               <span class="tm-meta-color"><i style={`--swatch:${colorHex(color)}`}></i>{color}</span>
-              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>{capacity}</span>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>{compactYield(capacity)}</span>
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z"></path><path d="m8.5 12 2.2 2.2 4.8-5"></path></svg>24 mes. záruka</span>
             </div>
             <div class="tm-row-compat">
               <button type="button" data-open-printers>Vhodné pre {productPrinters.length} tlačiarní</button>
               <span class="tm-dispatch">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"></path><path d="M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path></svg>
-                <span class="tm-dispatch-copy">
+                <span class="tm-dispatch-copy" data-instock-dispatch={isAvailableNow(product) || undefined}>
                   <strong>{dispatch.title}</strong>
                   <small>{dispatch.detail}</small>
                 </span>
@@ -166,7 +169,7 @@ const specialGroups = [
         </div>
         <div class="tm-row-buy">
           <span class={`tm-stock-dot ${stockClass(product)}`}>{stockText(product)}</span>
-          <strong>{money(product.price)}</strong>
+          <strong>{money(product.price)}{Number(product.price)>=29 && <small class="row-free">Doprava zdarma</small>}</strong>
           <small>s DPH</small>
           {pagePrice && <small class="tm-cost-per-page">{pagePrice}</small>}
           {hasLowestPriceReference(product) && <small class="tm-lowest-price">Najnižšia cena za posledných 30 dní: <b>{money(product.lowest_price_30d)}</b></small>}

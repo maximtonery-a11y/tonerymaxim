@@ -186,3 +186,48 @@ test('TN-2421 ranks orderable offers by price, keeping unverified printers separ
   assert.equal(ranked[0].unitSaving, 86.3);
   assert.equal(selectProductAlternatives(original, [cheap, { ...stock, price: 12 }]).alternatives[0].variant.product.sku, 'R3');
 });
+
+import { bundleValues } from "../src/lib/product-alternatives.ts";
+import { productSpecifications } from "../src/lib/product-information.ts";
+import { mapProduct } from "../src/lib/tm-products-cache.ts";
+import { productRating } from "../src/lib/product-presentation.ts";
+import { facetCounts, refineProducts } from "../src/lib/catalog-choice.ts";
+import { shippingWindow } from "../src/scripts/dispatch-message.js";
+
+test("delivery uses Bratislava cutoff and skips weekends and holidays", () => {
+  assert.equal(shippingWindow(new Date("2026-12-11T14:00:00Z")).title,"Odošleme dnes");
+  assert.equal(shippingWindow(new Date("2026-12-11T14:01:00Z")).detail,"14. 12.");
+  assert.equal(shippingWindow(new Date("2026-12-23T16:01:00Z")).detail,"28. 12.");
+});
+
+test("only real Woo product scores with a positive count are displayed", () => {
+  const item = {id:123,sku:"test",name:"Canon CRG-067BK",average_rating:"4.80",rating_count:4};
+  assert.equal(productRating(mapProduct(item))?.label,"4,8/5 (4 hodnotenia)");
+  assert.equal(productRating({...item,rating_count:0}),null);
+  assert.equal(productRating({...item,average_rating:"5.1"}),null);
+});
+
+test("refinements compose, sort across all pages and leave source order intact",()=>{
+  const rows=Array.from({length:15},(_,i)=>({id:i,name:"Canon CRG-067H toner",color:i%2?"Čierna":"Azúrová",
+    stock_status:"instock",stock_quantity:i,price:20-i}));
+  const query=new URLSearchParams("stock=instock&color=cierna|cyan&size=high&sort=cheap");
+  assert.deepEqual(refineProducts(rows,query).map(p=>p.id),rows.slice(1).reverse().map(p=>p.id));
+  assert.equal(facetCounts(rows).reduce((n,f)=>n+f.count,0),15);
+  assert.equal(rows[0].id,0);
+});
+
+test("set savings need four unique, correctly coded and matching single colours",()=>{
+  const set={id:501,sku:"S",name:"Canon CRG-067 CMYK kompatibilná sada tonerov (4 ks)",
+    color:"CMYK",price:94.69,product_brand:"Canon",product_type_key:"compatible",stock_status:"instock",
+    oem_codes:"CRG-067BK CRG067BK CRG-067C CRG-067M CRG-067Y",
+    page_yield:"Čierna: 1 350 strán; Azúrová: 1 250 strán; Purpurová: 1 250 strán; Žltá: 1 250 strán",
+    compatible_printers:["Canon i-SENSYS LBP631CW"]};
+  const {yields}=productSpecifications(set);
+  const items=yields.map((y,i)=>({...set,id:502+i,sku:String(i),slug:'item-'+i,name:'Canon '+y.code+' kompatibilný toner',
+    price:[26.19,26.22,26.19,26.61][i],color:y.name,page_yield:y.pages+' strán'}));
+  const base=selectProductAlternatives(set,items).baseline;
+  assert.equal(bundleValues(base,items,yields).total,10521);
+  for(const patch of [{page_yield:"900 strán"},{slug:"bez-cipu"},{compatible_printers:[]},{color:"Žltá"},{price:0}]) {
+    assert.equal(bundleValues(base,[{...items[0],...patch},...items.slice(1)],yields).total,0);
+  }
+});

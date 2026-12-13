@@ -1,0 +1,28 @@
+---
+import "../styles/catalog-choice.css";
+const points = [
+  ["Doprava zdarma od 29 €","Po započítaní zliav","M2 5h13v13H2zM15 9h4l3 4v5h-7M8 18a2 2 0 1 1-4 0M21 18a2 2 0 1 1-4 0"],
+  ["5 % za registráciu","Na prvý nákup do 30 dní","M5 19 19 5M9 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"],
+  ["Rýchla expedícia","Skladom · v pracovný deň do 15:00","M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2"],
+  ["Overenie kompatibility","Podľa modelu tlačiarne","M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 11l3 3 5-5"]
+];
+---
+<div class="catalog-perks">
+  {points.map(([title,copy,path])=><div>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d={path}/></svg>
+    <div><strong>{title}</strong><small>{copy}</small></div>
+  </div>)}
+</div>
+<script>
+  import { shippingWindow } from "../scripts/dispatch-message.js";
+  function updateDates(){
+    const next = shippingWindow();
+    document.querySelectorAll('[data-instock-dispatch]').forEach(node=>{
+      node.querySelector('strong')!.textContent=next.title;
+      node.querySelector('small')!.textContent=next.detail;
+    });
+  }
+  updateDates();
+  window.setInterval(updateDates,60000);
+  document.addEventListener('visibilitychange',updateDates);
+</script>

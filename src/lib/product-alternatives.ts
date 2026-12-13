@@ -245,3 +245,24 @@ export function savingsAgainstOriginal(variant: TmProduct, original: TmProduct) 
   const reference = Math.round(Number(original.price) * 100);
   return Number.isSafeInteger(cheaper) && Number.isSafeInteger(reference) && cheaper > 0 && reference > cheaper ? (reference - cheaper) / 100 : 0;
 }
+
+// A bundle price is only comparable to a complete, unambiguous set of matching singles.
+type YieldRow = {key:string;pages:string;code?:string};
+export function bundleValues(base:Profile, candidates:Iterable<TmProduct>, yields:YieldRow[]) {
+  const product=base.product;
+  if (base.size!==4 || !base.models.size || base.incomplete || base.kind!=='toner' ||
+    base.color!=='cmyk' || yields.length!==4 || !base.code || !cents(product) ||
+    !['compatible','renovated'].includes(product.product_type_key) || specialChipVariantKey(product)) return {};
+  const same=[...candidates].filter(p=>p.id!==product.id && p.product_type_key===product.product_type_key &&
+    p.sku && p.slug && p.purchasable!==false && p.is_purchasable!==false && cents(p) && !specialChipVariantKey(p) &&
+    chipVariant(p)?.key===chipVariant(product)?.key && isAvailableNow(p))
+    .map(candidateProfile).filter(v=>v.brand===base.brand && v.kind===base.kind &&
+      !modelRestriction(base,v) && v.slot===base.slot && !v.extras);
+  const tones:Record<string,string[]>={black:['cierna','black','bk'],cyan:['azurova','cyan'],magenta:['purpurova','magenta'],yellow:['zlta','yellow']};
+  const items = yields.map(row=>same.filter(v=>v.size===1 && v.code && v.code===fold(row.code).replace(/[- ]/g,'') &&
+    tones[row.key]?.includes(v.color) && v.pages===parsePageYieldValue(row.pages)));
+  const total = items.every(group=>group.length===1) && new Set(items.map(group=>group[0].product.sku)).size===4
+    ? items.reduce((sum,group)=>sum+cents(group[0].product),0) : 0;
+  const higher=same.filter(v=>v.size===4 && v.color===base.color && v.family===base.family && v.code!==base.code);
+  return { total:total>cents(product) ? total : 0, higher:higher.length===1 ? higher[0].product : undefined };
+}

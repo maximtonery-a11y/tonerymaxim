@@ -186,36 +186,11 @@ export function setupDesktopDetail(root, product, options) {
       meta.append(color);
     }
     meta.append(element("span", "", "Záruka " + options.productWarrantyValue));
-    const facts = create(element("dl", "pc-spec"));
-    const cost = q(".cost-per-page strong")?.textContent?.split(" / ")[0];
-    // Multi-code packs keep their full list in the server-rendered specifications.
-    const code = root.dataset.detailOem;
-    const packSize = product.name?.match(/\((\d+)\s*ks\)/i)?.[1];
-    const paper = /\bpapier\b/i.test(product.name);
-    const data = [
-      ["Formát", paper && product.name.match(/\bA[0-6]\b/i)?.[0]],
-      ["Gramáž", paper && product.name.match(/\b(\d+)\s*g\b/i)?.[1]?.concat(" g/m²")],
-      ["Počet hárkov", paper && product.name.match(/\b(\d+)\s*hárk/i)?.[1]],
-      ["Balenie", packSize ? "1 sada (" + packSize + " ks)" : ""],
-      ["Výťažnosť", options.productYield],
-      ["Cena za stranu", cost],
-      ["Označenie", code],
-    ];
-    for (const [name, value] of data)
-      if (value && value !== "Neuvedené") {
-        const row = element("div", "");
-        row.append(element("dt", "", name), element("dd", "", value));
-        facts.append(row);
-      }
-    if (paper && facts.childElementCount) {
-      const heading = create(element("h2", "pc-paper-title", "Čo obsahuje balenie"));
-      q(".chips-inline").before(heading);
-    }
-    q(".chips-inline").before(facts);
-    if (!facts.childElementCount && !q(".compat-preview,.jump-to-alternatives")) {
-      hero.classList.add("pc-simple");
-      tasks.push(() => hero.classList.remove("pc-simple"));
-    }
+    const brand = q("[data-decision] [data-brand]")?.dataset.brand;
+    const galleryInfo = create(element("div","gallery-info"));
+    galleryInfo.append(element("b","",brand || product.product_type_label),element("span","",q("[data-pack][data-brand]")?.dataset.pack || (product.sku ? "Kód " + product.sku : "")));
+    q(".product-gallery").prepend(galleryInfo);
+    move(q(".item-stars"), title);
     const hint = create(element("strong", "pc-fit"));
     q(".compat-preview")?.prepend(hint);
     const check = q(".compat-preview");
