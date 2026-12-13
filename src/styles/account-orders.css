@@ -27,6 +27,8 @@
 .account-orders-list .order-date-total {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .account-orders-list .order-date-total .account-list-row {display:grid;gap:3px;padding:6px 0;min-height:0}
 .account-orders-list .order-date-total .account-list-row:last-child {text-align:right;justify-content:end}
-.account-orders-list .order-tax summary, .account-orders-list .account-order-more summary {color:#07588c;font-size:14px;cursor:pointer;font-weight:650;padding:9px 0}
+.account-orders-list .order-tax {font-size:14px;color:#425870}
+.account-orders-list .order-date-total .account-list-row {border-bottom:0}
+.account-orders-list .account-order-more summary {color:#07588c;font-size:14px;cursor:pointer;font-weight:650;padding:9px 0}
 .account-orders-list .account-reorder-status:empty {display:none}
 .account-orders-list .account-order-actions .tm-btn.is-dark[data-reorder-start] {background:#00794d;color:white}

@@ -57,8 +57,8 @@ const orders = result?.orders || [];
               <div class="order-date-total"><div class="account-list-row"><span>Dátum</span><strong>{formatDate(order.date_created)}</strong></div>
               <div class="account-list-row"><span>Spolu s DPH</span><strong>{formatMoney(order.total, order.currency || "EUR")}</strong></div>
               </div>
-              {accountOrderTotals(order).net !== null && <details class="order-tax"><summary>Rozpis DPH</summary><div class="account-list-row"><span>Základ bez DPH</span><strong>{formatMoney(accountOrderTotals(order).net, order.currency || "EUR")}</strong></div>
-              <div class="account-list-row"><span>DPH</span><strong>{formatMoney(accountOrderTotals(order).tax, order.currency || "EUR")}</strong></div></details>}
+              {accountOrderTotals(order).net !== null && <div class="order-date-total order-tax"><div class="account-list-row"><span>Základ bez DPH</span><strong>{formatMoney(accountOrderTotals(order).net, order.currency || "EUR")}</strong></div>
+              <div class="account-list-row"><span>DPH</span><strong>{formatMoney(accountOrderTotals(order).tax, order.currency || "EUR")}</strong></div></div>}
               {accountOrderTotals(order).refunded > 0 && <><div class="account-list-row"><span>Vrátené platby</span><strong>{formatMoney(accountOrderTotals(order).refunded, order.currency || "EUR")}</strong></div><div class="account-list-row"><span>Po odpočítaní vrátených platieb</span><strong>{formatMoney(accountOrderTotals(order).afterRefund, order.currency || "EUR")}</strong></div></>}
               <div class="order-preview">
                 {(order.line_items || []).slice(0, 1).map((item) => (
