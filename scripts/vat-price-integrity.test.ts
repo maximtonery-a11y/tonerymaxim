@@ -62,6 +62,7 @@ function checkoutHarness() {
   let cart: any[] = [];
   node('input[name="shipping"]:checked').value = 'dpd_courier'; node('input[name="payment"]:checked').value = 'cod';
   const scope: any = { document: { querySelector: node, querySelectorAll: () => [], createElement: () => new Element() },
+    displayOrder(items: unknown[]) { node("[data-order-perks]").hidden = !items.length; },
     offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
     readCart: () => cart, URL, window: { location: { origin: 'https://shop.example.invalid' } }, cartGoodsTotals, discountedGrossLine, grossVatTotals,
     tmLoyalty: { ok: false, discountValue: 0 }, tmLoyaltyApply: false, couponDiscountForTotal: () => 0, loyaltyDiscountForTotal: () => 0,

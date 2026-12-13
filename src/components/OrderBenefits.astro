@@ -1,0 +1,23 @@
+---
+import "../styles/order-benefits.css";
+const { checkout = false } = Astro.props;
+---
+<section class="order-perks" aria-label="Doručenie a výhody nákupu" data-order-perks hidden>
+  <div>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V5h12v12H9m6-9h4l3 5v4h-1m-6 0h2"/><circle cx="7" cy="17" r="2"/><circle cx="19" cy="17" r="2"/></svg>
+    <div><strong data-dispatch></strong><span data-dispatch-info></span></div>
+  </div>
+  <div>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5m-9 5v10M8 4.5l9 5"/></svg>
+    <div><strong data-arrival></strong><span data-freight></span></div>
+  </div>
+  <div>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v4H2zm2 4v9h16v-9M12 8v13M12 8C1 8 6-5 12 8c6-13 11 0 0 0"/></svg>
+    <div><strong>7 % na ďalší nákup</strong><span>Na kompatibilné tonery po dokončení objednávky</span></div>
+  </div>
+  <div>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg>
+    {checkout ? <div><strong>Bezpečná platba</strong><span>GoPay alebo pri prevzatí</span></div> :
+      <div><strong>Garancia kompatibility</strong><a href="#pomoc-s-vyberom">Pomoc s výberom</a></div>}
+  </div>
+</section>

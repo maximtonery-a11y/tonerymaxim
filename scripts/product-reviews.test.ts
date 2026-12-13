@@ -93,3 +93,15 @@ test("Xerox region suggestions require same colour and overlapping models", () =
     undefined,
   );
 });
+
+import { printerGuides, printerGuide } from "../src/lib/xerox-region.ts";
+test("Xerox návody rozlišujú údaj o regióne od stavu náplne", () => {
+  for (const model of ["Xerox C315", "Xerox C310", "Xerox Phaser 6500DN", "Xerox WorkCentre 6505N"])
+    assert.equal(printerGuide(model)?.direct, true);
+  assert.match(printerGuide("Xerox Phaser 3020BI")!.steps, /WPS/);
+  assert.equal(printerGuide("Xerox WorkCentre 3025Ni")?.direct, false);
+  assert.equal(printerGuide("Xerox C3100"), null);
+  const printers = ["Xerox C310","Xerox C315","Xerox Phaser 3020"];
+  assert.equal(printerGuides({name:"HP C310",printers}).length, 0);
+  assert.equal(printerGuides({name:"Xerox 006R04364 WEU",printers}).length, 2);
+});

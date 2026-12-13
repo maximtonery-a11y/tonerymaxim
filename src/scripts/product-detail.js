@@ -1,3 +1,4 @@
+import { observeAction } from "./mobile-purchase-bar.js";
 import { bindRegion } from "./region-check.js";
 import { productRating, compactYield } from "../lib/product-presentation.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
@@ -1083,10 +1084,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         back.hidden = !active;
       };
       if ("IntersectionObserver" in window) {
-        const observer = new IntersectionObserver(entries => {
-          showComparison(entries[entries.length - 1].isIntersecting);
-        }, { rootMargin: "-58px 0px -100px" });
-        observer.observe(comparison);
+        observeAction(comparison, showComparison, { top: 58, bottom: 100, full: false });
       } else {
         const update = () => {
           const rect = comparison.getBoundingClientRect();
