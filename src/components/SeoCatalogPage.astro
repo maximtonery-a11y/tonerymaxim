@@ -10,6 +10,7 @@ import SeoHead from "./SeoHead.astro";
 import PurchaseGuide from "./PurchaseGuide.astro";
 import { priorityBuyingGuide } from "../data/priority-buying-guides";
 import CatalogBenefits from "../components/CatalogBenefits.astro";
+import CatalogFilter from "./CatalogFilter.astro";
 import CatalogInitialRows from "./CatalogInitialRows.astro";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { catalogStats, collectionJsonLd, type EntityLink, type TmProduct } from "../lib/seo-catalog";
@@ -95,6 +96,8 @@ const {
 
 const SEO_ORIGIN = "https://www.tonerymaxim.sk";
 const previewHost = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.hostname.toLowerCase());
+const filterCategory = canonicalPath === "/tonery" ? "tonery"
+  : canonicalPath === "/atramentove-naplne" ? "atramentove-naplne" : "";
 const canonical = new URL(canonicalPath, SEO_ORIGIN).toString();
 const noindex = previewHost || notFound || products.length === 0;
 const buyingGuide = notFound ? undefined : priorityBuyingGuide(canonicalPath);
@@ -300,7 +303,7 @@ const jsonLd = [
                 {availability.selected ? "Zobraziť aj na objednávku" : `Iba skladom (${availability.count})`}
               </a>}
               {!notFound && products.length > shownProducts.length && (
-                <a href={`/produkty?s=${encodeURIComponent(heading)}`}>Zobraziť celý katalóg</a>
+                <a href={filterCategory ? `/produkty?category=${filterCategory}&refine=1` : `/produkty?s=${encodeURIComponent(heading)}`}>Zobraziť celý katalóg</a>
               )}
             </div>
 
@@ -316,6 +319,10 @@ const jsonLd = [
             {shownProducts.length > 0 ? (
               <>
                 <CatalogBenefits />
+                {filterCategory && <div class="choice-tools category-tools" data-filter-category={filterCategory}>
+                  <a href={`/produkty?category=${filterCategory}&stock=instock&refine=1`}>Iba skladom</a>
+                  <CatalogFilter />
+                </div>}
                 <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a odoslanie</span><span>Cena s DPH</span></div>
                 <div class="catalog-list seo-catalog-list">
                   <CatalogInitialRows products={shownProducts} />
@@ -503,6 +510,15 @@ const jsonLd = [
     </div>
 
     <script>
+      import { setupPanel } from "../scripts/catalog-panel.js";
+      const category = document.querySelector<HTMLElement>("[data-filter-category]")?.dataset.filterCategory;
+      if (category) {
+        setupPanel(() => ({search:"", printer:"", picks:{category:[category]}}), (choices: Record<string, string[]>) => {
+          const params = new URLSearchParams({refine:"1", category});
+          for (const [key, values] of Object.entries(choices)) params.set(key, values.join("|"));
+          window.location.assign("/produkty?" + params);
+        }, category);
+      }
       import "../scripts/smart-search.js";
 
       document.querySelectorAll(".seo-catalog-list .tm-product-row").forEach((row) => {

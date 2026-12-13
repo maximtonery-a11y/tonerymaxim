@@ -27,7 +27,7 @@ const consumable=b.kind==='toner' || b.kind==='ink';
 const paper=/\bpapier\b/i.test(p.name);
 const kind=p.product_type_key;
 const field=(key:string)=>facts.find(f=>f.label===key)?.value;
-const code=codes.length===1 ? codes[0] : String(p.name).match(/^\S+\s+([a-z0-9-]*\d[a-z0-9-]*)\b/i)?.[1];
+const code=codes.length===1 ? codes[0] : String(p.name).match(/^SHARP originál toner (MX-61GT[BCM]B) /i)?.[1] || String(p.name).match(/^\S+\s+([a-z0-9-]*\d[a-z0-9-]*)\b/i)?.[1];
 const brand=field('Značka');
 const materialNotes:Record<string,string[]>={
   drum:['Kedy vymeniť optický valec','Valec prenáša obraz pri tlači. Vymeňte ho pri výzve na výmenu valca. Ak dochádza toner, skontrolujte označenie tonerovej kazety.'],
@@ -48,6 +48,7 @@ const rows=[
   ['Formát',paper && p.name.match(/\bA[0-6]\b/i)?.[0]],
   ['Gramáž',paper && p.name.match(/\b(\d+)\s*g\b/i)?.[1]?.concat(' g/m²')],
   ['Počet hárkov',paper && p.name.match(/\b(\d+)\s*hárk/i)?.[1]],
+  ['Šírka pásky', /páska/i.test(p.name) && p.name.match(/\b\d+\s*mm\b/i)?.[0]],
   ['Objem',single && b.kind==='ink' && b.ml && b.ml.toLocaleString('sk-SK')+' ml'],
   ['Cena za ml',single && b.kind==='ink' && b.ml && price>0 && money(price/b.ml)],
   [consumable?'Výťažnosť':'Životnosť',b.pages ? count(b.pages)+' strán' : !b.hasVolume && (specs.capacity || field('Výťažnosť'))],

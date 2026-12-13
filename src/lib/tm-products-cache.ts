@@ -770,6 +770,9 @@ export function sortProducts(products: TmProduct[]) {
 }
 
 function pageYieldFromTitle(name: unknown) {
+  // A single, explicitly labelled page count at the end of older Sharp titles.
+  const sharp = /^SHARP originál toner MX-61GT[BCM]B [^()]+\((12000|20000) str\.\)$/i.exec(String(name));
+  if (sharp) return Number(sharp[1]).toLocaleString("sk-SK").replace(/\u00a0/g, " ") + " strán";
   if (!/\b(?:stran(?:a|y|ok)?|pages?)\b/i.test(normalize(name))) return '';
   const pages = parsePageYieldValue(name);
   return pages === null ? '' : `${pages.toLocaleString('sk-SK').replace(/\u00a0/g, ' ')} strán`;
@@ -1494,7 +1497,7 @@ function isHiddenRenovationService(product: TmProduct) {
 function publicCatalogCache(cache: CacheFile): CacheFile {
   const current = globalStore.__TM_PUBLIC_PRODUCTS_CACHE__;
   if (current?.generated_at === cache.generated_at) return current;
-  const products = cache.products.filter((product) => !isHiddenRenovationService(product));
+  const products = cache.products.filter((product) => Number.isFinite(Number(product.price)) && Number(product.price) >= 0.01 && !isHiddenRenovationService(product));
   const result = products.length === cache.products.length
     ? cache
     : { ...cache, total: products.length, products };

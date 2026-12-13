@@ -2,7 +2,7 @@
 import ProductDecision from "./ProductDecision.astro";
 import type { productSpecifications } from "../lib/product-information";
 import { selectProductAlternatives, savingsAgainstOriginal, modelRestriction } from '../lib/product-alternatives';
-import { chipVariant } from '../lib/product-chip';
+import { chipVariant, displayChip } from '../lib/product-chip';
 import { storefrontStockText, isAvailableNow } from '../lib/product-availability';
 import { findPrinterEntity, printerBrandForName, type EntityLink, type TmProduct } from '../lib/seo-catalog';
 
@@ -49,7 +49,7 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
       const active = index === 0;
       const url = detailUrl(item);
       const cartridge = ['toner', 'ink'].includes(variant.kind) && variant.size === 1 && !/fľaš|bottle|ecotank|\bgi[- ]?\d/i.test(item.name);
-      const chip = cartridge ? chipVariant(item) : null;
+      const chip = cartridge ? displayChip(item) : null;
       const unit = variant.pages ? Number(item.price) * 1000 / variant.pages : variant.ml && variant.size === 1 ? Number(item.price) / variant.ml : null;
       const equalOriginal = !active && savingsAgainstOriginal(product, item);
       const change = basis === 'pages' ? (difference > 0 ? 'Vyššia výťažnosť' : 'Nižšia výťažnosť') : (difference > 0 ? 'Väčší objem' : 'Menší objem');

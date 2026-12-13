@@ -1,4 +1,5 @@
 ---
+import { displayChip } from "../lib/product-chip.ts";
 import { refineProducts } from "../lib/catalog-choice.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import "../styles/global.css";
@@ -10,6 +11,7 @@ import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import SeoHead from "../components/SeoHead.astro";
 import CatalogBenefits from "../components/CatalogBenefits.astro";
+import CatalogFilter from "../components/CatalogFilter.astro";
 import CatalogInitialRows from "../components/CatalogInitialRows.astro";
 import PhotoSearchFallback from "../components/PhotoSearchFallback.astro";
 import { showPhotoSearch } from "../lib/photo-search-promo";
@@ -17,7 +19,7 @@ import { breadcrumbJsonLd } from "../lib/seo";
 import { explicitlyRequestsSpecialChipVariant, filterProducts, getProductsCache, isSpecialChipVariantProduct, normalize } from "../lib/tm-products-cache";
 import { printerEntities } from "../lib/seo-catalog";
 
-const rawQuery = String(Astro.url.searchParams.get("s") || Astro.url.searchParams.get("search") || "").trim();
+const rawQuery = String(Astro.url.searchParams.get("s") || Astro.url.searchParams.get("search") || Astro.url.searchParams.get("q") || "").trim();
 const requestedCategory = String(Astro.url.searchParams.get("category") || "").trim();
 const legacyComponentSearch = ["ostatné komponenty", "ostatne komponenty", "komponent"].includes(rawQuery.toLowerCase());
 const query = requestedCategory === "ostatne-komponenty" && legacyComponentSearch ? "" : rawQuery;
@@ -101,6 +103,7 @@ try {
   const slim = (product: any) => ({
     id: product.id,
     sku: product.sku || "",
+    display_chip: displayChip(product),
     average_rating: product.average_rating,
     rating_count: product.rating_count,
     name: product.name || "",
@@ -222,11 +225,6 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
               </div>
 
               <CatalogBenefits />
-              <dialog id="choice-panel" aria-labelledby="choice-title">
-                <header><h2 id="choice-title">Filtre produktov</h2><button type="button" aria-label="Zavrieť filtre" data-dismiss>×</button></header>
-                <div data-choices></div>
-                <footer><button type="button" data-reset>Vymazať filtre</button><button type="button" data-confirm aria-live="polite">Zobraziť výsledky</button></footer>
-              </dialog>
               <div class="choice-toolbar">
               <div class="catalog-quick-filters" aria-label="Rýchle filtre produktov">
                 <button type="button" data-filter="type" data-filter-value="" class="quick-filter quick-filter-all is-active">Všetky</button>
@@ -236,9 +234,7 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
                 <button type="button" data-filter="stock" data-filter-value="instock" class="quick-filter quick-filter-stock">✓ Skladom</button>
               </div>
               <div class="choice-tools">
-                <button type="button" aria-haspopup="dialog" aria-controls="choice-panel" data-more-filters>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7h3m6 0h11M2 17h11m6 0h3"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>Ďalšie filtre
-                </button>
+                <CatalogFilter />
                 <select data-sort aria-label="Zoradenie produktov">
                   <option value="">Odporúčané poradie</option>
                   <option value="cheap">Od najlacnejších</option>

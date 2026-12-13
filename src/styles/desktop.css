@@ -589,7 +589,7 @@
     grid-area: 1/3;
     align-self: end;
   }
-  .catalog-list .tm-row-meta span:nth-child(2) {
+  .catalog-list .tm-row-meta span.tm-yield {
     grid-area: 2/3;
   }
   .catalog-list .tm-row-meta svg {

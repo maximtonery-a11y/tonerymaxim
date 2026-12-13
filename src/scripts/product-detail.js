@@ -3,7 +3,8 @@ import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { setupDesktopDetail } from "./product-desktop.js";
 import { bindComparisons } from "./product-comparisons.js";
 import { saveShoppingCart } from './submitted-order.js';
-import { chipVariant } from "../lib/product-chip.ts";
+import { storefrontImage, illustration, knownSpec } from "../lib/product-presentation.ts";
+import { displayChip } from "../lib/product-chip.ts";
 import { bindPrinterCheck } from "./product-printer-check.js";
 import { shippingWindow, getDispatchMessage, refreshDispatchMessages } from "./dispatch-message.js";
 import { lineEstimate } from "./product-estimate.js";
@@ -169,7 +170,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
   const DETAIL_CACHE_TTL = 60 * 1000;
 
   function productDetailCacheKey(slug) {
-    return `tm_product_detail_v2:${String(slug || "")}`;
+    return `tm_product_detail_v3:${String(slug || "")}`;
   }
 
   function readCachedProduct(slug) {
@@ -738,10 +739,10 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     if (!root) return;
 
     const rawImages = product.images?.length ? product.images : product.image ? [product.image] : [];
-    const images = Array.from(new Set((rawImages.length ? rawImages : [TM_PRODUCT_PLACEHOLDER_IMAGE]) .map((image) => productImageSrc(image, product)).filter(Boolean)));
+    const images = Array.from(new Set((rawImages.length ? rawImages : [TM_PRODUCT_PLACEHOLDER_IMAGE]) .map((image) => storefrontImage(productImageSrc(image, product), product.product_type_key, product.name)).filter(Boolean)));
     const theme = productTheme(product);
     const material = root.dataset.productMaterial;
-    const chip = material === "toner" || material === "ink" ? chipVariant(product) : null;
+    const chip = material === "toner" || material === "ink" ? displayChip(product) : null;
     const productColor = product.color || "Neuvedené";
     const productYield = normalizeYield(product);
     const rating = productRating(product);
@@ -766,6 +767,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
           <div class="main-image">
             <img src="${esc(images[0] || TM_PRODUCT_PLACEHOLDER_IMAGE)}" alt="${esc(product.name)}" class="tm-product-fit-image" width="640" height="640" loading="eager" decoding="async" fetchpriority="high">
+            ${illustration(images[0]) ? '<small class="tm-illustration">Ilustračný obrázok</small>' : ""}
             <button type="button" class="zoom-button" data-zoom-image aria-label="Zväčšiť obrázok">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             </button>
@@ -784,7 +786,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
 
-          ${printerRelated ? `<div class="compat-preview">
+          ${printerRelated && printers.length ? `<div class="compat-preview">
             <span data-check-heading>Kompatibilné s</span>
             <strong data-check-summary>${esc(compatibilitySummary(product))}</strong>
             <div class="printer-check" id="overenie-tlaciarne" data-printer-check>
@@ -805,11 +807,11 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
                 <a data-check-catalog hidden>Vyhľadať tento model v katalógu →</a>
               </div>
             </div>
-          </div>` : ""}
+          </div>` : printerRelated ? `<div class="fit-help"><b>Overíme vhodnosť pre vašu tlačiareň</b><p>Pošlite nám označenie modelu alebo fotku štítku.</p><a href="/kontakt">Pomoc s výberom</a></div>` : ""}
 
           <div class="chips chips-inline">
-            <span class="chip chip-color">${colorEmoji(productColor)} ${esc(productColor)}</span>
-            <span class="chip">📄 ${esc(productYield)}</span>
+            ${knownSpec(productColor) ? `<span class="chip chip-color">${colorEmoji(productColor)} ${esc(productColor)}</span>` : ""}
+            ${knownSpec(productYield) ? `<span class="chip chip-yield">📄 ${esc(productYield)}</span>` : ""}
             <span class="chip">🛡️ ${esc(productWarrantyValue)}</span>
           </div>
 
@@ -885,7 +887,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     root.querySelector("[data-product-tail]").innerHTML = `
       ${productSafetyHtml(product)}
 
-      ${printerRelated ? `<section class="compat-section compat-section-modern" id="compatible-printers">
+      ${printerRelated && printers.length ? `<section class="compat-section compat-section-modern" id="compatible-printers">
         <div class="section-head compat-section-head">
           <div>
             <span class="section-eyebrow">Jednoduchý výber podľa tlačiarne</span>
@@ -897,7 +899,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         <a class="printer-check-jump" data-check-from-models href="#overenie-tlaciarne">Overiť moju tlačiareň</a>
       </section>` : ""}
 
-      ${printerRelated ? `<div class="compat-modal" data-compat-modal hidden>
+      ${printerRelated && printers.length ? `<div class="compat-modal" data-compat-modal hidden>
         <div class="compat-modal-card">
           <div class="compat-modal-head">
             <h2>Všetky kompatibilné modely tlačiarní</h2>

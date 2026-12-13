@@ -1,3 +1,4 @@
+import { displayChip } from "../../lib/product-chip.ts";
 import { refineProducts, facetCounts } from "../../lib/catalog-choice.ts";
 import type { APIRoute } from "astro";
 import { explicitlyRequestsSpecialChipVariant, filterProducts, getProductsCache, isSpecialChipVariantProduct, jsonResponse, type TmProduct } from "../../lib/tm-products-cache.ts";
@@ -68,6 +69,7 @@ function slimProduct(product: TmProduct) {
   return {
     id: product.id,
     sku: product.sku || "",
+    display_chip: displayChip(product),
     average_rating: product.average_rating,
     rating_count: product.rating_count,
     name: product.name || "",
@@ -127,7 +129,7 @@ export const GET: APIRoute = async ({ url }) => {
         products,
       }, 200, "no-store");
     }
-    const rawSearch = cleanParam(url.searchParams.get("search") || url.searchParams.get("s"));
+    const rawSearch = cleanParam(url.searchParams.get("s") || url.searchParams.get("search") || url.searchParams.get("q"));
     const requestedBrand = cleanParam(url.searchParams.get("brand"));
     const requestedCategory = cleanParam(url.searchParams.get("category"));
     const legacyComponentSearch = ["ostatné komponenty", "ostatne komponenty", "komponent"].includes(rawSearch.toLowerCase());

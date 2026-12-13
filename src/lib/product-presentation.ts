@@ -32,3 +32,25 @@ export function compactYield(raw: unknown) {
   }
   return value;
 }
+
+export function printerCountLabel(n: number) {
+  if (!n) return "Pomoc s výberom";
+  const unit = n === 1 ? "tlačiareň" : n < 5 ? "tlačiarne" : "tlačiarní";
+  return `Vhodné pre ${n} ${unit}`;
+}
+
+export function knownSpec(value: unknown) {
+  return !/^(?:neuveden.|n\/a|[-–—])?$/i.test(String(value ?? "").trim());
+}
+
+// Substitutes are for the storefront only. Never publish them as verified product photos.
+export function storefrontImage(url: string, type: string, name: string) {
+  if (url === "/images/tm-ink-placeholder-box.jpg") return "/images/ink-symbol.svg";
+  if (url === "/images/tm-product-placeholder-box.jpg" && type === "renovated" && /toner/i.test(name) && !/valec|valcov|odpadov/i.test(name))
+    return "https://www.coloriq.store/wp-content/uploads/2026/12/univerzal-renovovany-toner-motyl.jpg";
+  return url;
+}
+
+export function illustration(url: string) {
+  return /(?:ink-symbol\.svg|univerzal-renovovany-toner-motyl\.jpg|tm-product-placeholder-box\.jpg)$/.test(url);
+}

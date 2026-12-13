@@ -1,5 +1,6 @@
 ---
-import { compactYield, productRating } from "../lib/product-presentation.ts";
+import { chipVariant, displayChip } from "../lib/product-chip.ts";
+import { storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { shippingWindow } from "../scripts/dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability";
 
@@ -51,16 +52,6 @@ const typeData = (product: Product) => {
   if (key === "compatible") return { key, label: "KOMPATIBILNÝ", note: "Alternatíva k originálu", iconImage: "/design-icons/icon-compatible.png" };
   if (key === "renovated") return { key, label: "RENOVOVANÝ", note: "🏢 Ekologická voľba pre kancelárie", iconImage: "/design-icons/icon-renovated.png" };
   return { key, label: product.product_type_label || "PRODUKT", note: product.product_type_note || "Spotrebný materiál", iconImage: "" };
-};
-
-const chipVariant = (product: Product) => {
-  const key = String(product.product_type_key || "");
-  if (key !== "compatible" && key !== "renovated") return null;
-  const text = `${product.name || ""} ${product.slug || ""} ${product.description || ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (/bez[ -]?cip|no[ -]?chip/.test(text)) return { key: "no-chip", label: "BEZ ČIPU", note: "Vyžaduje pôvodný čip" };
-  if (/hatona/.test(text)) return { key: "hatona", label: "HATONA", note: "Renovovaný variant Hatona" };
-  if (/oem[ -]?cip/.test(text)) return { key: "oem-chip", label: "S OEM ČIPOM", note: "Originálny čip" };
-  return { key: "ready-chip", label: "S ČIPOM", note: "Pripravený na použitie" };
 };
 
 const stockText = (product: Product) => {
@@ -115,12 +106,13 @@ const specialGroups = [
 ---
 {mainProducts.map((product, index) => {
   const type = typeData(product);
-  const chip = chipVariant(product);
+  const chip = displayChip(product);
   const productPrinters = printers(product);
   const showGroup = type.key !== previousGroup;
   previousGroup = type.key;
   const color = product.color || "Neuvedené";
   const capacity = product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené";
+  const photo = storefrontImage(product.image, product.product_type_key, product.name);
   const rating = productRating(product);
   const dispatch = dispatchInfo(product);
   const pagePrice = costPerPage(product);
@@ -141,22 +133,23 @@ const specialGroups = [
         </div>
         <a href={productDetailUrl(product)} class="tm-row-photo" aria-label="Otvoriť produkt">
           <picture>
-            <source media="(min-width: 761px)" srcset={desktopProductImage(product.image)} />
-            <img src={product.image} alt={product.name} loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : undefined} decoding="async" class="tm-product-fit-image" />
+            <source media="(min-width: 761px)" srcset={desktopProductImage(photo)} />
+            <img src={photo} alt={product.name} loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : undefined} decoding="async" class="tm-product-fit-image" />
           </picture>
+          {illustration(photo) && <small class="tm-illustration">Ilustračné</small>}
         </a>
         <div class="tm-row-main">
           <h2><a href={productDetailUrl(product)}>{product.name}</a></h2>
           {rating && <span class="item-stars">★ {rating.label}</span>}
-          <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Kompatibilita bude doplnená."}</p>
+          <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Overíme vhodnosť podľa modelu."}</p>
           <div class="tm-row-info-line">
             <div class="tm-row-meta">
-              <span class="tm-meta-color"><i style={`--swatch:${colorHex(color)}`}></i>{color}</span>
-              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>{compactYield(capacity)}</span>
+              {knownSpec(color) && <span class="tm-meta-color"><i style={`--swatch:${colorHex(color)}`}></i>{color}</span>}
+              {knownSpec(capacity) && <span class="tm-yield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>{compactYield(capacity)}</span>}
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z"></path><path d="m8.5 12 2.2 2.2 4.8-5"></path></svg>24 mes. záruka</span>
             </div>
             <div class="tm-row-compat">
-              <button type="button" data-open-printers>Vhodné pre {productPrinters.length} tlačiarní</button>
+              {productPrinters.length ? <button type="button" data-open-printers>{printerCountLabel(productPrinters.length)}</button> : <a class="tm-fit-help" href="/kontakt">Pomoc s výberom</a>}
               <span class="tm-dispatch">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"></path><path d="M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path></svg>
                 <span class="tm-dispatch-copy" data-instock-dispatch={isAvailableNow(product) || undefined}>
