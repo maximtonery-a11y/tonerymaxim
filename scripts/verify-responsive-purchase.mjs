@@ -186,6 +186,12 @@ async function checkPrinterJourney(page, origin) {
   await page.locator('.tm-printer-brand-logo--brother').click();
   const choice = page.locator('.tm-printer-mobile .printer-popular-card').filter({ hasText: 'DCP-L2512D' });
   await choice.waitFor();
+  // Scroll past the finder to the footer. The header must still protect the advisor slot.
+  await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior:'instant'}));
+  const topbar = await page.locator('.tm-printer-mobile-topbar:visible').boundingBox();
+  const assistant = await page.locator('[data-ai-toggle]').boundingBox();
+  assert.ok(topbar.y === 0 && assistant.x === 0 && assistant.y + assistant.height <= topbar.height);
+  await page.evaluate(() => scrollTo({top:0, behavior:'instant'}));
   assert.equal(await choice.locator('img').count(), 0);
   await choice.click();
   await page.waitForURL(origin + '/tlaciarne/brother/brother-dcp-l2512d');
