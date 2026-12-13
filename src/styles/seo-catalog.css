@@ -607,3 +607,16 @@
   .seo-catalog-page .seo-section-heading h2 { font-size:20px; }
   .seo-catalog-page .seo-commerce-benefits { clear:both; }
 }
+
+.seo-catalog-page[data-empty-model] :is(.seo-commerce-benefits,.seo-fact-list,.seo-section-heading) { display:none; }
+.seo-catalog-page .seo-empty-state .model-recovery {
+  display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); align-items:center;
+  gap:clamp(18px,4vw,70px); margin:0 auto; max-width:1180px; text-align:left;
+}
+.model-recovery aside { padding:22px; background:#f1f7fc; border-radius:14px; }
+.model-recovery h3 { margin:0; }
+.model-recovery form { display:flex; flex-wrap:wrap; gap:8px; margin:15px 0; }
+.model-recovery input { min-width:0; flex:1 1 185px; padding:12px; border:1px solid #acbfd4; border-radius:10px; font:inherit; }
+.model-recovery button { padding:12px 20px; font:inherit; font-weight:700; background:#0b2444; color:white; border:0; border-radius:10px; cursor:pointer; }
+.seo-empty-state .model-recovery a { display:inline-block; margin-right:12px; padding:10px 0; color:#035b87; text-decoration:underline; background:none; border:0; }
+@media(max-width:880px) { .seo-catalog-page .seo-empty-state .model-recovery { grid-template-columns:1fr; } }

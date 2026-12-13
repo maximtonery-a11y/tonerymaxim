@@ -3,6 +3,7 @@ import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/advice.css";
 import Header from "./Header.astro";
+import FloatingAdvisor from "./FloatingAdvisor.astro";
 import Footer from "./Footer.astro";
 import SeoHead from "./SeoHead.astro";
 import PurchaseGuide from "./PurchaseGuide.astro";
@@ -64,12 +65,13 @@ const familyPath = `/oem/crg-${guide.family}`;
         </div>
       </main>
       <Footer />
+      <FloatingAdvisor />
     </div>
   </body>
 </html>
 
 <style>
-  .model-guide { max-width: 46rem; margin: 0 0 2rem; }
+  .model-guide { max-width: 46rem; margin: 0 auto 2rem; }
   .model-guide h1 { margin: .75rem 0 1rem; line-height: 1.15; }
   .model-guide h2 { margin: 1.8rem 0 .6rem; font-size: 1.25rem; }
   .model-guide p { line-height: 1.65; }

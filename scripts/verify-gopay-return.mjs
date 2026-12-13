@@ -85,7 +85,11 @@ try {
        await other.evaluate(extra=>window.ToneryMaximCart.saveCart([extra]),extra);
        await page.locator('#return').click();
        if(mode==='PAID')await page.locator('[data-title]').getByText('Ďakujeme. Objednávku máme.').waitFor();
-       else if(mode==='UNKNOWN')await page.locator('[data-title]').getByText('Stav platby sa nepodarilo overiť.').waitFor();
+       else if(mode==='UNKNOWN'){
+         await page.locator('[data-title]').getByText('Stav platby sa nepodarilo overiť.').waitFor();
+         assert.equal(await page.locator('.tm26-strip:visible,.tm26-facts:visible,.tm26-total:visible').count(),0);
+         assert.ok(await page.locator('.tm26-verify-help a').isVisible());
+       }
        else{
          await page.locator('[data-gopay-change]').click();
          const payment=width===390?'cod':'bank_prepaid';await page.locator('#order-payment-method').selectOption(payment);

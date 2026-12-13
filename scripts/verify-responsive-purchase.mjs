@@ -305,7 +305,7 @@ async function checkAssistantClearance(page, selector) {
     const launcher = document.querySelector('[data-ai-toggle]');
     if (!bar || !launcher) return false;
     const rect = launcher.getBoundingClientRect();
-    return rect.width === 48 && rect.height === 48 && rect.right <= innerWidth - 12 &&
+    return rect.width === 48 && rect.height === 48 && rect.left === 0 && rect.top === 5 &&
       rect.bottom + 10 <= bar.getBoundingClientRect().top;
   }, selector);
   assert.ok(await page.locator('[data-ai-toggle]').isVisible());
@@ -325,7 +325,7 @@ async function checkProductDock(page, width, height) {
     assert.ok(await action.isVisible(), 'The comparison shortcut must not hide the main action');
     const [bounds, ai, buy] = await Promise.all([bar.boundingBox(), page.locator('[data-ai-toggle]').boundingBox(), action.boundingBox()]);
     assert.ok(Math.abs(bounds.y + bounds.height - h) <= 1, 'dock is flush with viewport');
-    assert.ok(Math.abs(bounds.y - ai.y - ai.height - 14) <= 1, 'assistant stays above dock');
+    assert.ok(ai.x === 0 && ai.y === 5 && ai.y + ai.height <= bounds.y, 'assistant stays in the left header slot');
     assert.ok(buy.height >= 48 && buy.x + buy.width <= width);
   }
   await page.locator('[data-ai-toggle]').click();
@@ -442,7 +442,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
     const controls = page.locator('.comparison-button:visible, [data-more]:visible, .add-main:visible, .buy-now:visible');
     for (const control of await controls.all()) {
       const box = await control.boundingBox();
-      assert.ok(box.x + box.width <= launcher.x, 'purchase controls clear the assistant during scrolling');
+      assert.ok(box.y >= launcher.y + launcher.height || box.y + box.height <= launcher.y || box.x >= launcher.x + launcher.width, 'visible purchase controls clear the assistant');
     }
     assert.equal(await page.locator('[data-mobile-sticky-add]').isVisible(), false);
   }
@@ -745,7 +745,7 @@ async function checkAdvisorHint(browser, origin, mobile) {
     const launcher = page.locator('[data-ai-toggle]');
     const box = await launcher.boundingBox();
     const tip = await hint.boundingBox();
-    assert.ok(tip.x + tip.width <= box.x && tip.y < box.y + box.height && tip.y + tip.height > box.y);
+    assert.ok((mobile ? tip.x >= box.x + box.width && tip.x + tip.width <= width - 88 : tip.x + tip.width <= box.x) && tip.y < box.y + box.height && tip.y + tip.height > box.y);
     const cookies = page.locator('#tm-cookie-floating');
     if (mobile) {
       assert.equal(box.width, box.height);
@@ -759,7 +759,13 @@ async function checkAdvisorHint(browser, origin, mobile) {
       await cards.locator('a[href="/firemna-tlac"]').evaluate(action => {
         window.scrollTo({ top: scrollY + action.getBoundingClientRect().top - innerHeight + 62, behavior: 'instant' });
       });
-      await launcher.waitFor({ state: 'hidden' });
+      await page.clock.runFor(250);
+      assert.ok(await launcher.isVisible(), 'scrolling over links must not hide the advisor');
+      assert.deepEqual(await launcher.boundingBox(), box);
+      for (const selector of ['.tm-mobile-menu-button','.tm-mobile-logo-link','.tm-mobile-actions']) {
+        const control = await page.locator(selector + ':visible').first().boundingBox();
+        assert.ok(control.x >= box.x + box.width, selector + ' clears the left tab');
+      }
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await launcher.waitFor({ state: 'visible' });
     } else {

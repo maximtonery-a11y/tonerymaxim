@@ -196,7 +196,11 @@ export function setupDesktopDetail(root, product, options) {
     // Multi-code packs keep their full list in the server-rendered specifications.
     const code = root.dataset.detailOem;
     const packSize = product.name?.match(/\((\d+)\s*ks\)/i)?.[1];
+    const paper = /\bpapier\b/i.test(product.name);
     const data = [
+      ["Formát", paper && product.name.match(/\bA[0-6]\b/i)?.[0]],
+      ["Gramáž", paper && product.name.match(/\b(\d+)\s*g\b/i)?.[1]?.concat(" g/m²")],
+      ["Počet hárkov", paper && product.name.match(/\b(\d+)\s*hárk/i)?.[1]],
       ["Balenie", packSize ? "1 sada (" + packSize + " ks)" : ""],
       ["Výťažnosť", options.productYield],
       ["Cena za stranu", cost],
@@ -208,7 +212,15 @@ export function setupDesktopDetail(root, product, options) {
         row.append(element("dt", "", name), element("dd", "", value));
         facts.append(row);
       }
+    if (paper && facts.childElementCount) {
+      const heading = create(element("h2", "pc-paper-title", "Čo obsahuje balenie"));
+      q(".chips-inline").before(heading);
+    }
     q(".chips-inline").before(facts);
+    if (!facts.childElementCount && !q(".compat-preview,.jump-to-alternatives")) {
+      hero.classList.add("pc-simple");
+      tasks.push(() => hero.classList.remove("pc-simple"));
+    }
     const hint = create(element("strong", "pc-fit"));
     q(".compat-preview")?.prepend(hint);
     const check = q(".compat-preview");
@@ -233,7 +245,8 @@ export function setupDesktopDetail(root, product, options) {
       const right = element("div", "pc-choice");
       if (info) left.append(element("h2", "", "Informácie o produkte"));
       if (compat) right.append(element("h2", "", "Ďalšie možnosti výberu"));
-      split.append(left, right);
+      split.append(left);
+      if (compat || q('[data-group="special"]')) split.append(right);
       const first = q(
         "[data-group],.pd-info,#sluzby-pri-nakupe,[data-product-tail]",
       );

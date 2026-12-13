@@ -124,6 +124,10 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   let currentPage = 1;
   let totalPages = 1;
   let currentSearch = "";
+  function syncHeaderQuery(query) {
+    const input = document.querySelector(".header-search input[name=s]");
+    if (input) input.value = query;
+  }
   let currentPrinter = "";
   let currentBrand = "";
   let currentCategory = "";
@@ -236,6 +240,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       currentSearch = "";
       const input = document.querySelector("[data-catalog-search]");
       if (input) input.value = "";
+      syncHeaderQuery("");
     }
 
     currentPage = 1;
@@ -1034,6 +1039,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
     const searchInput = document.querySelector("[data-catalog-search]");
     if (searchInput && currentSearch) searchInput.value = currentSearch;
+    syncHeaderQuery(currentSearch);
     const bottomSearchInput = document.querySelector("[data-catalog-bottom-search-input]");
     if (bottomSearchInput && currentSearch) bottomSearchInput.value = currentSearch;
 
@@ -1075,6 +1081,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       const mainInput = document.querySelector("[data-catalog-search]");
       const bottomInput = document.querySelector("[data-catalog-bottom-search-input]");
       if (mainInput) mainInput.value = query;
+      syncHeaderQuery(query);
       if (bottomInput) bottomInput.value = query;
       updateMobileQuery();
       updateFilterButtons();
