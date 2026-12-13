@@ -346,11 +346,6 @@
     background: #f2f7fc;
     color: #153e68;
   }
-  .pc-shipping {
-    font-size: var(--minor);
-    color: var(--detail-muted);
-    text-align: center;
-  }
   .pc-compare,
   .pc-show-models {
     border: 0;
@@ -836,7 +831,6 @@
   .tm-detail[data-pc-detail] .pc-simple .product-info { display:none; }
   .tm-detail[data-pc-detail] .pc-simple .purchase-panel { grid-area:2/2; }
   .tm-detail[data-pc-detail] .pc-paper-title { font-size:1.4em; margin:0; }
-  .tm-detail[data-pc-detail] .purchase-status span,
-  .tm-detail[data-pc-detail] .pc-shipping { font-size:var(--reading); line-height:1.4; color:#284765; }
-  .tm-detail[data-pc-detail] .pc-shipping { padding:10px; background:#f0f7fd; border-radius:10px; }
+  .tm-detail[data-pc-detail] .purchase-status span { font-size:var(--reading); line-height:1.4; color:#284765; }
+
 }

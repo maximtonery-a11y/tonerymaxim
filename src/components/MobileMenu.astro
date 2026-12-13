@@ -16,6 +16,9 @@ const categories = [
 <dialog id="shop-menu" aria-label="Menu" data-tm-global-menu>
   <div class="sheet">
     <div class="head">
+      <button type="button" class="menu-tomas" data-menu-advisor aria-label="Otvoriť AI Tomáša" aria-controls="tm-ai-assistant-panel">
+        <span aria-hidden="true">AI</span>
+      </button>
       <a href="/" aria-label="ToneryMaxim domov">
         <img src={logo.src} width={logo.width} height={logo.height} alt="ToneryMaxim" loading="lazy" />
       </a>
@@ -91,6 +94,10 @@ const categories = [
     if (event.target === dialog || (event.target instanceof Element && event.target.closest('button, a'))) {
       dialog.close();
       syncMenu();
+      // The native dialog makes the header inert. Hand off to the same conversation.
+      if (event.target instanceof Element && event.target.closest('[data-menu-advisor]')) {
+        document.querySelector<HTMLButtonElement>('[data-ai-toggle]')?.click();
+      }
     }
   });
   media.addEventListener('change', () => { if (!media.matches) dialog.close(); });
@@ -115,8 +122,19 @@ const categories = [
   .head, a, summary, button, .quick, .bottom { display:flex; align-items:center; }
   .head, .bottom { justify-content:space-between; }
   .head {
-    position:sticky; top:0; z-index:1; padding:env(safe-area-inset-top) 10px 0 16px;
+    position:sticky; top:0; z-index:1; padding:env(safe-area-inset-top) 10px 0 0;
     background:white; border-bottom:1px solid #e3ecf4; min-height:58px;
+  }
+  :global(body:has(.tm-cookie-consent.tm-cookie-is-open)) .menu-tomas { visibility:hidden; }
+  .menu-tomas {
+    flex:none; position:relative; width:48px; height:48px; padding:0;
+    background:white url('/images/mobile/tomas.webp') center / cover no-repeat;
+    border:2px solid #ffc700; border-left:0; border-radius:0 24px 24px 0;
+  }
+  .menu-tomas span {
+    display:grid; place-items:center; position:absolute; right:-2px; bottom:0;
+    width:20px; height:20px; background:#ffce00; border:1px solid white;
+    border-radius:50%; font-size:11px; font-weight:900;
   }
   .head img { width:min(183px,60vw); height:auto; }
   button { justify-content:center; width:44px; height:44px; background:none; color:inherit; border:0; cursor:pointer; }

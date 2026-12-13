@@ -1,6 +1,9 @@
 ---
 export const prerender = false;
 
+import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
+import { parsePageYieldValue } from "../../../lib/ai-page-yield";
+import { productMaterial } from "../../../lib/product-alternatives";
 import { localPrinterImage } from "../../../lib/printer-images";
 import SeoCatalogPage from "../../../components/SeoCatalogPage.astro";
 import { canonRegionalPrinterAlias } from "../../../data/canon-regional-printer-guides";
@@ -102,9 +105,12 @@ const notFound = !printer;
 const allProducts = (printer?.products || []).filter((product) => !isSpecialChipVariantProduct(product));
 const requestedType = String(Astro.url.searchParams.get("typ") || "").toLowerCase();
 const selectedType = ["compatible", "original", "renovated"].includes(requestedType) ? requestedType : "";
-const products = selectedType
+const typedProducts = selectedType
   ? allProducts.filter((product) => product.product_type_key === selectedType)
   : allProducts;
+const stocked = typedProducts.filter(isAvailableNow);
+const stockOnly = Astro.url.searchParams.get("skladom") === "1" && stocked.length > 0;
+const products = stockOnly ? stocked : typedProducts;
 const stats = catalogStats(allProducts);
 
 if (notFound) {
@@ -203,11 +209,7 @@ modelDescription = inkBased
     : `Spotrebný materiál pre ${printerName}. Aktuálne ceny, dostupnosť a parametre priradených produktov.`;
 function numericYield(product: any): number | null {
   if (isInkProduct(product)) return null; // atramenty: nikdy neporovnávame strany a ml v jednom výpočte
-  const raw = normText(product?.page_yield || product?.capacity).replace(/\s/g, "");
-  if (!raw || /^2[x×]/i.test(raw) || /\b(ml|millil)/i.test(raw)) return null;
-  const match = raw.match(/\d+/);
-  const value = match ? Number(match[0]) : 0;
-  return value > 0 ? value : null;
+  return parsePageYieldValue(product?.page_yield) || parsePageYieldValue(product?.capacity);
 }
 function bestCostPerPage(products: any[]) {
   return products
@@ -523,10 +525,22 @@ const commerceBenefits = [
   { icon: "✓", title: "Kompatibilita podľa katalógu", detail: `pre ${printerName}` },
 ];
 
-const recommendationCard = !inkBased && compatibleBest ? {
-  title: "Najvýhodnejšia voľba podľa ceny za stranu",
-  text: `Kompatibilný ${brandName} ${productPrimaryOem(compatibleBest.product) || "toner"} má deklarovanú výťažnosť približne ${compatibleBest.pages.toLocaleString("sk-SK")} strán a pri aktuálnej cene vychádza približne na ${compatibleBest.cpp.toFixed(4).replace(".", ",")} € za stranu.`,
-  href: compatibleBest.product?.detail_url || compatibleBest.product?.url || (compatibleBest.product?.slug ? `/produkt/${encodeURIComponent(String(compatibleBest.product.slug))}` : undefined),
+// Rank only single toners of one known colour within the selected list.
+const comparable = products.slice(0, 80).filter(p => productMaterial(p) === "toner" && !isMultipack(p));
+const colorsInList = new Set(comparable.map(p => cleanColor(p.color)));
+const costs = comparable.map(product => ({
+  product, cpp: Number(product.price) / (numericYield(product) || NaN),
+})).sort((a, b) => a.cpp - b.cpp || Number(isAvailableNow(b.product)) - Number(isAvailableNow(a.product)));
+const best = costs[0];
+const euros = new Intl.NumberFormat("sk-SK", { style: "currency", currency: "EUR" });
+const recommendationCard = !inkBased && compatibleBest && best && best.product.slug
+  && colorsInList.size === 1 && !colorsInList.has("") && !colorsInList.has("farebná")
+  && costs.length > 1 && costs.every(c => Number.isFinite(c.cpp) && c.cpp > 0)
+  && costs.at(-1)!.cpp > best.cpp ? {
+  title: "Najnižšia cena za stranu pri samostatných toneroch",
+  text: `${best.product.name} · ${euros.format(best.cpp * 1000)} za 1 000 strán · ${storefrontStockText(best.product)}`,
+  href: `/produkt/${encodeURIComponent(best.product.slug)}`,
+  action: `Pozrieť za ${euros.format(best.product.price)} →`,
 } : undefined;
 
 const printerFaq = !notFound ? [
@@ -596,6 +610,10 @@ const typeFacts = [
   notFound={notFound}
   productFirst={!notFound}
   productTypeFilters={!notFound}
+  availability={stocked.length && stocked.length < typedProducts.length ? {
+    count: stocked.length, selected: stockOnly,
+    href: canonicalPath + (stockOnly ? (selectedType ? "?typ=" + selectedType : "") : "?skladom=1" + (selectedType ? "&typ=" + selectedType : "")) + "#produkty",
+  } : undefined}
   commerceBenefits={commerceBenefits}
   typeComparison={typeComparison}
   recommendationCard={recommendationCard}
