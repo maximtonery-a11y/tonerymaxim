@@ -975,7 +975,7 @@ function formatMoney(value) {
     }
 
     const totals = pricedCart(cart, true);
-    const { subtotal, discount, couponDiscount, loyaltyDiscount, total, missingForFreeShipping } = totals;
+    const { subtotal, discount, couponDiscount, loyaltyDiscount, total } = totals;
     const verified = benefitStatus === "ready";
     const totalText = formatMoney(total);
     document.querySelector('[data-exit-discount-row]').hidden = !totals.exitDiscount;
