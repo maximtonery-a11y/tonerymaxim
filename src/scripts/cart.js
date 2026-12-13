@@ -854,7 +854,8 @@ function formatMoney(value) {
   function showPaper(cart, ready, gap) {
     const paper = stationery;
     const buttons = document.querySelectorAll("[data-paper-offer]");
-    const offer = ready && gap > 0 && !exitAssignment && paper && !cart.some(item => item.sku === paper.sku || isPaperRewardCartItem(item))
+    // An exit assignment alone grants no discount. pricedCart includes any accepted offer.
+    const offer = ready && gap > 0 && paper && !cart.some(item => item.sku === paper.sku || isPaperRewardCartItem(item))
       && pricedCart([...cart, { ...paper, qty: 1 }]).missingForFreeShipping === 0;
     for (const button of buttons) {
       button.hidden = !offer;

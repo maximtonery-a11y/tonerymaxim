@@ -1,3 +1,4 @@
+import { isPaperRewardCartItem } from '../src/scripts/paper-reward-cart.js';
 import { offerGoodsTotals } from '../src/scripts/cart-exit-totals.js';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,6 +100,35 @@ test('new checkout keeps the agreed COD gross and sums VAT from the new gross-pr
   assert.equal(centsOfText(h.node('[data-summary-total]').textContent), 396);
   assert.equal(centsOfText(h.node('[data-summary-vat]').textContent), 75, 'two rounded item taxes plus shipping, not VAT guessed from the grand total');
   assert.equal(centsOfText(h.node('[data-summary-net]').textContent), 321);
+});
+
+test('paid paper checks the discounted shipping threshold even with a cart-exit assignment', () => {
+  const product = { sku: '15025', price: 22.14, qty: 1, product_type_key: 'compatible' };
+  const stationery = { sku: '9999999999999', price: 6.88 };
+  const buttons = [{ hidden: true }, { hidden: true }];
+  const scope = {
+    document: { querySelectorAll: () => buttons }, stationery, isPaperRewardCartItem,
+    offerGoodsTotals, percentageCouponDiscount, redeemableLoyaltyDiscount, benefitStatus: 'ready',
+    tmLoyaltyApply: false, tmCoupon: null as null | { ok: boolean; percent: number; scope: string },
+    exitAssignment: { cartId: 'test-cart', arm: 'control' },
+  };
+  const show = runInNewContext(clientFunctions(cartSource, ['showPaper', 'formatMoney', 'pricedCart',
+    'couponDiscountForTotal', 'loyaltyDiscountForTotal']) + ';showPaper', scope);
+  for (const arm of ['control', 'offer']) {
+    scope.exitAssignment.arm = arm;
+    show([product], true, 6.86);
+    assert.ok(buttons.every(button => !button.hidden), 'unclaimed assignment must not suppress paid paper');
+    show([product], false, 6.86);
+    assert.ok(buttons.every(button => button.hidden));
+    show([{ ...product, price: 22.12 }], true, 6.88);
+    assert.ok(buttons.every(button => !button.hidden));
+    show([{ ...product, price: 22.11 }], true, 6.89);
+    assert.ok(buttons.every(button => button.hidden));
+    scope.tmCoupon = { ok: true, percent: 7, scope: 'compatible' };
+    show([product], true, 8.41);
+    assert.ok(buttons.every(button => button.hidden));
+    scope.tmCoupon = null;
+  }
 });
 
 test('goods, coupons, points and the 29 EUR delivery threshold agree at cent precision', () => {
