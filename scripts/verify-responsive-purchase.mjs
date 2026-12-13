@@ -439,11 +439,22 @@ async function checkLayout(page, origin, [width, height, touch]) {
     assert.equal(await page.locator('[data-ai-nudge]').isVisible(), false);
     assert.ok(await page.locator('.return-to-product').isVisible());
     const launcher = await page.locator('[data-ai-toggle]').boundingBox();
+    const header = await page.locator('.tm-global-mobile-bar:visible').first().boundingBox();
+    assert.ok(launcher.y >= header.y && launcher.y + launcher.height <= header.y + header.height);
+    // Compare controls at their usable viewport position, not when scrolled behind the fixed header.
     const controls = page.locator('.comparison-button:visible, [data-more]:visible, .add-main:visible, .buy-now:visible');
+    const y = await page.evaluate(() => scrollY);
     for (const control of await controls.all()) {
+      await control.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
       const box = await control.boundingBox();
-      assert.ok(box.y >= launcher.y + launcher.height || box.y + box.height <= launcher.y || box.x >= launcher.x + launcher.width, 'visible purchase controls clear the assistant');
+      assert.ok(box.y >= launcher.y + launcher.height, 'purchase controls clear the assistant');
+      assert.ok(await control.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2));
+      }), 'purchase controls must be clickable');
+      assert.deepEqual(await page.locator('[data-ai-toggle]').boundingBox(), launcher);
     }
+    await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y);
     assert.equal(await page.locator('[data-mobile-sticky-add]').isVisible(), false);
   }
   const card = page.locator('[data-alternative-id="11"]');
