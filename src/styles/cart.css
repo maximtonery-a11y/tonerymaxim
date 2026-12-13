@@ -1363,3 +1363,21 @@ body.has-add-cart-drawer { overflow: hidden; }
 @media (max-width:760px), (hover:none) and (pointer:coarse) {
   .cart-page .cart-mobile-coupon .coupon-toggle { justify-content:flex-start; padding-right:54px; }
 }
+
+.cart-action-slot { display:none }
+@media (max-width:767px) {
+  .cart-action-slot:has(.cart-mobile-sticky:not([hidden])) {display:block;min-height:76px;margin:10px 0}
+  .cart-page .cart-mobile-sticky {
+    left:0; right:0; bottom:0; padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+    background:#fff;box-shadow:0 -4px 18px #07254616; border-top:1px solid #dfe8ef;
+    grid-template-columns:46px minmax(0,1fr);gap:8px;
+  }
+  .cart-page .cart-mobile-sticky.in-place { position:static; padding:10px 0; box-shadow:none; border:0 }
+  .cart-page .cart-mobile-sticky.typing:not(.in-place),body:has(dialog[open]) .cart-mobile-sticky {visibility:hidden}
+  .cart-page .cart-mobile-sticky > a {height:auto;min-height:56px;border-radius:12px}
+  .cart-page .cart-mobile-sticky .cart-mobile-sticky-checkout {
+    display:flex;gap:8px;align-items:center;justify-content:space-evenly;background:#007d4a;color:white;padding:8px
+  }
+  .cart-page .cart-mobile-sticky-checkout strong {white-space:normal;line-height:1.15;text-align:center;font-size:15px}
+  .cart-page .cart-mobile-sticky-checkout span {white-space:nowrap;font-size:16px}
+}

@@ -54,11 +54,17 @@ const orders = result?.orders || [];
               <div class="order-preview">
                 {(order.line_items || []).slice(0, 6).map((item) => (
                   <div class="order-item">
-                    <span>{safeText(item.name)} × {item.quantity || 1}</span>
+                    <span>{safeText(item.name)} × {item.quantity || 1}
+                      {order.status === "completed" && !order.refunds?.length && Number(item.product_id)>0 && Number(item.total)>0 && !/kalendár/i.test(item.name || "") &&
+                        <a style="display:block;text-decoration:underline" href={"/produkt/"+Number(item.product_id)+"#hodnotit"}>Ohodnotiť produkt</a>}
+                    </span>
                     <strong>{formatMoney(orderLineGrossTotal(item), order.currency || "EUR")} s DPH</strong>
                   </div>
                 ))}
-                {(order.line_items || []).length > 6 && <details class="account-order-more"><summary>Zobraziť ďalších {(order.line_items || []).length - 6} položiek</summary>{(order.line_items || []).slice(6).map(item => <div class="order-item"><span>{safeText(item.name)} × {item.quantity || 1}</span><strong>{formatMoney(orderLineGrossTotal(item), order.currency || 'EUR')} s DPH</strong></div>)}</details>}
+                {(order.line_items || []).length > 6 && <details class="account-order-more"><summary>Zobraziť ďalších {(order.line_items || []).length - 6} položiek</summary>{(order.line_items || []).slice(6).map(item => <div class="order-item"><span>{safeText(item.name)} × {item.quantity || 1}
+                      {order.status === "completed" && !order.refunds?.length && Number(item.product_id)>0 && Number(item.total)>0 && !/kalendár/i.test(item.name || "") &&
+                        <a style="display:block;text-decoration:underline" href={"/produkt/"+Number(item.product_id)+"#hodnotit"}>Ohodnotiť produkt</a>}
+                    </span><strong>{formatMoney(orderLineGrossTotal(item), order.currency || 'EUR')} s DPH</strong></div>)}</details>}
               </div>
               <div class="account-order-actions">
                 {order.paymentRecoveryId && <a class="tm-btn is-dark" href={"/platba-dokoncena?id=" + encodeURIComponent(order.paymentRecoveryId)}>Zmeniť spôsob platby</a>}

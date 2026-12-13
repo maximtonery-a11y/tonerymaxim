@@ -1,3 +1,4 @@
+import { purchaseBar } from "./mobile-purchase-bar.js";
 import { consumeLegacySubmittedCart, resetCheckoutAttempt, saveShoppingCart } from './submitted-order.js';
 import { getDispatchMessage, refreshDispatchMessages } from "./dispatch-message.js";
 import { collapsePaperRewardCart, isPaperRewardCartItem, syncPaperRewardCart } from "./paper-reward-cart.js";
@@ -10,6 +11,7 @@ import { offerGoodsTotals } from './cart-exit-totals.js';
 import { setExitPreview, exitStateKey } from './cart-exit-state.js';
 
 (() => {
+  purchaseBar(document.querySelector("[data-cart-mobile-sticky]"), document.querySelector(".cart-action-slot"));
   const TM_PRODUCT_PLACEHOLDER_IMAGE = "/images/tm-product-placeholder-box.jpg";
 
   function isCalendarCartItem(item) {

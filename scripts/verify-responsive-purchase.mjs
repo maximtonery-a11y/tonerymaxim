@@ -614,6 +614,11 @@ async function checkLayout(page, origin, [width, height, touch]) {
     await page.locator('label:has(input[name="shipping"][value="' + shipping + '"])').click();
     await page.locator('label:has(input[name="payment"][value="' + payment + '"])').click();
     await amount(page, '[data-summary-total]', gross);
+    if (compact) {
+      assert.equal(cents(await page.locator('[data-mobile-total]').textContent()), gross);
+      assert.equal(await page.locator('[data-mobile-submit-order]').isVisible(), false, 'opening the summary cannot bypass delivery or billing');
+      assert.equal(await page.locator('[data-bar-next]').getAttribute('data-step'), 'delivery');
+    }
     await amount(page, '[data-summary-net]', net);
     await amount(page, '[data-summary-vat]', tax);
   }
