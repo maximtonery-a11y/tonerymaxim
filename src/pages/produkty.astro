@@ -11,6 +11,7 @@ import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import SeoHead from "../components/SeoHead.astro";
 import CatalogBenefits from "../components/CatalogBenefits.astro";
+import { productCountLabel } from "../lib/product-presentation";
 import CatalogFilter from "../components/CatalogFilter.astro";
 import CatalogInitialRows from "../components/CatalogInitialRows.astro";
 import PhotoSearchFallback from "../components/PhotoSearchFallback.astro";
@@ -234,7 +235,7 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
                 <button type="button" data-filter="stock" data-filter-value="instock" class="quick-filter quick-filter-stock">✓ Skladom</button>
               </div>
               <div class="choice-tools">
-                <strong class="mobile-count" aria-live="polite">{initialCatalog ? initialCatalog.total.toLocaleString("sk-SK")+" produktov" : ""}</strong>
+                <strong class="mobile-count" aria-live="polite">{initialCatalog ? productCountLabel(initialCatalog.total) : ""}</strong>
                 <CatalogFilter />
                 <select data-sort aria-label="Zoradenie produktov">
                   <option value="">Odporúčané poradie</option>

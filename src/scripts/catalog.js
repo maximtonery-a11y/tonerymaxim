@@ -3,7 +3,7 @@ import { setupPanel } from "./catalog-panel.js";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
-import { storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
+import { storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { shippingWindow } from "./dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
@@ -865,7 +865,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   function showCount(data) {
     const n = Number(data.total);
-    document.querySelector(".mobile-count").textContent = n.toLocaleString("sk-SK") + (n === 1 ? " produkt" : n > 1 && n < 5 ? " produkty" : " produktov");
+    document.querySelector(".mobile-count").textContent = productCountLabel(n);
     document.querySelector(".catalog-hero h1").textContent=currentSearch ? 'Výsledky pre „'+currentSearch+'“' : 'Vyberte správnu náplň';
     document.querySelector(".catalog-hero .lead").textContent="Počet produktov "+Number(data.total).toLocaleString("sk-SK");
   }

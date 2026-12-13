@@ -91,13 +91,24 @@
     order: -8;
   }
   .product-detail-body .tm-detail .detail-hero-card > .product-gallery {
-    grid-column: 1;
-    order: -7;
-    align-self: center;
-    gap: 0;
+    display: contents;
+  }
+  /* Extra photos share one row below the price, even for four-image ink sets. */
+  .product-detail-body .tm-detail .product-gallery .thumbs {
+    grid-column: 1/-1;
+    order: -6;
+    flex-flow: row nowrap;
     min-width: 0;
+    gap: 8px;
+    padding: 2px;
+  }
+  .product-detail-body .tm-detail .product-gallery .thumbs:empty {
+    display: none;
   }
   .product-detail-body .tm-detail .product-gallery .main-image {
+    grid-column: 1;
+    order: -7;
+    min-width: 0;
     width: 100%;
     height: clamp(88px, 26vw, 128px);
     padding: 4px;
