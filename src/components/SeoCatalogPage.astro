@@ -188,7 +188,7 @@ const jsonLd = [
     <div class="page">
       <Header deferTags />
 
-      <main class="seo-catalog-page">
+      <main class="seo-catalog-page" data-empty-model={productFirst && !notFound && !products.length ? "" : undefined}>
         <section class:list={{ "seo-catalog-hero": true, "seo-catalog-hero--product-first": productFirst }}>
           <div class="wrap">
             <nav class="seo-breadcrumbs" aria-label="Drobečková navigácia">
@@ -300,6 +300,7 @@ const jsonLd = [
 
             {shownProducts.length > 0 ? (
               <>
+                <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť</span><span>Cena</span></div>
                 <div class="catalog-list seo-catalog-list">
                   <CatalogInitialRows products={shownProducts} />
                 </div>
@@ -313,12 +314,32 @@ const jsonLd = [
               </>
             ) : (
               <div class="seo-empty-state">
+                {productFirst && !notFound ? (
+                  <div class="model-recovery">
+                    <section>
+                      <h2 id="no-matches">K tejto tlačiarni zatiaľ nemáme priradené produkty</h2>
+                      <p>Skontrolujte celé označenie na štítku tlačiarne vrátane písmen na konci alebo zadajte kód zo starej náplne.</p>
+                      <form action="/produkty" role="search" aria-labelledby="no-matches">
+                        <input required type="search" name="s" aria-label="Model alebo označenie náplne" placeholder="Model alebo kód náplne" />
+                        <button class="seo-primary-action">Hľadať</button>
+                      </form>
+                      <a href="/tlaciarne">Vybrať inú tlačiareň →</a>
+                    </section>
+                    <aside>
+                      <h3>Potrebujete pomôcť?</h3>
+                      <p>Pošlite nám fotku štítku. Pomôžeme vám overiť správnu náplň.</p>
+                      <a href="/hladat-fotkou">Hľadať podľa fotky</a>
+                      <a href="/kontakt">Kontaktovať podporu</a>
+                    </aside>
+                  </div>
+                ) : (<>
                 <h2>{notFound ? "Táto stránka neexistuje" : "Produkty pripravujeme"}</h2>
                 <p>Vyhľadajte toner podľa označenia alebo modelu tlačiarne.</p>
                 <div>
                   <a class="seo-primary-action" href="/produkty">Prejsť na produkty</a>
                   <a href="/tlaciarne">Vybrať tlačiareň</a>
                 </div>
+                </>)}
               </div>
             )}
           </div>

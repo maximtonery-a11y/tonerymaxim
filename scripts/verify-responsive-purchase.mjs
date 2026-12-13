@@ -186,6 +186,12 @@ async function checkPrinterJourney(page, origin) {
   await page.locator('.tm-printer-brand-logo--brother').click();
   const choice = page.locator('.tm-printer-mobile .printer-popular-card').filter({ hasText: 'DCP-L2512D' });
   await choice.waitFor();
+  // Scroll past the finder to the footer. The header must still protect the advisor slot.
+  await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior:'instant'}));
+  const topbar = await page.locator('.tm-printer-mobile-topbar:visible').boundingBox();
+  const assistant = await page.locator('[data-ai-toggle]').boundingBox();
+  assert.ok(topbar.y === 0 && assistant.x === 0 && assistant.y + assistant.height <= topbar.height);
+  await page.evaluate(() => scrollTo({top:0, behavior:'instant'}));
   assert.equal(await choice.locator('img').count(), 0);
   await choice.click();
   await page.waitForURL(origin + '/tlaciarne/brother/brother-dcp-l2512d');
@@ -305,7 +311,7 @@ async function checkAssistantClearance(page, selector) {
     const launcher = document.querySelector('[data-ai-toggle]');
     if (!bar || !launcher) return false;
     const rect = launcher.getBoundingClientRect();
-    return rect.width === 48 && rect.height === 48 && rect.right <= innerWidth - 12 &&
+    return rect.width === 48 && rect.height === 48 && rect.left === 0 && rect.top === 5 &&
       rect.bottom + 10 <= bar.getBoundingClientRect().top;
   }, selector);
   assert.ok(await page.locator('[data-ai-toggle]').isVisible());
@@ -325,7 +331,7 @@ async function checkProductDock(page, width, height) {
     assert.ok(await action.isVisible(), 'The comparison shortcut must not hide the main action');
     const [bounds, ai, buy] = await Promise.all([bar.boundingBox(), page.locator('[data-ai-toggle]').boundingBox(), action.boundingBox()]);
     assert.ok(Math.abs(bounds.y + bounds.height - h) <= 1, 'dock is flush with viewport');
-    assert.ok(Math.abs(bounds.y - ai.y - ai.height - 14) <= 1, 'assistant stays above dock');
+    assert.ok(ai.x === 0 && ai.y === 5 && ai.y + ai.height <= bounds.y, 'assistant stays in the left header slot');
     assert.ok(buy.height >= 48 && buy.x + buy.width <= width);
   }
   await page.locator('[data-ai-toggle]').click();
@@ -439,11 +445,22 @@ async function checkLayout(page, origin, [width, height, touch]) {
     assert.equal(await page.locator('[data-ai-nudge]').isVisible(), false);
     assert.ok(await page.locator('.return-to-product').isVisible());
     const launcher = await page.locator('[data-ai-toggle]').boundingBox();
+    const header = await page.locator('.tm-global-mobile-bar:visible').first().boundingBox();
+    assert.ok(launcher.y >= header.y && launcher.y + launcher.height <= header.y + header.height);
+    // Compare controls at their usable viewport position, not when scrolled behind the fixed header.
     const controls = page.locator('.comparison-button:visible, [data-more]:visible, .add-main:visible, .buy-now:visible');
+    const y = await page.evaluate(() => scrollY);
     for (const control of await controls.all()) {
+      await control.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
       const box = await control.boundingBox();
-      assert.ok(box.x + box.width <= launcher.x, 'purchase controls clear the assistant during scrolling');
+      assert.ok(box.y >= launcher.y + launcher.height, 'purchase controls clear the assistant');
+      assert.ok(await control.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2));
+      }), 'purchase controls must be clickable');
+      assert.deepEqual(await page.locator('[data-ai-toggle]').boundingBox(), launcher);
     }
+    await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y);
     assert.equal(await page.locator('[data-mobile-sticky-add]').isVisible(), false);
   }
   const card = page.locator('[data-alternative-id="11"]');
@@ -745,7 +762,7 @@ async function checkAdvisorHint(browser, origin, mobile) {
     const launcher = page.locator('[data-ai-toggle]');
     const box = await launcher.boundingBox();
     const tip = await hint.boundingBox();
-    assert.ok(tip.x + tip.width <= box.x && tip.y < box.y + box.height && tip.y + tip.height > box.y);
+    assert.ok((mobile ? tip.x >= box.x + box.width && tip.x + tip.width <= width - 88 : tip.x + tip.width <= box.x) && tip.y < box.y + box.height && tip.y + tip.height > box.y);
     const cookies = page.locator('#tm-cookie-floating');
     if (mobile) {
       assert.equal(box.width, box.height);
@@ -759,7 +776,13 @@ async function checkAdvisorHint(browser, origin, mobile) {
       await cards.locator('a[href="/firemna-tlac"]').evaluate(action => {
         window.scrollTo({ top: scrollY + action.getBoundingClientRect().top - innerHeight + 62, behavior: 'instant' });
       });
-      await launcher.waitFor({ state: 'hidden' });
+      await page.clock.runFor(250);
+      assert.ok(await launcher.isVisible(), 'scrolling over links must not hide the advisor');
+      assert.deepEqual(await launcher.boundingBox(), box);
+      for (const selector of ['.tm-mobile-menu-button','.tm-mobile-logo-link','.tm-mobile-actions']) {
+        const control = await page.locator(selector + ':visible').first().boundingBox();
+        assert.ok(control.x >= box.x + box.width, selector + ' clears the left tab');
+      }
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await launcher.waitFor({ state: 'visible' });
     } else {

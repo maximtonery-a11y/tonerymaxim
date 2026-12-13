@@ -1049,22 +1049,44 @@
     font-size: 11px;
     font-weight: 900;
   }
-  body:has(.cart-mobile-sticky:not([hidden]), .checkout-mobile-sticky.is-checkout-final:not([hidden])) .tm-ai-assistant:not(.is-open) {
-    bottom: calc(var(--tm-purchase-height, 76px) + 24px + env(safe-area-inset-bottom, 0px));
-  }
-}
-@media (max-width:880px) {
-  body.product-detail-body .tm-ai-assistant:not(.is-open) .tm-ai-assistant__launcher { display:flex; }
-  body.product-detail-body .tm-ai-assistant:not(.is-open) {
-    bottom:calc(var(--tm-purchase-height, calc(71px + env(safe-area-inset-bottom, 0px))) + 14px);
-  }
 }
 
+/* One reserved slot in every mobile header. The launcher never follows
+   the scrolling content, browser toolbar, product dock or keyboard. */
 @media (max-width:760px), (hover:none) and (pointer:coarse) {
-  .tm-ai-assistant.over-shop-control:not(.is-open),
-  .checkout-page:has(.checkout-mobile-sticky.is-checkout-final:not([hidden])) .tm-ai-assistant:not(.is-open) {
-    visibility:hidden;
-    pointer-events:none;
+  body:has([data-ai-toggle]) .page :is(.tm-mobile-topbar,.tm-printer-mobile-topbar,.tm-global-mobile-bar):has(.tm-mobile-actions) {
+    padding-left: 52px;
+  }
+  body .tm-ai-assistant:not(.is-open) {
+    inset: 5px auto auto 0;
+    width: 48px;
+    height: 48px;
+    z-index: 9001;
+  }
+  body .tm-ai-assistant:not(.is-open) .tm-ai-assistant__launcher {
+    border-left: 0;
+    border-radius: 0 24px 24px 0;
+    box-shadow: none;
+    transition: none;
+  }
+  body .tm-ai-assistant__launcher .tm-ai-assistant__icon { right:-2px; bottom:0; }
+  /* The dismissible, once-per-visitor tip occupies just the logo slot. */
+  .tm-ai-nudge {
+    left: 98px;
+    right: auto;
+    width: min(212px, 100vw - 198px);
+    justify-content: space-between;
+    padding: 1px 2px 1px 6px;
+    box-shadow: none;
+  }
+  .tm-ai-nudge .tm-ai-nudge__question { font-size: 12px !important; line-height: 1.15; }
+  .tm-ai-nudge .tm-ai-nudge__close { flex: 0 0 32px; }
+  body:has(.tm-ai-nudge:not([hidden])) :is(.tm-global-mobile-logo,.tm-mobile-logo-link,.tm-printer-mobile-logo-link) { visibility:hidden; }
+}
+@media (min-width:761px) and (max-width:880px) and (hover:hover) and (pointer:fine) {
+  body.product-detail-body .tm-ai-assistant:not(.is-open),
+  body:has(.cart-mobile-sticky:not([hidden]), .checkout-mobile-sticky.is-checkout-final:not([hidden])) .tm-ai-assistant:not(.is-open) {
+    bottom:calc(96px + env(safe-area-inset-bottom, 0px));
   }
 }
 

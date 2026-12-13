@@ -2949,6 +2949,8 @@ body.product-detail-body .related-section-stacked .accessory-grid {
   .product-detail-page :is(button,input,a) { scroll-margin-bottom:156px; }
   .product-detail-page .qty-row { max-width:min(220px, calc(100% - 48px)); grid-template-columns:48px minmax(0,1fr) 48px; height:48px; }
   .product-detail-page .qty-row input { min-width:0; }
+}
+@media (min-width:761px) and (max-width:880px) and (hover:hover) and (pointer:fine) {
   /* Leave the fixed launcher clear of the right edge of in-page purchase actions. */
   .product-detail-page :is(.add-main, .buy-now, .comparison-button, [data-more], .companion-list button) {
     max-width:calc(100% - 48px - env(safe-area-inset-right, 0px));
@@ -2974,6 +2976,5 @@ body.product-detail-body .related-section-stacked .accessory-grid {
   body.product-detail-body .product-info > :is(.jump-to-alternatives,.purchase-decision,.bulk-discount-strip) {
     padding:13px; border-radius:14px; margin:0; min-height:0; box-shadow:none;
   }
-  body.product-detail-body .product-info > .jump-to-alternatives { padding-right:60px; }
   body.product-detail-body .detail-hero-card .purchase-panel { padding:15px; border-radius:15px; margin-top:0; box-shadow:0 4px 12px #18396810; }
 }

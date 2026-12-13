@@ -1448,3 +1448,72 @@
     }
   }
 }
+
+.pc-row-labels, .pc-cart-progress, .pc-account-benefits { display:none; }
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+  /* Bring the first offer above the fold without removing reference material. */
+  main.seo-catalog-page { display:flex; flex-direction:column; }
+  .seo-catalog-page > .seo-catalog-hero { order:-2; padding:20px 0 16px; }
+  .seo-catalog-page > .seo-catalog-products { order:-1; padding-top:16px; }
+  .seo-catalog-page .seo-breadcrumbs { margin-bottom:10px; }
+  .seo-catalog-page .seo-catalog-hero h1 { margin:0 0 8px; }
+  .seo-catalog-page .seo-catalog-lead { margin:0; max-width:90ch; font-size:16px; line-height:1.42; }
+  .seo-catalog-page :is(.seo-catalog-hero,.seo-section-heading) .eyebrow { display:none; }
+  .seo-catalog-hero:not(.seo-catalog-hero--product-first) .seo-fact-list:not(:has(a)) { display:flex; flex-wrap:wrap; gap:14px; }
+  .seo-catalog-page .seo-related-links { margin-top:12px; }
+  .seo-catalog-page .seo-related-links a { min-height:38px; padding:8px 16px; background:white; border:var(--pc-line); color:#14375a; }
+  .seo-catalog-page .seo-related-links a:hover { border-color:#008558; }
+  .seo-catalog-page .seo-section-heading { margin:0 0 12px; }
+  .seo-catalog-page .seo-section-heading h2 { font-size:21px; }
+  body .catalog-hero .catalog-hero-inner { display:block; padding:0; border:0; background:none; }
+  .catalog-hero-inner form.catalog-search, .catalog-hero-inner .eyebrow,
+  .catalog-page .catalog-pagination:has([data-prev-page].is-disabled):has([data-next-page].is-disabled) { display:none; }
+  .pc-row-labels:has(+ .catalog-list .tm-product-row) {
+    display:grid;
+    grid-template-columns:11% minmax(0,1fr) 14% 17% 12% 13%;
+    gap:1%; padding:12px 1.6%; align-items:center;
+    color:#3e5874; background:#edf4fa; font-size:clamp(13px,1vw,16px);
+    font-weight:700; border:var(--pc-line); border-radius:15px 15px 0 0;
+  }
+  .pc-row-labels span:first-child { grid-column:2; }
+  .pc-row-labels + .catalog-list:has(.tm-product-row) { gap:0; }
+  .pc-row-labels + .catalog-list .tm-product-row { border-radius:0; box-shadow:none; border-top:0; }
+  .pc-row-labels + .catalog-list .tm-product-row:last-child { border-radius:0 0 15px 15px; }
+  .catalog-list .tm-product-row .tm-row-buy > small:not([class]) { font-size:14px; }
+  .page .cart-heading-row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+  .page .cart-heading :is(span,p), .page .cart-heading-row .cart-registration-benefits,
+  .cart-layout .cart-benefit-expedition, .cart-layout .cart-trust-panel article:first-child { display:none; }
+  .page .cart-heading h1 { margin:0; font-size:clamp(24px,1.9vw,32px); }
+  .page .pc-account-benefits { display:block; color:#075887; font-weight:700; }
+  .page .cart-layout .cart-benefit-grid { display:flex; flex-wrap:wrap; gap:10px; padding-top:14px; }
+  .page .cart-layout .cart-benefit-card { flex:1 1 200px; min-height:0; background:#effaf5; border-color:#c8eedc; }
+  .page .cart-layout .cart-benefit-card :is(strong,small) { color:#075b42; }
+  .page .cart-layout .cart-benefit-icon { display:none; }
+  .page .cart-layout .cart-benefit-card > div { grid-column:1/-1; }
+  .page .cart-layout .cart-trust-panel { grid-template-columns:1fr 1fr; }
+  body .page .cart-layout { row-gap:20px; align-content:start; grid-template-rows:auto 1fr; }
+  .pc-cart-progress { display:flex; grid-column:1/-1; gap:12px; font-size:15px; font-weight:700; color:#4a6077; }
+  .pc-cart-progress span { background:white; border:var(--pc-line); padding:10px 16px; border-radius:24px; }
+  .pc-cart-progress span[aria-current] { background:#091e40; color:white; }
+  .page :is(.checkout-summary,.cart-summary) .summary-line { padding-block:7px; }
+  .page :is(.checkout-summary,.cart-summary) [data-coupon-choice][hidden] { display:none; }
+  .page .summary-total { margin:12px 0; padding-top:12px; }
+  .page .checkout-card .section-head { margin-bottom:14px; }
+  .page .checkout-card .delivery-payment-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .cart-layout:has(.cart-empty:not([hidden])), .checkout-wrap:has(.checkout-empty:not([hidden])) { display:block; max-width:780px; }
+  .cart-layout:has(.cart-empty:not([hidden])) :is(.cart-heading-row,.pc-cart-progress,.cart-trust-panel),
+  .checkout-wrap:has(.checkout-empty:not([hidden])) .checkout-progress { display:none; }
+  .page :is(.checkout-empty,.cart-empty):not([hidden]) { text-align:center; width:100%; margin:30px auto; }
+  .page .auth-wrap { align-items:start; }
+  .page .auth-card .auth-logo { display:none; }
+  .page .auth-card h1 { font-size:clamp(30px,2.1vw,36px); }
+  .page :is(.advice-category-head,.advice-article-head) h1 { font-size:clamp(32px,2.5vw,42px); }
+  @media(max-width:1279px) {
+    .page .checkout-card .delivery-payment-grid { grid-template-columns:1fr; }
+  }
+  @media(max-width:1480px) {
+    .page .checkout-card .option-tile.compact { padding:12px 42px 12px 12px; gap:8px; grid-template-columns:minmax(0,1fr) auto; }
+    .page .checkout-card .option-tile .option-icon { display:none; }
+    .page .checkout-card .option-tile strong { font-size:15px; }
+  }
+}

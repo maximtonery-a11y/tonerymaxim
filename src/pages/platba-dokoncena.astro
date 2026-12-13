@@ -6,7 +6,7 @@ import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import { BANK_TRANSFER_DETAILS } from "../lib/bank-details";
 
-const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
+const title = "Stav objednávky | ToneryMaxim.sk";
 ---
 
 <!doctype html>
@@ -175,19 +175,26 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
       @media(max-width:420px){
         .tm26-address-row{grid-template-columns:1fr!important;gap:3px!important}
       }
+      .tm26-page:not([data-unverified]) .tm26-verify-help,
+      .tm26-page[data-unverified] :is(.tm26-facts,.tm26-strip,.tm26-quick,.tm26-card > h2,.tm26-card-kicker,.tm26-total,.tm26-mini-rows) { display:none; }
+      .tm26-page[data-unverified] .tm26-title { font-size:clamp(28px,3vw,42px); line-height:1.15; letter-spacing:-.03em; }
+      .tm26-page[data-unverified] .tm26-main { min-height:0; justify-content:center; }
+      .tm26-page[data-unverified] .tm26-mark { background:#fff5da; color:#814800; }
+      .tm26-verify-help p { margin:12px 0; line-height:1.5; }
+      .tm26-verify-help a { text-decoration:underline; }
     </style>
   </head>
   <body>
     <div class="page">
       <Header />
-      <main class="tm26-page">
+      <main class="tm26-page" data-unverified>
         <div class="tm26-wrap">
           <section class="tm26-hero">
             <div class="tm26-main">
               <div>
-                <div class="tm26-status" data-status-pill><div class="tm26-mark" data-icon>✓</div><span data-status>Objednávka prijatá</span></div>
-                <h1 class="tm26-title" data-title>Ďakujeme. Objednávku máme.</h1>
-                <p class="tm26-lead" data-lead>Potvrdenie sme poslali na e-mail uvedený v pokladni. Skladové produkty pripravíme čo najskôr.</p>
+                <div class="tm26-status" data-status-pill><div class="tm26-mark" data-icon>…</div><span data-status>Overenie objednávky</span></div>
+                <h1 class="tm26-title" data-title aria-live="polite">Overujeme stav objednávky</h1>
+                <p class="tm26-lead" data-lead>Počkajte na výsledok overenia. Ak sa nezobrazí, skontrolujte si e-mail alebo kontaktujte podporu.</p>
               </div>
               <div class="tm26-facts">
                 <div class="tm26-fact"><span>Objednávka</span><strong data-order>—</strong></div>
@@ -197,6 +204,11 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
             </div>
             <aside class="tm26-side">
               <article class="tm26-card">
+                <div class="tm26-verify-help">
+                  <h2>Potrebujete pomôcť?</h2>
+                  <p>Pred ďalšou platbou skontrolujte e-mail alebo stav objednávky vo svojom účte.</p>
+                  <a href="/kontakt">Kontaktovať podporu</a>
+                </div>
                 <h2>Súhrn objednávky</h2>
                 <div class="tm26-card-kicker">Celková cena objednávky</div>
                 <div class="tm26-total" data-total>—</div>
@@ -358,6 +370,8 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
           const measurement = offlinePurchase || (pr && Math.round(pr.total * 100) === Math.round(trackedTotal * 100) ? pr.purchase : null);
           (window as any).tmTrackPurchase?.(no,pr,trackedTotal,measurement);
         }
+        document.querySelector('.tm26-page')?.removeAttribute('data-unverified');
+        document.title='Ďakujeme za objednávku | ToneryMaxim.sk';
         e.pill.classList.remove('is-failed','is-pending');e.icon.textContent='✓';e.status.textContent='Objednávka prijatá';e.title.textContent='Ďakujeme. Objednávku máme.';
         e.lead.textContent=msg||'Potvrdenie sme poslali na e-mail uvedený v pokladni.';
         setBase(no,method,method==='gopay'?'Zaplatené':'Uložené');bank(method==='bank_prepaid');reward(no,true);hideRecoveryActions();
@@ -366,13 +380,16 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
         invalidateCartBenefits();
       }
       function fail(no:unknown,_method:string,msg:string|undefined,_gw:string){
+        document.querySelector('.tm26-page')?.removeAttribute('data-unverified');
+        document.title='Platba nedokončená | ToneryMaxim.sk';
         e.pill.classList.remove('is-failed');e.pill.classList.add('is-pending');e.icon.textContent='…';
         e.status.textContent='Platba nedokončená';e.title.textContent='Objednávka prijatá – platba nedokončená';
         e.lead.textContent=msg||'Objednávku už evidujeme. Tu môžete zmeniť spôsob jej platby.';
         setBase(no,'gopay','Nezaplatené');bank(false);reward(no,false);showRecoveryActions();
       }
       function unverified(message:string){
-        e.pill.classList.add('is-pending');e.icon.textContent='…';e.status.textContent='Platbu overujeme';e.title.textContent='Stav platby sa nepodarilo overiť.';
+        e.pill.classList.add('is-pending');e.icon.textContent='…';document.title='Neoverená platba | ToneryMaxim.sk';
+        e.status.textContent='Výsledok platby nie je známy';e.title.textContent='Stav platby sa nepodarilo overiť.';
         e.lead.textContent=message;reward('',false);hideRecoveryActions();
       }
       async function init(){
@@ -389,7 +406,7 @@ const title = "Ďakujeme za objednávku | ToneryMaxim.sk";
           success(directOrder,directMethod||preview()?.payment,'Objednávka bola úspešne uložená. Potvrdenie sme poslali na e-mail uvedený v pokladni.',accepted ? (saved?.total ?? calc(preview()).total) : undefined, accepted ? saved?.purchase : undefined);
           return;
         }
-        if(!paymentId){unverified('V adrese chýba GoPay ID platby. Objednávku nájdete vo svojom účte.');return}
+        if(!paymentId){unverified('V odkaze chýbajú údaje potrebné na overenie platby.');return}
         try{
           const query = new URLSearchParams({id:paymentId});if(access)query.set('access',access);
           const r=await fetch('/api/gopay-status?'+query,{headers:{Accept:'application/json'},cache:'no-store'});

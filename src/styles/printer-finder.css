@@ -596,6 +596,8 @@
   }
 
   .tm-printer-mobile {
+    --printer-header-height: 58px;
+    padding-top: var(--printer-header-height);
     display: block;
     overflow-x: clip;
     color: #071b3a;
@@ -605,11 +607,12 @@
       linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
   }
 
+  /* The advisor occupies the left header slot even beyond the end of the finder. */
   .tm-printer-mobile-topbar {
-    position: sticky;
-    top: 0;
+    position: fixed;
+    inset: 0 0 auto;
     z-index: 1000;
-    height: 58px;
+    height: var(--printer-header-height);
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) 48px;
     align-items: center;

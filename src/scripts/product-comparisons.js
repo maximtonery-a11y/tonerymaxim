@@ -87,6 +87,16 @@ export function bindComparisons(root, product, addToCart) {
     more.hidden = visible.length <= limit;
     more.textContent = more.hidden ? '' : expanded ? 'Zobraziť menej' : 'Ďalšie možnosti (' + (visible.length - limit) + ')';
     more.setAttribute('aria-expanded', String(expanded));
+    // Rank the visible preview only after eligibility and price leaders are known.
+    // Keep keyboard traversal and the on-screen order identical.
+    const order = [current, ...visible];
+    if (!narrow.matches) {
+      const rank = {compatible: 0, original: 1, renovated: 2};
+      order.sort((a,b) => (rank[a.dataset.kind] ?? 3) - (rank[b.dataset.kind] ?? 3));
+    }
+    order.forEach((card, i) => {
+      if (grid.children[i] !== card) grid.insertBefore(card, grid.children[i] || null);
+    });
     grid.style.setProperty('--cols', Math.min(5, visible.length + 1));
   }
   more?.addEventListener('click', () => { expanded = !expanded; display(); });
@@ -150,9 +160,7 @@ export function bindComparisons(root, product, addToCart) {
         visible.splice(1, 0, leader);
       }
     }
-    visible.forEach((card,i) => {
-      if (grid.children[i + 1] !== card) grid.insertBefore(card, grid.children[i + 1] || null);
-    });
+
     updateJump(jump, eligible, visible.length + 1, stockPick, current);
     display();
   }
