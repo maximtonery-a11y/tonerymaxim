@@ -1,3 +1,4 @@
+import { isOkiModel, okiModelIdentity } from "./oki-printer-model.ts";
 export type CatalogProduct = Record<string, any>;
 import { consumablePrinterFamilyKey } from "./printer-model-family.ts";
 
@@ -583,7 +584,7 @@ function uniqueValues(values: unknown[]) {
   const result = new Map<string, string>();
   values.forEach((value) => {
     const text = String(value || "").replace(/\s+/g, " ").trim();
-    const key = compactKey(text);
+    const key = compactKey(okiModelIdentity(text));
     if (text && key && !result.has(key)) result.set(key, text);
   });
   return [...result.values()];
@@ -603,6 +604,13 @@ export function productPrinterValues(product: CatalogProduct) {
     ...(Array.isArray(product.compatible_printers) ? product.compatible_printers : []),
     ...(Array.isArray(product.printers) ? product.printers : []),
   ];
+
+  // Brand, series and the comma-joined display attribute are not models.
+  if (values.length && values.every(value => typeof value === "string" && isOkiModel(value))) {
+    const models = uniqueValues(values);
+    PRODUCT_PRINTER_VALUES.set(product, models);
+    return models;
+  }
 
   const attributes = Array.isArray(product.attributes_all)
     ? product.attributes_all
@@ -635,6 +643,16 @@ export function exactPrinterModelMatch(value: unknown, analysis: CatalogQueryAna
   if (analysis.brands.length && printer.brandKeys.length) {
     const hasSameBrand = analysis.brands.some((queryBrand) => printer.brandKeys.includes(compactKey(queryBrand)));
     if (!hasSameBrand) return false;
+  }
+
+  // In exact OKI searches the sign and the second word distinguish variants.
+  // Leave incomplete references and multi-term searches to the normal matcher.
+  if (typeof value === "string" && isOkiModel(value)) {
+    const query = /^oki\s/i.test(analysis.raw) ? analysis.raw : "OKI " + analysis.raw;
+    if (isOkiModel(query) && (query.includes("+") || value.includes("+")
+      || /\s(?:mfp|lp|elite|plus|turbo|express|neoncolor|pro|ps|system1|dme)$/i.test(query))) {
+      return compactKey(okiModelIdentity(query)) === compactKey(okiModelIdentity(value));
+    }
   }
 
   // Pri Xeroxe koncovky B/BI/N/DN/DNI/V označujú výbavu rovnakého modelu,

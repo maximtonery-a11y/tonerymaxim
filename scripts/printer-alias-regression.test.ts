@@ -1,3 +1,7 @@
+import { okiModelIdentity } from '../src/lib/oki-printer-model.ts';
+import { analyzeCatalogQuery, exactPrinterModelMatch } from '../src/lib/catalog-query.ts';
+import { mapProduct } from '../src/lib/tm-products-cache.ts';
+import { entitySlug, findPrinterEntity, legacyOkiPrinterPath, printerLinksFromNames } from '../src/lib/seo-catalog.ts';
 import { localPrinterImage } from '../src/lib/printer-images.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,7 +58,7 @@ test('printer API finds the W variant without merging a different series or reta
 
 test('actual printer selector renders the W alias and uses the canonical URL for Enter and click', async () => {
   const source = (await readFile(new URL('../src/scripts/printer-finder.js', import.meta.url), 'utf8'))
-    .replace(/^import .*printer-(?:name-search|images)\.ts';\n/gm, '');
+    .replace(/^import .*printer-(?:name-search|images|model)\.ts['"];\n/gm, '');
   const element = () => ({ handlers: {} as Record<string, Function>, hidden: true, innerHTML: '', textContent: '', value: '', disabled: false,
     addEventListener(name: string, handler: Function) { this.handlers[name] = handler; } });
   const input = element(), suggestions = element(), submit = element(), clear = element();
@@ -62,7 +66,7 @@ test('actual printer selector renders the W alias and uses the canonical URL for
   const root = { dataset: { brand: 'Samsung' }, classList: { contains: () => false }, querySelector: (selector: string) => nodes.get(selector) || null };
   const document = { querySelectorAll: (selector: string) => selector === '[data-printer-finder]' ? [root] : [], querySelector: () => null, addEventListener() {} };
   const window = { location: { href: '' } };
-  vm.runInNewContext(source, { document, window, localPrinterImage, exactPrinterName, matchingPrinterName, encodeURIComponent,
+  vm.runInNewContext(source, { document, window, okiModelIdentity, localPrinterImage, exactPrinterName, matchingPrinterName, encodeURIComponent,
     fetch: async () => ({ ok: true, json: async () => ({ ok: true, printers, brands: [] }) }) });
   for (let i = 0; i < 12; i++) await Promise.resolve();
   input.value = 'ML-2165W'; input.handlers.input();
@@ -77,4 +81,40 @@ test('actual printer selector renders the W alias and uses the canonical URL for
   assert.equal(window.location.href, '/tlaciarne/samsung/samsung-ml-2165');
   input.value = 'ML-9999W'; input.handlers.input();
   assert.match(suggestions.innerHTML, /Nenašli sme model/);
+});
+
+test('OKI keeps the full Woo model through the product, selector and reverse link', () => {
+  const labels = ['OKI B431dn', 'OKI B431dn+', 'OKI MB491+', 'OKI MB491+LP',
+    'OKI ES5162 LP', 'OKI ES5162 MFP', 'OKI ML520 Elite', 'OKI C5550 MFP'];
+  const item = (id: number, options: string[]) => mapProduct({
+    id, sku: String(id), name: 'OKI toner', slug: 'oki-test-' + id, price: '10', status: 'publish',
+    stock_status: 'outofstock',
+    attributes: [{ name: 'Séria tlačiarne', options: ['OKI B'] },
+      { name: 'Model tlačiarne', options }],
+    meta_data: [{ key: '_ciq_printer_models', value: options.join(' | ') }],
+  });
+  const products = [item(101, labels), item(102, ['OKI B431dn'])];
+  assert.deepEqual(products[0].compatible_printers, labels);
+  assert.deepEqual(products[0].attributes_all.find((a: any) => a.name === 'Model tlačiarne').values, labels);
+  assert.equal(findPrinterEntity(products, 'oki', 'oki-b431dn-plus')?.products.length, 1);
+  assert.equal(findPrinterEntity(products, 'oki', 'oki-b431dn')?.products.length, 2);
+  assert.equal(findPrinterEntity(products, 'oki', 'oki-es5162'), null);
+  const links = printerLinksFromNames(products, labels);
+  const index = buildPrinterIndex(products, 'OKI');
+  assert.equal(index.length, labels.length);
+  for (const label of labels) {
+    const row = index.find(p => p.title === label)!;
+    assert.equal(links.find(link => link.label === label)?.href, row.url);
+    assert.equal(findPrinterEntity(products, 'oki', row.url.split('/').pop())?.name, label);
+  }
+  assert.equal(exactPrinterModelMatch('OKI B431dn', analyzeCatalogQuery('B431dn+')), false);
+  assert.equal(exactPrinterModelMatch('OKI B431dn+', analyzeCatalogQuery('OKI B431dn+')), true);
+  assert.equal(exactPrinterModelMatch('OKI ES5162 LP', analyzeCatalogQuery('OKI ES5162 MFP')), false);
+  assert.equal(entitySlug('OKI MB491+LP'), 'oki-mb491-plus-lp');
+  assert.equal(entitySlug('HP LaserJet 4000+'), 'hp-laserjet-4000');
+  assert.equal(index.find(p => exactPrinterName(p, 'B431dn+'))?.title, 'OKI B431dn+');
+  assert.equal(matchingPrinterName(index.find(p => p.title === 'OKI B431dn')!, 'B431dn+'), null);
+  assert.equal(legacyOkiPrinterPath(products, 'oki-c5550'), '/tlaciarne/oki/oki-c5550-mfp');
+  assert.equal(legacyOkiPrinterPath(products, 'oki-es5162'), '/produkty?s=OKI%20ES5162');
+  assert.equal(legacyOkiPrinterPath(products, 'oki-unknown999'), null);
 });

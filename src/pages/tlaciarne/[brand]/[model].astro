@@ -12,6 +12,7 @@ import {
   catalogStats,
   entitySlug,
   findPrinterEntity,
+  legacyOkiPrinterPath,
   printerBrandForName,
   productOemCodes,
   productSearchText,
@@ -98,6 +99,10 @@ if (regionalAlias) return Astro.redirect(regionalAlias + Astro.url.search, 301);
 
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
 const printer = findPrinterEntity(cache.products, Astro.params.brand, Astro.params.model);
+if (!printer && Astro.params.brand === "oki") {
+  const legacyPath = legacyOkiPrinterPath(cache.products, Astro.params.model);
+  if (legacyPath) return Astro.redirect(legacyPath + (legacyPath.includes("?") ? "" : Astro.url.search), 302);
+}
 const notFound = !printer;
 // Stránka tlačiarne je bežná ponuka, preto špecializované bezčipové,
 // OEM-čipové a Hatona varianty nezapočítavame ani do kariet, filtrov, štatistík

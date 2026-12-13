@@ -1,3 +1,4 @@
+import { okiModelIdentity } from "../../lib/oki-printer-model.ts";
 import type { APIRoute } from "astro";
 import { compactKey, getProductsCache, jsonResponse, normalize } from "../../lib/tm-products-cache.ts";
 import { productPrinterValues } from "../../lib/catalog-query.ts";
@@ -109,7 +110,7 @@ export function buildPrinterIndex(products: any[], selectedBrand = "") {
       const detectedBrand = printerBrand(title);
       if (selectedBrand && detectedBrand !== selectedBrand) continue;
       const consumableFamily = consumablePrinterFamilyKey(title);
-      const key = consumableFamily ? `consumable-family:${consumableFamily}` : compactKey(title);
+      const key = consumableFamily ? `consumable-family:${consumableFamily}` : compactKey(okiModelIdentity(title));
       const current = productFamilies.get(key);
       if (current) mergeNames(current, { title });
       else productFamilies.set(key, { title, brand: detectedBrand });

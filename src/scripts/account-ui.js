@@ -1,3 +1,4 @@
+import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 (() => {
   const PRODUCT_LOOKUP = {
     'tn2421-compatible': { search: 'tn2421', type: 'compatible' },
@@ -32,7 +33,7 @@
 
   function printerPageUrl(title, brand = '') {
     const brandSlug = entitySlug(brand || printerBrandFromTitle(title));
-    const modelSlug = entitySlug(title);
+    const modelSlug = entitySlug(okiModelIdentity(title));
     return brandSlug && modelSlug
       ? `/tlaciarne/${brandSlug}/${modelSlug}`
       : `/produkty?printer=${encodeURIComponent(title)}`;
@@ -315,7 +316,7 @@
     for (const item of items) {
       const title = String(item?.title || '').trim();
       if (!title) continue;
-      const key = normalize(title).replace(/[^a-z0-9]+/g, '');
+      const key = okiModelIdentity(normalize(title)).replace(/[^a-z0-9]+/g, '');
       if (map.has(key)) continue;
       map.set(key, {
         title,

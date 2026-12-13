@@ -1,3 +1,4 @@
+import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
 import { getDispatchParts } from "./dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
@@ -563,7 +564,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     ];
     const brand = brands.find(([name]) => normalized === name || normalized.startsWith(`${name} `));
     if (brand && /\d/.test(clean)) {
-      const slug = clean.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      const slug = okiModelIdentity(clean).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
       return `/tlaciarne/${brand[1]}/${slug}`;
     }
     const url = new URL("/produkty", window.location.origin);

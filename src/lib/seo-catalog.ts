@@ -1,3 +1,4 @@
+import { okiModelIdentity } from "./oki-printer-model.ts";
 import { BoundedMissCache } from "./bounded-miss-cache.ts";
 import { observePrinterCache } from "./storefront-memory-diagnostics.ts";
 import { normalize, sortProducts, stripHtml, type TmProduct } from "./tm-products-cache.ts";
@@ -90,7 +91,7 @@ const topPrinterLinksCache = new WeakMap<TmProduct[], Map<number, EntityLink[]>>
 const topOemLinksCache = new WeakMap<TmProduct[], Map<number, EntityLink[]>>();
 
 export function entitySlug(value: unknown): string {
-  return normalize(value)
+  return okiModelIdentity(normalize(value))
     .replace(/&/g, " a ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
@@ -268,6 +269,17 @@ export function printerEntities(products: TmProduct[]): PrinterEntity[] {
   for (const entity of result) lookup.set(`${entity.brand.slug}/${entity.slug}`, entity);
   printerEntityLookupCache.set(products, lookup);
   return result;
+}
+
+// Only called after an exact miss. Keep old bookmarked links usable without
+// indexing truncated aliases or picking one variant of an ambiguous model.
+export function legacyOkiPrinterPath(products: TmProduct[], model: unknown): string | null {
+  const slug = entitySlug(model);
+  if (!/^oki-[a-z]+\d+[a-z0-9]*$/.test(slug)) return null;
+  const variants = printerEntities(products).filter(p => p.brand.slug === "oki" && p.slug.startsWith(slug + "-"));
+  if (variants.length === 1) return "/tlaciarne/oki/" + variants[0].slug;
+  if (variants.length > 1) return "/produkty?s=" + encodeURIComponent("OKI " + slug.slice(4).toUpperCase());
+  return null;
 }
 
 export function findPrinterEntity(products: TmProduct[], brandSlug: unknown, modelSlug: unknown): PrinterEntity | null {
@@ -488,8 +500,15 @@ export function topOemLinks(products: TmProduct[], limit = 12): EntityLink[] {
 
 export function printerLinksFromNames(allProducts: TmProduct[], names: string[], limit = 16): EntityLink[] {
   const wanted = new Set(names.map((name) => entitySlug(name)).filter(Boolean));
-  return printerEntities(allProducts)
-    .filter((printer) => wanted.has(printer.slug))
+  if (!wanted.size) return [];
+  // The full index populates the lookup. Resolve an OKI card by its own
+  // models instead of scanning every printer for each product detail.
+  const printers = printerEntities(allProducts);
+  const lookup = printerEntityLookupCache.get(allProducts);
+  const matches = lookup && [...wanted].every(slug => slug.startsWith("oki-"))
+    ? [...wanted].map(slug => lookup.get("oki/" + slug)).filter((p): p is PrinterEntity => Boolean(p))
+    : printers.filter(printer => wanted.has(printer.slug));
+  return matches
     .sort((left, right) => right.products.length - left.products.length || left.name.localeCompare(right.name, "sk"))
     .slice(0, limit)
     .map((printer) => ({

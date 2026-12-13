@@ -1,3 +1,4 @@
+import { isOkiModel, okiModelIdentity } from "./oki-printer-model.ts";
 import { applyDrumColorRule, isStandaloneDrum } from "./drum-color.ts";
 import { beginCatalogSync, finishCatalogSync, sampleCatalogSync } from "./storefront-memory-diagnostics.ts";
 import { parsePageYieldValue } from './ai-page-yield.ts';
@@ -249,7 +250,7 @@ function uniqueStrings(values: string[], minLength = 3) {
   values.forEach((value) => {
     const clean = String(value || "").replace(/\s+/g, " ").trim();
     if (!clean || clean.length < minLength) return;
-    const key = compactKey(clean);
+    const key = compactKey(okiModelIdentity(clean));
     if (seen.has(key)) return;
     seen.add(key);
     out.push(clean);
@@ -312,7 +313,7 @@ function extractWooAttributes(product: any) {
     const values = normalizeAttributeValues(attribute?.options ?? attribute?.option ?? attribute?.value);
     if (!values.length) return;
     const slug = normalizeWooAttributeName(attribute?.slug || name);
-    const key = `${slug}:${values.map(compactKey).join('|')}`;
+    const key = `${slug}:${values.map(value => compactKey(okiModelIdentity(value))).join('|')}`;
     if (seen.has(key)) return;
     seen.add(key);
     out.push({
@@ -490,7 +491,16 @@ function extractKnownPrinterModels(value: unknown) {
     .filter(looksLikePrinterModel);
 }
 
-function extractPrinters(product: any) {
+function extractPrinters(product: any, wooAttributes: ReturnType<typeof extractWooAttributes>) {
+  // Free-text extraction would also add truncated aliases from the duplicated
+  // metadata (e.g. ES5162 LP → ES5162). Prefer Woo's individual model labels.
+  const models = getExactWooAttributeValue(wooAttributes, ["Model tlačiarne"])
+    || getWooMetaValue(product, ["_ciq_printer_models"]);
+  if (/^OKI\s/i.test(models)) {
+    const labels = normalizeAttributeValues(models);
+    if (labels.length && labels.every(isOkiModel)) return labels;
+  }
+
   const values: string[] = [];
   const pushFrom = (value: unknown) => values.push(...extractKnownPrinterModels(value));
   const isSeriesField = (name: string) => /(?:^|[\s_-])(?:seria|serie|series|rada)(?:$|[\s_-])|printer_?series|seriatlaciarne/.test(name);
@@ -778,7 +788,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
   const warrantyValue = normalizeWooWarranty(getWooAttributeValue(wooAttributes, ["Záruka", "Zaruka", "Warranty"]));
   const description = normalizeDescriptionWarranty(product.description, warrantyValue);
   const shortDescription = normalizeDescriptionWarranty(product.short_description, warrantyValue);
-  const compatibility = { id: product.id, sku: product.sku, name: product.name, compatible_printers: extractPrinters(product), compatibility_source: '' };
+  const compatibility = { id: product.id, sku: product.sku, name: product.name, compatible_printers: extractPrinters(product, wooAttributes), compatibility_source: '' };
   fillVerifiedCompatibility(compatibility);
   const compatiblePrinters = compatibility.compatible_printers;
   const attributeCapacity = normalizeWooCapacity(getWooAttributeValue(wooAttributes, ["Kapacita", "Výťažnosť", "Vytaznost", "Počet strán", "Pocet stran", "Page yield", "Yield", "Pages", "Objem", "ML"]));

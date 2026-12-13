@@ -1,4 +1,5 @@
 ---
+import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import "../styles/global.css";
 import "../styles/products-catalog.css";
 import Icon from "../components/MobileIcon.astro";
@@ -44,24 +45,29 @@ const canonicalPath = !hasFilters && initialPage > 1 ? `/produkty?page=${initial
 const printerSelection = clean("printer");
 const redirectCandidate = printerSelection || query;
 const mayRedirectPrinter = Boolean(printerSelection) || Boolean(query && !requestedCategory && !clean("brand") && !clean("type") && !clean("color") && !clean("stock"));
+let okiChoices: { slug: string; name: string }[] = [];
 if (redirectCandidate && mayRedirectPrinter) {
   try {
     const cache = await getProductsCache();
-    const wanted = normalize(redirectCandidate).replace(/[^a-z0-9]+/g, "");
+    const wanted = okiModelIdentity(normalize(redirectCandidate)).replace(/[^a-z0-9]+/g, "");
     const entities = printerEntities(cache.products);
     let exactPrinter = entities.find((entity) =>
-      normalize(entity.name).replace(/[^a-z0-9]+/g, "") === wanted
+      okiModelIdentity(normalize(entity.name)).replace(/[^a-z0-9]+/g, "") === wanted
     );
     // Znesie aj marketingový názov navyše (napr. „Canon i-SENSYS MF655Cdw“ vs. „Canon MF655Cdw“),
     // ale presmeruje iba pri jednej jednoznačnej zhode.
     if (!exactPrinter) {
-      const tokens = normalize(redirectCandidate).split(/[^a-z0-9]+/).filter((token) => token.length >= 2);
+      const tokens = okiModelIdentity(normalize(redirectCandidate)).split(/[^a-z0-9]+/).filter((token) => token.length >= 2);
       if (tokens.some((token) => /\d/.test(token))) {
         const candidates = entities.filter((entity) => {
-          const name = normalize(entity.name);
+          const name = okiModelIdentity(normalize(entity.name));
           return tokens.every((token) => name.includes(token));
         });
         if (candidates.length === 1) exactPrinter = candidates[0];
+        else if (/^oki\s+[a-z]+\d+[a-z0-9]*$/i.test(redirectCandidate)) {
+          const prefix = normalize(redirectCandidate) + " ";
+          okiChoices = candidates.filter(item => normalize(item.name).startsWith(prefix));
+        }
       }
     }
     if (exactPrinter) {
@@ -163,6 +169,10 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
     <SeoHead title={title} description={description} noindex={noindex} canonical={`${SEO_ORIGIN}${canonicalPath}`} jsonLd={breadcrumbJsonLd(SEO_ORIGIN, [{ name: "Domov", path: "/" }, { name: "Produkty", path: canonicalPath }])} />
     {initialPage > 1 && <link rel="prev" href={`${SEO_ORIGIN}${pageHref(initialPage - 1)}`} />}
     {initialCatalog && initialPage < initialCatalog.total_pages && <link rel="next" href={`${SEO_ORIGIN}${pageHref(initialPage + 1)}`} />}
+    <style>
+      .oki-variants { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+      .oki-variants a { padding: .75rem; border: 1px solid #b8cddd; border-radius: .6rem; color: #075291; }
+    </style>
   </head>
 
   <body>
@@ -240,6 +250,10 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
             </aside>
 
             <div class="catalog-main">
+              {okiChoices.length > 1 && <nav aria-label="Varianty tlačiarne OKI" class="oki-variants">
+                <strong>Vyberte presný model</strong>
+                {okiChoices.map(item => <a href={`/tlaciarne/oki/${item.slug}`}>{item.name}</a>)}
+              </nav>}
               <div class="catalog-mobile-bottom-search tm-smart-search-wrap" data-catalog-bottom-search>
                 <form action="/produkty" method="get" data-smart-search>
                   <Icon name="find" />
