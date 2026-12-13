@@ -20,6 +20,20 @@ async function checkCameraPromotion(page, origin, width, touch) {
   const positions = await exampleLinks.evaluateAll(links => links.map(a => a.getBoundingClientRect().top));
   assert.equal(positions.length, touch ? 4 : 5);
   if (touch) assert.equal(new Set(positions).size, 1, 'mobile examples fit on one row');
+  if (touch) {
+    const camera = home.locator('.tm-search-camera');
+    assert.equal(await camera.getAttribute('href'), '/hladat-fotkou#skenovat');
+    const left = await camera.boundingBox();
+    const field = await home.locator('.tm-mobile-hero-search input').boundingBox();
+    const right = await home.locator('.tm-mobile-hero-search button[type=submit]').boundingBox();
+    assert.ok(left.x + left.width <= field.x && field.x + field.width <= right.x + 1);
+    const row = await home.locator('.tm-mobile-trust-row').boundingBox();
+    for (const selector of ['.tm-mobile-reviews', '.tm-home-brands']) {
+      const block = await home.locator(selector).boundingBox();
+      assert.equal(block.x, row.x);
+      assert.equal(block.width, row.width);
+    }
+  }
   const searchBox = await home.locator('form[data-smart-search]').boundingBox();
   const examplesBox = await home.locator(touch ? '.tm-mobile-search-examples' : '.examples').boundingBox();
   const cameraBox = await home.locator('.photo-promo').boundingBox();
@@ -51,9 +65,19 @@ async function checkCameraPromotion(page, origin, width, touch) {
   const cta = page.locator('.advice-conversion a:visible');
   assert.equal(await cta.getAttribute('href'), touch ? '/hladat-fotkou#skenovat' : '/hladat-fotkou');
   if (touch) {
+    // The consent dialog has priority over the bottom of the page.
+    await page.locator('#tm-cookie-reject').click();
     await page.getByRole('button', { name: 'Otvoriť menu' }).click();
     await page.locator('#shop-menu summary').filter({ hasText: 'Poradňa a pomoc' }).click();
     assert.ok(await page.locator('[data-tm-global-menu]').getByRole('link', { name: 'Ako nájsť náplň fotoaparátom' }).isVisible());
+    await page.locator('#shop-menu [data-menu-advisor]').click();
+    await page.locator('[data-ai-panel]').waitFor();
+    assert.equal(await page.locator('#shop-menu').isVisible(), false);
+    await page.locator('[data-ai-close]').click();
+    await page.goto(origin + '/hladat-fotkou');
+    await page.locator('[data-ai-toggle]').click();
+    await page.locator('[data-ai-panel]').waitFor();
+    await page.locator('[data-ai-close]').click();
   }
   await page.goto(origin);
   if (touch) {
@@ -67,8 +91,6 @@ async function checkCameraPromotion(page, origin, width, touch) {
     await drawer.getByRole('button', { name: 'Zavrieť menu' }).click();
     await drawer.waitFor({ state: 'hidden' });
     const cards = home.locator('.home-cards');
-    // The consent dialog has priority over the bottom of the page.
-    await page.locator('#tm-cookie-reject').click();
     const news = cards.locator('footer details.news');
     assert.equal(await news.locator('form').isVisible(), false);
     await news.locator('summary').click();
@@ -372,7 +394,19 @@ async function checkLayout(page, origin, [width, height, touch]) {
       assert.equal(await page.locator('.comparison-card:visible').count(), count);
     }
     await fits(page.locator('.comparison-card, .comparison-action, .comparison-facts dd, .comparison-button'));
+    if (id === 31) {
+      assert.match(await page.locator('.offer-reason').innerText(), /najnižšia cena za stranu/);
+      const quantity = page.locator('[data-qty]');
+      await quantity.fill('2');
+      assert.match(await page.locator('[data-delivery-gap]').innerText(), /11,00/);
+      await page.locator('.delivery-method select').selectOption('390');
+      assert.match(await page.locator('[data-delivery-total]').innerText(), /21,90/);
+      await quantity.fill('4');
+      assert.match(await page.locator('[data-delivery-fee]').innerText(), /Zadarmo/);
+      assert.match(await page.locator('[data-delivery-total]').innerText(), /30,00/);
+    }
     if (id === 32) {
+      assert.equal(await page.locator('.offer-detail').getAttribute('href'), productPath + '31');
       const first = page.locator('.comparison-card').first();
       assert.equal(await first.getAttribute('data-alternative-id'), '31');
       assert.match(await first.locator('[data-best]').innerText(), /Najnižšia cena za kus aj za stranu/);

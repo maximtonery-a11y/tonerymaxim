@@ -1,3 +1,4 @@
+import { lineEstimate } from "./product-estimate.js";
 // Keep the existing purchase controls, cart handlers and model verification as the source of truth.
 const currency = new Intl.NumberFormat("sk-SK", {
   style: "currency",
@@ -37,20 +38,14 @@ function quantityControls(panel, product, { qtyInput, bulk }, signal) {
       button.dataset.count = String(n);
       button.addEventListener("click", () => {
         qtyInput.value = String(n);
-        refresh();
+        qtyInput.dispatchEvent(new Event("input"));
       });
       presets.append(button);
     }
   }
   group.append(total);
   function refresh() {
-    const qty = Math.max(
-      1,
-      Math.min(99, Math.trunc(Number(qtyInput.value) || 1)),
-    );
-    const rate = !bulk ? 0 : qty >= 4 ? 25 : qty >= 2 ? 10 : 0;
-    const gross = Math.round(Number(product.price) * qty * 100);
-    const discount = Math.round((gross / 100) * (rate / 100) * 100);
+    const { qty, gross, discount } = lineEstimate(product.price, qtyInput.value, bulk);
     for (const btn of presets.children)
       btn.setAttribute(
         "aria-pressed",
@@ -228,14 +223,7 @@ export function setupDesktopDetail(root, product, options) {
       quantityControls(panel, product, options, controller.signal),
     );
     q(".qty-row").before(quantity);
-    const shipping = create(
-      element(
-        "span",
-        "pc-shipping",
-        "Doprava od 2,90 € · zdarma od 29 € po zľavách",
-      ),
-    );
-    panel.append(shipping);
+    move(q(".delivery-box"), panel, q(".qty-row"));
     const info = q(".pd-info");
     const compat = q("#compatible-printers");
     const notes = create(element("div", "pc-notes"));
@@ -269,7 +257,6 @@ export function setupDesktopDetail(root, product, options) {
       for (const selector of [
         ".cost-per-page",
         ".purchase-decision",
-        ".delivery-box",
         ".purchase-note",
       ])
         move(q(selector), details);

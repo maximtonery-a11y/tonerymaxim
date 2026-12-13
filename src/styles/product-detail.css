@@ -2064,7 +2064,6 @@
   }
 
   body.product-detail-body .vat-label,
-  body.product-detail-body .delivery-box,
   body.product-detail-body .heureka-mini,
   body.product-detail-body .purchase-note a[href="/reklamacia-online"],
   body.product-detail-body .buy-now {
@@ -2977,4 +2976,47 @@ body.product-detail-body .related-section-stacked .accessory-grid {
     padding:13px; border-radius:14px; margin:0; min-height:0; box-shadow:none;
   }
   body.product-detail-body .detail-hero-card .purchase-panel { padding:15px; border-radius:15px; margin-top:0; box-shadow:0 4px 12px #18396810; }
+}
+
+body.product-detail-body .purchase-panel .delivery-box {
+  display:grid; gap:5px; padding:10px; margin:6px 0; min-width:0;
+  background:#f2f8fc; border:0; border-radius:12px; color:#102e4c; line-height:1.4;
+}
+.delivery-method, .delivery-estimate {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:5px; font-size:15px;
+}
+.delivery-method select {
+  max-width:100%; min-height:40px; padding:4px; background:white;
+  border:1px solid #c9daea; border-radius:8px; color:inherit; font:inherit;
+}
+.delivery-method b, .delivery-estimate strong { white-space:nowrap; }
+.delivery-box [data-delivery-gap] { display:block; font-size:14px; color:#00683e; }
+.delivery-estimate { margin-top:8px; border-top:1px solid #d5e4ed; padding-top:7px; }
+.delivery-box .delivery-estimate strong { font-size:1.12rem; color:#071b3a; }
+.delivery-box small { font-size:13px; color:#425c72; }
+.offer-reason { font-size:.94rem; line-height:1.35; }
+.offer-detail { color:#045a87; font-size:1rem; font-weight:650; text-underline-offset:3px; padding:8px 0; }
+.print-costs { display:none; }
+[data-pc-detail] .print-costs:not(:empty) {
+  display:grid; order:-1; gap:9px; width:100%; padding:14px 0 18px;
+  border-top:var(--hairline); font-size:var(--minor); line-height:1.35;
+}
+.print-costs > :is(a,div) {
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px;
+  color:#334f69; padding-bottom:6px; text-decoration:none;
+  background:linear-gradient(to right,#849db4 var(--cost),#e8eff5 var(--cost)) left bottom / 100% 3px no-repeat;
+}
+.print-costs > div {
+  color:#00683e; font-weight:700;
+  background-image:linear-gradient(to right,#008957 var(--cost),#e8eff5 var(--cost));
+}
+.print-costs a:hover { text-decoration:underline; }
+
+body.product-detail-body .purchase-panel .purchase-status span { font-size:15px; color:#344e69; font-weight:550; }
+body.product-detail-body .purchase-panel .purchase-status strong { font-size:17px; }
+@media (max-width:760px), (hover:none) and (pointer:coarse) {
+  .delivery-method select { font-size:16px; }
+  body.product-detail-body .product-info > .purchase-decision { order:4; }
+  body.product-detail-body .purchase-decision span { font-size:14px; }
 }

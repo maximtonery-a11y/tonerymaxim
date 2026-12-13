@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import FloatingAdvisor from '../components/FloatingAdvisor.astro';
 import Header from '../components/Header.astro';
 import SeoHead from '../components/SeoHead.astro';
 import { permissionsPolicy } from '../lib/permissions-policy';
@@ -74,6 +75,7 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
         </form>
       </section>
     </main>
+    <FloatingAdvisor />
   </div></body>
 </html>
 <style>

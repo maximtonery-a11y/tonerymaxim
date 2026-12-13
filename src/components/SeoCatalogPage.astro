@@ -20,7 +20,7 @@ type Faq = { question: string; answer: string };
 type ContentSection = { heading: string; paragraphs: string[]; bullets?: string[] };
 type CommerceBenefit = { icon: string; title: string; detail: string; dispatch?: boolean; compatibleOnly?: boolean };
 type TypeComparison = { key: "compatible" | "original" | "renovated"; title: string; description: string; benefit: string; suitable: string };
-type RecommendationCard = { title: string; text: string; href?: string };
+type RecommendationCard = { title: string; text: string; href?: string; action?: string };
 type LinkGroup = { heading: string; intro?: string; links: EntityLink[] };
 type Pagination = { page: number; totalPages: number; pageSize: number; basePath: string };
 type ExpertGuide = {
@@ -56,6 +56,7 @@ interface Props {
   pagination?: Pagination;
   productFirst?: boolean;
   productTypeFilters?: boolean;
+  availability?: { count: number; selected: boolean; href: string };
   commerceBenefits?: CommerceBenefit[];
   typeComparison?: TypeComparison[];
   recommendationCard?: RecommendationCard;
@@ -85,6 +86,7 @@ const {
   pagination,
   productFirst = false,
   productTypeFilters = false,
+  availability,
   commerceBenefits = [],
   typeComparison = [],
   recommendationCard,
@@ -293,11 +295,23 @@ const jsonLd = [
                 <p class="eyebrow">Aktuálna ponuka</p>
                 <h2>{notFound ? "Stránka sa nenašla" : `${skCount(products.length, "produkt", "produkty", "produktov")} v ponuke`}</h2>
               </div>
+              {availability && <a class="model-stock" href={availability.href} aria-current={availability.selected ? "true" : undefined}>
+                {availability.selected ? "Zobraziť aj na objednávku" : `Iba skladom (${availability.count})`}
+              </a>}
               {!notFound && products.length > shownProducts.length && (
                 <a href={`/produkty?s=${encodeURIComponent(heading)}`}>Zobraziť celý katalóg</a>
               )}
             </div>
 
+            {productFirst && recommendationCard && (
+              <article class="seo-recommendation-card model-offer">
+                <div>
+                  <h3>{recommendationCard.title}</h3>
+                  <p>{recommendationCard.text}</p>
+                </div>
+                {recommendationCard.href && <a href={recommendationCard.href}>{recommendationCard.action || "Zobraziť odporúčaný toner"}</a>}
+              </article>
+            )}
             {shownProducts.length > 0 ? (
               <>
                 <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť</span><span>Cena</span></div>
@@ -418,22 +432,6 @@ const jsonLd = [
                   </article>
                 ))}
               </div>
-            </div>
-          </section>
-        )}
-
-        {productFirst && recommendationCard && (
-          <section class="seo-recommendation-section" aria-labelledby="seo-recommendation-title">
-            <div class="wrap">
-              <article class="seo-recommendation-card">
-                <span aria-hidden="true">★</span>
-                <div>
-                  <p class="eyebrow">Odporúčame</p>
-                  <h2 id="seo-recommendation-title">{recommendationCard.title}</h2>
-                  <p>{recommendationCard.text}</p>
-                </div>
-                {recommendationCard.href && <a href={recommendationCard.href}>Zobraziť odporúčaný toner</a>}
-              </article>
             </div>
           </section>
         )}

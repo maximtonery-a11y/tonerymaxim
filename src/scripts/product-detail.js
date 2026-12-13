@@ -4,7 +4,8 @@ import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant } from "../lib/product-chip.ts";
 import { bindPrinterCheck } from "./product-printer-check.js";
 import { getDispatchMessage, refreshDispatchMessages } from "./dispatch-message.js";
-import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../lib/product-availability.ts";
+import { lineEstimate } from "./product-estimate.js";
+import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../lib/product-availability.ts";
 
 (() => {
   const TM_PRODUCT_PLACEHOLDER_IMAGE = "/images/tm-product-placeholder-box.jpg";
@@ -230,10 +231,31 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
     return isAvailableNow(product);
   }
 
-  function deliveryMissing(product) {
-    const price = Number(product.price || 0);
-    const missing = Math.max(0, 29 - price);
-    return missing > 0 ? `Do dopravy zdarma chýba ${moneyPlain(missing)} €` : "Na tento produkt platí doprava zdarma";
+  function bindDeliveryEstimate(root, product, qtyInput) {
+    const box = root.querySelector(".delivery-box");
+    const method = box.querySelector("select");
+    const stock = root.querySelector(".purchase-status [data-tm-dispatch-message]");
+    const bulk = hasCompatibleBulkDiscount(product);
+    function refresh() {
+      const { qty, total, missing } = lineEstimate(product.price, qtyInput.value, bulk);
+      const shipping = missing ? Number(method.value) : 0;
+      const amount = cents => moneyPlain(cents / 100) + " €";
+      box.querySelector("[data-delivery-gap]").textContent = missing
+        ? "Do dopravy zdarma chýba " + amount(missing)
+        : "Doprava zdarma od 29 € po zľavách";
+      box.querySelector("[data-delivery-total]").textContent = amount(total + shipping);
+      box.querySelector("[data-delivery-fee]").textContent = shipping ? amount(shipping) : "Zadarmo";
+      if (isProductInStock(product)) {
+        const split = Number(product.stock_quantity) > 0 && qty > Number(product.stock_quantity);
+        stock.toggleAttribute("data-tm-dispatch-static", split);
+        stock.textContent = split ? orderFulfilmentText(product, qty) : dispatchText(product);
+      }
+    }
+    method.addEventListener("change", refresh);
+    qtyInput.addEventListener("input", refresh);
+    qtyInput.addEventListener("change", refresh);
+    root.querySelectorAll("[data-qty-plus],[data-qty-minus]").forEach(btn => btn.addEventListener("click", refresh));
+    refresh();
   }
 
   function hasCompatibleBulkDiscount(product) {
@@ -803,9 +825,18 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
           </div>
 
           <div class="delivery-box">
-            <strong>🚚 Doručenie od 2,90 €</strong>
-            <strong>🎁 Doprava zdarma od 29 € po zľavách</strong>
-            <span>${esc(deliveryMissing(product))}</span>
+            <div class="delivery-method">
+              <select aria-label="Spôsob dopravy pre odhad ceny">
+                <option value="290">Výdajné miesto / box</option>
+                <option value="390">Kuriér na adresu</option>
+              </select>
+              <b data-delivery-fee></b>
+            </div>
+            <div aria-live="polite">
+              <b data-delivery-gap></b>
+              <div class="delivery-estimate">Spolu s dopravou <strong data-delivery-total></strong></div>
+            </div>
+            <small>Odhad pre tento produkt bez osobných zliav.</small>
           </div>
 
           <label for="tm-product-quantity">Množstvo</label>
@@ -944,6 +975,8 @@ import { isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../li
     root.querySelector("[data-qty-plus]")?.addEventListener("click", () => {
       qtyInput.value = String(Math.min(99, Number(qtyInput.value || 1) + 1));
     });
+
+    bindDeliveryEstimate(root, product, qtyInput);
 
     function addCurrentProductAndConfirm(button) {
       addToCart(product, qtyInput.value);

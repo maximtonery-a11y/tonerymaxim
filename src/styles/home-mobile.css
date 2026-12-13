@@ -95,7 +95,9 @@
     cursor:pointer;
     padding:0;
   }
-  .tm-search-camera { background:linear-gradient(#d0dbe7,#d0dbe7) left center / 1px 24px no-repeat; }
+  .tm-search-camera { background:linear-gradient(#d0dbe7,#d0dbe7) right center / 1px 24px no-repeat; }
+  .tm-mobile-hero-search input { margin-left:8px; }
+  .tm-mobile-hero-search input:first-child { margin-left:16px; }
   .tm-mobile-hero-search svg { width:22px; height:22px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; }
   .tm-mobile-search-examples {
     display:grid;
@@ -251,7 +253,7 @@
 
 }
 
-/* Keep room for the assistant below the five links on shorter phones. */
+/* Compact vertical spacing on shorter phones. */
 @media (max-width: 700px) and (max-height: 840px) {
   .tm-mobile-content { padding-top:64px; }
   .tm-mobile-hero-search { min-height:50px; }
@@ -260,11 +262,7 @@
   .tm-home-brands { margin-top:10px; }
   .tm-home-brands a { min-height:60px; }
 }
-@media (max-width: 700px) and (max-height: 780px) {
-  .tm-home-brands, .tm-mobile-reviews { margin-right:58px; }
-  .tm-home-brands { gap:3px; }
-  .tm-home-brands a { font-size:clamp(9px,2.7vw,13px); }
-  .tm-home-brands h2 { font-size:clamp(15px,4.2vw,20px); }
+@media (max-width: 340px) {
   .tm-mobile-reviews { flex-wrap:wrap; gap:3px; }
   .tm-mobile-reviews [data-shop-detail] { flex:1; min-width:64px; }
 }

@@ -620,3 +620,19 @@
 .model-recovery button { padding:12px 20px; font:inherit; font-weight:700; background:#0b2444; color:white; border:0; border-radius:10px; cursor:pointer; }
 .seo-empty-state .model-recovery a { display:inline-block; margin-right:12px; padding:10px 0; color:#035b87; text-decoration:underline; background:none; border:0; }
 @media(max-width:880px) { .seo-catalog-page .seo-empty-state .model-recovery { grid-template-columns:1fr; } }
+.seo-catalog-products .seo-section-heading .model-stock {
+  display:inline-flex; align-items:center; min-height:44px; padding:6px 13px;
+  border:1px solid #aac9d9; border-radius:12px; color:#124769; background:white;
+}
+.seo-catalog-products .seo-section-heading .model-stock[aria-current] { background:#e9fcf3; color:#00683e; }
+.seo-recommendation-card.model-offer {
+  grid-template-columns:minmax(0,1fr) auto; gap:10px; padding:14px 18px; margin-bottom:12px;
+  background:#ebfbf4; border-radius:14px; box-shadow:none;
+}
+.model-offer h3 { margin:0; color:#075d41; font-size:1.04rem; line-height:1.35; }
+.model-offer p { overflow-wrap:anywhere; font-size:.94rem; }
+.seo-recommendation-card.model-offer a { background:none; color:#075d41; text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:760px) {
+  .seo-recommendation-card.model-offer { grid-template-columns:1fr; gap:3px; }
+  .seo-recommendation-card.model-offer a { justify-self:start; padding:10px 0; }
+}

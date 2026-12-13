@@ -13,36 +13,95 @@ function track(card, current, action) {
   });
 }
 
-function updateJump(link, eligible, count, stockPick, current) {
+const labels = { compatible: 'Kompatibilný', original: 'Originálny', renovated: 'Renovovaný' };
+const printCost = card => euro.format(unit(card)) + ' / 1 000 strán';
+
+function renderCosts(chart, ranked, current) {
+  chart.replaceChildren();
+  if (!ranked.length) return;
+  const title = document.createElement('b');
+  title.textContent = 'Cena tonera na 1 000 strán';
+  chart.append(title);
+  // Keep the viewed product in a short comparison even in large families.
+  const preview = ranked.slice(0, 4);
+  if (!preview.includes(current)) preview[3] = current;
+  for (const card of preview) {
+    const row = document.createElement(card === current ? 'div' : 'a');
+    const name = card.querySelector('h3').textContent.trim();
+    if (card !== current) row.href = card.querySelector('[data-compare-link]').getAttribute('href');
+    row.title = name;
+    const label = labels[card.dataset.kind];
+    const variant = name.match(/hatona|patent free/i)?.[0];
+    const pages = number.format(Number(card.dataset.pages));
+    row.textContent = [label, variant, '·', pages + ' str.'].filter(Boolean).join(' ');
+    const amount = document.createElement('b');
+    amount.textContent = euro.format(unit(card));
+    row.append(amount);
+    row.style.setProperty('--cost', (unit(card) / unit(preview.at(-1)) * 100) + '%');
+    chart.append(row);
+  }
+}
+
+function updateJump(link, eligible, count, stockPick, current, ranked) {
   link.replaceChildren();
   link.classList.remove('has-saving');
+  link.parentElement.querySelector('.offer-detail')?.remove();
+  const kind = current.dataset.kind;
+  const cheaperPrint = ranked.filter(c => unit(c) < unit(current) && Number(c.dataset.saving) > 0);
+  const preferred = kind === 'original' || kind === 'renovated'
+    ? cheaperPrint.find(c => c.dataset.kind === 'compatible')
+      || (kind === 'original' && cheaperPrint.find(c => c.dataset.kind === 'renovated'))
+    : null;
+  const original = eligible.find(c => c.dataset.originalSaving);
+  const lowest = ranked.length && unit(ranked[0]) === unit(current) && unit(ranked.at(-1)) > unit(current);
+  const reason = document.createElement('b');
+  reason.className = 'offer-reason';
+  if (ranked.length && kind === 'renovated') reason.textContent = 'Renováciou sa znova využilo telo kazety';
+  else if (lowest && kind === 'compatible') reason.textContent = 'Odporúčame · najnižšia cena za stranu v porovnaní';
+  else if (preferred) reason.textContent = 'Lacnejšia tlač · ' + labels[preferred.dataset.kind].toLowerCase() + ' toner';
+  if (reason.textContent) link.append(reason);
+
   const cheaper = eligible.find(c => Number(c.dataset.delta) < 0);
   const efficient = eligible.filter(c => Number(c.dataset.saving) > 0)
     .sort((a,b) => unit(a) - unit(b))[0];
-  const original = eligible.find(c => c.dataset.originalSaving);
-  if (cheaper || original || efficient) {
+  const offer = preferred || (lowest && original ? null : cheaperPrint[0] || cheaper || efficient);
+  if (offer || original || lowest || reason.textContent) {
     const title = document.createElement('strong');
     const info = document.createElement('span');
-    if (cheaper || efficient) {
-      const offer = cheaper || efficient;
+    if (offer) {
       const item = JSON.parse(offer.querySelector('[data-buy]').dataset.buy);
       const delta = offer.querySelector('[data-confirmed] b').textContent;
       const rate = offer.querySelector('[data-confirmed] span')?.textContent;
-      title.textContent = cheaper ? delta : rate;
       const sameYield = offer.dataset.pages && offer.dataset.pages === current.dataset.pages;
       const capacity = sameYield ? 'Rovnaká výťažnosť ' + offer.querySelector('dd').textContent
         : offer.querySelector('.comparison-change').textContent;
-      info.textContent = [item.name, euro.format(item.price), capacity, cheaper ? rate : delta,
-        offer.querySelector('.comparison-stock b').textContent].filter(Boolean).join(' · ');
-    } else {
+      if (ranked.length && !sameYield) {
+        title.textContent = rate || delta;
+        info.textContent = [item.name, euro.format(item.price), capacity, printCost(offer),
+          offer.querySelector('.comparison-stock b').textContent].filter(Boolean).join(' · ');
+      } else {
+        title.textContent = Number(offer.dataset.delta) < 0 ? delta : rate;
+        info.textContent = [item.name, euro.format(item.price), capacity, ranked.length ? printCost(offer) : rate,
+          offer.querySelector('.comparison-stock b').textContent].filter(Boolean).join(' · ');
+      }
+      const detail = document.createElement('a');
+      detail.className = 'offer-detail';
+      detail.href = offer.querySelector('[data-compare-link]').getAttribute('href');
+      detail.textContent = 'Pozrieť variant za ' + euro.format(item.price) + ' →';
+      link.after(detail);
+    } else if (original) {
       const saving = Number(original.dataset.originalSaving);
-      title.textContent = 'Oproti originálu rovnakej kapacity šetríte ' + euro.format(saving)
-        + ' (' + number.format(saving * 10000 / price(original)) + ' %)';
-      info.textContent = original.querySelector('h3').textContent + ' · ' + euro.format(price(original) / 100);
+      title.textContent = 'O ' + euro.format(saving) + ' menej než za originál';
+      info.textContent = ranked.length
+        ? printCost(current) + ' namiesto ' + printCost(original) + '. Rovnaká výťažnosť ' + number.format(Number(current.dataset.pages)) + ' strán.'
+        : original.querySelector('h3').textContent + ' · ' + euro.format(price(original) / 100);
+    } else {
+      title.textContent = printCost(current);
+      info.textContent = 'Výpočet podľa deklarovanej výťažnosti pri kúpe jedného kusu.';
     }
     link.classList.add('has-saving');
     link.append(title, info);
-    if (cheaper && stockPick && stockPick !== current && Number(stockPick.dataset.delta) < 0) {
+    if (stockPick && stockPick !== current && stockPick !== offer && (!available(current) || Number(stockPick.dataset.delta) < 0)) {
       const quick = document.createElement('span');
       quick.className = 'stock-choice';
       const heading = document.createElement('b');
@@ -76,6 +135,9 @@ export function bindComparisons(root, product, addToCart) {
   const grid = section?.querySelector('.comparison-grid');
   const current = section?.querySelector('.viewed');
   const cards = [...(section?.querySelectorAll('.comparison-card') || [])];
+  const chart = document.createElement('div');
+  chart.className = 'print-costs';
+  if (section) root.querySelector('.product-gallery')?.append(chart);
   const more = section?.querySelector('[data-more]');
   const narrow = matchMedia('(max-width:820px), (pointer:coarse) and (max-height:600px)');
   let expanded = false;
@@ -161,7 +223,10 @@ export function bindComparisons(root, product, addToCart) {
       }
     }
 
-    updateJump(jump, eligible, visible.length + 1, stockPick, current);
+    const ranked = root.dataset.productMaterial === 'toner' && eligible.length && sameMeasure && current.dataset.measure === 'pages'
+      ? offers.slice().sort((a,b) => unit(a) - unit(b)) : [];
+    renderCosts(chart, ranked, current);
+    updateJump(jump, eligible, visible.length + 1, stockPick, current, ranked);
     display();
   }
   update();
