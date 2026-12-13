@@ -181,6 +181,27 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
     const count = root.querySelector("[data-printer-count]");
 
     let printers = [];
+    let allModels = [];
+    const series = root.querySelector("[data-series]");
+    const seriesLabel = root.querySelector("[data-series-label]");
+
+    function family(title) {
+      const model = mobilePrinterTitle(title, brand);
+      const prefix = model.match(/^(?:i-SENSYS|PIXMA|imageCLASS|DeskJet|LaserJet|WorkCentre|EcoTank|[a-z]+(?=-|\d|\s))/i)?.[0];
+      return prefix?.toUpperCase() || "Ostatné";
+    }
+
+    function chooseSeries() {
+      const key = series?.value || "";
+      printers = key ? allModels.filter(p => p.series === key) : allModels;
+      setSelectedPrinter("");
+      if (seriesLabel) seriesLabel.textContent = key ? " · " + key : "";
+      if (count) count.textContent = printers.length + " modelov v zozname";
+      if (status) status.textContent = "Počet modelov vo výbere – " + printers.length;
+      renderPopularGrid();
+    }
+    series?.addEventListener("change", chooseSeries);
+
     let selectedPrinter = "";
 
     function setSelectedPrinter(title) {
@@ -271,6 +292,14 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error(data.error || "Nepodarilo sa načítať modely");
         printers = Array.isArray(data.printers) ? data.printers : [];
+        if (series) {
+          allModels = printers.map(p => ({...p, series: family(p.title)}));
+          const groups = new Map();
+          for (const p of allModels) groups.set(p.series, (groups.get(p.series) || 0) + 1);
+          const ranked = [...groups].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0], "sk"));
+          for (const [key, size] of ranked) series.add(new Option(key + " (" + size + ")", key));
+          series.disabled = groups.size < 2;
+        }
         globalBrands = Array.isArray(data.brands) ? data.brands : globalBrands;
         renderPopularGrid();
         if (popularGrid?.hasAttribute("aria-busy") && !popularGrid.childElementCount) {
@@ -292,11 +321,15 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
     input?.addEventListener("input", () => {
       selectedPrinter = "";
       if (clearButton) clearButton.hidden = !input.value;
-      if (submitButton) submitButton.disabled = true;
-      renderSuggestionList(filterPrinters(input.value));
+      const matches = filterPrinters(input.value);
+      if (submitButton) submitButton.disabled = !input.value.trim() || !matches.length;
+      renderSuggestionList(matches);
     });
 
     input?.addEventListener("focus", () => renderSuggestionList(filterPrinters(input.value)));
+    input?.addEventListener("keydown", event => {
+      if (event.key === "Escape" && suggestions) suggestions.hidden = true;
+    });
 
     input?.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
@@ -304,7 +337,9 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
       if (!target) return;
       event.preventDefault();
       const match = printers.find((printer) => exactPrinterName(printer, target));
-      window.location.href = match?.url || printerUrl(target, brand);
+      const results = match ? [match] : filterPrinters(target);
+      if (results.length !== 1) return renderSuggestionList(results);
+      window.location.href = results[0].url || printerUrl(results[0].title, brand);
     });
 
     suggestions?.addEventListener("click", (event) => {
@@ -313,7 +348,9 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
       const target = button.dataset.printerChoice || "";
       if (!target) return;
       const match = printers.find((printer) => exactPrinterName(printer, target));
-      window.location.href = match?.url || printerUrl(target, brand);
+      const results = match ? [match] : filterPrinters(target);
+      if (results.length !== 1) return renderSuggestionList(results);
+      window.location.href = results[0].url || printerUrl(results[0].title, brand);
     });
 
     clearButton?.addEventListener("click", () => {
@@ -329,7 +366,9 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
       const target = selectedPrinter || input?.value?.trim();
       if (!target) return;
       const match = printers.find((printer) => exactPrinterName(printer, target));
-      window.location.href = match?.url || printerUrl(target, brand);
+      const results = match ? [match] : filterPrinters(target);
+      if (results.length !== 1) return renderSuggestionList(results);
+      window.location.href = results[0].url || printerUrl(results[0].title, brand);
     });
 
     root.querySelector("[data-open-brand-list]")?.addEventListener("click", () => {

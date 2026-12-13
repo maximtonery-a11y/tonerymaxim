@@ -21,6 +21,7 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
       <a class="back" href="/">← Späť na vyhľadávanie</a>
       <section aria-labelledby="label-heading">
         <h1 id="label-heading">Nájdite náplň fotoaparátom</h1>
+        <p data-product-check hidden>Overujete produkt <strong></strong>. Odfotografujte štítok tlačiarne alebo pôvodnej náplne. Ak vo výsledkoch tento produkt nenájdete, <a>požiadajte nás o overenie</a>.</p>
         <p>Namierte na model tlačiarne alebo kód tonera, atramentovej náplne či valca. Po rozpoznaní vám zobrazíme našu ponuku.</p>
         <div class="capture" data-photo-controls hidden>
           <button type="button" class="primary" data-live-start aria-controls="live-camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5"/></svg>
@@ -149,6 +150,14 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
 </style>
 <script>
   import '../scripts/label-search-ui';
+
+  const context = document.querySelector<HTMLElement>("[data-product-check]");
+  const sku = new URLSearchParams(location.search).get("produkt");
+  if (context && sku && /^[a-z0-9._-]{1,60}$/i.test(sku)) {
+    context.querySelector("strong")!.textContent = sku;
+    context.querySelector("a")!.href = "/kontakt?produkt=" + encodeURIComponent(sku) + "#tm-contact-form";
+    context.hidden = false;
+  }
 
   interface ScannerInstallPrompt extends Event {
     prompt(): Promise<unknown>;

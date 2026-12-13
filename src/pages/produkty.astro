@@ -93,6 +93,8 @@ const pageHref = (page: number) => {
   return queryString ? `/produkty?${queryString}` : "/produkty";
 };
 
+import { catalogThumbnail } from "../lib/catalog-thumbnail";
+import { purchaseHint } from "../lib/purchase-options";
 let initialCatalog: any = null;
 try {
   const cache = await getProductsCache();
@@ -140,7 +142,8 @@ try {
     attributes: Array.isArray(product.attributes) ? product.attributes : [],
     attributes_all: Array.isArray(product.attributes_all) ? product.attributes_all : Array.isArray(product.attributes) ? product.attributes : [],
   });
-  const products = mainFiltered.slice(start, start + 12).map(slim);
+  const batch = mainFiltered.slice(start, start + 12);
+  const products = batch.map(item => ({ ...slim(item), row_thumbnail: catalogThumbnail(item.image), purchase_hint: purchaseHint(item,batch) }));
   // Špeciálne varianty sa nezobrazujú ako návrhy. Sú dostupné iba po ich
   // výslovnom zadaní vo vyhľadávaní.
   const special_variants: any[] = [];

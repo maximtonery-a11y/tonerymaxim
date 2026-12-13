@@ -1,4 +1,5 @@
 ---
+import { purchaseHint } from "../lib/purchase-options";
 import { productSpecifications } from '../lib/product-information';
 import { bundleValues, type selectProductAlternatives } from '../lib/product-alternatives';
 import type { TmProduct } from '../lib/tm-products-cache';
@@ -11,13 +12,8 @@ interface Props {
 const {baseline:b, candidates, specs} = Astro.props;
 const p=b.product;
 const {yields, facts, codes}=specs;
-const {total, higher}=bundleValues(b,candidates,yields);
-const higherYields=higher ? productSpecifications(higher).yields : [];
-const numbers=(n:string)=>Number(n.replace(/\s/g,''));
-const delta=yields.map(y=>numbers(higherYields.find(o=>o.key===y.key)?.pages || '')-numbers(y.pages));
-const black=delta[yields.findIndex(y=>y.key==='black')];
-const others=delta.filter((_,i)=>yields[i].key!=='black');
-const upgrade=higher && black>0 && others.length===3 && others[0]>0 && others.every(n=>n===others[0]);
+const {total}=bundleValues(b,candidates,yields);
+const hint=purchaseHint(p,candidates);
 const euro=new Intl.NumberFormat('sk-SK',{style:'currency',currency:'EUR'});
 const money=(value:number)=>euro.format(value);
 const count=(n:number)=>n.toLocaleString('sk-SK');
@@ -30,7 +26,7 @@ const field=(key:string)=>facts.find(f=>f.label===key)?.value;
 const code=codes.length===1 ? codes[0] : String(p.name).match(/^SHARP originál toner (MX-61GT[BCM]B) /i)?.[1] || String(p.name).match(/^\S+\s+([a-z0-9-]*\d[a-z0-9-]*)\b/i)?.[1];
 const brand=field('Značka');
 const materialNotes:Record<string,string[]>={
-  drum:['Kedy vymeniť optický valec','Valec prenáša obraz pri tlači. Vymeňte ho pri výzve na výmenu valca. Ak dochádza toner, skontrolujte označenie tonerovej kazety.'],
+  drum:['Kedy vymeniť optický valec','Samostatný optický valec neobsahuje toner. Vymeňte ho pri výzve na výmenu valca. Ak dochádza toner, skontrolujte označenie tonerovej kazety.'],
   waste:['Kedy potrebujete nádobku','Zachytáva zvyškový toner. Pri hlásení o plnej nádobke porovnajte kód dielu s označením v tlačiarni.'],
   belt:['Kedy vymeniť prenosový pás','Pri výzve na výmenu pásu overte model tlačiarne a označenie pôvodného dielu.'],
   fuser:['Kedy vymeniť zapekaciu jednotku','Jednotka teplom fixuje toner na papier. Pri výzve tlačiarne skontrolujte označenie dielu a napätie.']
@@ -63,10 +59,10 @@ const rows=[
     {yields.map(y=><div><dt data-swatch={y.key}>{y.name}</dt><dd>{y.code}</dd><dd>{y.pages} strán</dd></div>)}
   </dl> : <dl class="pc-spec">{rows.slice(0,6).map(([k,v])=><div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
   {total && total>0 ? <p class="bundle-value">Ušetríte <b>{money(total/100-price)}</b> oproti kúpe štyroch farieb samostatne za {money(total/100)}.</p> : null}
-  {upgrade && higher ? <a class="decision-guide upgrade" href={'/produkt/'+encodeURIComponent(higher.slug)}>
-    <b>{Number(higher.price)>price ? 'Viac strán za príplatok '+money(Number(higher.price)-price) : 'Vyššia výťažnosť'}</b>
-    Vytlačíte až o {count(black)} čiernych strán viac a o {count(others[0])} strán viac pri každej ďalšej farbe.
-    <u>Pozrieť {higher.name.split(" CMYK")[0]} · {money(higher.price)} →</u>
+  {hint ? <a class="decision-guide upgrade" href={'/produkt/'+encodeURIComponent(hint.slug)}>
+    <b>{hint.title}</b>
+    {hint.text}
+    <u>Pozrieť {hint.name} →</u>
   </a> : <div class="decision-guide"><b>{note[0]}</b>{note[1]}</div>}
   {brand && <span hidden data-brand={brand} data-pack={specs.pack}></span>}
 </section>

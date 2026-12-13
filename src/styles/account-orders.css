@@ -17,3 +17,16 @@
 .account-reorder-preview button:disabled{opacity:.55;cursor:not-allowed}
 .account-order-more summary{padding:12px 0;color:#0864c7;cursor:pointer}
 @media(max-width:620px){.account-reorder-preview{padding:14px}.account-reorder-items>li{flex-direction:column;gap:6px}.account-orders-pagination>a{flex:1;text-align:center}.account-order-actions{flex-wrap:wrap}}
+.history-find { display:grid; gap:8px; color:#142d49; font-weight:700; }
+.history-find input { width:100%; min-width:0; border:1px solid #b5cbe0; border-radius:12px; padding:12px; font-size:16px; }
+.history-find p { margin:0; font-size:14px; }
+.history-find a { display:block; padding:10px 0; border-bottom:1px solid #dfeaf4; color:#00578f; text-decoration:underline; overflow-wrap:anywhere; }
+.history-find :is(p,div):empty, .history-find [hidden], .account-orders-list [data-account-order][hidden] {display:none!important}
+.account-orders-list [data-account-order] {scroll-margin-top:125px}
+.account-orders-list [data-account-order]:target {outline:2px solid #138358}
+.account-orders-list .order-date-total {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.account-orders-list .order-date-total .account-list-row {display:grid;gap:3px;padding:6px 0;min-height:0}
+.account-orders-list .order-date-total .account-list-row:last-child {text-align:right;justify-content:end}
+.account-orders-list .order-tax summary, .account-orders-list .account-order-more summary {color:#07588c;font-size:14px;cursor:pointer;font-weight:650;padding:9px 0}
+.account-orders-list .account-reorder-status:empty {display:none}
+.account-orders-list .account-order-actions .tm-btn.is-dark[data-reorder-start] {background:#00794d;color:white}

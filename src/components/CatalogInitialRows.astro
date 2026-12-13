@@ -1,6 +1,7 @@
 ---
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
-import { storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
+import { catalogThumbnail } from "../lib/catalog-thumbnail";
+import { drumNotice, storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { shippingWindow } from "../scripts/dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability";
 
@@ -112,7 +113,9 @@ const specialGroups = [
   previousGroup = type.key;
   const color = product.color || "Neuvedené";
   const capacity = product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené";
-  const photo = storefrontImage(product.image, product.product_type_key, product.name);
+  const photo = catalogThumbnail(product.image) || storefrontImage(product.image, product.product_type_key, product.name);
+  const tip = product.purchase_hint;
+  const notice = drumNotice(product);
   const rating = productRating(product);
   const dispatch = dispatchInfo(product);
   const pagePrice = costPerPage(product);
@@ -139,7 +142,10 @@ const specialGroups = [
           {illustration(photo) && <small class="tm-illustration">Ilustračné</small>}
         </a>
         <div class="tm-row-main">
-          <h2><a href={productDetailUrl(product)}>{product.name}</a></h2>
+          <h2 aria-label={tip || notice ? product.name : undefined}><a href={productDetailUrl(product)}>{product.name}</a>
+            {notice && <small class="part-note">{notice}</small>}
+            {tip && <a class="offer-link" href={'/produkt/'+encodeURIComponent(tip.slug)}><b>{tip.title} →</b> {tip.text}</a>}
+          </h2>
           {rating && <a class="item-stars" href={productDetailUrl(product)+"#recenzie"}>★ {rating.label}</a>}
           <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Overíme vhodnosť podľa modelu."}</p>
           <div class="tm-row-info-line">

@@ -917,6 +917,13 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (summaryVat) summaryVat.textContent = money(vatTotals.tax);
     document.querySelector("[data-summary-total]").textContent = money(total);
 
+    const estimate = document.querySelector("[data-contact-estimate]");
+    if (estimate) {
+      estimate.hidden = !tmBenefitsReady || !cart.length;
+      estimate.textContent = "Tovar " + money(goodsAfterDiscounts) + " · " + shipping.label +
+        " " + (shippingPrice ? money(shippingPrice) : "zadarmo") +
+        (paymentPrice ? " · " + payment.label + " " + money(paymentPrice) : "") + " · Spolu " + money(total);
+    }
     const mobileTotal = document.querySelector("[data-mobile-total]");
     if (mobileTotal) mobileTotal.textContent = money(total);
 
@@ -1152,6 +1159,15 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const selectedPickup = getSelectedPickup();
 
     if (!box || !summary || !button) return;
+    const advance = document.querySelector('[data-checkout-next="billing"]');
+    if (advance) {
+      const action = needsPickup && !selectedPickup
+        ? (shipping === "dpd_box" ? "Vybrať DPD box" : isGlsPickupShipping(shipping) ? "Vybrať miesto GLS" : "Vybrať miesto DPD")
+        : "Pokračovať na fakturačné údaje";
+      advance.textContent = action + " →";
+      const activeBar = document.querySelector('[data-bar-next][data-step="delivery"]');
+      if (activeBar) activeBar.textContent = action;
+    }
 
     if (!needsPickup) {
       box.hidden = true;
@@ -2033,6 +2049,13 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       button.addEventListener("click", () => {
         if (!isCheckoutMobileLayout()) return;
         const currentStep = button.closest("[data-checkout-step]");
+        if (currentStep?.dataset.checkoutStep === "delivery" && needsPickupShipping(getSelected("shipping")) && !getSelectedPickup()) {
+          const chooser = document.querySelector("[data-open-pickup-widget]");
+          if (chooser && !chooser.disabled) {
+            chooser.click();
+            return;
+          }
+        }
         if (currentStep && !validateMobileCheckoutStep(currentStep)) return;
         if (currentStep?.dataset.checkoutStep === "delivery") tmDeliveryStepConfirmed = true;
         refreshCheckoutProgress();

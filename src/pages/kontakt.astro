@@ -48,6 +48,11 @@ import SeoHead from "../components/SeoHead.astro";
   <script>
     const form = document.getElementById("tm-contact-form");
     const status = document.getElementById("tm-contact-status");
+    const sku = new URLSearchParams(location.search).get("produkt");
+    const message = form?.querySelector<HTMLTextAreaElement>("textarea[name=message]");
+    if (message && !message.value && sku && /^[a-z0-9._-]{1,60}$/i.test(sku)) {
+      message.value = "Prosím o overenie produktu " + sku + " pre moju tlačiareň ";
+    }
     form?.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!(form instanceof HTMLFormElement) || !status) return;

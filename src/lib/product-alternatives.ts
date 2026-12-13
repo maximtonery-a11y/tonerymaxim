@@ -58,7 +58,8 @@ function profile(product: TmProduct) {
   const code = cartridgeCode(product, brand);
   const name = fold(product.name);
   const capacity = String(product.capacity || product.kapacita || product.page_yield || product.yield || '').trim();
-  const volumes = [...capacity.matchAll(/(?:^|[^\d.,])(\d+(?:[.,]\d+)?)\s*ml\b/gi)];
+  const volumeText = capacity.replace(/(\d)[\s\u00a0\u202f]+(?=\d{3}(?:[.,]\d+)?\s*ml\b)/gi, '$1');
+  const volumes = [...volumeText.matchAll(/(?:^|[^\d.,])(\d+(?:[.,]\d+)?)\s*ml\b/gi)];
   const hasVolume = /\bml\b|\dml\b/i.test(capacity);
   const ml = volumes.length === 1 && !/\d\s*[-–—+]\s*\d/.test(capacity) ? Number(volumes[0][1].replace(',', '.')) : null;
   const size = packSize(product);
@@ -81,7 +82,7 @@ function profile(product: TmProduct) {
 type Profile = ReturnType<typeof profile>;
 // As in the printer index, replacement of the catalogue releases the old rows.
 const profiles = new WeakMap<TmProduct, Profile>();
-function candidateProfile(product: TmProduct) {
+export function candidateProfile(product: TmProduct) {
   let result = profiles.get(product);
   if (!result) {
     result = profile(product);

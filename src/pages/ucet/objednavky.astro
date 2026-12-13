@@ -40,19 +40,28 @@ const orders = result?.orders || [];
       {error ? <section class="account-panel account-orders-error" role="alert"><h2>Objednávky sa nepodarilo načítať</h2><p>{error}</p><a class="tm-btn" href="/ucet/objednavky">Skúsiť znova</a></section> : orders.length ? (
         <div class="account-section-grid account-orders-list">
           <p class="account-order-count">Celkom objednávok: <strong>{result!.total}</strong> · Stránka {result!.page} z {result!.totalPages}</p>
+          <div class="history-find" data-pages={result!.totalPages} data-page={result!.page}>
+            <label for="order-query">Nájsť objednávku</label>
+            <input id="order-query" type="search" autocomplete="off" placeholder="Číslo objednávky, názov alebo kód" />
+            <p role="status" data-order-count></p>
+            <div data-order-links></div>
+            {result!.totalPages > 1 && <button class="tm-btn is-outline" type="button" data-order-older hidden>Prehľadať aj ďalšie strany</button>}
+          </div>
           {orders.map((order) => (
-            <section class="account-list-card" data-account-order={order.id}>
+            <section class="account-list-card" id={"nakup-" + order.id} data-account-order={order.id}
+              data-order-key={[orderNumber(order), ...(order.line_items || []).flatMap(item => [safeText(item.name), "sku" in item ? safeText(item.sku) : ""])].join(" ")}>
               <div class="order-head">
                 <h3>{orderNumber(order)}</h3>
                 <span class="status-pill">{orderStatusLabel(order.status)}</span>
               </div>
-              <div class="account-list-row"><span>Dátum</span><strong>{formatDate(order.date_created)}</strong></div>
+              <div class="order-date-total"><div class="account-list-row"><span>Dátum</span><strong>{formatDate(order.date_created)}</strong></div>
               <div class="account-list-row"><span>Spolu s DPH</span><strong>{formatMoney(order.total, order.currency || "EUR")}</strong></div>
-              {accountOrderTotals(order).net !== null && <><div class="account-list-row"><span>Základ bez DPH</span><strong>{formatMoney(accountOrderTotals(order).net, order.currency || "EUR")}</strong></div>
-              <div class="account-list-row"><span>DPH</span><strong>{formatMoney(accountOrderTotals(order).tax, order.currency || "EUR")}</strong></div></>}
+              </div>
+              {accountOrderTotals(order).net !== null && <details class="order-tax"><summary>Rozpis DPH</summary><div class="account-list-row"><span>Základ bez DPH</span><strong>{formatMoney(accountOrderTotals(order).net, order.currency || "EUR")}</strong></div>
+              <div class="account-list-row"><span>DPH</span><strong>{formatMoney(accountOrderTotals(order).tax, order.currency || "EUR")}</strong></div></details>}
               {accountOrderTotals(order).refunded > 0 && <><div class="account-list-row"><span>Vrátené platby</span><strong>{formatMoney(accountOrderTotals(order).refunded, order.currency || "EUR")}</strong></div><div class="account-list-row"><span>Po odpočítaní vrátených platieb</span><strong>{formatMoney(accountOrderTotals(order).afterRefund, order.currency || "EUR")}</strong></div></>}
               <div class="order-preview">
-                {(order.line_items || []).slice(0, 6).map((item) => (
+                {(order.line_items || []).slice(0, 1).map((item) => (
                   <div class="order-item">
                     <span>{safeText(item.name)} × {item.quantity || 1}
                       {order.status === "completed" && !order.refunds?.length && Number(item.product_id)>0 && Number(item.total)>0 && !/kalendár/i.test(item.name || "") &&
@@ -61,7 +70,7 @@ const orders = result?.orders || [];
                     <strong>{formatMoney(orderLineGrossTotal(item), order.currency || "EUR")} s DPH</strong>
                   </div>
                 ))}
-                {(order.line_items || []).length > 6 && <details class="account-order-more"><summary>Zobraziť ďalších {(order.line_items || []).length - 6} položiek</summary>{(order.line_items || []).slice(6).map(item => <div class="order-item"><span>{safeText(item.name)} × {item.quantity || 1}
+                {(order.line_items || []).length > 1 && <details class="account-order-more"><summary>Ďalšie položky ({(order.line_items || []).length - 1})</summary>{(order.line_items || []).slice(1).map(item => <div class="order-item"><span>{safeText(item.name)} × {item.quantity || 1}
                       {order.status === "completed" && !order.refunds?.length && Number(item.product_id)>0 && Number(item.total)>0 && !/kalendár/i.test(item.name || "") &&
                         <a style="display:block;text-decoration:underline" href={"/produkt/"+Number(item.product_id)+"#hodnotit"}>Ohodnotiť produkt</a>}
                     </span><strong>{formatMoney(orderLineGrossTotal(item), order.currency || 'EUR')} s DPH</strong></div>)}</details>}
@@ -87,6 +96,7 @@ const orders = result?.orders || [];
     </AccountShell>
     <script>
       import "../../scripts/account-reorder";
+      import "../../scripts/order-history-search";
       // Open the existing price and stock preview. Adding items still needs confirmation.
       if (location.hash === "#zopakovat-poslednu") {
         document.querySelector<HTMLButtonElement>("[data-account-order] [data-reorder-start]")?.click();

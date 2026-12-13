@@ -7,7 +7,8 @@ import { productMaterial } from "../../../lib/product-alternatives";
 import { localPrinterImage } from "../../../lib/printer-images";
 import SeoCatalogPage from "../../../components/SeoCatalogPage.astro";
 import { canonRegionalPrinterAlias } from "../../../data/canon-regional-printer-guides";
-import { getProductsCache, isSpecialChipVariantProduct } from "../../../lib/tm-products-cache";
+import { isPrinterDevice, isPrinterSupply } from "../../../lib/printer-offers";
+import { getProductsCache } from "../../../lib/tm-products-cache";
 import {
   catalogStats,
   entitySlug,
@@ -107,7 +108,8 @@ const notFound = !printer;
 // Stránka tlačiarne je bežná ponuka, preto špecializované bezčipové,
 // OEM-čipové a Hatona varianty nezapočítavame ani do kariet, filtrov, štatistík
 // a SEO textov. Sú dostupné iba cez ich výslovné produktové vyhľadanie.
-const allProducts = (printer?.products || []).filter((product) => !isSpecialChipVariantProduct(product));
+const devices = (printer?.products || []).filter(isPrinterDevice);
+const allProducts = (printer?.products || []).filter(isPrinterSupply);
 const requestedType = String(Astro.url.searchParams.get("typ") || "").toLowerCase();
 const selectedType = ["compatible", "original", "renovated"].includes(requestedType) ? requestedType : "";
 const typedProducts = selectedType
@@ -622,4 +624,15 @@ const typeFacts = [
   commerceBenefits={commerceBenefits}
   typeComparison={typeComparison}
   recommendationCard={recommendationCard}
-/>
+>
+  {devices.length > 0 && !selectedType && !stockOnly && (
+    <aside slot="devices" class="printer-devices">
+      <strong>Samostatne predávané tlačiarne</strong>
+      {devices.map(p => <a href={`/produkt/${encodeURIComponent(p.slug)}`}>{p.name} →</a>)}
+    </aside>
+  )}
+</SeoCatalogPage>
+<style>
+  .printer-devices { margin-top: 20px; padding: 18px; border-top: 1px solid #d5e4ef; display: grid; gap: 8px; }
+  .printer-devices a { color:#005790; text-decoration:underline; }
+</style>

@@ -83,7 +83,7 @@ const colours = [
   { name: 'Purpurová', key: 'magenta', labels: ['purpurova','magenta','m'], suffix: /(?:\d|[-_])M$/i },
   { name: 'Žltá', key: 'yellow', labels: ['zlta','yellow','y'], suffix: /(?:\d|[-_])Y$/i },
 ];
-function colourYields(capacity: string, codes: string[]) {
+export function colourYields(capacity: string, codes: string[]) {
   const result: { name: string; key: string; pages: string; code?: string }[] = [];
   for (const part of capacity.split(/\s*[;,]\s*/)) {
     const match = normalize(part).trim().match(/^([a-z]+)\s*:\s*(\d[\d .,]*)\s*(?:stran(?:y|a)?|pages?)$/);

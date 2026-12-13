@@ -11,6 +11,7 @@ import PurchaseGuide from "./PurchaseGuide.astro";
 import { priorityBuyingGuide } from "../data/priority-buying-guides";
 import CatalogBenefits from "../components/CatalogBenefits.astro";
 import CatalogFilter from "./CatalogFilter.astro";
+import { purchaseHint } from "../lib/purchase-options";
 import CatalogInitialRows from "./CatalogInitialRows.astro";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { catalogStats, collectionJsonLd, type EntityLink, type TmProduct } from "../lib/seo-catalog";
@@ -325,7 +326,7 @@ const jsonLd = [
                 </div>}
                 <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a odoslanie</span><span>Cena s DPH</span></div>
                 <div class="catalog-list seo-catalog-list">
-                  <CatalogInitialRows products={shownProducts} />
+                  <CatalogInitialRows products={shownProducts.map(p => ({...p, purchase_hint: purchaseHint(p,shownProducts)}))} />
                 </div>
                 {pagination && pagination.totalPages > 1 && (
                   <nav class="catalog-pagination" aria-label="Stránkovanie produktov">
@@ -365,6 +366,7 @@ const jsonLd = [
                 </>)}
               </div>
             )}
+            <slot name="devices" />
           </div>
         </section>
 
