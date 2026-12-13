@@ -1,3 +1,9 @@
+export function drumNotice(product: Record<string, any>) {
+  const name = String(product.name || "");
+  return /(?:optick[ýéých]*\s+val(?:ec|ce|cov)|fotovalec|\bdrum\b)/i.test(name)
+    && !/toner(?:om|ov|y|\b)/i.test(name) ? "Optický valec · Neobsahuje toner" : "";
+}
+
 export function productCountLabel(n: number) {
   const unit = n === 1 ? "produkt" : n > 1 && n < 5 ? "produkty" : "produktov";
   return n.toLocaleString("sk-SK") + " " + unit;

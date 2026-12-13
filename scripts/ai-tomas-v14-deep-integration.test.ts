@@ -270,7 +270,8 @@ test('našeptávač a stránka tlačiarne používajú jednotnú politiku špeci
   const printerPage = await readFile(new URL('../src/pages/tlaciarne/[brand]/[model].astro', import.meta.url), 'utf8');
   assert.match(smartSearch, /explicitlyRequestsSpecialChipVariant/);
   assert.match(smartSearch, /isSpecialChipVariantProduct/);
-  assert.match(printerPage, /filter\(\(product\) => !isSpecialChipVariantProduct\(product\)\)/);
+  assert.match(printerPage, /filter\(isPrinterSupply\)/);
+  assert.match(await readFile(new URL('../src/lib/printer-offers.ts', import.meta.url), 'utf8'), /isSpecialChipVariantProduct\(p\)/);
   assert.doesNotMatch(await readFile(new URL('../src/scripts/ai-sales-assistant.js', import.meta.url), 'utf8'), /const typeLabel=type==='compatible'\?'Kompatibilná sada'/);
 });
 

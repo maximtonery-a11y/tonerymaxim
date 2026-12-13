@@ -3,7 +3,7 @@ import { setupPanel } from "./catalog-panel.js";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
-import { storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
+import { drumNotice, storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { shippingWindow } from "./dispatch-message.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
@@ -750,8 +750,10 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       const printers = getPrinters(product);
       const rating = productRating(product);
       const dispatch = dispatchInfo(product);
-      const photo = storefrontImage(productImageSrc(product.image, product), product.product_type_key, product.name);
+      const photo = product.row_thumbnail || storefrontImage(productImageSrc(product.image, product), product.product_type_key, product.name);
       const row = document.createElement("article");
+      const tip = product.purchase_hint;
+      const notice = drumNotice(product);
       row.className = `tm-product-row tm-product-row--${type.key}`;
 
       row.innerHTML = `
@@ -770,14 +772,17 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
         <a href="${esc(cartProductUrl(product))}" class="tm-row-photo" aria-label="Otvoriť produkt">
           <picture>
-            <source media="(min-width: 761px)" srcset="${esc(desktopProductImageSrc(product.image, product))}">
+            <source media="(min-width: 761px)" srcset="${esc(product.row_thumbnail || desktopProductImageSrc(product.image, product))}">
             <img src="${esc(photo)}" alt="${esc(product.name)}" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="tm-product-fit-image">
           </picture>
           ${illustration(photo) ? '<small class="tm-illustration">Ilustračné</small>' : ""}
         </a>
 
         <div class="tm-row-main">
-          <h2><a href="${esc(cartProductUrl(product))}">${esc(product.name)}</a></h2>
+          <h2 aria-label="${esc(product.name)}"><a href="${esc(cartProductUrl(product))}">${esc(product.name)}</a>
+            ${notice ? `<small class="part-note">${esc(notice)}</small>` : ""}
+            ${tip ? `<a class="offer-link" href="/produkt/${esc(encodeURIComponent(tip.slug))}"><b>${esc(tip.title)} →</b> ${esc(tip.text)}</a>` : ""}
+          </h2>
           ${rating ? `<a class="item-stars" href="${esc(cartProductUrl(product))}#recenzie">★ ${esc(rating.label)}</a>` : ""}
           <p class="tm-row-printers">${esc(compatibilityPreview(product))}</p>
           <div class="tm-row-info-line">

@@ -107,6 +107,8 @@ function slimProduct(product: TmProduct) {
   };
 }
 
+import { catalogThumbnail } from "../../lib/catalog-thumbnail.ts";
+import { purchaseHint } from "../../lib/purchase-options.ts";
 export const GET: APIRoute = async ({ url }) => {
   try {
     const requestedSkus = [...new Set(cleanParam(url.searchParams.get("skus"))
@@ -176,7 +178,8 @@ export const GET: APIRoute = async ({ url }) => {
     });
     const mainFiltered = refine ? refineProducts(visible, url.searchParams) : visible;
     const start = (page - 1) * perPage;
-    const products = mainFiltered.slice(start, start + perPage).map(slimProduct);
+    const batch = mainFiltered.slice(start, start + perPage);
+    const products = batch.map(item => ({ ...slimProduct(item), row_thumbnail: catalogThumbnail(item.image), purchase_hint: purchaseHint(item,batch) }));
 
     const body = JSON.stringify({
       ok: true,

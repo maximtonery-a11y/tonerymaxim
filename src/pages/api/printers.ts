@@ -1,9 +1,10 @@
+import { isPrinterSupply } from "../../lib/printer-offers.ts";
 import { okiModelIdentity } from "../../lib/oki-printer-model.ts";
 import type { APIRoute } from "astro";
 import { compactKey, getProductsCache, jsonResponse, normalize } from "../../lib/tm-products-cache.ts";
 import { productPrinterValues } from "../../lib/catalog-query.ts";
 import { consumablePrinterFamilyKey } from "../../lib/printer-model-family.ts";
-import { entitySlug } from "../../lib/seo-catalog.ts";
+import { entitySlug, printerBrandForName, validIndexableProduct } from "../../lib/seo-catalog.ts";
 import { matchingPrinterName } from "../../lib/printer-name-search.ts";
 
 export const prerender = false;
@@ -100,17 +101,27 @@ function printerPageUrl(title: string, detectedBrand = "") {
 export function buildPrinterIndex(products: any[], selectedBrand = "") {
   const map = new Map<string, PrinterItem>();
   for (const product of products) {
+    if (!isPrinterSupply(product)) continue;
+    // Published rows use the same source as the canonical printer page.
+    // Raw imports without a slug can still be searched by attribute.
+    const published = Boolean(product.slug);
+    if (published && !validIndexableProduct(product)) continue;
+    const names = published
+      ? (Array.isArray(product.compatible_printers) ? product.compatible_printers : product.printers || [])
+      : productPrinterValues(product);
     // Jeden produkt môže mať rovnaký model zapísaný vo viacerých poliach alebo
     // vo viacerých variantoch. Deduplikujeme ho iba počas spracovania daného
     // produktu; množiny ID pre tisíce modelov nesmieme držať trvalo v RAM.
     const productFamilies = new Map<string, PrinterNames & { brand: string }>();
-    for (const printer of productPrinterValues(product)) {
+    for (const printer of names) {
       const title = String(printer || "").replace(/\s+/g, " ").trim();
       if (!title) continue;
-      const detectedBrand = printerBrand(title);
+      const canonical = printerBrandForName(title);
+      if (published && (!canonical || !/\d/.test(title))) continue;
+      const detectedBrand = canonical ? BRAND_SLUGS[canonical.slug] || canonical.name : printerBrand(title);
       if (selectedBrand && detectedBrand !== selectedBrand) continue;
       const consumableFamily = consumablePrinterFamilyKey(title);
-      const key = consumableFamily ? `consumable-family:${consumableFamily}` : compactKey(okiModelIdentity(title));
+      const key = consumableFamily ? `consumable-family:${consumableFamily}` : published ? entitySlug(title) : compactKey(okiModelIdentity(title));
       const current = productFamilies.get(key);
       if (current) mergeNames(current, { title });
       else productFamilies.set(key, { title, brand: detectedBrand });

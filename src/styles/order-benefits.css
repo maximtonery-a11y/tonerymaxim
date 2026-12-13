@@ -101,3 +101,12 @@
 .order-perks [data-freight]:before {content:none}
 .cart-page .order-account p {font-size:14px}
 .order-mobile-fees:has([data-mobile-freight]:empty) {display:none}
+
+.contact-estimate { display:none; }
+@media (max-width:760px) {
+  .contact-estimate:not([hidden]) { display:block; font-size:14px; line-height:1.55; padding:10px 12px; color:#173850; background:#eff7fd; border-radius:10px; }
+  .cart-bar-price { display:grid; gap:3px; font-size:12px; font-weight:550; line-height:1.2; text-align:left; }
+  .cart-bar-price small { font-size:12px; color:inherit; }
+  .cart-bar-price span { font-variant-numeric:tabular-nums; }
+  .page.cart-page .cart-mobile-sticky .cart-mobile-sticky-checkout { height:auto; min-height:54px; }
+}

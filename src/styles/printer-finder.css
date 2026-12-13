@@ -857,3 +857,29 @@
     border-radius: 15px;
   }
 }
+
+[data-printer-finder] [data-series] {
+  width:100%; min-width:0; color:#0a2545; font:inherit; font-weight:700; font-size:16px;
+  background-color:white; border:0; min-height:32px; cursor:pointer;
+}
+.tm-printer-mobile .series-mobile {
+  display:flex; align-items:center; gap:18px; font-size:15px; font-weight:700;
+  padding:6px 12px; margin:8px 0 12px; border:1px solid #d6e5f1; background:white; border-radius:12px;
+}
+@media(min-width:761px) {
+  .printer-desktop-fallback .printer-finder-hero { padding:22px 0 18px; }
+  .printer-desktop-fallback .printer-finder-hero-inner { display:block; }
+  .printer-desktop-fallback .printer-back-link { margin-bottom:12px; }
+  .printer-desktop-fallback .printer-finder-hero h1 { font-size:clamp(28px,2.4vw,40px); line-height:1.16; }
+  .printer-desktop-fallback .printer-finder-hero .lead { margin:8px 0 0; font-size:16px; }
+  .printer-desktop-fallback .printer-finder-panel-section { padding:18px 0 14px; }
+  .printer-desktop-fallback .printer-finder-panel { grid-template-columns:1fr 1.15fr 1.9fr minmax(155px,.92fr); gap:12px; align-items:stretch; }
+  .printer-desktop-fallback .printer-field { min-width:0; padding:10px 14px; min-height:76px; border-radius:14px; }
+  .printer-desktop-fallback .printer-field label { margin-bottom:4px; }
+  .printer-desktop-fallback .printer-field input { font-size:16px; }
+  .printer-desktop-fallback .printer-submit { min-height:76px; height:auto; padding:0 12px; border-radius:14px; }
+  .printer-desktop-fallback .printer-popular-section { padding-top:26px; }
+}
+@media(min-width:761px) and (max-width:1020px) {
+  .printer-desktop-fallback .printer-finder-panel { grid-template-columns:1fr 1fr; }
+}

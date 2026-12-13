@@ -797,7 +797,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
               ${[1,2,3,4,5].map(n=>`<button type="button" data-pick="${n}" style="--fill:${Math.max(0,Math.min(1,(rating?.average||0)-n+1))*100}%" aria-label="${n} z 5">☆</button>`).join("")}
             </div>
             ${rating ? `<button class="item-stars" type="button" data-read-reviews>${esc(rating.label)}</button>` : ""}
-            <button type="button" data-write-review-open>Ohodnotiť produkt</button>
+            <button type="button" data-write-review-open>${rating ? "Ohodnotiť produkt" : "Zatiaľ bez hodnotenia · Ohodnotiť"}</button>
           </div>` : ""}
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
@@ -823,7 +823,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
                 <a data-check-catalog hidden>Vyhľadať tento model v katalógu →</a>
               </div>
             </div>
-          </div>` : printerRelated ? `<div class="fit-help"><b>Overíme vhodnosť pre vašu tlačiareň</b><p>Pošlite nám označenie modelu alebo fotku štítku.</p><a href="/kontakt">Pomoc s výberom</a></div>` : ""}
+          </div>` : printerRelated ? `<div class="fit-help"><b>Overíme vhodnosť pre vašu tlačiareň</b><p>Skontrolujte model podľa štítku tlačiarne.</p><a href="/hladat-fotkou?produkt=${esc(encodeURIComponent(product.sku || ""))}#skenovat">Vyhľadať podľa fotky</a> <a href="/kontakt?produkt=${esc(encodeURIComponent(product.sku || ""))}#tm-contact-form">Opýtať sa na produkt</a></div>` : ""}
 
           <div class="chips chips-inline">
             ${knownSpec(productColor) ? `<span class="chip chip-color">${colorEmoji(productColor)} ${esc(productColor)}</span>` : ""}

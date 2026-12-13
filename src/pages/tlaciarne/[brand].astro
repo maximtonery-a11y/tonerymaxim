@@ -1,4 +1,5 @@
 ---
+import { isPrinterSupply } from "../../lib/printer-offers";
 import Icon from "../../components/MobileIcon.astro";
 import MobileActions from "../../components/MobileActions.astro";
 import "../../styles/global.css";
@@ -47,7 +48,7 @@ if (notFound) {
 }
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
 const brandPrinters = brand
-  ? printerEntities(cache.products).filter((printer) => printer.brand.slug === brand.slug)
+  ? printerEntities(cache.products).filter((printer) => printer.brand.slug === brand.slug).map(printer => ({ ...printer, products: printer.products.filter(isPrinterSupply) })).filter(printer => printer.products.length > 0)
   : [];
 const brandProductMap = new Map<string, any>();
 brandPrinters.forEach((printer) => printer.products.forEach((product) => {
@@ -140,6 +141,9 @@ const jsonLd = [
           <a class="tm-printer-back" href="/tlaciarne">
             <strong>{selectedBrand}</strong> Zmeniť značku <Icon name="down" />
           </a>
+          <label class="series-mobile">Séria
+            <select data-series aria-label="Séria tlačiarne"><option value="">Všetky série</option></select>
+          </label>
           <div class="tm-printer-mobile-field tm-printer-mobile-field--model">
             <label for="tm-printer-model-input">Model tlačiarne</label>
             <div class="tm-printer-model-control">
@@ -151,7 +155,7 @@ const jsonLd = [
           </div>
 
           <section class="tm-printer-popular-mobile">
-            <h2>Najčastejšie hľadané tlačiarne {selectedBrand}</h2>
+            <h2>Vybrané modely {selectedBrand}<span data-series-label></span></h2>
             <div class="printer-popular-grid" data-printer-popular-grid aria-busy="true">
               <span class="model-loading" role="status">Načítavam modely…</span>
             </div>
@@ -175,14 +179,11 @@ const jsonLd = [
           <div class="wrap printer-finder-hero-inner">
             <div class="printer-finder-copy">
               <a class="printer-back-link" href="/">← späť na úvod</a>
-              <p class="eyebrow">Vyhľadanie podľa tlačiarne</p>
+
               <h1>Farby a náplne do tlačiarne {selectedBrand}</h1>
-              <p class="lead">Značku už máte vybranú. Vyberte model zo zoznamu alebo začnite písať názov tlačiarne.</p>
+              <p class="lead">Zadajte model priamo alebo zúžte výber podľa série.</p>
             </div>
-            <div class="printer-brand-card" aria-label={`Vybraná značka ${selectedBrand}`}>
-              <span>Značka</span>
-              <strong>{selectedBrand}</strong>
-            </div>
+
           </div>
         </section>
 
@@ -194,10 +195,14 @@ const jsonLd = [
                 <button type="button" data-open-brand-list>{selectedBrand}</button>
               </div>
 
+              <div class="printer-field series-field">
+                <label for="printer-series">Séria</label>
+                <select id="printer-series" data-series><option value="">Všetky série</option></select>
+              </div>
               <div class="printer-field printer-field-model">
-                <label>Model tlačiarne</label>
+                <label for="desktop-printer-query">Model tlačiarne</label>
                 <div class="printer-model-control">
-                  <input type="search" data-printer-input placeholder="Vyberte alebo začnite písať model" autocomplete="off" />
+                  <input id="desktop-printer-query" type="search" data-printer-input placeholder="Vyberte alebo začnite písať model" autocomplete="off" />
                   <button type="button" data-clear-printer hidden aria-label="Vymazať model">×</button>
                 </div>
                 <div class="printer-suggestions" data-printer-suggestions hidden></div>
@@ -208,7 +213,7 @@ const jsonLd = [
 
             <div class="printer-helper-row">
               <div class="printer-helper" data-printer-status>Načítavam modely tlačiarní...</div>
-              <div class="printer-helper-note">V rozbaľovacom zozname sú všetky modely pre vybranú značku.</div>
+              <div class="printer-helper-note">Sériu môžete vynechať.</div>
             </div>
           </div>
         </section>
@@ -216,9 +221,9 @@ const jsonLd = [
         <section class="wrap printer-popular-section">
           <div class="printer-section-head">
             <div>
-              <p class="eyebrow">Najvyhľadávanejšie modely</p>
-              <h2>Najčastejšie hľadané tlačiarne {selectedBrand}</h2>
-              <p class="section-lead">Rýchly výber pre zákazníkov, ktorí nechcú prechádzať celý zoznam modelov.</p>
+
+              <h2>Vybrané modely {selectedBrand}<span data-series-label></span></h2>
+
             </div>
             <p data-printer-count></p>
           </div>

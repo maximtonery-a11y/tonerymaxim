@@ -44,6 +44,7 @@ export function orderBenefits(root, format) {
     const shipping = !verified ? "Doprava podľa sumy po zľavách" :
       gap === 0 ? "Doprava zadarmo" : "Do dopravy zadarmo chýba " + format(gap);
     write("[data-freight]", shipping);
+    write("[data-bar-freight]", !verified ? "Overujeme dopravu" : gap === 0 ? "Doprava zadarmo" : "Doprava od 2,90 €");
     write("[data-mobile-freight]", verified && !gap ? "Doprava 0 €." : "Box od 2,90 € · kuriér 3,90 € · zdarma od 29 € po zľavách.");
     write("[data-freight-cost]", !verified ? "Po overení zliav" : gap === 0 ? "Zadarmo" : "Box od 2,90 € · kuriér 3,90 €");
     refresh = () => {

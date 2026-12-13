@@ -2,7 +2,7 @@ import { okiModelIdentity } from "./oki-printer-model.ts";
 import { BoundedMissCache } from "./bounded-miss-cache.ts";
 import { observePrinterCache } from "./storefront-memory-diagnostics.ts";
 import { normalize, sortProducts, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { hpLaserJetPrinterIdentityKey, sameConsumablePrinterFamily } from "./printer-model-family.ts";
+import { consumablePrinterFamilyKey, hpLaserJetPrinterIdentityKey, sameConsumablePrinterFamily } from "./printer-model-family.ts";
 import { publicationEligibleProduct } from "./product-publication-policy.ts";
 
 export type { TmProduct } from "./tm-products-cache.ts";
@@ -247,22 +247,22 @@ export function printerEntities(products: TmProduct[]): PrinterEntity[] {
     });
   });
 
-  // Preserve existing URLs while sharing the complete offer between HP name aliases.
-  const hpGroups = new Map<string, Map<string, TmProduct>>();
+  // Warm and cold lookups must include the same HP, Samsung and Xerox aliases.
+  const familyGroups = new Map<string, Map<string, TmProduct>>();
   for (const entity of entities.values()) {
-    const identity = hpLaserJetPrinterIdentityKey(entity.name);
+    const identity = consumablePrinterFamilyKey(entity.name);
     if (!identity) continue;
-    const group = hpGroups.get(identity) || new Map<string, TmProduct>();
+    const group = familyGroups.get(identity) || new Map<string, TmProduct>();
     for (const product of entity.products) {
       const id = String(product.id || product.slug || product.sku || "");
       if (id) group.set(id, product);
     }
-    hpGroups.set(identity, group);
+    familyGroups.set(identity, group);
   }
-  const hpOffers = new Map([...hpGroups].map(([identity, group]) =>
+  const familyOffers = new Map([...familyGroups].map(([identity, group]) =>
     [identity, sortProducts([...group.values()])]));
   const result = [...entities.values()]
-    .map((entity) => ({ ...entity, products: hpOffers.get(hpLaserJetPrinterIdentityKey(entity.name)) || sortProducts(entity.products) }))
+    .map((entity) => ({ ...entity, products: familyOffers.get(consumablePrinterFamilyKey(entity.name)) || sortProducts(entity.products) }))
     .sort((left, right) => left.name.localeCompare(right.name, "sk"));
   printerEntitiesCache.set(products, result);
   const lookup = printerEntityLookupCache.get(products) || new Map<string, PrinterEntity>();
@@ -337,7 +337,8 @@ export function findPrinterEntity(products: TmProduct[], brandSlug: unknown, mod
 
   const familyProducts = new Map(exactProducts);
   for (const product of products) {
-    const names = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
+    if (!validIndexableProduct(product)) continue;
+    const names = Array.isArray(product.compatible_printers) ? product.compatible_printers : Array.isArray(product.printers) ? product.printers : [];
     if (!names.some((name: unknown) => printerBrandForName(name)?.slug === brand.slug && sameConsumablePrinterFamily(exactName, String(name || "")))) continue;
     const key = String(product.id || product.slug || product.sku || "");
     if (key) familyProducts.set(key, product);
