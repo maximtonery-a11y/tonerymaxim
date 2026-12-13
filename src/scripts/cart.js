@@ -851,11 +851,15 @@ function formatMoney(value) {
   }
 
   const displayOrder = orderBenefits(document.querySelector(".cart-page"), formatMoney);
-  function showPaper(cart, ready, gap) {
+  function showPaper(cart, ready, totals) {
     const paper = stationery;
     const buttons = document.querySelectorAll("[data-paper-offer]");
-    const offer = ready && gap > 0 && !exitAssignment && paper && !cart.some(item => item.sku === paper.sku || isPaperRewardCartItem(item))
-      && pricedCart([...cart, { ...paper, qty: 1 }]).missingForFreeShipping === 0;
+    const eligible = ready && totals.missingForFreeShipping > 0 && paper
+      && !cart.some(item => item.sku === paper.sku || isPaperRewardCartItem(item));
+    // Crossing €29 can cancel an accepted exit discount. Never recommend that trade.
+    const projected = eligible && pricedCart([...cart, { ...paper, qty: 1 }]);
+    const offer = projected && projected.missingForFreeShipping === 0
+      && projected.exitDiscount >= totals.exitDiscount;
     for (const button of buttons) {
       button.hidden = !offer;
       button.textContent = offer ? "Pridať papier A4 (500 hárkov) za " + formatMoney(paper.price) + " a získať dopravu zdarma" : "";
@@ -971,7 +975,7 @@ function formatMoney(value) {
     }
 
     const totals = pricedCart(cart, true);
-    const { subtotal, discount, couponDiscount, loyaltyDiscount, total, missingForFreeShipping } = totals;
+    const { subtotal, discount, couponDiscount, loyaltyDiscount, total } = totals;
     const verified = benefitStatus === "ready";
     const totalText = formatMoney(total);
     document.querySelector('[data-exit-discount-row]').hidden = !totals.exitDiscount;
@@ -982,7 +986,7 @@ function formatMoney(value) {
       document.querySelectorAll(".cart-page [data-order-saving],.cart-page [data-member-perks],.cart-page [data-guest-perks]").forEach(el => el.hidden = true);
       document.querySelector("[data-freight-cost]").textContent = "Skontrolujte dostupnosť";
     }
-    showPaper(cart, verified && !hasUnavailable, missingForFreeShipping);
+    showPaper(cart, verified && !hasUnavailable, totals);
 
     let discountEl = document.querySelector("[data-cart-discount-line]");
     if (summary && !discountEl) {
