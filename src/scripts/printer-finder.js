@@ -170,6 +170,25 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
     brandGrid.innerHTML = globalBrands.map((item) => `<a href="${escapeHtml(item.url)}">${escapeHtml(item.title)}</a>`).join("");
   }
 
+  // The two responsive forms are independent, but read one catalogue per brand.
+  const brandRequests = new Map();
+  function printerData(brand) {
+    if (!brandRequests.has(brand)) {
+      const request = fetch(`/api/printers?brand=${encodeURIComponent(brand)}&limit=5000`, { headers: { Accept: "application/json" } })
+        .then(async response => {
+          const data = await response.json();
+          if (!response.ok || !data.ok) throw new Error(data.error || "Nepodarilo sa načítať modely");
+          return data;
+        })
+        .catch(error => {
+          brandRequests.delete(brand);
+          throw error;
+        });
+      brandRequests.set(brand, request);
+    }
+    return brandRequests.get(brand);
+  }
+
   function initPrinterFinder(root) {
     const brand = root.dataset.brand || "";
     const input = root.querySelector("[data-printer-input]");
@@ -288,9 +307,7 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
 
     async function loadPrinters() {
       try {
-        const response = await fetch(`/api/printers?brand=${encodeURIComponent(brand)}&limit=5000`, { headers: { Accept: "application/json" } });
-        const data = await response.json();
-        if (!response.ok || !data.ok) throw new Error(data.error || "Nepodarilo sa načítať modely");
+        const data = await printerData(brand);
         printers = Array.isArray(data.printers) ? data.printers : [];
         if (series) {
           allModels = printers.map(p => ({...p, series: family(p.title)}));

@@ -16,7 +16,11 @@ test('middleware keeps background workers outside the cold storefront import pat
 test('product LCP image is preloaded and remains eager after client hydration', async () => {
   const page = await read('src/pages/produkt/[slug].astro');
   const detail = await read('src/scripts/product-detail.js');
-  assert.match(page, /rel="preload" as="image" href=\{primaryImage\} fetchpriority="high"/);
+  assert.match(page, /rel="preload" as="image" href=\{galleryPreview\} media="\(max-width: 760px\)" fetchpriority="high"/);
+  assert.match(page, /rel="preload" as="image" href=\{galleryImage\} media=\{galleryPreview \? "\(width > 760px\)" : undefined\} fetchpriority="high"/);
+  assert.match(page, /<source data-mobile-preview media="\(max-width: 760px\)" srcset=\{galleryPreview\}/);
+  assert.doesNotMatch(detail, /<img[^>]*src=[^>]*data-zoom-modal-image/);
+  assert.match(detail, /modalImage.src = mainImage.getAttribute\("src"\)/);
   assert.match(page, /loading="eager" decoding="async" fetchpriority="high"/);
   assert.match(detail, /class="tm-product-fit-image" width="640" height="640" loading="eager" decoding="async" fetchpriority="high"/);
 });

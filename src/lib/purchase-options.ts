@@ -8,7 +8,7 @@ const currency = new Intl.NumberFormat("sk-SK", {style:"currency",currency:"EUR"
 const whole = new Intl.NumberFormat("sk-SK");
 const price = (p: TmProduct) => Math.round(Number(p.price)*100);
 const typeName:Record<string,string> = {compatible:"Kompatibilný",original:"Originálny",renovated:"Renovovaný"};
-export type PurchaseHint = { slug:string; title:string; text:string; name:string };
+export type PurchaseHint = { slug:string; title:string; text:string; name:string; stockAlternative?:boolean };
 
 function eligible(p: TmProduct) {
   return p.slug && p.sku && p.purchasable !== false && p.is_purchasable !== false &&
@@ -37,7 +37,11 @@ export function purchaseHint(p:TmProduct, offers:Iterable<TmProduct>):PurchaseHi
     if (base.size===1 && !isAvailableNow(p) && alt.code===base.code && base.pages===alt.pages &&
         price(other)<fastestPrice && (!displayChip(p) || displayChip(other) || other.product_type_key==="original")) {
       fastestPrice=price(other);
-      fast={slug:other.slug,name,title:"Skladom za "+label,text:typeName[other.product_type_key]+" · "+whole.format(alt.pages!)+" strán"};
+      fast={
+        slug:other.slug, name, stockAlternative:true,
+        title:"Potrebujete toner skôr?",
+        text:typeName[other.product_type_key]+" variant skladom za "+label
+      };
     }
     if ((base.size===4 && p.product_type_key!=="original" && !displayChip(p)) ||
       base.code===alt.code || p.product_type_key!==other.product_type_key || price(other)>=upgradePrice ||

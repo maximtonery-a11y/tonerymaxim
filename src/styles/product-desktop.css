@@ -917,3 +917,6 @@
 }
 
 .tm-detail .main-image .tm-illustration {position:absolute;bottom:10px;left:8px;font-size:12px;background:white;color:#43576e;padding:3px}
+
+.tm-detail .main-image picture { display: contents; }
+.tm-detail .decision .upgrade[data-alternative] { background:#eff6fc; border-color:#cfe2f3; color:#244564; }

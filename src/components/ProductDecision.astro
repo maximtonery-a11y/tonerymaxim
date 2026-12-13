@@ -59,10 +59,10 @@ const rows=[
     {yields.map(y=><div><dt data-swatch={y.key}>{y.name}</dt><dd>{y.code}</dd><dd>{y.pages} strán</dd></div>)}
   </dl> : <dl class="pc-spec">{rows.slice(0,6).map(([k,v])=><div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
   {total && total>0 ? <p class="bundle-value">Ušetríte <b>{money(total/100-price)}</b> oproti kúpe štyroch farieb samostatne za {money(total/100)}.</p> : null}
-  {hint ? <a class="decision-guide upgrade" href={'/produkt/'+encodeURIComponent(hint.slug)}>
+  {hint ? <a class="decision-guide upgrade" data-alternative={hint.stockAlternative || undefined} href={'/produkt/'+encodeURIComponent(hint.slug)}>
     <b>{hint.title}</b>
     {hint.text}
-    <u>Pozrieť {hint.name} →</u>
+    <u>Pozrieť {hint.name}{hint.stockAlternative && b.pages ? " · " + count(b.pages) + " strán" : ""} →</u>
   </a> : <div class="decision-guide"><b>{note[0]}</b>{note[1]}</div>}
   {brand && <span hidden data-brand={brand} data-pack={specs.pack}></span>}
 </section>

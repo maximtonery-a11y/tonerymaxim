@@ -1,3 +1,4 @@
+import { previewAttributes } from "./product-previews.js";
 import { orderBenefits } from "./order-benefits.js";
 import { purchaseBar } from "./mobile-purchase-bar.js";
 import { acceptSubmittedOrder, consumeLegacySubmittedCart, readSubmittedOrder, submittedOrderUrl } from './submitted-order.js';
@@ -817,7 +818,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       row.className = "checkout-product";
       const attrs = [item.color, item.capacity, stockText(item)].filter(Boolean).map(esc).join(" · ");
       row.innerHTML = `
-        <a class="checkout-product-thumb" href="${esc(item.url)}" aria-label="Otvoriť detail produktu ${esc(item.name)}">${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" />` : "TM"}</a>
+        <a class="checkout-product-thumb" href="${esc(item.url)}" aria-label="Otvoriť detail produktu ${esc(item.name)}">${item.image ? `<img ${previewAttributes(item.image, esc)} alt="${esc(item.name)}" />` : "TM"}</a>
         <div>
           <a class="checkout-product-name" href="${esc(item.url)}">${esc(item.name)}</a>
           <span>${qty} × ${money(item.price)}</span>

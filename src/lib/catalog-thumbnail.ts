@@ -35,3 +35,14 @@ export function catalogThumbnail(source: string) {
   const hash = images.get(source);
   return hash ? "/images/rows/" + hash + ".webp" : undefined;
 }
+
+// Older square Woo exports have a 300px derivative. Other uploads can use
+// different aspect ratios and filenames, so never guess those URLs.
+export function smallProductPhoto(source: string) {
+  const local = catalogThumbnail(source);
+  if (local) return local;
+  if (/^https:\/\/www\.coloriq\.store\/wp-content\/uploads\/\d{4}\/\d{2}\/[\w-]+-v7-[a-f0-9]{32}\.jpg$/.test(source)) {
+    return source.slice(0, -4) + "-300x300.jpg";
+  }
+  return undefined;
+}

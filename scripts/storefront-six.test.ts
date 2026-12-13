@@ -6,7 +6,7 @@ import { isPrinterDevice, isPrinterSupply } from '../src/lib/printer-offers.ts';
 import { findPrinterEntity, printerEntities } from '../src/lib/seo-catalog.ts';
 import { purchaseHint } from '../src/lib/purchase-options.ts';
 import { candidateProfile } from '../src/lib/product-alternatives.ts';
-import { catalogThumbnail } from '../src/lib/catalog-thumbnail.ts';
+import { catalogThumbnail, smallProductPhoto } from '../src/lib/catalog-thumbnail.ts';
 import { drumNotice } from '../src/lib/product-presentation.ts';
 
 const toner = (id:number, name:string, patch:Record<string,unknown> = {}):any => ({
@@ -34,7 +34,11 @@ test("stock hint never substitutes a drum, wrong model, zero price or lower yiel
   const drum=toner(12,"Brother DR-2401 čierny kompatibilný optický valec");
   assert.match(drumNotice(drum),/Neobsahuje toner/);
   assert.equal(drumNotice(a),"");
-  assert.equal(purchaseHint(a,[drum,b])?.slug,b.slug);
+  const hint=purchaseHint(a,[drum,b]);
+  assert.equal(hint?.slug,b.slug);
+  assert.equal(hint?.stockAlternative,true);
+  assert.equal(hint?.title,"Potrebujete toner skôr?");
+  assert.match(hint!.text,/Renovovaný variant skladom za 41,27\s€$/);
   for(const bad of [drum,{...b,price:0},{...b,stock_quantity:0},{...b,capacity:"1 000 strán"},{...b,compatible_printers:["Brother HL-L2312D"]}])
     assert.equal(purchaseHint(a,[bad]),undefined);
 });
@@ -57,6 +61,14 @@ test("spaced volumes stay in ml, unknown images use the existing fallback", () =
   const src=readFileSync("src/lib/catalog-thumbnail.ts","utf8");
   for (const [url] of src.matchAll(/https:\/\/[^"]+/g)) {
     const file=catalogThumbnail(url)!;
+    assert.equal(smallProductPhoto(url),file);
     assert.equal(readFileSync("public"+file).toString("ascii",8,12),"WEBP");
   }
+});
+
+test("only known square Woo exports use the 300px fallback", () => {
+  const url="https://www.coloriq.store/wp-content/uploads/2026/04/123-v7-"+"a".repeat(32)+".jpg";
+  assert.equal(smallProductPhoto(url),url.slice(0,-4)+"-300x300.jpg");
+  for (const other of [url+"?new",url.replace("v7","v8"),url.replace(".store",".store.invalid"),url.replace(".jpg",".png"),"/images/logo.svg"])
+    assert.equal(smallProductPhoto(other),undefined);
 });

@@ -1,3 +1,4 @@
+import { previewAttributes, gallerySource } from "./product-previews.js";
 import { observeAction } from "./mobile-purchase-bar.js";
 import { bindRegion } from "./region-check.js";
 import { productRating, compactYield } from "../lib/product-presentation.ts";
@@ -770,13 +771,16 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           <div class="thumbs" role="group" aria-label="Galéria produktu">
             ${images.slice(0, 4).map((image, index) => `
               <button type="button" data-image="${esc(image)}" class="${index === 0 ? "active" : ""}" aria-label="Zobraziť obrázok produktu ${index + 1}" aria-pressed="${index === 0 ? "true" : "false"}">
-                <img src="${esc(image)}" alt="" width="72" height="72" loading="lazy" decoding="async">
+                <img ${previewAttributes(image, esc)} alt="" width="72" height="72" loading="lazy" decoding="async">
               </button>
             `).join("")}
           </div>
 
           <div class="main-image">
-            <img src="${esc(images[0] || TM_PRODUCT_PLACEHOLDER_IMAGE)}" alt="${esc(product.name)}" class="tm-product-fit-image" width="640" height="640" loading="eager" decoding="async" fetchpriority="high">
+            <picture>
+              ${gallerySource(images[0], esc)}
+              <img src="${esc(images[0] || TM_PRODUCT_PLACEHOLDER_IMAGE)}" alt="${esc(product.name)}" class="tm-product-fit-image" width="640" height="640" loading="eager" decoding="async" fetchpriority="high">
+            </picture>
             ${illustration(images[0]) ? '<small class="tm-illustration">Ilustračný obrázok</small>' : ""}
             <button type="button" class="zoom-button" data-zoom-image aria-label="Zväčšiť obrázok">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -797,7 +801,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
               ${[1,2,3,4,5].map(n=>`<button type="button" data-pick="${n}" style="--fill:${Math.max(0,Math.min(1,(rating?.average||0)-n+1))*100}%" aria-label="${n} z 5">☆</button>`).join("")}
             </div>
             ${rating ? `<button class="item-stars" type="button" data-read-reviews>${esc(rating.label)}</button>` : ""}
-            <button type="button" data-write-review-open>${rating ? "Ohodnotiť produkt" : "Zatiaľ bez hodnotenia · Ohodnotiť"}</button>
+            <button type="button" data-write-review-open>${rating ? "Ohodnotiť produkt" : '<span class="no-review-label">Zatiaľ bez hodnotenia · </span>Ohodnotiť' }</button>
           </div>` : ""}
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
@@ -932,7 +936,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         <div class="image-zoom-backdrop" data-close-zoom></div>
         <div class="image-zoom-card" role="dialog" aria-modal="true" aria-label="Zväčšený obrázok produktu">
           <button type="button" class="image-zoom-close" data-close-zoom aria-label="Zavrieť zväčšený obrázok">×</button>
-          <img src="${esc(images[0] || TM_PRODUCT_PLACEHOLDER_IMAGE)}" alt="${esc(product.name)}" data-zoom-modal-image class="tm-product-fit-image">
+          <img alt="${esc(product.name)}" data-zoom-modal-image class="tm-product-fit-image">
         </div>
       </div>
 
@@ -966,7 +970,10 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         const mainImage = root.querySelector(".main-image");
         if (!mainImage) return;
         mainImage.innerHTML = `
-          <img src="${esc(image)}" alt="${esc(product.name)}" class="tm-product-fit-image" width="640" height="640" decoding="async">
+          <picture>
+            ${gallerySource(image, esc)}
+            <img src="${esc(image)}" alt="${esc(product.name)}" class="tm-product-fit-image" width="640" height="640" decoding="async">
+          </picture>
           <button type="button" class="zoom-button" data-zoom-image aria-label="Zväčšiť obrázok">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </button>

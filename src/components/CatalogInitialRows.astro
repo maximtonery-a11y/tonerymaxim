@@ -144,7 +144,7 @@ const specialGroups = [
         <div class="tm-row-main">
           <h2 aria-label={tip || notice ? product.name : undefined}><a href={productDetailUrl(product)}>{product.name}</a>
             {notice && <small class="part-note">{notice}</small>}
-            {tip && <a class="offer-link" href={'/produkt/'+encodeURIComponent(tip.slug)}><b>{tip.title} →</b> {tip.text}</a>}
+            {tip && <a class="offer-link" data-alternative={tip.stockAlternative || undefined} href={'/produkt/'+encodeURIComponent(tip.slug)}><b>{tip.title} →</b> {tip.text}</a>}
           </h2>
           {rating && <a class="item-stars" href={productDetailUrl(product)+"#recenzie"}>★ {rating.label}</a>}
           <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Overíme vhodnosť podľa modelu."}</p>
