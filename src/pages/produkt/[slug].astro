@@ -1,4 +1,6 @@
 ---
+import "../../styles/product-stars.css";
+import XeroxRegion from "../../components/XeroxRegion.astro";
 export const prerender = false;
 
 import "../../styles/global.css";
@@ -174,6 +176,14 @@ const initialProductJson = JSON.stringify(interactiveProduct)
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://www.coloriq.store" />
     <link rel="dns-prefetch" href="https://www.coloriq.store" />
+    <script is:inline>
+      // Strip private review links before any analytics can read the URL.
+      if (location.hash.startsWith("#hodnotit=")) {
+        const token = location.hash.slice("#hodnotit=".length);
+        history.replaceState(history.state, "", location.pathname + location.search);
+        document.addEventListener("tm:review-token", event => event.detail(token), { once: true });
+      }
+    </script>
     <link rel="preload" as="image" href={galleryImage} fetchpriority="high" />
     <noscript><style is:inline>
       .tm-product-hydrating [data-product-head] > .tm-product-loading { display: none; }
@@ -192,6 +202,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
         <div class="detail-wrap">
           <a class="back-link" href="/produkty">← Späť na produkty</a>
           <section data-product-root data-product-material={material} data-detail-oem={specs.codes.length === 1 ? specs.codes[0] : undefined} class="tm-detail product-seo-initial tm-product-hydrating">
+            {/^Xerox\b/i.test(product.name) && <XeroxRegion product={product} catalog={cache?.products || []}/>}
             <div data-product-head>
               <div class="tm-product-loading" aria-busy="true" aria-label="Načítava sa detail produktu">
                 <div class="tm-product-loading-image"></div>

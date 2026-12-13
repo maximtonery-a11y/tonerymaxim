@@ -140,7 +140,7 @@ const specialGroups = [
         </a>
         <div class="tm-row-main">
           <h2><a href={productDetailUrl(product)}>{product.name}</a></h2>
-          {rating && <span class="item-stars">★ {rating.label}</span>}
+          {rating && <a class="item-stars" href={productDetailUrl(product)+"#recenzie"}>★ {rating.label}</a>}
           <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Overíme vhodnosť podľa modelu."}</p>
           <div class="tm-row-info-line">
             <div class="tm-row-meta">

@@ -1,0 +1,71 @@
+.tm-detail .detail-hero-card .product-info > .tm-rate,
+.tm-detail .tm-rate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  line-height: 1.2;
+}
+.tm-detail .pc-title > .tm-rate {
+  order: 1;
+}
+.tm-rate button {
+  background: transparent;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  min-height: 34px;
+  color: #075b86;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+}
+.tm-rate .star-pick {
+  display: flex;
+}
+.tm-rate .star-pick button {
+  width: 29px;
+  font-size: 24px;
+  color: #6b7c8f;
+  position: relative;
+}
+.tm-rate .star-pick button::before {
+  content: "★";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
+  color: #cc8000;
+}
+.tm-rate .star-pick:has(button:is(:hover, :focus-visible)) button::before {
+  clip-path: none;
+}
+.tm-rate .star-pick button:is(:hover, :focus-visible) ~ button::before {
+  clip-path: inset(0 100% 0 0);
+}
+.tm-rate button:hover {
+  text-decoration: underline;
+}
+.tm-rate .star-pick button:hover {
+  text-decoration: none;
+}
+@media (max-width: 340px) {
+  .tm-detail .tm-rate button[data-write-review-open] {
+    font-size: 13px;
+  }
+  .tm-detail .tm-rate .star-pick button {
+    width: 29px;
+  }
+}
+@media (max-width: 760px) {
+  .product-detail-body .tm-detail .detail-hero-card .product-info > .tm-rate {
+    order: -8;
+  }
+  .tm-detail .tm-rate button {
+    min-height: 40px;
+  }
+  .tm-rate .star-pick button {
+    width: 32px;
+  }
+}

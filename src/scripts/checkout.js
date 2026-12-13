@@ -1,3 +1,4 @@
+import { purchaseBar } from "./mobile-purchase-bar.js";
 import { acceptSubmittedOrder, consumeLegacySubmittedCart, readSubmittedOrder, submittedOrderUrl } from './submitted-order.js';
 import { getCartBenefits, readCartBenefits, couponDisabled, setCouponDisabled, invalidateCartBenefits } from "./cart-benefits.js";
 import { collapsePaperRewardCart, syncPaperRewardCart } from "./paper-reward-cart.js";
@@ -1885,6 +1886,33 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     window.scrollTo({ top, behavior });
   }
 
+  const bar = document.querySelector("[data-checkout-mobile-sticky]");
+  const followAction = purchaseBar(bar);
+  const barNext = bar?.querySelector("[data-bar-next]");
+  let reviewing = false;
+  function showBarStep(stepName) {
+    if (!barNext) return;
+    const final = stepName === "summary" && reviewing && getCompletedCheckoutSteps() === 3;
+    const active = stepName === "summary" ? ["contact", "delivery", "billing"][Math.min(2,getCompletedCheckoutSteps())] : stepName;
+    const next = document.querySelector(`[data-checkout-step="${active}"] [data-checkout-next]`);
+    const order = bar.querySelector("[data-mobile-submit-order]");
+    bar.classList.toggle("is-checkout-final", final);
+    order.hidden = !final;
+    barNext.hidden = final;
+    bar.querySelector("[data-bar-caption]").textContent = final ? "Na úhradu" : "Spolu s DPH";
+    if (!final && next) {
+      barNext.dataset.step = active;
+      barNext.textContent = next.textContent.replace("→","").trim();
+    }
+    followAction(final ? document.querySelector("[data-submit-order]") : next);
+  }
+  barNext?.addEventListener("click", () => {
+    const step = barNext.dataset.step;
+    const section = document.querySelector(`[data-checkout-step="${step}"]`);
+    if (!section?.classList.contains("is-active") || reviewing) return openCheckoutStep(step);
+    section.querySelector("[data-checkout-next]")?.click();
+  });
+
   function updateMobileCheckoutGuide(stepName) {
     const guide = document.querySelector("[data-checkout-mobile-guide]");
     if (!guide) return;
@@ -1907,7 +1935,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       progressTrack.setAttribute("aria-valuenow", String(completedSteps));
       progressTrack.setAttribute("aria-valuetext", `${completedSteps} z 3 krokov je dokončených`);
     }
-    document.querySelector("[data-checkout-mobile-sticky]")?.classList.toggle("is-checkout-final", stepName === "summary");
+    showBarStep(stepName);
   }
 
   let tmDeliveryStepConfirmed = false;
@@ -1938,7 +1966,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
   function refreshCheckoutProgress() {
     const activeStep = document.querySelector("[data-checkout-step].is-active")?.dataset.checkoutStep || "contact";
-    const summaryOpen = document.querySelector(".checkout-summary")?.classList.contains("is-open");
+    const summaryOpen = reviewing && document.querySelector(".checkout-summary")?.classList.contains("is-open");
     updateMobileCheckoutGuide(summaryOpen ? "summary" : activeStep);
   }
 
@@ -1957,7 +1985,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const steps = Array.from(document.querySelectorAll("[data-checkout-step]"));
     if (!steps.length) return;
 
-    const target = steps.find((step) => step.dataset.checkoutStep === stepName) || steps[0];
+    reviewing = stepName === "summary";
+    const target = steps.find((step) => step.dataset.checkoutStep === (reviewing ? "billing" : stepName)) || steps[0];
     steps.forEach((step) => step.classList.toggle("is-active", step === target));
 
     if (stepName === "summary") {
@@ -2203,9 +2232,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       const summary = event.currentTarget.closest(".checkout-summary");
       const open = !summary?.classList.contains("is-open");
       summary?.classList.toggle("is-open", open);
+      reviewing = open && getCompletedCheckoutSteps() === 3;
       event.currentTarget.setAttribute("aria-expanded", String(open));
       if (isCheckoutMobileLayout()) {
-        updateMobileCheckoutGuide(open ? "summary" : (document.querySelector("[data-checkout-step].is-active")?.dataset.checkoutStep || "billing"));
+        updateMobileCheckoutGuide(reviewing ? "summary" : (document.querySelector("[data-checkout-step].is-active")?.dataset.checkoutStep || "billing"));
       }
     });
 

@@ -37,6 +37,7 @@ function scheduleBackgroundWorkers(): void {
   }, 2_000).unref?.();
 }
 
+let reviewWorkerScheduled = false;
 const NOINDEX_HOSTS = new Set(['tonerymaxim.info', 'www.tonerymaxim.info']);
 const PRIVATE_PATHS = new Set([
   '/kosik', '/pokladna', '/platba-dokoncena', '/prihlasenie', '/registracia',
@@ -58,6 +59,7 @@ type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 const MAX_RATE_BUCKETS = 5_000;
 const RATE_RULES: Array<{ match: RegExp; methods: string[]; limit: number; windowMs: number }> = [
+  { match: /^\/api\/product-reviews$/, methods: ["POST"], limit: 45, windowMs: 600_000 },
   { match: /^\/api\/auth\/login$/, methods: ['POST'], limit: 30, windowMs: 60_000 },
   { match: /^\/api\/auth\/(register|forgot-password|reset-password)$/, methods: ['POST'], limit: 15, windowMs: 600_000 },
   { match: /^\/api\/newsletter\/(subscribe|unsubscribe|account-unsubscribe)$/, methods: ['POST'], limit: 12, windowMs: 600_000 },
@@ -196,6 +198,12 @@ export const onRequest = defineMiddleware(async ({ request, url }, next) => {
   // oneskorený štart workerov bez ich načítania v kritickej ceste odpovede.
   if (!['/api/health', '/api/readiness', '/api/storefront-check'].includes(url.pathname)) {
     scheduleBackgroundWorkers();
+    if (!reviewWorkerScheduled && process.env.TM_DISABLE_BACKGROUND_WORKERS !== '1' &&
+        ['tonerymaxim.sk', 'www.tonerymaxim.sk'].includes(url.hostname)) {
+      reviewWorkerScheduled = true;
+      setTimeout(() => import('./lib/review-invitations')
+        .then(m => m.startReviewInvitations()).catch(() => { reviewWorkerScheduled = false; }), 4000).unref();
+    }
   }
   // Storefront, kosik, pokladna a healthcheck nemaju ziadnu zavislost od
   // Ads, Merchant, Analytics, ich klucov ani ich diskoveho uloziska.

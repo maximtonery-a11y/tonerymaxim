@@ -190,10 +190,11 @@ export function setupDesktopDetail(root, product, options) {
     const galleryInfo = create(element("div","gallery-info"));
     galleryInfo.append(element("b","",brand || product.product_type_label),element("span","",q("[data-pack][data-brand]")?.dataset.pack || (product.sku ? "Kód " + product.sku : "")));
     q(".product-gallery").prepend(galleryInfo);
-    move(q(".item-stars"), title);
+    move(q(".tm-rate"), title);
     const hint = create(element("strong", "pc-fit"));
     q(".compat-preview")?.prepend(hint);
     const check = q(".compat-preview");
+    const regional = q(".region-check");
     const quantity = create(
       quantityControls(panel, product, options, controller.signal),
     );
@@ -321,9 +322,9 @@ export function setupDesktopDetail(root, product, options) {
     }
     refresh = () => {
       if (check) {
-        check.classList.toggle("pc-verified", selected);
+        check.classList.toggle("pc-verified", selected && !regional);
         hint.textContent = selected
-          ? "Vhodné pre vybranú tlačiareň"
+          ? (regional ? "Zhodný model tlačiarne" : "Vhodné pre vybranú tlačiareň")
           : pending
             ? "Skontrolujte presné označenie modelu"
             : "Pasuje do vašej tlačiarne?";

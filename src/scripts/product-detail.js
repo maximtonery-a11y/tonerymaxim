@@ -1,3 +1,4 @@
+import { bindRegion } from "./region-check.js";
 import { productRating, compactYield } from "../lib/product-presentation.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { setupDesktopDetail } from "./product-desktop.js";
@@ -790,7 +791,13 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           </div>
 
           <h1 id="product-heading">${esc(product.name)}</h1>
-          ${rating ? `<span class="item-stars"><span aria-hidden="true" style="--score:${rating.average*20}%">★★★★★</span> ${esc(rating.label)}</span>` : ""}
+          ${Number(product.price)>0 && !/kalendár/i.test(product.name) ? `<div class="tm-rate">
+            <div class="star-pick" role="group" aria-label="Ohodnotiť produkt">
+              ${[1,2,3,4,5].map(n=>`<button type="button" data-pick="${n}" style="--fill:${Math.max(0,Math.min(1,(rating?.average||0)-n+1))*100}%" aria-label="${n} z 5">☆</button>`).join("")}
+            </div>
+            ${rating ? `<button class="item-stars" type="button" data-read-reviews>${esc(rating.label)}</button>` : ""}
+            <button type="button" data-write-review-open>Ohodnotiť produkt</button>
+          </div>` : ""}
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
 
@@ -1100,7 +1107,28 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       window.requestAnimationFrame(() => root.querySelector("#compatible-printers")?.scrollIntoView({ block: "start" }));
     }
 
+    const ratingBar = root.querySelector(".tm-rate");
+    if (ratingBar) {
+      const hash = location.hash;
+      let token = "";
+      document.dispatchEvent(new CustomEvent("tm:review-token", {detail: value => { token = value; }}));
+      const open = (stars, list) => import("./review-dialog.js")
+        .then(m => m.openReviews(product, token, stars, list))
+        .catch(() => { ratingBar.querySelector("[data-write-review-open]").textContent="Skúsiť hodnotenie znova"; });
+      ratingBar.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (button) open(Number(button.dataset.pick)||0, button.hasAttribute("data-read-reviews"));
+      });
+      if (token || hash === "#hodnotit" || hash === "#recenzie") {
+        history.replaceState(history.state, "", location.pathname + location.search);
+        open(0, hash === "#recenzie");
+      }
+    }
+
     const updateComparisons = bindComparisons(root, product, addToCart);
+    const regional = root.querySelector("#tm-region")?.content.firstElementChild;
+    if (regional) root.querySelector(".compat-preview,.fit-help")?.after(regional.cloneNode(true));
+    const resetRegion = regional ? bindRegion(root) : undefined;
     const desktop = setupDesktopDetail(root, product, {
       printers, printerProductsUrl, productYield, productColor, productWarrantyValue,
       bulk: hasCompatibleBulkDiscount(product), qtyInput,
@@ -1110,6 +1138,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       const labels = product.compatible_printers?.length ? product.compatible_printers : product.printers;
       return getPrinters({ compatible_printers: labels });
     }, product, chip, printerProductsUrl, (key, unconfirmed) => {
+      resetRegion?.();
       updateComparisons(key, unconfirmed);
       decision?.querySelector(".upgrade")?.toggleAttribute("hidden", !!unconfirmed);
       desktop.modelChanged(key, unconfirmed);
@@ -1187,7 +1216,10 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
     if (cachedProduct) {
       render(cachedProduct);
-      writeCachedProduct(slug, cachedProduct);
+      // Persist the fallback after the purchase controls have rendered.
+      const persist = () => writeCachedProduct(slug, cachedProduct);
+      if ("requestIdleCallback" in window) window.requestIdleCallback(persist, {timeout: 1000});
+      else setTimeout(persist, 0);
       return;
     }
 
@@ -1217,6 +1249,8 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     }
   }
 
+  // This deferred module runs after parsing. The product does not depend on other widgets.
+  loadProduct();
   document.addEventListener("DOMContentLoaded", () => {
     const catalog = document.querySelector('.product-seo-relations');
     if (catalog) {
@@ -1249,7 +1283,6 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     }
     bindProductDescription();
     updateCartBadge();
-    loadProduct();
     refreshDispatchMessages(document);
     window.setInterval(() => refreshDispatchMessages(document), 60000);
     window.setTimeout(() => refreshDispatchMessages(document), 250);

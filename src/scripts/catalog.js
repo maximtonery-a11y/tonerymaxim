@@ -778,7 +778,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
         <div class="tm-row-main">
           <h2><a href="${esc(cartProductUrl(product))}">${esc(product.name)}</a></h2>
-          ${rating ? `<span class="item-stars">★ ${esc(rating.label)}</span>` : ""}
+          ${rating ? `<a class="item-stars" href="${esc(cartProductUrl(product))}#recenzie">★ ${esc(rating.label)}</a>` : ""}
           <p class="tm-row-printers">${esc(compatibilityPreview(product))}</p>
           <div class="tm-row-info-line">
             <div class="tm-row-meta">${productParams(product)}</div>

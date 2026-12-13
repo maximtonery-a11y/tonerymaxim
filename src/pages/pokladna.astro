@@ -263,10 +263,9 @@ const title = "Pokladňa | ToneryMaxim.sk";
       <div class="checkout-mobile-footer">© 2026 ToneryMaxim.sk</div>
 
       <div class="checkout-mobile-sticky" data-checkout-mobile-sticky hidden>
-        <button class="checkout-mobile-submit" type="button" data-mobile-submit-order>
-          <strong data-mobile-total>0,00 €</strong>
-          <span>Objednať s povinnosťou platby</span>
-        </button>
+        <div class="checkout-bar-price"><small data-bar-caption>Spolu s DPH</small><strong data-mobile-total>0,00 €</strong></div>
+        <button class="checkout-mobile-submit" type="button" data-bar-next>Pokračovať na dopravu a platbu</button>
+        <button class="checkout-mobile-submit" type="button" data-mobile-submit-order hidden>Objednať s povinnosťou platby</button>
       </div>
 
       <div class="checkout-submit-overlay" data-checkout-submit-overlay hidden role="status" aria-live="assertive" aria-atomic="true">
