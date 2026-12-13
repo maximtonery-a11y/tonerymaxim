@@ -69,3 +69,15 @@
     width: 32px;
   }
 }
+
+@media (max-width: 760px) {
+  .tm-rate .no-review-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tm-detail .tm-rate [data-write-review-open] { text-decoration: underline; text-underline-offset: 3px; }
+}

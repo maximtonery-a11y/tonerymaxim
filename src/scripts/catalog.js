@@ -781,7 +781,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         <div class="tm-row-main">
           <h2 aria-label="${esc(product.name)}"><a href="${esc(cartProductUrl(product))}">${esc(product.name)}</a>
             ${notice ? `<small class="part-note">${esc(notice)}</small>` : ""}
-            ${tip ? `<a class="offer-link" href="/produkt/${esc(encodeURIComponent(tip.slug))}"><b>${esc(tip.title)} →</b> ${esc(tip.text)}</a>` : ""}
+            ${tip ? `<a class="offer-link" ${tip.stockAlternative ? "data-alternative" : ""} href="/produkt/${esc(encodeURIComponent(tip.slug))}"><b>${esc(tip.title)} →</b> ${esc(tip.text)}</a>` : ""}
           </h2>
           ${rating ? `<a class="item-stars" href="${esc(cartProductUrl(product))}#recenzie">★ ${esc(rating.label)}</a>` : ""}
           <p class="tm-row-printers">${esc(compatibilityPreview(product))}</p>

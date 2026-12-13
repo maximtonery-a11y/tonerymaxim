@@ -64,11 +64,24 @@ test('actual printer selector renders the W alias and uses the canonical URL for
   const input = element(), suggestions = element(), submit = element(), clear = element();
   const nodes = new Map([['[data-printer-input]', input], ['[data-printer-suggestions]', suggestions], ['[data-printer-submit]', submit], ['[data-clear-printer]', clear]]);
   const root = { dataset: { brand: 'Samsung' }, classList: { contains: () => false }, querySelector: (selector: string) => nodes.get(selector) || null };
-  const document = { querySelectorAll: (selector: string) => selector === '[data-printer-finder]' ? [root] : [], querySelector: () => null, addEventListener() {} };
+  const mobileNodes = new Map([...nodes.keys()].map(key => [key,element()]));
+  const mobile = { ...root, querySelector: (selector: string) => mobileNodes.get(selector) || null };
+  let requests = 0, parses = 0;
+  const document = { querySelectorAll: (selector: string) => selector === '[data-printer-finder]' ? [root,mobile] : [], querySelector: () => null, addEventListener() {} };
   const window = { location: { href: '' } };
   vm.runInNewContext(source, { document, window, okiModelIdentity, localPrinterImage, exactPrinterName, matchingPrinterName, encodeURIComponent,
-    fetch: async () => ({ ok: true, json: async () => ({ ok: true, printers, brands: [] }) }) });
+    fetch: async () => {
+      requests++;
+      return { ok:true, json:async () => { parses++; return { ok:true, printers, brands:[] }; } };
+    } });
   for (let i = 0; i < 12; i++) await Promise.resolve();
+  assert.equal(requests,1);
+  assert.equal(parses,1);
+  const mobileInput = mobileNodes.get('[data-printer-input]')!;
+  mobileInput.value = 'ML-2165W';
+  mobileInput.handlers.input();
+  assert.match(mobileNodes.get('[data-printer-suggestions]')!.innerHTML, /Samsung ML-2165W/);
+  assert.equal(input.value,'');
   input.value = 'ML-2165W'; input.handlers.input();
   assert.equal(suggestions.hidden, false);
   assert.match(suggestions.innerHTML, /Samsung ML-2165W/);

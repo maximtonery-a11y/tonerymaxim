@@ -3,6 +3,7 @@ import ProductDecision from "./ProductDecision.astro";
 import type { productSpecifications } from "../lib/product-information";
 import { selectProductAlternatives, savingsAgainstOriginal, modelRestriction } from '../lib/product-alternatives';
 import { chipVariant, displayChip } from '../lib/product-chip';
+import { smallProductPhoto } from '../lib/catalog-thumbnail';
 import { storefrontStockText, isAvailableNow } from '../lib/product-availability';
 import { findPrinterEntity, printerBrandForName, type EntityLink, type TmProduct } from '../lib/seo-catalog';
 
@@ -46,6 +47,7 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
   <div class="comparison-grid" id="tm-comparisons" data-pack={pack ? 'yes' : undefined} style={'--cols:' + Math.min(rows.length, 5)}>
     {rows.map(({variant, delta, partial, difference, unitSaving, basis}, index) => {
       const item = variant.product;
+      const preview = item.image && smallProductPhoto(item.image);
       const active = index === 0;
       const url = detailUrl(item);
       const cartridge = ['toner', 'ink'].includes(variant.kind) && variant.size === 1 && !/fľaš|bottle|ecotank|\bgi[- ]?\d/i.test(item.name);
@@ -61,7 +63,7 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
           data-stock={isAvailableNow(item) ? 'yes' : 'no'} data-original-saving={equalOriginal || undefined}
           data-sku={item.sku} data-kind={item.product_type_key}>
         <div class="comparison-head">
-          {item.image && <img src={item.image} width="46" height="46" alt="" loading="lazy" decoding="async" />}
+          {item.image && <img src={preview || item.image} data-preview-original={preview ? item.image : undefined} width="46" height="46" alt="" loading="lazy" decoding="async" />}
           <div><small>{active ? 'Práve prezeráte' : typeNames[item.product_type_key]}</small>
             <h3>{active ? item.name : <a data-compare-link href={url}>{item.name}</a>}</h3></div>
         </div>

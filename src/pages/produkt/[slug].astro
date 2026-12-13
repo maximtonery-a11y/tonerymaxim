@@ -8,6 +8,7 @@ import "../../styles/footer.css";
 import "../../styles/product-detail.css";
 import "../../styles/product-desktop.css";
 import "../../styles/product-mobile.css";
+import { smallProductPhoto } from "../../lib/catalog-thumbnail";
 import { storefrontImage } from "../../lib/product-presentation";
 import { displayChip } from "../../lib/product-chip";
 import ProductCustomerService from "../../components/ProductCustomerService.astro";
@@ -81,6 +82,7 @@ const description = productSeo.description;
 const canonical = `${SEO_ORIGIN}/produkt/${encodeURIComponent(product.slug)}`;
 const primaryImage = product.image || product.images?.[0] || '/images/tm-product-placeholder-box.jpg';
 const galleryImage = storefrontImage(primaryImage, product.product_type_key, product.name);
+const galleryPreview = smallProductPhoto(galleryImage);
 const image = absoluteUrl(SEO_ORIGIN, primaryImage);
 const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.hostname)
   || !validIndexableProduct(product);
@@ -184,7 +186,8 @@ const initialProductJson = JSON.stringify(interactiveProduct)
         document.addEventListener("tm:review-token", event => event.detail(token), { once: true });
       }
     </script>
-    <link rel="preload" as="image" href={galleryImage} fetchpriority="high" />
+    {galleryPreview && <link rel="preload" as="image" href={galleryPreview} media="(max-width: 760px)" fetchpriority="high" />}
+    <link rel="preload" as="image" href={galleryImage} media={galleryPreview ? "(width > 760px)" : undefined} fetchpriority="high" />
     <noscript><style is:inline>
       .tm-product-hydrating [data-product-head] > .tm-product-loading { display: none; }
       .tm-product-hydrating [data-product-head] > .tm-product-seo-fallback { display: block !important; }
@@ -213,7 +216,12 @@ const initialProductJson = JSON.stringify(interactiveProduct)
               </div>
               <div class="tm-product-seo-fallback">
               <section class="detail-hero-card">
-                <div class="product-gallery"><div class="main-image"><img src={galleryImage} alt={product.name} width="640" height="640" loading="eager" decoding="async" fetchpriority="high" /></div></div>
+                <div class="product-gallery"><div class="main-image">
+                  <picture>
+                    {galleryPreview && <source data-mobile-preview media="(max-width: 760px)" srcset={galleryPreview} />}
+                    <img src={galleryImage} alt={product.name} width="640" height="640" loading="eager" decoding="async" fetchpriority="high" />
+                  </picture>
+                </div></div>
                 <div class="product-info">
                   <div class="badge-row"><span class="type-badge">{product.product_type_label}</span>{detailChipVariant && <span class={`chip-variant chip-variant--${detailChipVariant.key}`}>{detailChipVariant.label}<small>{detailChipVariant.note}</small></span>}</div>
                   <h1>{product.name}</h1>

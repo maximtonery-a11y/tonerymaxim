@@ -1,3 +1,4 @@
+import { previewAttributes } from "./product-previews.js";
 import { orderBenefits } from "./order-benefits.js";
 import { purchaseBar } from "./mobile-purchase-bar.js";
 import { consumeLegacySubmittedCart, resetCheckoutAttempt, saveShoppingCart } from './submitted-order.js';
@@ -792,7 +793,7 @@ function formatMoney(value) {
     if (productEl) {
       productEl.innerHTML = `
         <div class="add-cart-thumb">
-          <img src="${esc(productImageSrc(item.image))}" alt="${esc(item.name || 'Produkt')}" />
+          <img ${previewAttributes(productImageSrc(item.image), esc)} alt="${esc(item.name || 'Produkt')}" />
         </div>
         <div class="add-cart-product-info">
           <h2 id="add-cart-title">${esc(item.name || 'Produkt')}</h2>
@@ -934,7 +935,7 @@ function formatMoney(value) {
         <a class="cart-item-image" href="${esc(productUrl(item))}">
           ${
             item.image
-              ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" />`
+              ? `<img ${previewAttributes(item.image, esc)} alt="${esc(item.name)}" />`
               : `<img src="${esc(TM_PRODUCT_PLACEHOLDER_IMAGE)}" alt="${esc(item.name)}" />`
           }
         </a>

@@ -423,3 +423,9 @@ body .catalog-list article.tm-product-row .tm-row-main h2 :is(.part-note,a.offer
 body .catalog-list article.tm-product-row .tm-row-main h2 a.offer-link { color:#005c40; background:#eaf8f1; }
 body .catalog-list article.tm-product-row .tm-row-main h2 a.offer-link b { display:block; font-weight:750; }
 body .catalog-list article.tm-product-row .tm-row-main h2 a.offer-link:is(:hover,:focus-visible) {text-decoration:underline}
+body .catalog-list article.tm-product-row .tm-row-main h2 a.offer-link[data-alternative] {
+  background:#eff6fc; color:#244564; font-weight:500;
+}
+body .catalog-list article.tm-product-row .tm-row-main h2 a.offer-link[data-alternative] b {
+  color:#075880; font-weight:650;
+}
