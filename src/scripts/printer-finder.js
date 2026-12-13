@@ -1,3 +1,4 @@
+import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { localPrinterImage } from '../lib/printer-images.ts';
 import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-search.ts';
 
@@ -103,7 +104,7 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
-  const compactKey = (value) => normalize(value).replace(/[^a-z0-9]/g, "");
+  const compactKey = (value) => okiModelIdentity(normalize(value)).replace(/[^a-z0-9]/g, "");
 
   function samsungFamilyKey(value) {
     const key = compactKey(value);
@@ -128,7 +129,7 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
 
   function printerUrl(title, brand) {
     const brandSlug = normalize(brand).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    const modelSlug = normalize(title).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const modelSlug = normalize(okiModelIdentity(title)).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     return brandSlug && modelSlug && /\d/.test(title)
       ? `/tlaciarne/${brandSlug}/${modelSlug}`
       : `/produkty?printer=${encodeURIComponent(title)}`;

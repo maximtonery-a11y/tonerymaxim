@@ -1,3 +1,4 @@
+import { okiModelIdentity } from "../../lib/oki-printer-model.ts";
 import type { APIRoute } from "astro";
 import { compactKey, explicitlyRequestsSpecialChipVariant, getProductsCache, isSpecialChipVariantProduct, jsonResponse, normalize, sortProducts } from "../../lib/tm-products-cache.ts";
 import { analyzeCatalogQuery, findExactPrinterModelMatches, findExactProductIdentityMatches, partialPrinterModelMatch, partialProductCodeMatch, productPrinterValues, relatedPrefixPacks, searchPackPriority } from "../../lib/catalog-query.ts";
@@ -222,7 +223,7 @@ function makeIndexedProduct(product: any, index: number, printerIntern: Map<stri
   const printers = printerNames
     .map((printer: any) => {
       const title = String(printer || "").trim();
-      const key = compactKey(title);
+      const key = compactKey(okiModelIdentity(title));
       const existing = printerIntern.get(key);
       if (existing) return existing;
       const indexed = {

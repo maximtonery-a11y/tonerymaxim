@@ -1,7 +1,8 @@
+import { okiModelIdentity } from "../../../lib/oki-printer-model.ts";
 import type { APIRoute } from "astro";
 import { randomUUID } from "node:crypto";
 import { bratislavaDay, endTonerCare, expireTonerCare, replacementDate, validPlanDate } from "../../../lib/toner-care-rules";
-import { compactKey, getProductsCache, normalize } from "../../../lib/tm-products-cache";
+import { compactKey as compact, getProductsCache, normalize } from "../../../lib/tm-products-cache";
 import { readCustomerSession } from "../../../lib/auth-session";
 import { entitySlug, printerBrandForName } from "../../../lib/seo-catalog";
 import {
@@ -12,6 +13,10 @@ import {
 } from "../../../lib/woo-client";
 
 export const prerender = false;
+
+function compactKey(value: string) {
+  return compact(okiModelIdentity(value));
+}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
