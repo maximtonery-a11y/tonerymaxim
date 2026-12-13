@@ -1,4 +1,4 @@
-import { productRating } from "../lib/product-presentation.ts";
+import { productRating, compactYield } from "../lib/product-presentation.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { setupDesktopDetail } from "./product-desktop.js";
 import { bindComparisons } from "./product-comparisons.js";
@@ -240,12 +240,18 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const stock = root.querySelector(".purchase-status [data-tm-dispatch-message]");
     const bulk = hasCompatibleBulkDiscount(product);
     function refresh() {
-      const { qty, total, missing } = lineEstimate(product.price, qtyInput.value, bulk);
+      const { qty, total, discount, missing } = lineEstimate(product.price, qtyInput.value, bulk);
       const shipping = missing ? Number(method.value) : 0;
       const amount = cents => moneyPlain(cents / 100) + " €";
+      root.querySelector("[data-dock-count]").textContent = String(qty);
+      root.querySelector("[data-dock-total]").textContent = amount(total);
+      root.querySelector("[data-dock-label]").textContent = "Tovar s DPH" + (discount ? " · zľava " + amount(discount) : "");
+      root.querySelector("[data-dock-minus]").disabled = qty <= 1;
+      root.querySelector("[data-dock-plus]").disabled = qty >= 99;
       box.querySelector("[data-delivery-gap]").textContent = missing
         ? "Do dopravy zdarma chýba " + amount(missing)
         : "Doprava zdarma od 29 € po zľavách";
+      box.toggleAttribute("data-free-shipping", !missing);
       box.querySelector("[data-delivery-total]").textContent = amount(total + shipping);
       box.querySelector("[data-delivery-fee]").textContent = shipping ? amount(shipping) : "Zadarmo";
       if (isProductInStock(product)) {
@@ -745,6 +751,8 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const chip = material === "toner" || material === "ink" ? displayChip(product) : null;
     const productColor = product.color || "Neuvedené";
     const productYield = normalizeYield(product);
+    const shortYield = knownSpec(productYield) ? compactYield(productYield) : "";
+    const pageCost = costPerPageHtml(product);
     const rating = productRating(product);
     const productWarrantyValue = productWarranty(product);
     const priceWithoutVat = Number(product.price || 0) / 1.23;
@@ -827,8 +835,10 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
         <aside class="purchase-panel">
           <span class="vat-label">Cena s DPH</span>
-          <div class="price-row"><strong>${money(product.price)}</strong><span>s DPH</span></div>
-          ${costPerPageHtml(product)}
+          <div class="price-row"><strong>${money(product.price)}</strong><span>s DPH</span>
+            ${shortYield && shortYield.length <= 78 ? '<span class="mobile-yield">' + esc(shortYield) + '</span>' : ""}
+          </div>
+          ${pageCost}
           ${lowestPriceHtml(product)}
           <small class="no-vat">bez DPH ${moneyPlain(priceWithoutVat)} €</small>
 
@@ -922,6 +932,14 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         <a class="product-mobile-search-shortcut" href="/produkty" aria-label="Hľadať toner alebo tlačiareň">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
         </a>
+        <div class="dock-total" aria-live="polite" aria-atomic="true">
+          <span data-dock-label></span><strong data-dock-total></strong>
+        </div>
+        <div class="dock-step" role="group" aria-label="Množstvo">
+          <button type="button" data-dock-minus aria-label="Odobrať jeden kus">−</button>
+          <b data-dock-count>1</b>
+          <button type="button" data-dock-plus aria-label="Pridať jeden kus">+</button>
+        </div>
         <div class="dock-price">
           <strong>${money(product.price)}</strong>
           <span class="${isProductInStock(product) ? "in-stock" : "on-order"}">${esc(stockText(product))}</span>
@@ -990,9 +1008,41 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       qtyInput.value = String(Math.min(99, Number(qtyInput.value || 1) + 1));
     });
 
+    if (pageCost) {
+      const rate = root.querySelector(".purchase-panel .cost-per-page strong");
+      const summary = root.querySelector(".price-row .mobile-yield");
+      if (rate && summary) summary.append(document.createElement("br"), rate.textContent);
+    }
     const decision = root.querySelector("[data-decision]");
     if (decision) root.querySelector(".chips-inline").before(decision);
     bindDeliveryEstimate(root, product, qtyInput);
+    // One quantity and one pricing path for the inline controls and fixed mobile dock.
+    for (const step of ["minus", "plus"]) {
+      root.querySelector(`[data-dock-${step}]`).addEventListener("click", () => {
+        root.querySelector(`[data-qty-${step}]`).click();
+      });
+    }
+    const mobile = matchMedia("(max-width:760px)");
+    const fold = (item, title) => {
+      if (!item || !item.textContent.trim()) return;
+      const details = document.createElement("details");
+      details.className = "mobile-facts";
+      const summary = document.createElement("summary");
+      summary.textContent = title;
+      details.append(summary);
+      item.before(details);
+      details.append(item);
+    };
+    const syncFacts = () => {
+      if (mobile.matches) {
+        fold(decision?.querySelector("dl"), decision?.querySelector("h2")?.textContent);
+        fold(root.querySelector(".bulk-discount-strip"), "Množstevné zľavy až 25 %");
+      } else {
+        for (const section of root.querySelectorAll(".mobile-facts")) section.replaceWith(section.lastElementChild);
+      }
+    };
+    syncFacts();
+    mobile.addEventListener("change", syncFacts);
 
     function addCurrentProductAndConfirm(button) {
       addToCart(product, qtyInput.value);
@@ -1028,12 +1078,12 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       if ("IntersectionObserver" in window) {
         const observer = new IntersectionObserver(entries => {
           showComparison(entries[entries.length - 1].isIntersecting);
-        }, { rootMargin: "-58px 0px -72px" });
+        }, { rootMargin: "-58px 0px -100px" });
         observer.observe(comparison);
       } else {
         const update = () => {
           const rect = comparison.getBoundingClientRect();
-          showComparison(rect.bottom >= 58 && rect.top <= innerHeight - 72);
+          showComparison(rect.bottom >= 58 && rect.top <= innerHeight - 100);
         };
         window.addEventListener("scroll", update, { passive: true });
         window.addEventListener("resize", update);

@@ -397,6 +397,15 @@ async function checkLayout(page, origin, [width, height, touch]) {
     if (id === 31) {
       assert.match(await page.locator('.offer-reason').innerText(), /najnižšia cena za stranu/);
       const quantity = page.locator('[data-qty]');
+      if (width === 390) {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.locator('[data-dock-plus]').click();
+        assert.equal(await quantity.inputValue(), '2');
+        assert.match(await page.locator('[data-dock-total]').innerText(), /18,00/);
+        assert.match(await page.locator('[data-delivery-gap]').innerText(), /11,00/);
+        await page.locator('[data-dock-minus]').click();
+        assert.equal(await quantity.inputValue(), '1');
+      }
       await quantity.fill('2');
       assert.match(await page.locator('[data-delivery-gap]').innerText(), /11,00/);
       await page.locator('.delivery-method select').selectOption('390');
