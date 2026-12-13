@@ -1,9 +1,10 @@
+import { orderBenefits } from "./order-benefits.js";
 import { purchaseBar } from "./mobile-purchase-bar.js";
 import { consumeLegacySubmittedCart, resetCheckoutAttempt, saveShoppingCart } from './submitted-order.js';
-import { getDispatchMessage, refreshDispatchMessages } from "./dispatch-message.js";
-import { collapsePaperRewardCart, isPaperRewardCartItem, syncPaperRewardCart } from "./paper-reward-cart.js";
+import { refreshDispatchMessages } from "./dispatch-message.js";
+import { LEGACY_PAPER_PRODUCT_SKU, collapsePaperRewardCart, isPaperRewardCartItem, syncPaperRewardCart } from "./paper-reward-cart.js";
 import { cartProductUnavailable, markMissingCartProduct, mergeCurrentCartProduct } from "../lib/cart-product-refresh.ts";
-import { isAvailableNow, orderFulfilmentText, ORDER_DELIVERY_LABEL } from "../lib/product-availability.ts";
+import { isAvailableNow, orderFulfilmentText } from "../lib/product-availability.ts";
 import { benefitsKey, getCartBenefits, readCartBenefits, readDrawerBenefits, couponDisabled, setCouponDisabled } from './cart-benefits.js';
 import { cartGoodsTotals, discountedGrossLine, grossVatTotals, percentageCouponDiscount, redeemableLoyaltyDiscount } from '../lib/checkout-vat.ts';
 
@@ -38,6 +39,7 @@ import { setExitPreview, exitStateKey } from './cart-exit-state.js';
   let couponCartKey;
   let couponRevision = 0;
   let couponTimer;
+  let stationery;
   let benefitStatus = "pending";
   let benefitsUntil = 0;
   let enteredCartCoupon;
@@ -391,9 +393,15 @@ import { setExitPreview, exitStateKey } from './cart-exit-state.js';
     const hydrated = [];
     // Aktuálne údaje všetkých tonerov načítame pri každom otvorení košíka
     // jedinou požiadavkou. Kalendáre zostávajú vo vlastnom katalógu.
-    const liveLookup = await fetchProductsBySkus(cart
+    const cartSkus = cart
       .filter((item) => !isCalendarCartItem(item))
-      .map((item) => item.sku));
+      .map((item) => item.sku);
+    // Keep the cart request and its limit. A paid pack is distinct from a loyalty reward.
+    if (cartSkus.length && cartSkus.length < 30 && !cart.some(isPaperRewardCartItem)) cartSkus.push(LEGACY_PAPER_PRODUCT_SKU);
+    const liveLookup = await fetchProductsBySkus(cartSkus);
+    const paper = liveLookup.products.get(LEGACY_PAPER_PRODUCT_SKU);
+    stationery = paper?.slug === "kancelarsky-papier-a4-80g-500-harkov" &&
+      Number(paper.price) > 0.01 && isAvailableNow(paper) ? paper : null;
 
     for (let itemIndex = 0; itemIndex < cart.length; itemIndex += 1) {
       const item = cart[itemIndex];
@@ -842,6 +850,18 @@ function formatMoney(value) {
     });
   }
 
+  const displayOrder = orderBenefits(document.querySelector(".cart-page"), formatMoney);
+  function showPaper(cart, ready, gap) {
+    const paper = stationery;
+    const buttons = document.querySelectorAll("[data-paper-offer]");
+    const offer = ready && gap > 0 && !exitAssignment && paper && !cart.some(item => item.sku === paper.sku || isPaperRewardCartItem(item))
+      && pricedCart([...cart, { ...paper, qty: 1 }]).missingForFreeShipping === 0;
+    for (const button of buttons) {
+      button.hidden = !offer;
+      button.textContent = offer ? "Pridať papier A4 (500 hárkov) za " + formatMoney(paper.price) + " a získať dopravu zdarma" : "";
+    }
+  }
+
   function renderCartPage() {
     const list = document.querySelector("[data-cart-list]");
     const empty = document.querySelector("[data-cart-empty]");
@@ -864,6 +884,8 @@ function formatMoney(value) {
     if (!cart.length) { setExitPreview(null, null, false); list.innerHTML = ""; delete list.dataset.cartRenderKey; }
 
     if (cart.length === 0) {
+      displayOrder([]);
+      document.querySelectorAll(".cart-page [data-guest-perks],.cart-page [data-member-perks],.cart-page [data-order-saving],.cart-page [data-paper-offer]").forEach(node => node.hidden = true);
       document.querySelector("[data-cart-benefits-status]").hidden = true;
       if (empty) empty.hidden = false;
       if (summary) summary.hidden = true;
@@ -879,6 +901,13 @@ function formatMoney(value) {
     const renderKey = JSON.stringify(cart);
     if (list.dataset.cartRenderKey !== renderKey) {
     list.innerHTML = "";
+    // At most one upgrade. Prefer the line closest to the next tier.
+    const upgrade = cart.filter(item => {
+      const limit = stockLimit(item);
+      return !cartProductUnavailable(item) && !isPaperRewardCartItem(item) && !isCalendarCartItem(item) &&
+        cleanQty(item.qty) < 4 && isAvailableNow(item) && (limit === null || limit >= 4) &&
+        quantityDiscountRate({ ...item, qty: 4 }) === 0.25;
+    }).sort((a,b) => cleanQty(b.qty) - cleanQty(a.qty))[0];
     cart.forEach((item) => {
       const isPaperReward = isPaperRewardCartItem(item);
       const unavailable = !isPaperReward && cartProductUnavailable(item);
@@ -890,6 +919,8 @@ function formatMoney(value) {
       const itemDiscount = quantityLineDiscount(item);
       const itemFinal = Math.max(0, itemTotal - itemDiscount);
 
+      const path = productUrl(item).split(/[?#]/)[0];
+      const checkModel = !unavailable && !isPaperReward && !isCalendarCartItem(item) && item.sku !== LEGACY_PAPER_PRODUCT_SKU && /^\/produkt\/[a-zA-Z0-9-]+\/?$/.test(path);
       const row = document.createElement("article");
       row.className = `cart-item${unavailable ? ' is-unavailable' : ''}`;
       row.dataset.sku = item.sku;
@@ -908,6 +939,7 @@ function formatMoney(value) {
           <a class="cart-item-title" href="${esc(productUrl(item))}">${esc(item.name)}</a>
           <div class="cart-item-sku">SKU: ${esc(item.sku)}</div>
           ${cartItemMetaHtml(item)}
+          ${checkModel ? `<a class="order-check" href="${esc(path)}#overenie-tlaciarne">Overiť moju tlačiareň</a>` : ""}
           ${isPaperReward ? `<strong class="cart-line-discount">Automatická vernostná odmena</strong>` : `<button class="cart-remove" type="button" data-cart-action="remove" data-sku="${esc(item.sku)}">Odstrániť</button>`}
         </div>
 
@@ -927,38 +959,10 @@ function formatMoney(value) {
           <strong>${formatMoney(itemFinal)}</strong>
         </div>
 
-        <div class="cart-benefit-grid" data-cart-benefits>
-          <div class="cart-benefit-card cart-benefit-expedition">
-            <span class="cart-benefit-icon" aria-hidden="true">🚚</span>
-            <div>
-              <strong data-tm-dispatch-message${maxQty !== null && qty > maxQty || !isAvailableNow(item) ? " data-tm-dispatch-static" : ""}>${esc(maxQty !== null && qty > maxQty ? orderFulfilmentText(item, qty) : (isAvailableNow(item) ? getDispatchMessage() : ORDER_DELIVERY_LABEL))}</strong>
-              <small>${maxQty !== null && qty > maxQty ? "Objednávku odošleme naraz po skompletizovaní všetkých kusov." : (isAvailableNow(item) ? "Produkty skladom pripravíme na odoslanie čo najskôr." : "Objednávku odošleme po naskladnení produktu.")}</small>
-            </div>
-          </div>
-          ${isCompatibleDiscountItem(item) ? `
-            <div class="cart-benefit-card cart-benefit-discount">
-              <span class="cart-benefit-icon" aria-hidden="true">%</span>
-              <div>
-                <strong>Množstevná zľava</strong>
-                <small>Od 2 ks 10 %, od 4 ks 25 %.</small>
-              </div>
-            </div>
-            <div class="cart-benefit-card cart-benefit-auto">
-              <span class="cart-benefit-icon" aria-hidden="true">✓</span>
-              <div>
-                <strong>Zľava automaticky</strong>
-                <small>Uplatní sa v košíku aj v pokladni.</small>
-              </div>
-            </div>
-          ` : ``}
-          <div class="cart-benefit-card cart-benefit-shipping" data-free-shipping-card>
-            <span class="cart-benefit-icon" aria-hidden="true">🎁</span>
-            <div>
-              <strong data-free-shipping-title>Doprava zdarma od 29 €</strong>
-              <small data-free-shipping-text></small>
-            </div>
-          </div>
-        </div>
+        ${!isPaperReward && !unavailable && (maxQty !== null && qty > maxQty || !isAvailableNow(item)) ? `<div class="order-delay" data-tm-dispatch-static>${esc(orderFulfilmentText(item, qty))}</div>` : ""}
+        ${item === upgrade ? `<div class="order-bulk">
+          <span>Pri 4 ${/sada/i.test(item.name) ? "sadách" : "kusoch"} zaplatíte ako za 3 <b>−25 %</b></span>
+          <button type="button" data-cart-action="four" data-sku="${esc(item.sku)}">Zmeniť množstvo na 4</button></div>` : ""}
       `;
 
       list.appendChild(row);
@@ -967,30 +971,18 @@ function formatMoney(value) {
     }
 
     const totals = pricedCart(cart, true);
-    const { subtotal, discount, beforeCouponTotal, couponDiscount, loyaltyDiscount, total, missingForFreeShipping } = totals;
+    const { subtotal, discount, couponDiscount, loyaltyDiscount, total, missingForFreeShipping } = totals;
     const verified = benefitStatus === "ready";
     const totalText = formatMoney(total);
     document.querySelector('[data-exit-discount-row]').hidden = !totals.exitDiscount;
     document.querySelector('[data-exit-discount]').textContent = '-' + formatMoney(totals.exitDiscount);
 
-    document.querySelectorAll("[data-free-shipping-card]").forEach((card) => {
-      const title = card.querySelector("[data-free-shipping-title]");
-      const text = card.querySelector("[data-free-shipping-text]");
-      const hasFreeShipping = verified && missingForFreeShipping === 0;
-      if (!verified) {
-        card.classList.remove("is-free");
-        if (title) title.textContent = "Doprava zdarma od 29 €";
-        if (text) text.textContent = benefitStatusText();
-        return;
-      }
-      card.classList.toggle("is-free", hasFreeShipping);
-      if (title) title.textContent = hasFreeShipping ? "Dopravu máte zadarmo" : "Doprava zdarma od 29 €";
-      if (text) {
-        text.textContent = hasFreeShipping
-          ? "Pri tejto objednávke za dopravu neplatíte."
-          : `Do dopravy zadarmo vám chýba nakúpiť za ${formatMoney(missingForFreeShipping)}.`;
-      }
-    });
+    displayOrder(hasUnavailable ? [] : cart, totals, verified, tmLoyalty);
+    if (hasUnavailable) {
+      document.querySelectorAll(".cart-page [data-order-saving],.cart-page [data-member-perks],.cart-page [data-guest-perks]").forEach(el => el.hidden = true);
+      document.querySelector("[data-freight-cost]").textContent = "Skontrolujte dostupnosť";
+    }
+    showPaper(cart, verified && !hasUnavailable, missingForFreeShipping);
 
     let discountEl = document.querySelector("[data-cart-discount-line]");
     if (summary && !discountEl) {
@@ -1000,17 +992,6 @@ function formatMoney(value) {
       line.innerHTML = `<span>Množstevná / sadová zľava</span><strong data-cart-discount>0,00 €</strong>`;
       summary.insertBefore(line, summary.querySelector(".summary-note"));
       discountEl = line;
-    }
-
-    let afterQuantityEl = document.querySelector("[data-cart-after-quantity-line]");
-    if (summary && !afterQuantityEl) {
-      const line = document.createElement("div");
-      line.className = "summary-line summary-after-quantity";
-      line.dataset.cartAfterQuantityLine = "";
-      line.innerHTML = `<span>Cena po množstevnej / sadovej zľave</span><strong data-cart-after-quantity>0,00 €</strong>`;
-      const couponAnchor = summary.querySelector("[data-cart-coupon-line]") || summary.querySelector(".summary-note");
-      summary.insertBefore(line, couponAnchor);
-      afterQuantityEl = line;
     }
 
     let couponEl = document.querySelector("[data-cart-coupon-line]");
@@ -1038,7 +1019,7 @@ function formatMoney(value) {
       line.className = "summary-line summary-loyalty";
       line.dataset.cartLoyaltyLine = "";
       line.innerHTML = `<span>Vernostná zľava</span><strong data-cart-loyalty>0,00 €</strong>`;
-      summary.insertBefore(line, summary.querySelector(".summary-total"));
+      summary.insertBefore(line, summary.querySelector(".summary-note"));
       loyaltyEl = line;
     }
 
@@ -1059,9 +1040,6 @@ function formatMoney(value) {
       }
     });
 
-    if (afterQuantityEl) afterQuantityEl.hidden = discount <= 0;
-    const afterQuantityValue = document.querySelector("[data-cart-after-quantity]");
-    if (afterQuantityValue) afterQuantityValue.textContent = formatMoney(beforeCouponTotal);
     if (couponEl) couponEl.hidden = !verified || couponDiscount <= 0;
     const couponValueEl = document.querySelector("[data-cart-coupon]");
     if (couponValueEl) couponValueEl.textContent = couponDiscount > 0 ? `-${formatMoney(couponDiscount)}` : "";
@@ -1092,7 +1070,7 @@ function formatMoney(value) {
     if (totalEl) {
       totalEl.textContent = totalText;
       const label = totalEl.closest('.summary-total')?.querySelector('span');
-      if (label) label.textContent = verified ? 'Spolu s DPH' : 'Pred osobnými zľavami';
+      if (label) label.textContent = verified ? 'Spolu za tovar s DPH' : 'Pred osobnými zľavami';
     }
     if (mobileTotalEl) mobileTotalEl.textContent = totalText;
     document.querySelectorAll("[data-cart-benefits-status]").forEach((box) => {
@@ -1198,11 +1176,29 @@ function formatMoney(value) {
       return;
     }
 
+    if (event.target.closest("[data-ask-tomas]")) {
+      const launcher = document.querySelector("[data-ai-toggle]");
+      if (launcher && launcher.getAttribute("aria-expanded") !== "true") launcher.click();
+      return;
+    }
+    if (event.target.closest("[data-paper-offer]:not([hidden])") && stationery) {
+      if (!readCart().some(item => item.sku === stationery.sku || isPaperRewardCartItem(item)))
+        addToCart({ ...stationery, url: "/produkt/" + stationery.slug, qty: 1 });
+      renderCartPage();
+      return;
+    }
     const cartButton = event.target.closest("[data-cart-action]");
     if (!cartButton) return;
 
     const action = cartButton.dataset.cartAction;
     const sku = cartButton.dataset.sku;
+
+    if (action === "four") {
+      const item = readCart().find(entry => entry.sku === sku && !isPaperRewardCartItem(entry));
+      if (item && item.qty < 4 && quantityDiscountRate({ ...item, qty: 4 }) === 0.25) updateQty(sku, 4);
+      renderCartPage();
+      return;
+    }
 
     if (action === "remove") {
       removeFromCart(sku, cartButton.dataset.rewardItem === "true");

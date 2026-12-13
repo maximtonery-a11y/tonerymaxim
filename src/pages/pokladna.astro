@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import "../styles/cart.css";
 import "../styles/checkout.css";
+import OrderBenefits from "../components/OrderBenefits.astro";
 import CartExitOffer from "../components/CartExitOffer.astro";
 import Header from "../components/Header.astro";
 import "../styles/footer.css";
@@ -52,6 +53,7 @@ const title = "Pokladňa | ToneryMaxim.sk";
           <small>Vyplňte aktuálny krok a pokračujte tlačidlom nižšie.</small>
         </div>
 
+        <OrderBenefits checkout />
         <div class="checkout-empty" data-checkout-empty hidden>
           <h1>Košík je prázdny</h1>
           <p>Pred pokračovaním do pokladne pridajte produkt do košíka.</p>
@@ -199,7 +201,7 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 </summary>
                 <div class="checkout-order-note__body">
                   <label for="order_note">Poznámka pre nás</label>
-                  <textarea id="order_note" name="order_note" rows="4" maxlength="1000" placeholder="Napríklad: zavolajte pred doručením alebo doplňujúce informácie k objednávke."></textarea>
+                  <textarea id="order_note" name="order_note" rows="4" maxlength="1000" placeholder="Napríklad prosím o overenie náplne pre tlačiareň Brother DCP-L2512D."></textarea>
                   <small>Maximálne 1 000 znakov.</small>
                 </div>
               </details>
@@ -226,6 +228,12 @@ const title = "Pokladňa | ToneryMaxim.sk";
               <div class="summary-line" data-exit-discount-row hidden><span>Zľava na dokončenie nákupu</span><strong data-exit-discount></strong></div>
               <div class="summary-line"><span>Základ bez DPH</span><strong data-summary-net>0,00 €</strong></div>
               <div class="summary-line"><span>DPH 23 %</span><strong data-summary-vat>0,00 €</strong></div>
+              <p class="order-reward-mobile">Po dokončení objednávky získate 7 % na ďalší nákup kompatibilných tonerov.</p>
+              <div class="order-final">
+                <strong data-order-saving hidden></strong>
+                <span data-order-eta></span>
+                <div data-member-perks hidden><span data-earned></span></div>
+              </div>
               <div class="summary-total"><span>Spolu s DPH</span><strong data-summary-total>0,00 €</strong></div>
               <label class="checkline heureka-consent-line">
                 <input id="heureka-consent" type="checkbox" />

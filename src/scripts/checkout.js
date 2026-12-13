@@ -1,3 +1,4 @@
+import { orderBenefits } from "./order-benefits.js";
 import { purchaseBar } from "./mobile-purchase-bar.js";
 import { acceptSubmittedOrder, consumeLegacySubmittedCart, readSubmittedOrder, submittedOrderUrl } from './submitted-order.js';
 import { getCartBenefits, readCartBenefits, couponDisabled, setCouponDisabled, invalidateCartBenefits } from "./cart-benefits.js";
@@ -782,6 +783,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (deliveryToggle) deliveryToggle.setAttribute("aria-expanded", String(!hideDelivery));
   }
 
+  const displayOrder = orderBenefits(document.querySelector(".checkout-page"), money);
   function renderCheckoutSummary() {
     const list = document.querySelector("[data-checkout-items]");
     if (!list) return;
@@ -794,7 +796,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (mobileGuide) mobileGuide.hidden = cart.length === 0;
     if (mobileSticky && cart.length === 0) mobileSticky.hidden = true;
 
-    if (!cart.length) { setExitPreview(null, null, false); list.innerHTML = ""; list.__tmCartKey = ""; }
+    if (!cart.length) { displayOrder([]); setExitPreview(null, null, false); list.innerHTML = ""; list.__tmCartKey = ""; }
 
     if (cart.length === 0) {
       if (empty) empty.hidden = false;
@@ -845,6 +847,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const shippingPrice = missingForFreeShipping === 0 ? 0 : shipping.price;
     const total = Math.max(0, goodsAfterDiscounts + shippingPrice + paymentPrice);
 
+    displayOrder(cart, { subtotal, total: goodsAfterDiscounts, missingForFreeShipping },
+      tmBenefitsReady, tmLoyalty, getSelected("payment") || "gopay", total);
     updateShippingOptionPrices(goodsAfterDiscounts);
 
     document.querySelector("[data-summary-subtotal]").textContent = money(subtotal);
@@ -923,6 +927,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
     const freeBox = document.querySelector("[data-free-shipping]");
     if (freeBox) {
+      freeBox.hidden = !tmBenefitsReady;
       if (missingForFreeShipping === 0) {
         freeBox.className = "free-shipping-box is-free";
         freeBox.textContent = "🎉 Dopravu máte zdarma";
@@ -942,7 +947,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       if (!shipping || !label) return;
       const priceEl = label.querySelector("[data-shipping-option-price], b");
       if (!priceEl) return;
-      priceEl.textContent = hasFreeShipping ? "0 €" : money(shipping.price);
+      priceEl.textContent = hasFreeShipping ? "Zadarmo" : money(shipping.price);
       priceEl.classList.toggle("is-free", hasFreeShipping);
       label.classList.toggle("has-free-shipping", hasFreeShipping);
     });

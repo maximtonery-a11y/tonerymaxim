@@ -143,6 +143,11 @@ export function bindPrinterCheck(root, getNames, product, chip, modelUrl, onMode
   });
   search.addEventListener("click", () => track("catalog_search"));
 
+  if (location.hash === "#overenie-tlaciarne") {
+    setOpen(true);
+    box.scrollIntoView({ block: "center", behavior: "instant" });
+    return;
+  }
   // Only a matching model page on our own shop supplies printer context.
   if (!document.referrer) return;
   const referrer = new URL(document.referrer);

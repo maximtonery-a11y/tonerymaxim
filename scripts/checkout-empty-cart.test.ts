@@ -37,6 +37,7 @@ function harness() {
   node('input[name="payment"]:checked').value = 'gopay';
   const noop = () => {};
   const scope = { document: { querySelector: node, querySelectorAll: () => [], createElement: () => new Node() },
+    displayOrder(items: unknown[]) { node("[data-order-perks]").hidden = !items.length; },
     offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
     readCart: () => cart, window: { location: { origin: 'https://www.tonerymaxim.sk' } }, URL,
     tmLoyalty: { ok: false, discountValue: 0 }, tmLoyaltyApply: false, cartGoodsTotals, discountedGrossLine, grossVatTotals,
@@ -50,7 +51,7 @@ test('empty → populated → empty hides every order surface and preserves real
   const h = harness();
   h.render();
   assert.equal(h.node('[data-checkout-empty]').hidden, false);
-  for (const selector of ['[data-checkout-form]', '[data-checkout-mobile-guide]', '[data-checkout-mobile-sticky]']) assert.equal(h.node(selector).hidden, true, selector);
+  for (const selector of ['[data-checkout-form]', '[data-checkout-mobile-guide]', '[data-checkout-mobile-sticky]', '[data-order-perks]']) assert.equal(h.node(selector).hidden, true, selector);
   h.setCart([{ id: '52830', name: 'Canon CRG-045 CMYK kompatibilná sada tonerov', price: 75.2, qty: 3, product_type_key: 'compatible', color: 'CMYK' }]);
   h.render();
   assert.equal(h.node('[data-checkout-empty]').hidden, true);
@@ -62,7 +63,7 @@ test('empty → populated → empty hides every order surface and preserves real
   h.setCart([]);
   h.render();
   assert.equal(h.node('[data-checkout-empty]').hidden, false);
-  for (const selector of ['[data-checkout-form]', '[data-checkout-mobile-guide]', '[data-checkout-mobile-sticky]']) assert.equal(h.node(selector).hidden, true, selector);
+  for (const selector of ['[data-checkout-form]', '[data-checkout-mobile-guide]', '[data-checkout-mobile-sticky]', '[data-order-perks]']) assert.equal(h.node(selector).hidden, true, selector);
   assert.equal(h.node('[data-checkout-items]').children.length, 0);
 });
 
@@ -81,4 +82,52 @@ test('checkout CSS honours hidden for desktop, empty state and mobile controls',
     });
     assert.equal(guarded, true, `A display rule must not reveal hidden .${className}`);
   }
+});
+
+import { orderWindow } from "../src/scripts/order-benefits.js";
+import { observeAction } from "../src/scripts/mobile-purchase-bar.js";
+
+test("Expedícia rešpektuje všetky kusy, platbu, víkend a uzávierku", () => {
+  const item = { stock_status: "instock", stock_quantity: 2, qty: 2 };
+  const time = new Date("2026-12-11T15:00:00+01:00");
+  assert.match(orderWindow([item], false, time).dispatch, /dnes/);
+  time.setMinutes(time.getMinutes()+1);
+  assert.match(orderWindow([item], false, time).dispatch, /pondelok 14\. 12\./);
+  assert.match(orderWindow([item], false, time).arrival, /15\. 12\. – 16\. 12\./);
+  assert.match(orderWindow([item], true, time).dispatch, /po prijatí platby/);
+  for (const other of [{ ...item, qty: 3 }, { ...item, stock_status: "onbackorder" }]) {
+    const delivery = orderWindow([item, other], false, time);
+    assert.match(delivery.arrival, /3–10/);
+    assert.match(delivery.dispatch, /naskladnení/);
+    assert.doesNotMatch(delivery.dispatch, /pondelok/);
+  }
+});
+
+test("Spodná lišta ostáva stabilná na hranici viditeľnosti tlačidla", () => {
+  const calls: boolean[] = [];
+  const original = globalThis.IntersectionObserver;
+  const observers: any[] = [];
+  class Observer {
+    callback: any; options: any;
+    constructor(callback: any, options: any) { this.callback = callback; this.options = options; observers.push(this); }
+    observe() {}
+    disconnect() {}
+  }
+  try {
+    globalThis.IntersectionObserver = Observer as any;
+    const stop = observeAction({}, (active: boolean) => calls.push(active), {top:100, bottom:0, full:true});
+    const [enter, leave] = observers;
+    assert.notEqual(enter.options.rootMargin, leave.options.rootMargin);
+    const change = (o: Observer, ratio: number) => o.callback([{isIntersecting:true, intersectionRatio:ratio}]);
+    change(leave, 1);
+    change(leave, .81);
+    assert.deepEqual(calls, []);
+    change(enter, 1);
+    change(enter, .81);
+    change(enter, 1);
+    assert.deepEqual(calls, [true]);
+    change(leave, .81);
+    assert.deepEqual(calls, [true, false]);
+    stop();
+  } finally { globalThis.IntersectionObserver = original; }
 });

@@ -566,6 +566,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
   const compact = await page.locator('[data-cart-mobile-breakdown]').isVisible();
   assert.equal(compact, width <= 767);
   if (compact) await page.locator('[data-cart-mobile-breakdown] summary').click();
+  else await page.locator('.order-tax summary').click();
   const cart = compact ? 'data-cart-breakdown-' : 'data-cart-';
   for (const [quantity, net, tax, gross] of [[4, 3183, 732, 3915], [2, 1910, 439, 2349]]) {
     if (quantity === 2) {
@@ -705,6 +706,10 @@ async function checkDiscountJourney(page, origin, guest) {
     await form.locator("[data-coupon-apply]").click();
   }
   await amount(page, total, 2837);
+  await page.waitForFunction(() => document.querySelector("[data-freight]")?.textContent.includes("0,63"));
+  assert.match(await page.locator("[data-order-saving]:visible").innerText(), /12,31/);
+  assert.equal(await page.locator(".order-account[data-guest-perks]").isVisible(), guest);
+  assert.equal(await page.locator(".order-account[data-member-perks]").isVisible(), !guest);
   if (compact) {
     await page.locator("[data-cart-mobile-breakdown] summary").click();
     const lines = page.locator("[data-cart-breakdown-discounts]");
@@ -749,7 +754,8 @@ async function checkDiscountJourney(page, origin, guest) {
     await page.goto(origin + "/kosik");
     const status = page.locator("[data-cart-benefits-status]");
     await status.getByText(/Osobné zľavy sa nepodarilo overiť/).waitFor();
-    assert.equal(await page.locator("[data-free-shipping-card].is-free").count(), 0);
+    assert.doesNotMatch(await page.locator("[data-freight]").textContent(), /Doprava zadarmo/);
+    assert.equal(await page.locator("[data-order-saving]:visible").count(), 0);
     unavailable = false;
     await status.getByRole("button", { name: "Skúsiť znova" }).click();
     await amount(page, total, 3051);

@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import "../styles/cart.css";
+import OrderBenefits from "../components/OrderBenefits.astro";
 import CartExitOffer from "../components/CartExitOffer.astro";
 import Header from "../components/Header.astro";
 import "../styles/footer.css";
@@ -33,14 +34,9 @@ const title = "Košík | ToneryMaxim.sk";
               <h1>Váš košík</h1>
               <p>Skontrolujte produkty v košíku a pokračujte bezpečne do pokladne.</p>
             </div>
-            <a class="pc-account-benefits" href="/vyhody-registracie">Výhody registrácie →</a>
-            <section class="cart-registration-benefits" aria-label="Výhody registrácie">
-              <a href="/vyhody-registracie"><b>5 %</b><span>Zľava za registráciu</span></a>
-              <a href="/vyhody-registracie"><b>7 %</b><span>Na ďalší nákup</span></a>
-              <a href="/vyhody-registracie"><b>★</b><span>Vernostný program</span></a>
-              <a href="/vyhody-registracie"><b>♡</b><span>Uložené tlačiarne a tonery</span></a>
-            </section>
+            <a href="#vyhody-uctu" class="order-back" data-guest-perks hidden>5 % za registráciu ↓</a>
           </div>
+          <OrderBenefits />
 
           <div class="cart-empty" data-cart-empty hidden>
             <h2>Košík je prázdny</h2>
@@ -70,7 +66,23 @@ const title = "Košík | ToneryMaxim.sk";
 
           <div class="cart-mobile-loyalty summary-note loyalty-note" data-cart-loyalty-box hidden></div>
 
+          <p class="order-reward-mobile">Po dokončení objednávky získate <strong>7 % na ďalší nákup kompatibilných tonerov.</strong></p>
+          <div class="order-mobile-fees">
+            <span data-mobile-freight></span> Dobierka +1,20 €. Pri prevode odosielame po prijatí platby.
+            <button type="button" class="order-paper" data-paper-offer hidden></button>
+          </div>
+          <section class="order-account" id="vyhody-uctu" data-guest-perks hidden>
+            <div><strong>5 % na prvý nákup po registrácii</strong>
+              <p>Platí 30 dní. Získate aj vernostné body, uložené tlačiarne, faktúry a možnosť zopakovať objednávku.</p>
+              <small>Nakúpiť môžete aj bez registrácie. Kupóny sa nesčítavajú.</small></div>
+            <a href="/registracia?z=kosik">Získať 5 % zľavu</a>
+          </section>
+          <section class="order-account" data-member-perks hidden>
+            <div><strong data-earned></strong><p data-balance></p></div>
+            <a href="/ucet/odmeny">Moje odmeny</a>
+          </section>
           <CartExitOffer />
+          <div class="order-mobile-saving" data-order-saving hidden></div>
           <details class="cart-mobile-breakdown" data-cart-mobile-breakdown hidden>
             <summary>Rozpis ceny s DPH <strong data-cart-breakdown-total></strong></summary>
             <dl data-cart-breakdown-discounts hidden></dl>
@@ -80,35 +92,19 @@ const title = "Košík | ToneryMaxim.sk";
 
           <div class="cart-action-slot">
             <div class="cart-mobile-sticky" data-cart-mobile-sticky hidden>
-              <a class="cart-mobile-sticky-search" href="/produkty" aria-label="Hľadať ďalší toner alebo tlačiareň">⌕</a>
               <a class="cart-mobile-sticky-checkout" href="/pokladna" aria-label="Pokračovať do pokladne">
                 <span data-cart-mobile-total>0,00 €</span>
                 <strong>Pokračovať do pokladne</strong>
               </a>
             </div>
           </div>
-          <section class="cart-trust-panel" aria-label="Výhody nákupu">
-            <article>
-              <span>✓</span>
-              <div>
-                <strong>Rýchle vybavenie objednávky</strong>
-                <p>Produkty skladom pripravujeme na expedíciu čo najskôr.</p>
-              </div>
-            </article>
-            <article>
-              <span>★</span>
-              <div>
-                <strong>Overené zákazníkmi</strong>
-                <p><a href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">Pozrite si nezávislé recenzie na Heureke.</a></p>
-              </div>
-            </article>
-            <article>
-              <span>?</span>
-              <div>
-                <strong>Pomoc s výberom</strong>
-                <p>Pred odoslaním vieme overiť vhodnosť náplne k tlačiarni.</p>
-              </div>
-            </article>
+          <section class="order-help" id="pomoc-s-vyberom">
+            <h2>Nie ste si istí výberom náplne?</h2>
+            <p>Pri produkte si overte model tlačiarne alebo sa s nami poraďte pred nákupom.</p>
+            <div><button type="button" data-ask-tomas>Poradiť sa s AI Tomášom</button>
+              <a href="mailto:info@tonerymaxim.sk">Napísať e-mail</a>
+              <a href="tel:+421917859206">+421 917 859 206</a>
+              <a href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">Recenzie na Heureke ↗</a></div>
           </section>
         </section>
 
@@ -116,45 +112,31 @@ const title = "Košík | ToneryMaxim.sk";
           <h2>Súhrn objednávky</h2>
 
           <div class="summary-line">
-            <span>Medzisúčet s DPH</span>
+            <span>Tovar pred zľavami</span>
             <strong data-cart-subtotal>0,00 €</strong>
           </div>
           <div class="summary-line" data-exit-discount-row hidden><span>Zľava na dokončenie nákupu</span><strong data-exit-discount></strong></div>
-          <div class="summary-line">
-            <span>Základ bez DPH</span>
-            <strong data-cart-net>0,00 €</strong>
+          <div class="summary-note order-freight">
+            <strong>Doprava</strong><span data-freight-cost></span>
           </div>
-          <div class="summary-line">
-            <span>DPH 23 %</span>
-            <strong data-cart-vat>0,00 €</strong>
-          </div>
-
-          <div class="summary-note summary-checkout-note">
-            <strong>Doprava a platba</strong>
-            <span>Vyberiete v ďalšom kroku pokladne.</span>
-          </div>
-
+          <p class="order-fees">Dobierka +1,20 €. Pri prevode odosielame po prijatí platby.</p>
+          <button type="button" class="order-paper" data-paper-offer hidden></button>
+          <details class="order-tax">
+            <summary>Rozpis DPH</summary>
+            <div class="summary-line"><span>Základ bez DPH</span><strong data-cart-net></strong></div>
+            <div class="summary-line"><span>DPH 23 %</span><strong data-cart-vat></strong></div>
+          </details>
           <div class="summary-total">
             <span>Spolu s DPH</span>
             <strong data-cart-total>0,00 €</strong>
           </div>
 
+          <div data-order-saving hidden></div>
           <a href="/pokladna" class="checkout-button">Pokračovať do pokladne</a>
+          <p class="order-assurance">Bezpečná platba cez GoPay · Možnosť dobierky</p>
           <button class="clear-cart" type="button" data-cart-action="clear">Vyprázdniť košík</button>
         </aside>
       </main>
-
-      <section class="cart-mobile-help" aria-label="Pomoc s výberom">
-        <h2>Radi vám pomôžeme</h2>
-        <a href="tel:+421917859206" class="cart-mobile-help-line" aria-label="Zavolať na zákaznícku podporu">
-          <span aria-hidden="true">☎</span>
-          <strong>+421 917 859 206</strong>
-        </a>
-        <a href="mailto:info@tonerymaxim.sk" class="cart-mobile-help-line" aria-label="Napísať e-mail zákazníckej podpore">
-          <span aria-hidden="true">✉</span>
-          <strong>info@tonerymaxim.sk</strong>
-        </a>
-      </section>
 
       <div class="cart-mobile-footer" aria-label="Päta stránky">© 2026 ToneryMaxim.sk</div>
 
