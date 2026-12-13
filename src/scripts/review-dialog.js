@@ -1,5 +1,38 @@
+import "../styles/review-dialog.css";
+
+// Keep the optional dialog off the purchase path. All dynamic text is set via textContent.
+function createDialog() {
+  const template = document.createElement("template");
+  template.innerHTML = `<dialog id="tm-reviews" aria-labelledby="review-title">
+  <header><h2 id="review-title">Hodnotenie produktu</h2><button type="button" aria-label="Zavrieť hodnotenia" data-close>×</button></header>
+  <p data-review-name></p>
+  <div data-review-list hidden></div>
+  <button type="button" data-load-more hidden>Ďalšie hodnotenia</button>
+  <button type="button" data-write hidden>Ohodnotiť produkt</button>
+  <form data-write-review hidden>
+    <fieldset><legend>Koľko hviezdičiek dávate produktu?</legend>
+      <div class="review-stars">
+        ${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-score="${i}" aria-label="${i} z 5" aria-pressed="false">★</button>`).join("")}
+      </div>
+      <strong data-chosen aria-live="polite"></strong>
+    </fieldset>
+    <label>Vaša skúsenosť (nepovinné)<textarea rows="3" maxlength="1200"></textarea></label>
+    <small>Neuvádzajte osobné údaje. Hodnotenie zverejníme po schválení bez vášho mena a e-mailu.</small>
+    <div data-guest hidden>
+      <label>E-mail z objednávky<input type="email" autocomplete="email" maxlength="180" /></label>
+      <small>Hodnotiť môžete po dokončení objednávky. Pošleme vám osobný odkaz na potvrdenie nákupu.</small>
+    </div>
+    <button type="submit" disabled>Odoslať hodnotenie</button>
+  </form>
+  <p data-review-message role="status"></p>
+</dialog>`;
+  const dialog = template.content.firstElementChild;
+  document.body.append(dialog);
+  return dialog;
+}
+
 export function openReviews(product, token, initial = 0, list = false) {
-  const box = document.getElementById("tm-reviews");
+  const box = document.getElementById("tm-reviews") || createDialog();
   if (!box || box.open) return;
   const q = (s) => box.querySelector(s),
     form = q("form"),

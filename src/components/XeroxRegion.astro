@@ -5,7 +5,7 @@ const { product, catalog } = Astro.props;
 const match = regionalOptions(product, catalog);
 const east = match?.region === "EEU";
 ---
-{match && <section class="region-check" data-region={match.region} data-code={match.own} data-options={JSON.stringify(match.options)} aria-label="Región kazety">
+{match && <><template id="tm-region"><section class="region-check" data-region={match.region} data-code={match.own} data-options={JSON.stringify(match.options)} aria-label="Región kazety">
   <strong>{east ? 'Východná' : 'Západná'} norma ({match.region})</strong>
   <p>{match.own ? <>Používali ste v tejto tlačiarni toner s kódom <b>{match.own}</b>?</> : <>Overte pri každej farbe, či posledná funkčná kazeta patrí do regiónu <b>{match.region}</b>.</>}</p>
   {match.own && <div class="region-actions">
@@ -24,8 +24,8 @@ const east = match?.region === "EEU";
     <a href="/kontakt">Pomoc s výberom</a>
   </details>
   {showPhotoSearch(Astro.url) && <a href={PHOTO_SEARCH_PATH+'#skenovat'}>Vyhľadať podľa fotky</a>}
-</section>}
-<style is:global>
+</section></template>
+<style is:inline>
 .tm-detail .detail-hero-card .product-info > .region-check{grid-column:1/-1;background:#fff7e7;color:#714607;padding:12px 14px;border:1px solid #f4d39b;border-radius:12px;line-height:1.4;font-size:15px;min-width:0}
 .tm-detail .region-check[data-state="ok"]{background:#edf9f2!important;color:#085737!important;border-color:#94dabc!important}
 .tm-detail .region-check[data-state="wrong"]{background:#fff1ed!important;color:#972e1e!important}
@@ -39,4 +39,4 @@ const east = match?.region === "EEU";
 .tm-detail .product-info:has(.region-check:not([data-state="ok"])) .compat-preview:has([data-model-confirmed]){background:#f0f7fc!important;border-color:#cfe2f3!important}
 .tm-detail[data-pc-detail] .product-info:has(.region-check) .compat-preview [data-model-confirmed]{display:block}
 @media(max-width:760px){.product-detail-body .tm-detail .detail-hero-card .product-info > .region-check{order:-5;font-size:14px;padding:10px 12px}.region-check :is(a,summary){padding:5px 0}}
-</style>
+</style></>}

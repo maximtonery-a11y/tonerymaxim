@@ -791,7 +791,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           </div>
 
           <h1 id="product-heading">${esc(product.name)}</h1>
-          ${document.getElementById("tm-reviews") ? `<div class="tm-rate">
+          ${Number(product.price)>0 && !/kalendár/i.test(product.name) ? `<div class="tm-rate">
             <div class="star-pick" role="group" aria-label="Ohodnotiť produkt">
               ${[1,2,3,4,5].map(n=>`<button type="button" data-pick="${n}" style="--fill:${Math.max(0,Math.min(1,(rating?.average||0)-n+1))*100}%" aria-label="${n} z 5">☆</button>`).join("")}
             </div>
@@ -1128,7 +1128,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const updateComparisons = bindComparisons(root, product, addToCart);
     const regional = root.querySelector("#tm-region")?.content.firstElementChild;
     if (regional) root.querySelector(".compat-preview,.fit-help")?.after(regional.cloneNode(true));
-    const resetRegion = bindRegion(root);
+    const resetRegion = regional ? bindRegion(root) : undefined;
     const desktop = setupDesktopDetail(root, product, {
       printers, printerProductsUrl, productYield, productColor, productWarrantyValue,
       bulk: hasCompatibleBulkDiscount(product), qtyInput,
@@ -1216,7 +1216,10 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
     if (cachedProduct) {
       render(cachedProduct);
-      writeCachedProduct(slug, cachedProduct);
+      // Persist the fallback after the purchase controls have rendered.
+      const persist = () => writeCachedProduct(slug, cachedProduct);
+      if ("requestIdleCallback" in window) window.requestIdleCallback(persist, {timeout: 1000});
+      else setTimeout(persist, 0);
       return;
     }
 
@@ -1246,6 +1249,8 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     }
   }
 
+  // This deferred module runs after parsing. The product does not depend on other widgets.
+  loadProduct();
   document.addEventListener("DOMContentLoaded", () => {
     const catalog = document.querySelector('.product-seo-relations');
     if (catalog) {
@@ -1278,7 +1283,6 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     }
     bindProductDescription();
     updateCartBadge();
-    loadProduct();
     refreshDispatchMessages(document);
     window.setInterval(() => refreshDispatchMessages(document), 60000);
     window.setTimeout(() => refreshDispatchMessages(document), 250);

@@ -1,5 +1,5 @@
 ---
-import ReviewDialog from "../../components/ReviewDialog.astro";
+import "../../styles/product-stars.css";
 import XeroxRegion from "../../components/XeroxRegion.astro";
 export const prerender = false;
 
@@ -202,7 +202,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
         <div class="detail-wrap">
           <a class="back-link" href="/produkty">← Späť na produkty</a>
           <section data-product-root data-product-material={material} data-detail-oem={specs.codes.length === 1 ? specs.codes[0] : undefined} class="tm-detail product-seo-initial tm-product-hydrating">
-            <template id="tm-region"><XeroxRegion product={product} catalog={cache?.products || []}/></template>
+            {/^Xerox\b/i.test(product.name) && <XeroxRegion product={product} catalog={cache?.products || []}/>}
             <div data-product-head>
               <div class="tm-product-loading" aria-busy="true" aria-label="Načítava sa detail produktu">
                 <div class="tm-product-loading-image"></div>
@@ -297,7 +297,6 @@ const initialProductJson = JSON.stringify(interactiveProduct)
         <div class="product-mobile-footer-lock">© 2026 ToneryMaxim.sk</div>
       </section>
 
-      {Number(product.price)>0 && !/kalendár/i.test(product.name) && <ReviewDialog />}
       <Footer />
       <FloatingAdvisor />
     </div>
