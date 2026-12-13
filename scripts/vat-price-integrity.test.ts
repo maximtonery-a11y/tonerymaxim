@@ -112,12 +112,16 @@ test('paid paper checks the discounted shipping threshold even with a cart-exit 
     tmLoyaltyApply: false, tmCoupon: null as null | { ok: boolean; percent: number; scope: string },
     exitAssignment: { cartId: 'test-cart', arm: 'control' },
   };
-  const show = runInNewContext(clientFunctions(cartSource, ['showPaper', 'formatMoney', 'pricedCart',
+  const render = runInNewContext(clientFunctions(cartSource, ['showPaper', 'formatMoney', 'pricedCart',
     'couponDiscountForTotal', 'loyaltyDiscountForTotal']) + ';showPaper', scope);
+  const show = (cart: unknown[], ready: boolean, missingForFreeShipping: number, exitDiscount = 0) =>
+    render(cart, ready, { missingForFreeShipping, exitDiscount });
   for (const arm of ['control', 'offer']) {
     scope.exitAssignment.arm = arm;
     show([product], true, 6.86);
     assert.ok(buttons.every(button => !button.hidden), 'unclaimed assignment must not suppress paid paper');
+    show([product], true, 9.07, 2.21);
+    assert.ok(buttons.every(button => button.hidden), 'never drop an accepted discount for free shipping');
     show([product], false, 6.86);
     assert.ok(buttons.every(button => button.hidden));
     show([{ ...product, price: 22.12 }], true, 6.88);
