@@ -545,6 +545,13 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
 
   // Jednoznačné obchodné témy routujeme priamo, aby ich všeobecné slová ako „nákup“ neprebili.
   const normalizedMessage = normalize(originalMessage);
+  // Model-first for bounded educational questions. On any failure, continue
+  // through the existing deterministic routes without changing commerce state.
+  if(process.env.OPENAI_PRIMARY_ENABLED==='1'&&!hasProductCodeOrModel(originalMessage)&&!isContextualProductFollowUp){
+    const {primaryAdvice}=await import('./ai-grounding/primary-advice.ts');
+    const generated=await primaryAdvice(originalMessage,page,history);
+    if(generated)return {answer:generated.answer,products:[],groups:[],intent:'support',confidence:generated.confidence,unanswered:false,source:'openai-primary-advice'};
+  }
   if (isGeneralProductTypeComparison(rawMessage)) {
     const comparison = aiKnowledge.find((item) => item.id === 'kompatibilny-original-renovovany');
     if (comparison) {
