@@ -50,13 +50,36 @@ jobs:
           TM_FIXTURE_ORDER_COUNT=3 node scripts/account-orders-render-smoke.mjs --measure-navigation --expect-fast-navigation
       - run: node scripts/toner-care-render-smoke.mjs
       - run: node --experimental-strip-types scripts/verify-order-worker-restart.mjs
-      - name: Check the mobile, tablet and desktop shopping journey
+      - name: Install Playwright package
+        timeout-minutes: 3
         run: |
-          npm install --prefix "$RUNNER_TEMP/tm-browser" --no-save --no-audit --no-fund playwright@1.62.1
-          "$RUNNER_TEMP/tm-browser/node_modules/.bin/playwright" install --with-deps chromium webkit firefox
-          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" node scripts/toner-care-render-smoke.mjs --responsive
-          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" node scripts/account-orders-render-smoke.mjs --responsive
-          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" node scripts/verify-gopay-return.mjs
+          echo 'Starting: Install Playwright package'
+          timeout --verbose --kill-after=15s 150s npm install --prefix "$RUNNER_TEMP/tm-browser" --no-save --no-audit --no-fund playwright@1.62.1
+          echo 'Completed: Install Playwright package'
+      - name: Install Chromium, WebKit and Firefox with dependencies
+        timeout-minutes: 8
+        run: |
+          echo 'Starting: Install Chromium, WebKit and Firefox with dependencies'
+          timeout --verbose --kill-after=15s 420s "$RUNNER_TEMP/tm-browser/node_modules/.bin/playwright" install --with-deps chromium webkit firefox
+          echo 'Completed: Install Chromium, WebKit and Firefox with dependencies'
+      - name: Responsive toner-care shopping journey
+        timeout-minutes: 4
+        run: |
+          echo 'Starting: Responsive toner-care shopping journey'
+          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/toner-care-render-smoke.mjs --responsive
+          echo 'Completed: Responsive toner-care shopping journey'
+      - name: Responsive customer-account shopping journey
+        timeout-minutes: 4
+        run: |
+          echo 'Starting: Responsive customer-account shopping journey'
+          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/account-orders-render-smoke.mjs --responsive
+          echo 'Completed: Responsive customer-account shopping journey'
+      - name: Verify GoPay return in browser
+        timeout-minutes: 5
+        run: |
+          echo 'Starting: Verify GoPay return in browser'
+          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 270s node scripts/verify-gopay-return.mjs
+          echo 'Completed: Verify GoPay return in browser'
   native-woo-vat:
     runs-on: ubuntu-latest
     # Test the shop's precise PHP patch regardless of runner image updates.
