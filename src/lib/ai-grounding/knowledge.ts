@@ -1,0 +1,31 @@
+// Experimental read-only retrieval; not connected to production request handlers.
+import { adviceArticles } from '../../data/advice';
+import { aiKnowledge } from '../../data/ai-knowledge.ts';
+
+type Knowledge = { id: string; title: string; text: string; url?: string; kind: 'article' | 'legacy' };
+const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const stop = new Set(['ako','co','je','sa','na','mi','mam','pre','pri','do','to','po','ze','prosim','mozem']);
+const terms = (s: string) => new Set((normalize(s).match(/[a-z0-9]+/g) || []).filter(t => t.length > 1 && !stop.has(t)));
+function documents(): Knowledge[] {
+  return [
+    ...adviceArticles.flatMap(a => {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.slug)) return [];
+      const url = '/poradna/' + a.slug;
+      const base = {url, kind: 'article' as const};
+      return [
+        {...base,id: a.slug + ':summary',title:a.title,text:[a.description,a.answer,...a.topics].join('\n')},
+        ...a.sections.map((s,i)=>({...base,id:a.slug+':section:'+i,title:a.title+' – '+s.heading,text:[...s.paragraphs,...(s.bullets||[]),...(s.steps||[]),s.note||''].join('\n')})),
+        ...a.faq.map((f,i)=>({...base,id:a.slug+':faq:'+i,title:a.title+' – '+f.question,text:f.answer}))
+      ];
+    }),
+    ...aiKnowledge.map(k=>({id:'legacy:'+k.id,title:k.title,text:k.answer.join('\n'),kind:'legacy' as const}))
+  ];
+}
+let index: {doc:Knowledge; title:Set<string>; body:Set<string>}[] | undefined;
+export function retrieveTomasKnowledge(question:string, limit=4): Knowledge[] {
+  if (!index) index=documents().map(doc=>({doc,title:terms(doc.title),body:terms(doc.text)}));
+  const q=terms(question.slice(0,2000));
+  return index.map(x=>({doc:x.doc,score:[...q].reduce((n,t)=>n+(x.title.has(t)?4:0)+(x.body.has(t)?1:0),0)}))
+    .filter(x=>x.score>0).sort((a,b)=>b.score-a.score || Number(b.doc.kind==='article')-Number(a.doc.kind==='article'))
+    .slice(0,Math.max(0,Math.min(8,Math.floor(limit)||0))).map(x=>({...x.doc,text:x.doc.text.slice(0,4000)}));
+}
