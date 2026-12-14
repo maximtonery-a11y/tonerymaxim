@@ -12,6 +12,7 @@ import { saveAiUnanswered } from '../../lib/ai-unanswered.ts';
 import { advisorLinks } from '../../lib/ai-advisor-links.ts';
 import { calendarOverviewFacts, calendarOverviewLinks, diaryOverviewLinks, isCalendarQuery, isGeneralCalendarQuestion, isGeneralDiaryQuestion } from '../../lib/calendar-ai-catalog.ts';
 import { answerWithOpenAi } from '../../lib/openai-sales-assistant.ts';
+import { productFacts } from '../../lib/ai-grounding/product-facts.ts';
 import { customerProductLabel } from '../../lib/ai-product-label.ts';
 import { productContextAnswer, productDeliveryAnswer, productDiscountAnswer, productQuantityPriceAnswer } from '../../lib/ai-commerce/product-context.ts';
 import { isProductDiscountQuestion } from '../../lib/ai-commerce/discount-question.ts';
@@ -548,9 +549,21 @@ export const POST: APIRoute = async ({ request }) => {
       const names=missingCompatibility.slice(0,3).map((p:any)=>p.name).join('; ');
       advisor={...advisor,answer:[...(advisor.answer||[]),`Pri produkte ${names} nám chýba zoznam kompatibilných tlačiarní. Napíšte nám presný model zo štítku tlačiarne a pred objednaním spolu overíme, či bude pasovať.`]};
     }
+    // Opt-in lab evaluation: only public catalogue data, never cart, account,
+    // free-form customer text or history. Output does not affect the customer.
+    let productModelStatus: 'skipped'|'ok'|'unavailable' = 'skipped';
+    if(process.env.OPENAI_PRODUCT_SHADOW_ENABLED==='1'&&!action&&!cartMutationForbidden&&!needsHandoff&&!calendarRoute&&route.needsProducts&&commerce?.products?.length){
+      try {
+        const facts=productFacts(commerce.products);
+        if(facts.length){
+          const result=await answerWithOpenAi('Stručne vysvetlite rozdiely medzi uvedenými produktmi výhradne podľa poskytnutých údajov. Nevymýšľajte ďalšie ponuky ani kompatibilitu.','/produkty',facts,[]);
+          productModelStatus=result?.status==='answer'?'ok':'unavailable';
+        }
+      } catch { productModelStatus='unavailable'; }
+    }
     if(advisor?.unanswered===true||advisor?.intent==='fallback'||Number(advisor?.confidence||0)<0.35){void saveAiUnanswered({message:rawMessage,page,intent:String(advisor?.intent||'fallback'),confidence:Number(advisor?.confidence||0),kind:advisor?.unanswered===true||advisor?.intent==='fallback'?'unknown_question':'low_confidence'}).catch(()=>undefined);}
     state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:(advisor.answer||[]).join(' ')}].slice(-20);
-    return respond({ok:true,route,advisor,commerce,state,action},{headers:{'Cache-Control':'no-store'}});
+    return respond({ok:true,route,advisor,commerce,state,action,...(process.env.OPENAI_PRODUCT_SHADOW_ENABLED==='1'?{productModelStatus}:{})},{headers:{'Cache-Control':'no-store'}});
   } catch (error) {
     console.error('[AI Tomas unified]', error);
     return Response.json({ok:false,error:'Teraz sa mi nepodarilo pripraviť odpoveď. Skúste to, prosím, znova.'},{status:500,headers:{'Cache-Control':'no-store'}});
