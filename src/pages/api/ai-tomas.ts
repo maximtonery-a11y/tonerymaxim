@@ -562,6 +562,17 @@ export const POST: APIRoute = async ({ request }) => {
         }
       } catch { productModelStatus='unavailable'; }
     }
+    // Optional model recommendation; the server renders verified facts only.
+    if(process.env.OPENAI_PRODUCT_RECOMMENDATION_ENABLED==='1'&&!action&&!cartMutationForbidden&&!needsHandoff&&!calendarRoute&&!missingCompatibility.length&&route.needsProducts&&commerce?.products?.length>1&&route.intents.every(i=>['PRODUCT_SEARCH','PRINTER_SEARCH','COMPATIBILITY','ADVICE'].includes(i))&&/\b(?:odporuc\w*|porad\w*|najvyhodnejs\w*)\b/.test(n)&&!/\b(?:zlav\w*|cen\w*|kolko|kup\w*|objedn\w*)\b/.test(n)){
+      try{
+        const eligible=commerce.products.filter((p:any)=>p.stock_status==='instock'&&p.purchasable===true);
+        const facts=productFacts(eligible,route.productQuery||'');
+        const {recommendVerifiedProduct}=await import('../../lib/ai-grounding/product-recommendation.ts');
+        const sku=await recommendVerifiedProduct(facts);
+        const recommended=eligible.find((p:any)=>p.sku===sku);
+        if(recommended)advisor={...advisor,answer:[...(advisor.answer||[]),'Z dostupných možností odporúčam: '+recommended.name+'. Aktuálna cena: '+recommended.price.toFixed(2).replace('.',',')+' € za kus.'],source:'openai-verified-recommendation'};
+      }catch{ /* preserve original response */ }
+    }
     if(advisor?.unanswered===true||advisor?.intent==='fallback'||Number(advisor?.confidence||0)<0.35){void saveAiUnanswered({message:rawMessage,page,intent:String(advisor?.intent||'fallback'),confidence:Number(advisor?.confidence||0),kind:advisor?.unanswered===true||advisor?.intent==='fallback'?'unknown_question':'low_confidence'}).catch(()=>undefined);}
     state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:(advisor.answer||[]).join(' ')}].slice(-20);
     return respond({ok:true,route,advisor,commerce,state,action,...(process.env.OPENAI_PRODUCT_SHADOW_ENABLED==='1'?{productModelStatus}:{})},{headers:{'Cache-Control':'no-store'}});
