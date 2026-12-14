@@ -5,7 +5,21 @@ import { aiKnowledge } from '../../data/ai-knowledge.ts';
 type Knowledge = { id: string; title: string; text: string; url?: string; kind: 'article' | 'legacy' | 'page' };
 const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const stop = new Set(['ako','co','je','sa','na','mi','mam','pre','pri','do','to','po','ze','prosim','mozem']);
-const terms = (s: string) => new Set((normalize(s).match(/[a-z0-9]+/g) || []).filter(t => t.length > 1 && !stop.has(t)));
+// Conservative domain-specific inflection normalization; do not stem OEM codes.
+const families: [RegExp,string][] = [
+  [/^reklamac(?:ia|ie|iu|ii|iou|iam|iach|iami)?$/,'reklamacia'],
+  [/^toner(?:a|u|om|y|ov|mi|och)?$/,'toner'],
+  [/^tlaciar(?:en|ne|ni|nou|nam|nach|nami)?$/,'tlaciaren'],
+  [/^doprav(?:a|y|e|u|ou)?$/,'doprava'],
+  [/^platb(?:a|y|e|u|ou|am|ach|ami)?$/,'platba'],
+  [/^objednavk(?:a|y|e|u|ou|am|ach|ami)?$/,'objednavka'],
+  [/^bod(?:y|ov|om|mi|och|u|a)?$/,'bod'],
+  [/^kazet(?:a|y|e|u|ou|am|ach|ami)?$/,'kazeta'],
+  [/^napln(?:e|i|ou|am|ach|ami)?$/,'napln'],
+];
+const terms = (s: string) => new Set((normalize(s).match(/[a-z0-9]+/g) || [])
+  .filter(t => t.length > 1 && !stop.has(t))
+  .map(t => families.find(([pattern])=>pattern.test(t))?.[1] ?? t));
 function documents(): Knowledge[] {
   return [
     ...adviceArticles.flatMap(a => {
