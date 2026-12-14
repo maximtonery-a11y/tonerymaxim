@@ -20,7 +20,7 @@ export function publicPageKnowledge(): PublicPageKnowledge[] {
       .map(m=>({tag:m[1].toLowerCase(),text:m[2].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}))
       .filter(b=>b.text&&!/[{}]/.test(b.text));
     const out:PublicPageKnowledge[]=[];
-    let heading=title, lines:string[]=[];
+    let heading:string=title, lines:string[]=[];
     const flush=()=>{if(lines.length)out.push({id:url+':'+out.length,title:title+' – '+heading,text:lines.join('\n'),url,kind:'page'});lines=[];};
     for(const b of blocks){if(/^h/.test(b.tag)){flush();heading=b.text;}else{if(lines.join('\n').length+b.text.length>3500)flush();lines.push(b.text.slice(0,3500));}}
     flush();return out;
