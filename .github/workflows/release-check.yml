@@ -88,31 +88,31 @@ jobs:
         timeout-minutes: 4
         run: |
           echo 'Starting: Responsive toner-care shopping journey'
-          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/toner-care-render-smoke.mjs --responsive
+          HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/toner-care-render-smoke.mjs --responsive
           echo 'Completed: Responsive toner-care shopping journey'
       - name: Responsive customer-account shopping journey (chromium)
         timeout-minutes: 6
         run: |
           echo 'Starting: responsive account chromium'
-          TM_RESPONSIVE_ENGINE=chromium TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 330s node scripts/account-orders-render-smoke.mjs --responsive
+          HOME=/root TM_RESPONSIVE_ENGINE=chromium TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 330s node scripts/account-orders-render-smoke.mjs --responsive
           echo 'Completed: responsive account chromium'
       - name: Responsive customer-account shopping journey (webkit)
         timeout-minutes: 7
         run: |
           echo 'Starting: responsive account webkit'
-          TM_RESPONSIVE_ENGINE=webkit TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 390s node scripts/account-orders-render-smoke.mjs --responsive
+          HOME=/root TM_RESPONSIVE_ENGINE=webkit TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 390s node scripts/account-orders-render-smoke.mjs --responsive
           echo 'Completed: responsive account webkit'
       - name: Responsive customer-account shopping journey (firefox)
         timeout-minutes: 4
         run: |
           echo 'Starting: responsive account firefox'
-          TM_RESPONSIVE_ENGINE=firefox TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/account-orders-render-smoke.mjs --responsive
+          HOME=/root TM_RESPONSIVE_ENGINE=firefox TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/account-orders-render-smoke.mjs --responsive
           echo 'Completed: responsive account firefox'
       - name: Verify GoPay return in browser
         timeout-minutes: 5
         run: |
           echo 'Starting: Verify GoPay return in browser'
-          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 270s node scripts/verify-gopay-return.mjs
+          HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 270s node scripts/verify-gopay-return.mjs
           echo 'Completed: Verify GoPay return in browser'
   native-woo-vat:
     runs-on: ubuntu-latest
