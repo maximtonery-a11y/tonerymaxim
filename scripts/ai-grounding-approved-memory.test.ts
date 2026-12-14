@@ -55,3 +55,19 @@ test('review candidates are current public source references, not learned custom
   await rm(root,{recursive:true,force:true});
  }
 });
+
+test('operator approval checks reviewed version and preserves other approvals',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'tm-operator-'));const old=process.env.TM_PERSISTENT_DATA_DIR;process.env.TM_PERSISTENT_DATA_DIR=root;
+ try{
+  const {reviewPublicKnowledge,approveReviewedSources,revokeReviewedSource}=await import('../src/lib/ai-grounding/knowledge-operator.ts');
+  const other={...doc,id:'faq:other'};const sources=[doc,other];
+  const review=await reviewPublicKnowledge(sources);
+  assert.equal(review.candidates.length,2);
+  await approveReviewedSources(sources,[review.candidates[0]]);
+  await assert.rejects(approveReviewedSources([{...doc,text:'changed'},other],[review.candidates[0]]));
+  await approveReviewedSources(sources,[review.candidates[1]]);
+  assert.equal((await reviewPublicKnowledge(sources)).approved.length,2);
+  await revokeReviewedSource(sources,doc.id);
+  assert.deepEqual((await readApprovedKnowledge(sources)).map(x=>x.id),[other.id]);
+ }finally{if(old===undefined)delete process.env.TM_PERSISTENT_DATA_DIR;else process.env.TM_PERSISTENT_DATA_DIR=old;await rm(root,{recursive:true,force:true});}
+});
