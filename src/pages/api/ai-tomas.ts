@@ -554,7 +554,7 @@ export const POST: APIRoute = async ({ request }) => {
     let productModelStatus: 'skipped'|'ok'|'unavailable'|'rejected' = 'skipped';
     if(process.env.OPENAI_PRODUCT_SHADOW_ENABLED==='1'&&!action&&!cartMutationForbidden&&!needsHandoff&&!calendarRoute&&route.needsProducts&&commerce?.products?.length){
       try {
-        const facts=productFacts(commerce.products);
+        const facts=productFacts(commerce.products, route.productQuery || '');
         if(facts.length){
           const { evaluateProductClaims } = await import('../../lib/ai-grounding/evaluate-product-claims.ts');
           const result=await evaluateProductClaims(facts);
