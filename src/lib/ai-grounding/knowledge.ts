@@ -20,6 +20,17 @@ const families: [RegExp,string][] = [
 const terms = (s: string) => new Set((normalize(s).match(/[a-z0-9]+/g) || [])
   .filter(t => t.length > 1 && !stop.has(t))
   .map(t => families.find(([pattern])=>pattern.test(t))?.[1] ?? t));
+// Domain concepts expand only retrieval, never catalogue identity or compatibility.
+const concepts: [RegExp,string][] = [
+  [/\b(?:reklamac\w*|vadn\w*|chybny|poskoden\w*)\b/,'reklamacia'],
+  [/\b(?:doprav\w*|doruc\w*|kurier\w*|postovn\w*|balikomat\w*)\b/,'doprava'],
+  [/\b(?:platb\w*|zaplat\w*|dobierk\w*|gopay)\b/,'platba'],
+  [/\b(?:renov\w*|repas\w*)\b/,'renovacia'],
+  [/\b(?:spatny odber|recykl\w*|prazdne kazety)\b/,'recyklacia'],
+  [/\b(?:vernost\w*|bod\w*)\b/,'vernost'],
+  [/\b(?:bled\w*|slab\w*|nevýrazn\w*|nevyrazn\w*)\b/,'bledy'],
+];
+function conceptTerms(s:string) { const n=normalize(s); return new Set(concepts.filter(([pattern])=>pattern.test(n)).map(([,id])=>id)); }
 function documents(): Knowledge[] {
   return [
     ...adviceArticles.flatMap(a => {
@@ -39,7 +50,8 @@ let index: {doc:Knowledge; title:Set<string>; body:Set<string>}[] | undefined;
 export function retrieveTomasKnowledge(question:string, limit=4, extra: Knowledge[] = []): Knowledge[] {
   if (!index) index=documents().map(doc=>({doc,title:terms(doc.title),body:terms(doc.text)}));
   const q=terms(question.slice(0,2000));
-  return [...index,...extra.map(doc=>({doc,title:terms(doc.title),body:terms(doc.text)}))].map(x=>({doc:x.doc,score:[...q].reduce((n,t)=>n+(x.title.has(t)?4:0)+(x.body.has(t)?1:0),0)}))
+  const qc=conceptTerms(question.slice(0,2000));
+  return [...index,...extra.map(doc=>({doc,title:terms(doc.title),body:terms(doc.text)}))].map(x=>({doc:x.doc,score:[...q].reduce((n,t)=>n+(x.title.has(t)?4:0)+(x.body.has(t)?1:0),0)+[...qc].reduce((n,c)=>n+(conceptTerms(x.doc.title).has(c)?2:0)+(conceptTerms(x.doc.text).has(c)?0.5:0),0)}))
     .filter(x=>x.score>0).sort((a,b)=>b.score-a.score || Number(b.doc.kind==='article')-Number(a.doc.kind==='article'))
     .slice(0,Math.max(0,Math.min(8,Math.floor(limit)||0))).map(x=>({...x.doc,text:x.doc.text.slice(0,4000)}));
 }
