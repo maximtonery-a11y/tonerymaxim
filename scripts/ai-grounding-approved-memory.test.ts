@@ -29,3 +29,29 @@ test('approved memory persists, rejects unknown sources, invalidates changed kno
   await rm(root,{recursive:true,force:true});
  }
 });
+
+test('review candidates are current public source references, not learned customer messages',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'tm-knowledge-review-'));
+ const old=process.env.TM_PERSISTENT_DATA_DIR;
+ process.env.TM_PERSISTENT_DATA_DIR=root;
+ try{
+  const {proposeKnowledgeReview}=await import('../src/lib/ai-grounding/knowledge-review.ts');
+  const changed={...doc,text:'Aktualizovaná verejná odpoveď'};
+  const other={...doc,id:'faq:other',title:'Ďalšia otázka'};
+  const candidates=await proposeKnowledgeReview([doc,doc,other,{...doc,id:'empty',text:''},{...doc,id:'external',url:'https://example.test'},{...doc,id:'protocol',url:'//example.test'}]);
+  assert.deepEqual(candidates.map(x=>x.id),[doc.id,other.id]);
+  assert.ok(candidates.every(x=>/^[a-f0-9]{64}$/.test(x.sourceHash)));
+  assert.ok(candidates.every(x=>!('text' in x)));
+  assert.equal((await proposeKnowledgeReview([doc,other],1)).length,1);
+  assert.deepEqual(await proposeKnowledgeReview([doc],0),[]);
+  assert.deepEqual(await readApprovedKnowledge([doc]),[]);
+  await replaceApprovedKnowledge([doc.id],[doc]);
+  assert.deepEqual((await proposeKnowledgeReview([doc,other])).map(x=>x.id),[other.id]);
+  assert.deepEqual((await proposeKnowledgeReview([changed])).map(x=>x.id),[doc.id]);
+  assert.notEqual((await proposeKnowledgeReview([changed]))[0].sourceHash,candidates[0].sourceHash);
+  assert.deepEqual(await readApprovedKnowledge([changed]),[]);
+ }finally{
+  if(old===undefined)delete process.env.TM_PERSISTENT_DATA_DIR;else process.env.TM_PERSISTENT_DATA_DIR=old;
+  await rm(root,{recursive:true,force:true});
+ }
+});
