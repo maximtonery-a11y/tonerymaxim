@@ -515,7 +515,7 @@ function contextualizeFollowUp(message: string, history: AiConversationTurn[] = 
   return `${productContext}. Nadväzujúca požiadavka zákazníka: ${current}`;
 }
 
-export async function buildAssistantAnswer(message: string, page = '', history: AiConversationTurn[] = []) {
+async function buildLocalAssistantAnswer(message: string, page = '', history: AiConversationTurn[] = []) {
   const rawMessage = String(message || '').trim();
   const conversation=resolveConversationContext(rawMessage,history,{},page);
   if(conversation.relation==='clarify')return {answer:[conversation.clarification!],products:[],groups:[],intent:'support',faq:'conversation-clarification',confidence:1,unanswered:false,clarification:true};
@@ -1043,4 +1043,14 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
 
 // Spatne kompatibilny verejny nazov pouzivany technickymi a integracnymi
 // testami. Implementacia zostava na jednom mieste.
+export async function buildAssistantAnswer(message:string,page='',history:AiConversationTurn[]=[]){
+  const local=await buildLocalAssistantAnswer(message,page,history);
+  if(process.env.OPENAI_PRIMARY_ENABLED!=='1'||!('faq' in local)||typeof local.faq!=='string'||('source' in local&&local.source)||('unanswered' in local&&local.unanswered)||('clarification' in local&&local.clarification)||local.products.length||local.groups.length)return local;
+  try{
+    const {composeVerifiedAdvice}=await import('./ai-grounding/conversation-composer.ts');
+    const answer=await composeVerifiedAdvice(local.answer,local.intent,local.faq,message,history);
+    if(answer)return {...local,answer,source:'openai-verified-composition'};
+  }catch{ /* authoritative fallback */ }
+  return local;
+}
 export const answerAiSalesQuestion = buildAssistantAnswer;
