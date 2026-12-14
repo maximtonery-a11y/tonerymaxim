@@ -551,13 +551,14 @@ export const POST: APIRoute = async ({ request }) => {
     }
     // Opt-in lab evaluation: only public catalogue data, never cart, account,
     // free-form customer text or history. Output does not affect the customer.
-    let productModelStatus: 'skipped'|'ok'|'unavailable' = 'skipped';
+    let productModelStatus: 'skipped'|'ok'|'unavailable'|'rejected' = 'skipped';
     if(process.env.OPENAI_PRODUCT_SHADOW_ENABLED==='1'&&!action&&!cartMutationForbidden&&!needsHandoff&&!calendarRoute&&route.needsProducts&&commerce?.products?.length){
       try {
         const facts=productFacts(commerce.products);
         if(facts.length){
-          const result=await answerWithOpenAi('Stručne vysvetlite rozdiely medzi uvedenými produktmi výhradne podľa poskytnutých údajov. Nevymýšľajte ďalšie ponuky ani kompatibilitu.','/produkty',facts,[]);
-          productModelStatus=result?.status==='answer'?'ok':'unavailable';
+          const { evaluateProductClaims } = await import('../../lib/ai-grounding/evaluate-product-claims.ts');
+          const result=await evaluateProductClaims(facts);
+          productModelStatus=result;
         }
       } catch { productModelStatus='unavailable'; }
     }
