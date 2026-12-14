@@ -946,7 +946,21 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
       : '';
   if (technicalKnowledgeId) {
     const technical = aiKnowledge.find((item) => item.id === technicalKnowledgeId);
-    if (technical) return { answer: [`${technical.title}:`, ...technical.answer], products: [], groups: [], intent: 'support', faq: technical.id, confidence: 0.98 };
+    if (technical) {
+      // Experimental prose only for general printer technology explanations.
+      // Price calculations, purchase recommendations and repair steps stay local.
+      if (process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1' &&
+          technical.id === 'typy-tlaciarni-prehlad' &&
+          !hasProductCodeOrModel(originalMessage) &&
+          !/\b(?:cen\w*|kolko|kup\w*|objedn\w*|zlav\w*|sklad\w*|pasuje|kompatibil\w*|firmware|reset|reklamac\w*|zaruk\w*|oprav\w*)\b/.test(normalizedMessage)) {
+        const generated = await answerWithOpenAi(originalMessage, page, technical.answer, history);
+        if (generated?.status === 'answer' && generated.confidence >= 0.85 &&
+            generated.answer.every(line => !/[\d%€<>]|https?:|www\.|\b(?:sku|firmware|reset)\b/i.test(line))) {
+          return { answer: generated.answer, products: [], groups: [], intent: 'support', faq: technical.id, confidence: generated.confidence, source: 'openai-general-advice-lab' };
+        }
+      }
+      return { answer: [`${technical.title}:`, ...technical.answer], products: [], groups: [], intent: 'support', faq: technical.id, confidence: 0.98 };
+    }
   }
 
   const matched = knowledgeMatch(originalMessage, classified.intent);
