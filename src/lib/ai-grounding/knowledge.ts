@@ -1,5 +1,5 @@
 // Experimental read-only retrieval; not connected to production request handlers.
-import { adviceArticles } from '../../data/advice';
+import { adviceArticles } from '../../data/advice.ts';
 import { aiKnowledge } from '../../data/ai-knowledge.ts';
 
 type Knowledge = { id: string; title: string; text: string; url?: string; kind: 'article' | 'legacy' | 'page' };
