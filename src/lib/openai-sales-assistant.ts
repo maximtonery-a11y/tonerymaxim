@@ -91,7 +91,15 @@ export async function answerWithOpenAi(message: string, page = "", verifiedFacts
   if (groundingEnabled) {
     try {
       const { publicPageKnowledge } = await import("./ai-grounding/public-pages.ts");
-      retrieved = retrieveTomasKnowledge(safeMessage, 4, publicPageKnowledge());
+      const sources = publicPageKnowledge();
+      retrieved = retrieveTomasKnowledge(safeMessage, 4, sources);
+      if (env("OPENAI_APPROVED_MEMORY_ENABLED") === "1") {
+        const { readApprovedKnowledge } = await import("./ai-grounding/approved-memory.ts");
+        const approved = await readApprovedKnowledge(sources);
+        const relevant = retrieveTomasKnowledge(safeMessage, 8, approved).filter(doc => approved.some(a => a.id === doc.id));
+        const combined = [...relevant, ...retrieved];
+        retrieved = [...new Map(combined.map(doc => [doc.id, doc])).values()].slice(0,4);
+      }
     } catch {
       retrieved = retrieveTomasKnowledge(safeMessage, 4);
     }
