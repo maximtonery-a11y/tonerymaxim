@@ -547,7 +547,18 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
   const normalizedMessage = normalize(originalMessage);
   if (isGeneralProductTypeComparison(rawMessage)) {
     const comparison = aiKnowledge.find((item) => item.id === 'kompatibilny-original-renovovany');
-    if (comparison) return { answer: [`${comparison.title}:`, ...comparison.answer], products: [], groups: [], intent: 'compatibility', faq: comparison.id, confidence: 1, unanswered: false };
+    if (comparison) {
+      // Only a non-procedural comparison can be reordered. All verified
+      // statements remain verbatim; no price, product or cart data is sent.
+      if (process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1') {
+        try {
+          const { prioritizeDiagnosticAdvice } = await import('./ai-grounding/prioritize-advice.ts');
+          const ordered = await prioritizeDiagnosticAdvice('', comparison.answer);
+          if (ordered) return { answer: [`${comparison.title}:`, ...ordered], products: [], groups: [], intent: 'compatibility', faq: comparison.id, confidence: 1, unanswered: false, source: 'openai-verified-advice-order' };
+        } catch { /* use the existing verified answer */ }
+      }
+      return { answer: [`${comparison.title}:`, ...comparison.answer], products: [], groups: [], intent: 'compatibility', faq: comparison.id, confidence: 1, unanswered: false };
+    }
   }
 
   // Súhrnná otázka na dopravu A platbu musí vrátiť obe časti. Generické
@@ -593,7 +604,11 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
         : '';
   if (directDiagnosticId) {
     const diagnostic = aiKnowledge.find((item) => item.id === directDiagnosticId);
-    if (diagnostic) return { answer: [`${diagnostic.title}:`, ...diagnostic.answer], products: [], groups: [], intent: 'diagnostic', faq: diagnostic.id, confidence: 0.99 };
+    if (diagnostic) {
+      // The verified sequence of diagnostic steps is safety-critical. Never
+      // let a language model reorder it or replace it with free-form advice.
+      return { answer: [`${diagnostic.title}:`, ...diagnostic.answer], products: [], groups: [], intent: 'diagnostic', faq: diagnostic.id, confidence: 0.99 };
+    }
   }
 
   if (/\b(?:aky je rozdiel|rozdiel|co je)\b.*\btoner\w*\b.*\batrament\w*\b|\btoner\w*\b.*\b(?:alebo|versus|vs)\b.*\batrament\w*\b/.test(normalizedMessage)) {
