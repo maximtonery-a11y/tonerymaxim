@@ -865,6 +865,7 @@ async function verifyEngine(origin, engine, configurations, options) {
     await checkDescriptionWithoutScript(browser, origin);
     for (const layout of configurations) {
       const [width, height, touch] = layout;
+      console.log(`${engine.name()} ${width}×${height} START`);
       const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
       const page = await context.newPage();
       page.setDefaultTimeout(8000);
@@ -910,10 +911,16 @@ async function verifyEngine(origin, engine, configurations, options) {
 
 export async function verifyResponsivePurchase(origin) {
   const { chromium, firefox, webkit } = await import(process.env.TM_PLAYWRIGHT_MODULE || 'playwright');
-  const camera = await chromiumLabelCamera();
-  try {
-    await verifyEngine(origin, chromium, layouts, { args: camera.args, executablePath: process.env.TM_CHROMIUM_PATH });
-  } finally { await camera.close(); }
-  await verifyEngine(origin, webkit, layouts.filter(([width]) => [390, 844, 1280].includes(width)), {});
-  await verifyFirefoxLabels(firefox, origin);
+  const selected = process.env.TM_RESPONSIVE_ENGINE || 'all';
+  assert.ok(['all', 'chromium', 'webkit', 'firefox'].includes(selected), 'Unknown responsive test engine: ' + selected);
+  if (selected === 'all' || selected === 'chromium') {
+    const camera = await chromiumLabelCamera();
+    try {
+      await verifyEngine(origin, chromium, layouts, { args: camera.args, executablePath: process.env.TM_CHROMIUM_PATH });
+    } finally { await camera.close(); }
+  }
+  if (selected === 'all' || selected === 'webkit') {
+    await verifyEngine(origin, webkit, layouts.filter(([width]) => [390, 844, 1280].includes(width)), {});
+  }
+  if (selected === 'all' || selected === 'firefox') await verifyFirefoxLabels(firefox, origin);
 }
