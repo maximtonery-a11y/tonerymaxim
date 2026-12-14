@@ -19,7 +19,7 @@ Astro.response.headers.set('Referrer-Policy','no-referrer');
 <p>Kontrolujte verejné zdroje, schvaľujte nové poznatky a rušte ich prednostné využívanie. Zmenené zdroje vyžadujú nové schválenie.</p>
 <section><form id="login"><div><label for="key">Administrátorský kľúč</label><input id="key" type="password" autocomplete="off" required /></div><button type="submit">Načítať znalosti</button><button type="button" class="secondary" id="logout" hidden>Odpojiť</button></form><p id="status" role="status" aria-live="polite"></p></section>
 <div id="workspace" hidden>
-<section><h2>Prehľad</h2><p id="counts"></p><div class="toolbar"><div><label for="search">Vyhľadať zdroj</label><input id="search" type="search" placeholder="Názov alebo stránka"/></div><button type="button" id="refresh" class="secondary">Aktualizovať</button></div></section>
+<section><h2>Prehľad</h2><p id="counts"></p><p id="scan-status"></p><button type="button" class="secondary" id="scan">Skontrolovať zmeny znalostí teraz</button><div class="toolbar"><div><label for="search">Vyhľadať zdroj</label><input id="search" type="search" placeholder="Názov alebo stránka"/></div><button type="button" id="refresh" class="secondary">Aktualizovať</button></div></section>
 <section><h2>Na schválenie</h2><p>Prečítajte si obsah pred označením. Schválenie platí len pre zobrazenú verziu.</p><button id="approve" type="button" disabled>Schváliť označené</button><div id="candidates"></div></section>
 <section><h2>Schválené zdroje</h2><div id="approved"></div></section>
 </div>
@@ -27,7 +27,7 @@ Astro.response.headers.set('Referrer-Policy','no-referrer');
 </main>
 <script>
 type Candidate={id:string;title:string;url:string;sourceHash:string;text?:string};
-type Review={total:number;approved:Candidate[];candidates:Candidate[]};
+type Review={total:number;approved:Candidate[];candidates:Candidate[];scan?:{checkedAt:string;total:number;added:string[];changed:string[];removed:string[]}|null};
 const $=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const key=$<HTMLInputElement>('key'),status=$('status'),workspace=$('workspace'),approve=$<HTMLButtonElement>('approve'),search=$<HTMLInputElement>('search');
 let secret='',review:Review|null=null,busy=false,generation=0;
@@ -46,11 +46,12 @@ function addSource(parent:HTMLElement,item:Candidate,pending:boolean){
  else{const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Odvolať schválenie';button.addEventListener('click',()=>{if(confirm('Odvolať schválenie tohto zdroja?'))void mutate({action:'revoke',id:item.id});});card.append(button);}
  parent.append(card);
 }
-function render(){if(!review)return;const q=search.value.toLocaleLowerCase('sk').trim();$('counts').textContent='Zdroje: '+review.total+' · Schválené: '+review.approved.length+' · Návrhy na kontrolu: '+review.candidates.length;for(const [id,items,pending] of [['candidates',review.candidates,true],['approved',review.approved,false]] as const){const el=$(id);el.replaceChildren();const visible=items.filter(i=>(i.title+' '+i.url+' '+(i.text||'')).toLocaleLowerCase('sk').includes(q));for(const item of visible)addSource(el,item,pending);if(!visible.length)el.textContent='Žiadne zodpovedajúce zdroje.';}approve.disabled=busy||!selected.size;}
+function render(){if(!review)return;const q=search.value.toLocaleLowerCase('sk').trim();const scan=review.scan;$('scan-status').textContent=scan?'Posledná kontrola: '+new Date(scan.checkedAt).toLocaleString('sk-SK')+' · Nové: '+scan.added.length+' · Zmenené: '+scan.changed.length+' · Odstránené: '+scan.removed.length:'Automatická kontrola zatiaľ nemá uložený výsledok.';$('counts').textContent='Zdroje: '+review.total+' · Schválené: '+review.approved.length+' · Návrhy na kontrolu: '+review.candidates.length;for(const [id,items,pending] of [['candidates',review.candidates,true],['approved',review.approved,false]] as const){const el=$(id);el.replaceChildren();const visible=items.filter(i=>(i.title+' '+i.url+' '+(i.text||'')).toLocaleLowerCase('sk').includes(q));for(const item of visible)addSource(el,item,pending);if(!visible.length)el.textContent='Žiadne zodpovedajúce zdroje.';}approve.disabled=busy||!selected.size;}
 async function load(){if(busy||!secret)return;const token=generation;setBusy(true);try{const result=await call();if(token!==generation)return;review=result;selected.clear();workspace.hidden=false;$('logout').hidden=false;render();message('Znalosti boli načítané.');}catch(e){if(token===generation)message(e instanceof Error?e.message:'Načítanie zlyhalo.',true);}finally{if(token===generation)setBusy(false);}}
 async function mutate(body:unknown){if(busy||!secret)return;const token=generation;setBusy(true);try{await call(body);if(token!==generation)return;review=await call();if(token!==generation)return;selected.clear();render();message('Zmena bola uložená.');}catch(e){if(token===generation)message(e instanceof Error?e.message:'Zmena zlyhala.',true);}finally{if(token===generation)setBusy(false);}}
 $('login').addEventListener('submit',e=>{e.preventDefault();if(busy)return;secret=key.value.trim();key.value='';generation++;review=null;selected.clear();workspace.hidden=true;void load();});
 $('logout').addEventListener('click',()=>{generation++;secret='';review=null;selected.clear();key.value='';$('candidates').replaceChildren();$('approved').replaceChildren();workspace.hidden=true;$('logout').hidden=true;setBusy(false);message('Odpojené.');});
+$('scan').addEventListener('click',()=>void mutate({action:'scan'}));
 $('refresh').addEventListener('click',()=>void load());search.addEventListener('input',render);
 approve.addEventListener('click',()=>{if(selected.size&&confirm('Schváliť označené verzie zdrojov?'))void mutate({action:'approve',reviewed:[...selected].map(([id,sourceHash])=>({id,sourceHash}))});});
 </script>
