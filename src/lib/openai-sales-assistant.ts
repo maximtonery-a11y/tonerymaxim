@@ -87,7 +87,15 @@ export async function answerWithOpenAi(message: string, page = "", verifiedFacts
   );
 
   const groundingEnabled = env("OPENAI_WEB_GROUNDING_ENABLED") === "1";
-  const retrieved = groundingEnabled ? retrieveTomasKnowledge(safeMessage, 4) : [];
+  let retrieved: ReturnType<typeof retrieveTomasKnowledge> = [];
+  if (groundingEnabled) {
+    try {
+      const { publicPageKnowledge } = await import("./ai-grounding/public-pages.ts");
+      retrieved = retrieveTomasKnowledge(safeMessage, 4, publicPageKnowledge());
+    } catch {
+      retrieved = retrieveTomasKnowledge(safeMessage, 4);
+    }
+  }
   const instructions = [
     "Ste Tomáš, AI poradca slovenského e-shopu ToneryMAXIM.",
     "Odpovedajte prirodzenou slovenčinou, vecne, jednoducho a zdvorilo, ako ochotný poradca pri nákupe. Zákazníkovi vykajte.",
