@@ -2,7 +2,7 @@ import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { productOemIdentityValue } from "./catalog-query.ts";
+import { offerSummary } from './catalog-offer-facts.ts';
 import { cartridgeIdentifiers, storefrontBrand } from "./product-publication-policy.ts";
 import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from "./product-availability.ts";
 
@@ -58,20 +58,24 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
       product.product_type_key === "renovated" && "Stav: renovovaný produkt.",
       color && `Variant: ${plainText(color, 100)}.`,
     ].filter(Boolean);
-    const oem = plainText(productOemIdentityValue(product), 400);
-    if (oem) facts.push(`Označenie kazety alebo dielu: ${oem}.`);
+    const offer = offerSummary(product);
+    const original = product.product_type_key === "original";
+    if (offer) {
+      if (original) facts.push(offer);
+      else facts.unshift(offer);
+    }
     const models = (Array.isArray(product.compatible_printers) ? product.compatible_printers : []).slice(0, 12).map((model: unknown) => plainText(model, 90)).filter(Boolean);
     if (models.length) facts.push(`Medzi uvedené modely patria: ${models.join(", ")}.`);
     const details = facts.join(" ");
     const summary = plainText(product.description || product.short_description_html || product.description_html || title, 4999 - details.length);
-    const description = [summary, details].filter(Boolean).join(" ");
+    const description = (original ? [summary, details] : [details, summary]).filter(Boolean).join(" ");
 
     const ownIds = cartridgeIdentifiers(product);
     rows.push([
       id, title, description, `${ORIGIN}/produkt/${encodeURIComponent(slug)}`, brand, "ToneryMAXIM.sk",
       image, availability, `${regularPrice} EUR`, '["SK"]', "SK", hasSale ? `${currentPrice} EUR` : "",
       product.product_type_key === "renovated" ? "refurbished" : "new",
-      ORIGIN, "true", "14", ORIGIN + "/odstupenie-od-zmluvy",
+      ORIGIN + "/o-nas", "true", "14", ORIGIN + "/odstupenie-od-zmluvy",
       product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : ownIds.gtin,
       product.product_type_key === "original" ? cleanMpn(product.mpn) : ownIds.mpn,
     ].map(csvCell).join(","));

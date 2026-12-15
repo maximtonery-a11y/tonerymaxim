@@ -12,7 +12,7 @@ test('page-streamed sync preserves Unicode details, enrichment, duplicate IDs an
   let mode = 'complete';
   const originalFetch = globalThis.fetch;
   const makeProduct = (id: number, complete = true) => ({ id, sku: `CF226A-${id}`, name: `HP CF226A čierny kompatibilný toner ${id}`,
-    slug: `hp-toner-${id}`, price: '17.88', regular_price: '17.88', stock_status: 'instock', stock_quantity: id,
+    slug: `hp-toner-${id}`, date_modified_gmt: '2026-01-02T03:04:05', price: mode === 'reprice' && id === 1 ? '16.50' : '17.88', regular_price: '17.88', stock_status: 'instock', stock_quantity: id,
     description: `<p>Žltý text 漢字 🖨️ ${id} ${'opis výrobku '.repeat(600)}</p>`, short_description: '<p>Krátky slovenský opis</p>', images: [], categories: [],
     attributes: complete ? [ { name: 'OEM', options: ['CF226A', 'CF227A'] }, { name: 'Kapacita', options: ['3 100 strán'] }, { name: 'Kompatibilné tlačiarne', options: ['HP LaserJet M402n', 'HP LaserJet M402dw'] } ] : [], meta_data: [] });
   globalThis.fetch = async (input: any) => {
@@ -68,9 +68,13 @@ test('page-streamed sync preserves Unicode details, enrichment, duplicate IDs an
       assert.deepEqual((await readdir(dir)).filter(f => f.startsWith('product-details-')).sort(), initialFiles);
       assert.ok(!(await readdir(dir)).some(f => f.endsWith('.tmp')));
     }
-    mode = 'complete';
+    mode = 'reprice';
     const next = await syncProductsCache({ force: true });
     assert.equal(next.refreshed, true);
+    assert.equal(next.cache.products.find(p => p.id === 1)?.offer_changed_at, next.cache.generated_at);
+    const unchanged = next.cache.products.find(p => p.id === 100)!;
+    assert.equal(unchanged.date_modified_gmt, '2026-01-02T03:04:05');
+    assert.equal(unchanged.offer_changed_at, undefined);
     assert.notEqual(next.cache.details_file, result.cache.details_file);
     assert.equal((await getProductFromCache({ id: 1 })).product?.short_description_html, '<p>Najnovší duplicitný záznam 🖨️</p>');
   } finally { globalThis.fetch = originalFetch; await rm(dir, { recursive: true, force: true }); }

@@ -100,3 +100,13 @@ test('oversized metadata falls back to complete factual parts and HTML is remove
   assert.ok(description.length <= 158);
   assert.doesNotMatch(description, /unsafe|<[^>]+>|Canon i-SENSYS\.$/);
 });
+
+test('HP 59X is a product code and Brother TN-426K does not mean 426 thousand pages', () => {
+  for (const name of ['HP CF259X 59X čierny kompatibilný toner', 'HP 59X čierny kompatibilný toner',
+    'Brother TN-426K čierny renovovaný toner']) {
+    assert.doesNotMatch(buildProductSeo({ name, product_type_key:'compatible' }).title, /59 ks|426 tis/);
+  }
+  for (const name of ['HP CF259X 59X kompatibilná sada tonerov (2 ks)', 'HP CF259X 2x kompatibilný toner']) {
+    assert.match(buildProductSeo({ name, product_type_key:'compatible' }).title, /2 ks/);
+  }
+});

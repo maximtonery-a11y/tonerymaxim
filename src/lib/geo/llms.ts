@@ -1,3 +1,6 @@
+import { STORE_SERVICES as service } from '../store-services.ts';
+import { createHash } from 'node:crypto';
+
 const ORIGIN = "https://www.tonerymaxim.sk";
 
 export const LLMS_TEXT = `# ToneryMaxim.sk
@@ -46,6 +49,18 @@ ToneryMaxim.sk pomáha zákazníkom nájsť správnu náplň podľa presného mo
 - [Brother hlási Replace Toner aj po výmene](${ORIGIN}/poradna/brother-replace-toner-po-vymene)
 - [Ako aktualizácia firmvéru ovplyvňuje kompatibilný toner](${ORIGIN}/poradna/aktualizacia-firmveru-a-kompatibilny-toner)
 
+## Výber, doručenie a podpora na Slovensku
+
+- [Pomoc s výberom](${ORIGIN}/o-nas) – Viac ako 17 rokov skúseností s náplňami do tlačiarní. ${service.advice}
+- [Výber podľa fotografie štítku](${ORIGIN}/poradna/ako-najst-napln-fotoaparatom) a [overenie kompatibility](${ORIGIN}/ako-overujeme-kompatibilitu).
+- [Doručenie](${ORIGIN}/doprava-a-platba) – ${service.delivery} Box alebo výdajné miesto 2,90 €, kuriér 3,90 €. Od 29 € po zľavách doprava zdarma. Dobierka navyše 1,20 €.
+- Tovar skladom – ${service.dispatch} ${service.transit}
+- Tovar na objednávku – predpokladané dodanie za 3 až 10 pracovných dní. Pri sadách rozhoduje dostupnosť celej sady.
+- [Osobná podpora](${ORIGIN}/kontakt) – ${service.email} Telefón v pracovné dni od 9:00 do 15:00.
+- [Reklamácia online](${ORIGIN}/reklamacia-online) – ${service.exchange}
+- [Účet](${ORIGIN}/vyhody-registracie) – ${service.account} [Pripomienka výmeny](${ORIGIN}/toner-bez-starosti) a [vernostný program](${ORIGIN}/vernostny-program).
+- [Hodnotenia zákazníkov na Heureke](https://obchody.heureka.sk/tonerymaxim-sk/recenze/)
+
 ## Informácie o obchode
 
 - Prevádzkovateľ: Roman Babčan INkarus
@@ -84,8 +99,9 @@ ToneryMaxim.sk pomáha zákazníkom nájsť správnu náplň podľa presného mo
 - [OEM sitemap](${ORIGIN}/sitemap-oem.xml)
 `;
 
+const etag = `W/"tm-llms-${createHash("sha256").update(LLMS_TEXT).digest("hex").slice(0, 24)}"`;
+
 export function llmsResponse(request: Request): Response {
-  const etag = `W/"tm-llms-${LLMS_TEXT.length}"`;
   if (request.headers.get("if-none-match") === etag) {
     return new Response(null, { status: 304, headers: { ETag: etag } });
   }
@@ -94,7 +110,7 @@ export function llmsResponse(request: Request): Response {
     status: 200,
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+      "Cache-Control": "public, max-age=3600, must-revalidate",
       ETag: etag,
       "X-Robots-Tag": "index, follow",
     },

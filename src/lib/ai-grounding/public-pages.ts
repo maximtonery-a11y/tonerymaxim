@@ -17,6 +17,7 @@ import onlineClaim from '../../pages/reklamacia-online.astro?raw';
 import privacy from '../../pages/ochrana-osobnych-udajov.astro?raw';
 import partners from '../../pages/partneri-a-tretie-strany.astro?raw';
 import cookies from '../../pages/cookies.astro?raw';
+import { STORE_SERVICES } from '../store-services.ts';
 import { faqItems } from '../../data/faq.ts';
 
 export type PublicPageKnowledge = {id:string;title:string;text:string;url:string;kind:'page'};
@@ -45,7 +46,13 @@ export function publicPageKnowledge(): PublicPageKnowledge[] {
   const extracted = pages.flatMap(([url,title,raw])=>{
     // Extract static visible prose only; skip dynamic template expressions.
     const html=raw.replace(/^---[\s\S]*?---\s*/,'').replace(/<!--[^]*?-->/g,'').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
-    const main=html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]||'';
+    let main=html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]||'';
+    // Resolve only the storefront's shared public copy. Never evaluate template code.
+    if (url === '/doprava-a-platba' || url === '/kontakt' || url === '/o-nas') {
+      for (const [key, value] of Object.entries(STORE_SERVICES)) {
+        main = main.replaceAll('{service.' + key + '}', () => value);
+      }
+    }
     const blocks=Array.from(main.matchAll(/<(h[1-4]|p|li|small|strong)\b[^>]*>([\s\S]*?)<\/\1>/gi))
       .map(m=>({tag:m[1].toLowerCase(),text:m[2].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}))
       .filter(b=>b.text&&!/[{}]/.test(b.text));

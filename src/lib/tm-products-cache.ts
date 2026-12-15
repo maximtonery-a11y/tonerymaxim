@@ -1,3 +1,4 @@
+import { trackOfferChanges } from './catalog-freshness.ts';
 import { isOkiModel, okiModelIdentity } from "./oki-printer-model.ts";
 import { applyDrumColorRule, isStandaloneDrum } from "./drum-color.ts";
 import { beginCatalogSync, finishCatalogSync, sampleCatalogSync } from "./storefront-memory-diagnostics.ts";
@@ -934,6 +935,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     product_type_detail_label: type.detailLabel,
     product_type_note: type.note,
     product_type_icon: type.icon,
+    catalog_chip: getExactWooAttributeValue(wooAttributes.filter(a => a.visible !== false), ['Čip', 'Chip']),
     oem_codes: productOemIdentityValue({ attributes: wooAttributes }),
     attributes: wooAttributes,
     attributes_all: wooAttributes,
@@ -1014,7 +1016,7 @@ function compactRuntimeProduct(product: TmProduct): TmProduct {
   delete product.kapacita;
   delete product.yield;
   delete product.zaruka;
-  delete product.date_modified_gmt;
+  if (!product.date_modified_gmt) delete product.date_modified_gmt;
   delete product.detail_url;
   return product;
 }
@@ -1420,6 +1422,8 @@ async function syncProductsCacheInternal(options: { force?: boolean } = {}): Pro
       woo_reported_total: raw.reportedTotal || products.length,
       products,
     };
+
+    trackOfferChanges(current?.products || [], products, fullNext.generated_at);
 
     // Before replacing the catalog, preserve every observed old product slug by stable Woo ID.
     // This makes future slug changes SEO-safe: old URLs can always 301 to the product's current slug.

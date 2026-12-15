@@ -1,4 +1,5 @@
 ---
+import { STORE_SERVICES as service } from '../lib/store-services.ts';
 import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/legal.css";
@@ -34,16 +35,24 @@ import SeoHead from "../components/SeoHead.astro";
           <section class="about-panel">
             <div class="about-main">
               <span class="card-eyebrow">Kto sme</span>
-              <h2>Tlač bez starostí a bez nesprávneho výberu</h2>
+              <h2>Tlač bez starostí</h2>
               <p>ToneryMaxim sa špecializuje na tonery, atramentové náplne, optické valce a ďalšie komponenty pre tlačiarne. Ponúkame kompatibilné, originálne aj renovované produkty, aby si zákazník mohol vybrať podľa ceny, požadovanej kvality a spôsobu používania tlačiarne.</p>
               <p>Najdôležitejšia je pre nás správna kompatibilita. Produkty preto prepájame s konkrétnymi modelmi tlačiarní a pri neistote zákazníkovi poradíme podľa modelu zariadenia alebo označenia pôvodnej kazety.</p>
+              <h2>Pomoc pred nákupom aj po výmene náplne</h2>
+              <p>{service.advice} Ak neviete, čo zadať, <a href="/poradna/ako-najst-napln-fotoaparatom">odfoťte štítok tlačiarne alebo kazety</a>.</p>
+              <p><a href="/kontakt">Napíšte nám</a> alebo zavolajte v pracovné dni od 9:00 do 15:00. {service.email} Ak tlačiareň po výmene netlačí, pošlite nám jej model a chybové hlásenie.</p>
+              <p>{service.exchange} <a href="/reklamacia-online">Podať reklamáciu</a></p>
+              <h2>Doručenie podľa vašich potrieb</h2>
+              <p>{service.delivery} {service.dispatch} {service.transit}</p>
+              <p><a href="/doprava-a-platba">Doprava po Slovensku je zdarma od 29 € po zľavách.</a></p>
             </div>
             <aside class="about-values" aria-label="Naše priority">
               <h2>Na čom si zakladáme</h2>
               <ul>
                 <li><b>Správny výber</b><span>Overenie náplne podľa konkrétnej tlačiarne.</span></li>
                 <li><b>Jasné informácie</b><span>Cena, dostupnosť, výťažnosť a záruka na jednom mieste.</span></li>
-                <li><b>Osobná pomoc</b><span>Telefonické a e-mailové poradenstvo pred nákupom aj po ňom.</span></li>
+                <li><b>Ďalší nákup</b><span>{service.account} <a href="/toner-bez-starosti">Ako funguje pripomienka</a></span></li>
+                <li><b>Skúsenosti zákazníkov</b><span><a href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" rel="noopener noreferrer">Prečítať hodnotenia na Heureke</a></span></li>
                 <li><b>Zodpovednejšia tlač</b><span>Renovované riešenia a spätný odber použitých kaziet.</span></li>
               </ul>
             </aside>
@@ -78,6 +87,8 @@ import SeoHead from "../components/SeoHead.astro";
   .about-main { padding:30px; }
   .about-main h2, .about-values h2, .about-contact h2 { margin:5px 0 14px; color:#061735; font-size:25px; line-height:1.15; letter-spacing:-.025em; }
   .about-main p { color:#344968; font-size:14px; }
+  .about-main p + h2 { margin-top:23px; font-size:20px; }
+  .about-panel a { color:#075889; text-decoration:underline; text-underline-offset:3px; }
   .about-main p + p { margin-top:13px; }
   .about-values { padding:30px; background:linear-gradient(145deg,#eef7ff,#fff); border-left:1px solid #dbe8f6; }
   .about-values ul { display:grid; gap:13px; margin:0; padding:0; list-style:none; }

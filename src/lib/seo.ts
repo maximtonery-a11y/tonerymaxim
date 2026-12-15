@@ -1,3 +1,5 @@
+import { STORE_SERVICES as service } from './store-services.ts';
+import { offerFacts } from './catalog-offer-facts.ts';
 import { productRating } from './product-presentation.ts';
 import { catalogOfferAvailability } from "./product-availability.ts";
 import { availableOptions } from "./ai-commerce/options.ts";
@@ -36,6 +38,8 @@ export function organizationJsonLd(origin: string) {
     '@id': `${origin}/#organization`,
     name: SEO_COMPANY.brand,
     legalName: SEO_COMPANY.name,
+    description: 'Slovenský obchod s viac ako 17 rokmi skúseností s náplňami do tlačiarní. ' + service.advice,
+    subjectOf: { '@type': 'AboutPage', url: origin + '/o-nas' },
     url: origin,
     sameAs: [
       'https://obchody.heureka.sk/tonerymaxim-sk/recenze/',
@@ -52,7 +56,7 @@ export function organizationJsonLd(origin: string) {
       addressLocality: SEO_COMPANY.city,
       addressCountry: SEO_COMPANY.country,
     },
-    contactPoint: [{ '@type': 'ContactPoint', telephone: SEO_COMPANY.phone, email: SEO_COMPANY.email, contactType: 'customer service', availableLanguage: ['sk', 'cs'] }],
+    contactPoint: [{ '@type': 'ContactPoint', telephone: SEO_COMPANY.phone, email: SEO_COMPANY.email, contactType: 'customer service', url: origin + '/kontakt', description: service.email, availableLanguage: ['sk', 'cs'] }],
   };
 }
 
@@ -154,6 +158,7 @@ export function productJsonLd(origin: string, product: TmProduct) {
   const gtinProperty = gtinSchemaProperty(gtin);
   const mpn = ownIds ? ownIds.mpn : cleanMpn(product.mpn);
   const rating = productRating(product);
+  const facts = offerFacts(product);
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -161,6 +166,7 @@ export function productJsonLd(origin: string, product: TmProduct) {
     '@id': `${url}#product`,
     name: product.name,
     description: productDescription(product),
+    ...(facts.length ? { additionalProperty: facts.map(fact => ({ '@type': 'PropertyValue', ...fact })) } : {}),
     sku: product.sku || undefined,
     image,
     url,

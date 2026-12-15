@@ -1,3 +1,4 @@
+import { lastProductChange } from './catalog-freshness.ts';
 import { createHash } from "node:crypto";
 import { getProductsCache, type TmProduct } from "./tm-products-cache";
 import { brandProducts, oemEntities, printerEntities, SEO_BRANDS, validIndexableProduct } from "./seo-catalog";
@@ -105,9 +106,8 @@ function sitemapImage(value: unknown): string | undefined {
 }
 
 function productSitemapDate(product: TmProduct): string | undefined {
-  const raw = String(product.date_modified_gmt || product.date_modified || "").trim();
-  const dateOnly = raw.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
-  return dateOnly || sitemapDate(raw);
+  return lastProductChange(product.date_modified_gmt || product.date_modified,
+    Boolean(product.date_modified_gmt), product.offer_changed_at);
 }
 
 function normalizedEntries(entries: SitemapEntry[]): SitemapEntry[] {
@@ -190,7 +190,7 @@ function xmlResponse(body: string, request?: Request, lastModified?: string): Re
   }
 
   const ifModifiedSince = request?.headers.get("if-modified-since");
-  if (ifModifiedSince && normalizedLastModified) {
+  if (!ifNoneMatch && ifModifiedSince && normalizedLastModified) {
     const requestedDate = new Date(ifModifiedSince).getTime();
     const resourceDate = new Date(normalizedLastModified).getTime();
     if (Number.isFinite(requestedDate) && requestedDate >= resourceDate) {
@@ -251,7 +251,9 @@ export async function productsSitemapResponse(request?: Request): Promise<Respon
       lastModified: productSitemapDate(product),
       image: product.image || product.images?.[0],
     }));
-    return urlSetResponse(entries, request, lastModified);
+    const response = urlSetResponse(entries, request, lastModified);
+    response.headers.set("Cache-Control", "public, no-cache, must-revalidate");
+    return response;
   } catch (error) {
     return unavailable(error);
   }

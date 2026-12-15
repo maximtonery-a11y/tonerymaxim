@@ -1,4 +1,5 @@
 ---
+import { STORE_SERVICES as service } from '../lib/store-services.ts';
 import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/legal.css";
@@ -12,9 +13,9 @@ import SeoHead from "../components/SeoHead.astro";
 <html lang="sk">
   <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><SeoHead title="Kontakt | ToneryMaxim.sk" description="Kontaktujte ToneryMaxim pri výbere tonera, objednávke alebo reklamácii. Poradíme vám e-mailom alebo telefonicky." canonical="https://www.tonerymaxim.sk/kontakt" /></head>
   <body><div class="page"><Header /><main>
-    <InfoPageShell active="/kontakt" eyebrow="Kontakt" title="Kontakt" intro="Napíšte nám pri výbere tonera, objednávke alebo reklamácii. Radi vám pomôžeme.">
+    <InfoPageShell active="/kontakt" eyebrow="Kontakt" title="Kontakt" intro="Pri výbere náplne nám napíšte presný model tlačiarne. Ak tlačiareň hlási chybu, pripojte aj kód kazety a text hlásenia.">
       <section class="quick-contact-grid">
-        <article class="contact-card"><span class="info-icon">✉</span><div><h2>E-mail</h2><a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a><p>Odpovieme čo najskôr.</p></div></article>
+        <article class="contact-card"><span class="info-icon">✉</span><div><h2>E-mail</h2><a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a><p>{service.email}</p></div></article>
         <article class="contact-card"><span class="info-icon">☎</span><div><h2>Telefón</h2><a href="tel:+421917859206">+421 917 859 206</a><p>Po–Pi 9:00–15:00</p></div></article>
         <article class="contact-card"><span class="info-icon">◷</span><div><h2>Pracovný čas</h2><strong>Po–Pi 9:00–15:00</strong><p>Sme tu pre vás.</p></div></article>
       </section>

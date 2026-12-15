@@ -1,3 +1,5 @@
+import { STORE_SERVICES as service } from './store-services.ts';
+import { offerSummary } from './catalog-offer-facts.ts';
 import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
@@ -50,7 +52,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const hasQuantity = rawQuantity != null && String(rawQuantity).trim() !== "";
     const stockQuantity = Number(rawQuantity);
     const quantity = hasQuantity && Number.isFinite(stockQuantity) ? Math.max(0, Math.trunc(stockQuantity)) : "";
-    const description = text(product.description || product.short_description_html || product.description_html || name, 10000);
+    const description = [offerSummary(product), text(product.description || product.short_description_html || product.description_html || name, 10000)].filter(Boolean).join(" ").slice(0, 10000);
     const compatible = printers(product);
     const color = feedVariantColor(product);
     const availability = catalogOfferAvailability(product);
@@ -111,7 +113,13 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     `      <tm:shipping country="SK" carriers="DPD GLS">${ORIGIN}/doprava-a-platba</tm:shipping>`,
     `      <tm:help>${ORIGIN}/poradna/kategoria/riesenie-problemov</tm:help>`,
     "      <tm:store_reviews>https://obchody.heureka.sk/tonerymaxim-sk/recenze/</tm:store_reviews>",
-    "      <tm:support>Bežné problémy riešime telefonicky alebo e-mailom do 24 hodín. Dohodnutú výmenu posielame obratom.</tm:support>",
+    `      <tm:profile>${ORIGIN}/o-nas</tm:profile>`,
+    `      <tm:selection>${xml(service.advice)} Overenie podľa fotografie štítku: ${ORIGIN}/poradna/ako-najst-napln-fotoaparatom</tm:selection>`,
+    `      <tm:delivery_options>${xml(service.delivery)}</tm:delivery_options>`,
+    `      <tm:in_stock_shipping>${xml(service.dispatch)} ${xml(service.transit)}</tm:in_stock_shipping>`,
+    '      <tm:shipping_fee currency="EUR" pickup="2.90" courier="3.90" free_threshold_after_discounts="29.00" cod_surcharge="1.20"/>',
+    `      <tm:support>${xml(service.email)} ${xml(service.exchange)}</tm:support>`,
+    `      <tm:account_benefits>${xml(service.account)}</tm:account_benefits>`,
     "      <tm:phone>+421917859206</tm:phone><tm:email>info@tonerymaxim.sk</tm:email>",
     `      <tm:account>${ORIGIN}/registracia</tm:account>`,
     "    </tm:seller>",
@@ -122,11 +130,23 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
   ].join("\n");
 }
 
+// The public product array is immutable for one sync generation. Keep UTF-8 bytes
+// only while that array is live. A new generation always re-renders stock and price.
+const rendered = new WeakMap<TmProduct[], {
+  stamp: string; body: Uint8Array<ArrayBuffer>; etag: string; count: number;
+}>();
+
 export async function aiProductFeedResponse(request?: Request): Promise<Response> {
   try {
     const cache = await getProductsCache();
-    const body = buildAiProductFeed(cache.products, cache.generated_at);
-    const etag = `"${createHash("sha256").update(body).digest("hex").slice(0, 24)}"`;
+    let feed = rendered.get(cache.products);
+    if (!feed || feed.stamp !== cache.generated_at) {
+      const body = new TextEncoder().encode(buildAiProductFeed(cache.products, cache.generated_at));
+      const etag = '"' + createHash("sha256").update(body).digest("hex").slice(0, 24) + '"';
+      feed = { stamp: cache.generated_at, body, etag, count: cache.products.filter(publicationEligibleProduct).length };
+      rendered.set(cache.products, feed);
+    }
+    const { body, etag, count } = feed;
     const headers = new Headers({
       "Content-Type": "application/xml; charset=utf-8",
       "Content-Disposition": 'inline; filename="tonerymaxim-ai-product-feed.xml"',
@@ -134,10 +154,11 @@ export async function aiProductFeedResponse(request?: Request): Promise<Response
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow",
       "ETag": etag,
-      "X-AI-Product-Feed-Items": String(cache.products.filter(publicationEligibleProduct).length),
+      "X-AI-Product-Feed-Items": String(count),
       "X-AI-Product-Feed-Generated-At": cache.generated_at,
     });
-    if (request?.headers.get("if-none-match")?.split(",").map((value) => value.trim()).includes(etag)) {
+    const tags = request?.headers.get("if-none-match")?.split(",").map(value => value.trim().replace(/^W\//, ""));
+    if (tags?.includes(etag) || tags?.includes("*")) {
       return new Response(null, { status: 304, headers });
     }
     return new Response(body, { status: 200, headers });

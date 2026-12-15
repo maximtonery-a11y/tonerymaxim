@@ -107,3 +107,17 @@ test('a follow-up on an article can cite the current article, but not a user-sup
   const other=await chatSources('Čo to pre mňa znamená?',[],'https://example.org/');
   assert.ok(other.every(x=>!x.url?.includes('example.org')));
 });
+
+test('Tomáš reads published delivery terms and support commitments without template code', async () => {
+  const {publicPageKnowledge} = await import('../src/lib/ai-grounding/public-pages.ts');
+  const docs = publicPageKnowledge();
+  const copy = (url:string) => docs.filter(d => d.url === url).map(d => d.text).join(' ');
+  const dispatch = docs.find(d => d.url === '/doprava-a-platba' && d.title.endsWith(' – Expedícia a doručenie'));
+  assert.match(dispatch?.text || '', /15:00/);
+  assert.match(dispatch?.text || '', /1–2 pracovných dní/);
+  assert.match(copy('/doprava-a-platba'), /AlzaBox/);
+  assert.match(copy('/kontakt'), /najneskôr do 24 hodín/);
+  assert.match(copy('/o-nas'), /AI Tomáš/);
+  assert.match(copy('/o-nas'), /Po dohode o výmene/);
+  assert.doesNotMatch(copy('/o-nas'), /\{service\./);
+});

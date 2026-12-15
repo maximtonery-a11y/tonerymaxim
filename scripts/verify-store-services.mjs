@@ -1,0 +1,103 @@
+// Public, anonymous storefront checks against a disposable product cache.
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+export async function seedStoreProducts(directory) {
+  const cache = join(directory, 'product-cache');
+  await mkdir(cache, { recursive: true });
+  const image = 'https://www.tonerymaxim.sk/images/hp.jpg';
+  const products = [1, 2].map(id => ({
+    id, sku: 'SAMPLE' + id, slug: 'hp-' + id, price: 133.92,
+    name: 'HP 219X / W2190-1-2-3X CMYK kompatibilná sada tonerov (4 ks)',
+    stock_status: 'instock', stock_quantity: id === 1 ? 3 : 0,
+    product_type_key: 'compatible', product_type_label: 'Kompatibilný', product_brand: 'HP',
+    capacity: 'BK: 3200 strán, C: 2500 strán, M: 2500 strán, Y: 2500 strán',
+    warranty: '24 mesiacov', catalog_chip: 'S čipom', color: 'CMYK',
+    oem_codes: 'W2190X W2191X W2192X W2193X', image, images: [image],
+    description: 'Sada tonerov pre HP s čipom.', compatible_printers: ['HP LaserJet Pro 3202dw'], categories: []
+  }));
+  await writeFile(join(cache, 'products.json'), JSON.stringify({
+    ok: true, version: 4, total: products.length, generated_at: new Date().toISOString(), products
+  }));
+}
+
+export async function verifyStoreServices(request, origin, responsive) {
+  const get = async path => {
+    const response = await request(path, null, 'GET', { guest: true });
+    assert.equal(response.status, 200, path);
+    return response.text;
+  };
+  const transit = 'už nasledujúci pracovný deň po odoslaní';
+  const delay = '3–10 pracovných dní';
+  for (const path of ['/?shop=1', '/o-nas', '/faq', '/llms.txt', '/ai-product-feed.xml']) {
+    const text = await get(path);
+    for (const word of ['AlzaBox', '24 hodín', 'AI Tomáš']) assert.ok(text.includes(word), path + ' ' + word);
+  }
+  const xml = await request('/ai-product-feed.xml', null, 'GET', { guest: true });
+  assert.equal(xml.status, 200);
+  assert.equal(xml.headers['x-ai-product-feed-items'], '2');
+  assert.ok(xml.headers.etag);
+  for (const tag of [xml.headers.etag, 'W/' + xml.headers.etag, '*', '"stale"']) {
+    const next = await request('/ai-product-feed.xml', null, 'GET', { guest: true, headers: { 'If-None-Match': tag } });
+    assert.equal(next.status, tag === '"stale"' ? 200 : 304);
+    assert.equal(next.text, next.status === 200 ? xml.text : '');
+  }
+  for (const id of [1, 2]) {
+    const html = await get('/produkt/hp-' + id);
+    const support = html.split('id="sluzby-pri-nakupe"')[1]?.split('</section>')[0] || '';
+    assert.ok(support.includes('AlzaBox') && support.includes('24 hodín'), 'service information');
+    assert.equal(support.includes(transit), id === 1);
+    assert.equal(support.includes(delay), id === 2);
+    assert.ok(html.includes('W2193X') && html.includes('S čipom'));
+  }
+  const csv = (await get('/chatgpt-product-feed-full.csv')).trim().split(/\r?\n/);
+  assert.match(csv[0], /as_of,seller_url,email_response_hours,delivery_options$/);
+  for (const id of [1, 2]) {
+    const row = csv.find(line => line.includes('"SAMPLE' + id + '"'));
+    assert.ok(row?.includes('/o-nas","24","DPD, GLS') && row.includes('AlzaBox'));
+    assert.equal(row.includes('1 až 2 pracovné dni'), id === 1);
+    assert.equal(row.includes(delay), id === 2);
+  }
+  const merchant = await get('/chatgpt-product-feed.csv');
+  assert.ok(merchant.includes('/o-nas') && merchant.includes('W2193X'));
+  assert.doesNotMatch(merchant, /email_response_hours|AlzaBox|AI Tomáš/);
+  console.log('OK: anonymous support, availability, XML and both CSV feeds');
+  if (!responsive) return;
+  const { chromium } = await import(process.env.TM_PLAYWRIGHT_MODULE || 'playwright');
+  const browser = await chromium.launch(process.env.TM_CHROMIUM_PATH ? { executablePath: process.env.TM_CHROMIUM_PATH } : {});
+  try {
+    for (const width of [390, 1440]) {
+      const mobile = width < 600;
+      const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce' });
+      await context.route(url => url.origin !== origin, route => route.abort());
+      const page = await context.newPage();
+      page.setDefaultTimeout(9000);
+      const visible = async (selector, phrase) => {
+        const node = page.locator(selector).first();
+        await node.waitFor({ state: 'visible' });
+        assert.ok((await node.innerText()).includes(phrase), selector + ' ' + width);
+        const box = await node.boundingBox();
+        assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1, selector + ' outside viewport ' + width);
+      };
+      await page.goto(origin + '/?shop=1', { waitUntil: 'domcontentloaded' });
+      await visible(mobile ? '.service-card' : '.benefit-row', 'AlzaBox');
+      await page.goto(origin + '/produkt/hp-1', { waitUntil: 'domcontentloaded' });
+      await visible('.tm-help-link[href="/kontakt"]', '24 hodín');
+      await visible('.delivery-box a[href="/doprava-a-platba"]', 'AlzaBox');
+      if (mobile) await page.locator('[data-decision] .mobile-facts').evaluate(el => { el.open = true; });
+      await visible('[data-decision] dl:last-of-type', 'W2193X');
+      await visible('[data-decision] dl:last-of-type', 'Záruka');
+      const eta = page.locator('.purchase-panel [data-eta]').first();
+      for (const quantity of [1, 4, 2]) {
+        await page.locator('.purchase-panel [data-qty]').first().evaluate((el, n) => {
+          el.value = String(n);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }, quantity);
+        assert.equal(await eta.evaluate(el => el.hidden), quantity > 3);
+      }
+      console.log('OK: storefront and quantity-dependent ETA at ' + width + 'px');
+      await context.close();
+    }
+  } finally { await browser.close(); }
+}

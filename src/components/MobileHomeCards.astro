@@ -3,6 +3,12 @@ import MobileFooter from "./MobileFooter.astro";
 import Icon from "./MobileIcon.astro";
 ---
 <div class="home-cards">
+  <section class="card service-card">
+    <h2>Pomôžeme vám aj po nákupe</h2>
+    <p>AI Tomáš poradí s výberom. Ak potrebujete osobnú pomoc, <a href="/kontakt">napíšte nám</a>. Odpovieme najneskôr do 24 hodín.</p>
+    <p><a href="/doprava-a-platba">DPD a GLS</a> doručujú na adresu, na výdajné miesta aj do boxov vrátane vybraných AlzaBoxov.</p>
+    <p><a href="/reklamacia-online">Reklamácia bez registrácie</a> · Po dohode o výmene odošleme náhradu obratom.</p>
+  </section>
   <section class="card" data-guest-link>
     <h2>Výhody zákazníckeho účtu</h2>
     <div class="feature">
@@ -15,7 +21,7 @@ import Icon from "./MobileIcon.astro";
     </div>
     <div class="feature">
       <span class="tile"><Icon name="printer" /></span>
-      <div><strong>Uložené tlačiarne</strong><p>Vhodné náplne nájdete bez hľadania.</p></div>
+      <div><strong>Uložené tlačiarne</strong><p>Nastavte si pripomienku výmeny náplne.</p></div>
     </div>
     <div class="feature">
       <span class="tile yellow"><Icon name="heart" /></span>
@@ -46,6 +52,8 @@ import Icon from "./MobileIcon.astro";
 <style>
   .home-cards { display:grid; gap:14px; font-size:14px; line-height:1.4; }
   .card { padding:14px; border-radius:15px; background:white; border:1px solid #dfeaf4; box-shadow:var(--card-shadow); }
+  .service-card p + p {margin-top:9px}
+  .service-card a {color:#075b93;text-decoration:underline;text-underline-offset:2px}
   .card[hidden] { display:none; }
   h2, .feature, .action, .secondary {
     display:flex; align-items:center; gap:10px; min-height:44px;

@@ -136,7 +136,7 @@ test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing
     product({ id: 23, product_type_key: "original", price: 0 }),
   ]);
   assert.equal(feed.count, 3);
-  assert.match(feed.body, /"refurbished","https:\/\/www.tonerymaxim.sk","true","14","https:\/\/www.tonerymaxim.sk\/odstupenie-od-zmluvy"/);
+  assert.match(feed.body, /"refurbished","https:\/\/www.tonerymaxim.sk\/o-nas","true","14","https:\/\/www.tonerymaxim.sk\/odstupenie-od-zmluvy"/);
   assert.match(feed.body, /Interný kód obchodu \(SKU\): 054480/);
   assert.match(buildAiProductFeed([original], GENERATED_AT), /<tm:sku>054480<\/tm:sku>/);
   assert.match(feed.body, /^item_id,title,description,url,brand,seller_name,image_url,availability,price,target_countries,store_country,sale_price,condition,seller_url,accepts_returns,return_deadline_in_days,return_policy,gtin,mpn\r\n/);
@@ -541,4 +541,57 @@ test("Single paid refurbished toners use declared colour only on an exact, unqua
   assert.equal(format("Azúrová", title, "ads-set"), title);
   assert.equal(format("Azúrová", title, "ads-premium", "ink"), title);
   assert.equal(format("Azúrová", title, "ads-premium", "toner", "TK-580M"), title);
+});
+
+test('Offer timestamps distinguish same-day changes, no-op syncs and local-only Woo dates', async () => {
+  const { trackOfferChanges, lastProductChange } = await import('../src/lib/catalog-freshness.ts');
+  const first = '2026-12-15T08:01:00.000Z';
+  const second = '2026-12-15T09:30:00.000Z';
+  const initial = product();
+  const a = product({price: 15});
+  const b = product({price: 14});
+  const same = product({price: 14});
+  const sold = product({price: 14, stock_quantity: 0});
+  trackOfferChanges([], [initial], first);
+  assert.equal('offer_changed_at' in initial, false);
+  trackOfferChanges([initial], [a], first);
+  trackOfferChanges([a], [b], second);
+  trackOfferChanges([b], [same], '2026-12-15T10:00:00.000Z');
+  trackOfferChanges([same], [sold], '2026-12-15T11:00:00.000Z');
+  assert.equal(Reflect.get(a, 'offer_changed_at'), first);
+  assert.equal(Reflect.get(b, 'offer_changed_at'), second);
+  assert.equal(Reflect.get(same, 'offer_changed_at'), second);
+  assert.equal(Reflect.get(sold, 'offer_changed_at'), '2026-12-15T11:00:00.000Z');
+  assert.equal(lastProductChange('2026-12-15T08:00:00', true, second), second);
+  assert.equal(lastProductChange('2026-12-15T12:00:00', true, second), '2026-12-15T12:00:00.000Z');
+  assert.equal(lastProductChange('2026-12-15T12:00:00', false), '2026-12-15');
+});
+
+test('The product page and three AI feeds share declared facts without borrowing MPN or assuming a chip', async () => {
+  const { mapProduct } = await import('../src/lib/tm-products-cache.ts');
+  const { productJsonLd } = await import('../src/lib/seo.ts');
+  const { buildGptCatalog } = await import('../src/lib/gpt-catalog.ts');
+  const { offerSummary } = await import('../src/lib/catalog-offer-facts.ts');
+  const { productSpecifications } = await import('../src/lib/product-information.ts');
+  const attr = {name: 'Čip', options: ['Bez čipu']};
+  const mapped = mapProduct({...product(), attributes: [attr]});
+  assert.equal(mapped.catalog_chip, 'Bez čipu');
+  assert.equal(mapProduct({...product(), attributes: [{...attr, visible: false}]}).catalog_chip, '');
+  const item = product({name:'HP 219X W2190-1-2-3X kompatibilná sada tonerov', product_brand:'HP',
+    warranty:'24 mesiacov', catalog_chip: mapped.catalog_chip, capacity:'BK 3200, C/M/Y 2500 strán',
+    description:'Podrobný text. '.repeat(400), mpn:'W2190X'});
+  const data = productJsonLd(ORIGIN, item) as any;
+  assert.equal(data.mpn, undefined);
+  assert.equal(productSpecifications(item).chip, 'Bez čipu');
+  const summary = offerSummary(item);
+  assert.match(summary, /W2190X W2191X W2192X W2193X/);
+  assert.match(summary, /Čip: Bez čipu/);
+  assert.match(summary, /Záruka: 24 mesiacov/);
+  assert.doesNotMatch(offerSummary(product()), /Čip:/);
+  assert.equal(data.additionalProperty.map((f:any) => f.name + ': ' + f.value + '.').join(' '), summary);
+  for (const body of [buildAiProductFeed([item], GENERATED_AT), buildChatGptProductFeed([item]).body,
+    (await buildGptCatalog([item], GENERATED_AT)).body]) {
+    assert.ok(body.includes(summary));
+    assert.ok(body.indexOf(summary) < body.indexOf('Podrobný text'));
+  }
 });
