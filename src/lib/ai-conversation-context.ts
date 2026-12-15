@@ -5,7 +5,7 @@ import { hasExplicitCartAddCommand } from './ai-cart-safety.ts';
 import { isProductPriceQuestion, isProductDeliveryPriceQuestion } from './ai-commerce/price-question.ts';
 import { isProductDiscountQuestion } from './ai-commerce/discount-question.ts';
 export type ConversationTopic = 'product' | 'calendar' | 'discount' | 'shipping' | 'payment' | 'account' | 'claim' | 'diagnostic' | 'order' | 'contact' | 'legal';
-export type ConversationTurn = { role: string; content: string; topic?: ConversationTopic | 'other'; relation?: string; productPage?: string; productReference?: string; productQuantity?: number };
+export type ConversationTurn = { role: string; content: string; topic?: ConversationTopic | 'other'; relation?: string; productPage?: string; productReference?: string; shownProducts?: string[]; productQuantity?: number };
 export function conversationTopicTag(value: unknown): ConversationTopic | 'other' | undefined {
   return ['product','calendar','discount','shipping','payment','account','claim','diagnostic','order','contact','legal','other'].includes(String(value)) ? value as ConversationTopic|'other' : undefined;
 }
@@ -42,6 +42,9 @@ export function conversationArchive(value:unknown):ConversationTurn[]{
       ...(['new','follow_up','resume','clarify','acknowledge'].includes(raw.relation)?{relation:raw.relation}:{}),
       ...(conversationProductPage(raw.productPage)?{productPage:conversationProductPage(raw.productPage)}:{}),
       ...(/^SKU:\s*[a-z0-9][a-z0-9_. -]{0,155}$/i.test(String(raw.productReference||''))?{productReference:raw.productReference}:{}),
+      ...(raw.role==='assistant'&&Array.isArray(raw.shownProducts)?{
+        shownProducts:raw.shownProducts.slice(0,12).filter((id:unknown)=>typeof id==='string'&&/^[1-9]\d{0,14}$/.test(id))
+      }:{}),
       ...(Number.isInteger(raw.productQuantity)&&raw.productQuantity>=1&&raw.productQuantity<=99?{productQuantity:raw.productQuantity}:{}),
     });
   }
