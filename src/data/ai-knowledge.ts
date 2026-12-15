@@ -1,3 +1,8 @@
+import { STORE_SERVICES } from '../lib/store-services.ts';
+
+const phoneSupport = 'Telefonicky sme vám k dispozícii v pracovné dni od 9:00 do 15:00 na čísle +421 917 859 206.';
+const emailSupport = 'Napísať nám môžete kedykoľvek na info@tonerymaxim.sk. ' + STORE_SERVICES.email;
+
 export type AiKnowledgeItem = {
   id: string;
   intent: string;
@@ -9,7 +14,7 @@ export type AiKnowledgeItem = {
 
 export const AI_CONTACT_FALLBACK = [
   'Mrzí ma, ale momentálne vám neviem správne pomôcť s vaším problémom.',
-  'Kontaktujte nás počas pracovných dní od 9:00 do 15:00 na telefónnom čísle +421 917 859 206 alebo e-mailom na info@tonerymaxim.sk. Radi vám poradíme.',
+  phoneSupport + ' ' + emailSupport,
 ];
 
 export const aiKnowledge: AiKnowledgeItem[] = [
@@ -324,8 +329,8 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     id: 'kontakt', intent: 'contact', title: 'Kontakt na ToneryMaxim', priority: 100,
     triggers: ['kontakt', 'telefon', 'mail', 'email', 'pracovna doba', 'kedy vam mozem volat', 'cislo', 'pracujete v sobotu', 'volam vecer', 'otvorene v sobotu'],
     answer: [
-      'Kontaktovať nás môžete počas pracovných dní od 9:00 do 15:00.',
-      'Telefón: +421 917 859 206. E-mail: info@tonerymaxim.sk.',
+      phoneSupport,
+      emailSupport,
     ],
   },
   {
@@ -520,7 +525,7 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     triggers: ['kto prevadzkuje eshop', 'kto je predavajuci', 'ico firmy', 'dic firmy', 'ic dph firmy', 'sidlo firmy', 'adresa firmy', 'roman babcan', 'inkarus'],
     answer: [
       'Prevádzkovateľom a predávajúcim je Roman Babčan INkarus, Tajov 265, 976 34 Tajov, IČO 37 328 344, DIČ 1020059920, IČ DPH SK1020059920.',
-      'Kontakt: info@tonerymaxim.sk, +421 917 859 206, pracovné dni 9:00–15:00.',
+      phoneSupport + ' ' + emailSupport,
     ],
   },
   {

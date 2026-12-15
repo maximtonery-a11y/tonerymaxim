@@ -258,14 +258,18 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       box.querySelector("[data-delivery-total]").textContent = amount(total + shipping);
       box.querySelector("[data-delivery-fee]").textContent = shipping ? amount(shipping) : "Zadarmo";
       if (isProductInStock(product)) {
-        const split = Number(product.stock_quantity) > 0 && qty > Number(product.stock_quantity);
+        const available = Number(product.stock_quantity);
+        const split = available > 0 && qty > available;
+        const unknownQuantity = !(available > 0) && qty > 1;
         // This estimate has its own refresh so the generic timer cannot overwrite split deliveries.
         stock.setAttribute("data-tm-dispatch-static", "");
         const schedule = shippingWindow();
-        stock.textContent = split ? orderFulfilmentText(product, qty) : schedule.title + " " + schedule.detail;
+        stock.textContent = unknownQuantity
+          ? "Pri viacerých kusoch si overte dostupnosť celého množstva u nás."
+          : split ? orderFulfilmentText(product, qty) : schedule.title + " " + schedule.detail;
         const eta = root.querySelector("[data-eta]");
-        eta.textContent = split ? "" : schedule.eta + " · DPD alebo GLS";
-        eta.hidden = split;
+        eta.hidden = split || unknownQuantity;
+        eta.textContent = eta.hidden ? "" : schedule.eta + " · DPD alebo GLS";
       }
     }
     window.setInterval(refresh,60000);

@@ -7,10 +7,10 @@ export async function seedStoreProducts(directory) {
   const cache = join(directory, 'product-cache');
   await mkdir(cache, { recursive: true });
   const image = 'https://www.tonerymaxim.sk/images/hp.jpg';
-  const products = [1, 2].map(id => ({
+  const products = [1, 2, 3].map(id => ({
     id, sku: 'SAMPLE' + id, slug: 'hp-' + id, price: 133.92,
     name: 'HP 219X / W2190-1-2-3X CMYK kompatibilná sada tonerov (4 ks)',
-    stock_status: 'instock', stock_quantity: id === 1 ? 3 : 0,
+    stock_status: 'instock', stock_quantity: id === 1 ? 3 : id === 2 ? 0 : null,
     product_type_key: 'compatible', product_type_label: 'Kompatibilný', product_brand: 'HP',
     capacity: 'BK: 3200 strán, C: 2500 strán, M: 2500 strán, Y: 2500 strán',
     warranty: '24 mesiacov', catalog_chip: 'S čipom', color: 'CMYK',
@@ -36,7 +36,7 @@ export async function verifyStoreServices(request, origin, responsive) {
   }
   const xml = await request('/ai-product-feed.xml', null, 'GET', { guest: true });
   assert.equal(xml.status, 200);
-  assert.equal(xml.headers['x-ai-product-feed-items'], '2');
+  assert.equal(xml.headers['x-ai-product-feed-items'], '3');
   assert.ok(xml.headers.etag);
   for (const tag of [xml.headers.etag, 'W/' + xml.headers.etag, '*', '"stale"']) {
     const next = await request('/ai-product-feed.xml', null, 'GET', { guest: true, headers: { 'If-None-Match': tag } });
@@ -95,6 +95,16 @@ export async function verifyStoreServices(request, origin, responsive) {
           el.dispatchEvent(new Event('input', { bubbles: true }));
         }, quantity);
         assert.equal(await eta.evaluate(el => el.hidden), quantity > 3);
+      }
+      await page.goto(origin + '/produkt/hp-3', { waitUntil: 'domcontentloaded' });
+      await visible('.tm-help-link', '24 hodín');
+      for (const n of [1, 15, 1]) {
+        await page.locator('.purchase-panel [data-qty]').first().evaluate((el, n) => {
+          el.value = String(n);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }, n);
+        assert.equal(await eta.evaluate(el => el.hidden), n > 1);
+        if (n > 1) assert.match(await page.locator('.purchase-status').innerText(), /dostupnosť celého množstva/);
       }
       console.log('OK: storefront and quantity-dependent ETA at ' + width + 'px');
       await context.close();
