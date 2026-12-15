@@ -68,7 +68,7 @@ function productType(p: any) {
   return 'compatible';
 }
 
-function asCommerceProduct(p: any): CommerceProduct {
+export function asCommerceProduct(p: any): CommerceProduct {
   return {
     id: Number(p.id || 0), sku: String(p.sku || ''), name: String(p.name || 'Produkt'),
     price: Number(p.price || 0), stock_status: String(p.stock_status || ''),
