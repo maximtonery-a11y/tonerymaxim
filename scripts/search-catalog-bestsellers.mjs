@@ -125,7 +125,7 @@ export function bestsellerAd(product, group, offer) {
   return assemble(product, group, {headlines, descriptions, pinDescription:offer.excludePlus});
 }
 
-function assemble(product, group, {headlines, descriptions, pinDescription, pinnedHeadlines = 1}) {
+export function assemble(product, group, {headlines, descriptions, pinDescription, pinnedHeadlines = 1}) {
   for (const [parts, max] of [[headlines, 30], [descriptions, 90]]) {
     if (new Set(parts).size !== parts.length || parts.some(s => [...s].length > max)) {
       throw new Error('Invalid Search assets for ' + product.id + ': ' + parts.filter(s => [...s].length > max).join(' / '));
