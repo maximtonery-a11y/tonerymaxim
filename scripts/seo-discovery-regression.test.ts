@@ -617,3 +617,19 @@ test('Repeated OEM projections are removed in JSON-LD, XML and both CSVs without
     assert.equal(displayOemCodes(product({oem_codes:value})), value);
   }
 });
+
+test("Canon CRG toner in a legacy cartridge URL keeps its laser category", () => {
+  const canon = product({
+    id: 43250, name: "Canon CRG-055BK čierny renovovaný toner HATONA",
+    slug: "renovovany-toner-hatona-pre-canon-cartridge-055-black-s-cipom",
+    product_type_key: "renovated", product_brand: "Canon", price: 72.58,
+    description: "Čierny renovovaný toner Canon CRG-055BK.",
+  });
+  const { xml } = buildMerchantFeed([canon], GENERATED_AT, config);
+  assert.match(xml, /<g:custom_label_1>toner<\/g:custom_label_1>/);
+  assert.match(xml, /<g:custom_label_2>ads-premium<\/g:custom_label_2>/);
+  const ink = { ...canon, name: "Canon PG-40 čierna renovovaná atramentová náplň",
+    slug: "canon-cartridge-pg-40", categories: [{ name: "Atramentové náplne" }],
+    description: "Renovovaná čierna náplň Canon PG-40." };
+  assert.equal(toMerchantProduct(ink, ORIGIN)?.materialType, "ink");
+});
