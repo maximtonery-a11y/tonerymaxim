@@ -732,7 +732,9 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     beginSession(); if(!question||state.busy)return;
     const conversation=resolveConversationContext(question,state.commerceState?.history||[],state.commerceState||{},location.pathname);
     const rememberExternal=(answer)=>{state.commerceState={...state.commerceState,pendingQuestion:null,pendingProductQuestion:null,selectedProductId:null,history:[...(state.commerceState?.history||[]),{role:'user',content:String(question).slice(0,4000),topic:'order'},{role:'assistant',content:answer,topic:'order'}].slice(-20)};state.commerceState.conversationHistory=conversationArchive([...(state.commerceState.conversationHistory||[]),...state.commerceState.history.slice(-2)]);state.history=state.commerceState.history;saveCommerceSession();};
-    const contextualOrder=conversation.topic==='order'&&['follow_up','resume'].includes(conversation.relation)&&/kde|stav|track|sled|kedy/.test(String(question).toLowerCase());
+    // A generic shipping topic is not permission to load the latest order.
+    const contextualOrder=conversation.topic==='order'&&Boolean(conversation.orderNumber)&&
+      ['follow_up','resume'].includes(conversation.relation)&&/\b(kde|stav|track|sled)/i.test(String(question));
     if(options.forceOrderStatus===true||isOrderStatusQuestion(question)||contextualOrder){
       state.busy=true;state.lastQuestion=question;addMessage('user',`<p>${escapeHtml(question)}</p>`);const loading=addMessage('bot','<p>Načítavam vašu objednávku…</p>');
       try{const r=await fetch('/api/ai-order-status',{method:'GET',cache:'no-store'});

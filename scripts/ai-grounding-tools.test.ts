@@ -501,3 +501,77 @@ test('the model rewrites an invalid tool conclusion and never exposes server scr
     assert.equal(d.action,null);
   }
 });
+
+function liveFormat(parts:{source:number[];text:string}[],clarification?:string){
+  return Response.json({status:'completed',output_text:JSON.stringify({
+    parts,clarification
+  })});
+}
+test('one model paragraph can combine dispatch, stock, family and a second product',async()=>{
+  const text='Čierny CRG-069HBK máme skladom (3 kusy). Pri objednaní v pracovný deň do 15:00 ho spravidla odošleme ešte v ten deň a kuriér zvyčajne doručuje za 1–2 pracovné dni. Azúrový CRG-069HC je na objednávku s dodaním približne 3–10 pracovných dní.';
+  const clarify='Ktorú farbu CRG069H potrebujete?';
+  reply=req=>{
+    const d=JSON.parse(req.input);
+    return liveFormat([{source:[d.offers[0].source,shipping(d).index,d.offers[1].source],text},{source:[],text:clarify}]);
+  };
+  const d=await ask('ako rychlo mi viete dodat tonery CRG069H?');
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].text.format.schema.properties.parts.items.properties.source.type,'array');
+  assert.equal(d.conversation.modelStatus,'ok');
+  assert.deepEqual(d.advisor.answer,[text,clarify]);
+  assert.equal(d.advisor.sources.length,3);
+  assert.equal(d.action,null);
+  assert.deepEqual(d.state.cart,[]);
+});
+test('a policy cannot authorize unsupported inventory, dates, prices or external actions',()=>{
+  const policy={id:'time',title:'Doručenie',text:'Ak je tovar skladom, kuriér doručuje za 1–2 pracovné dni.'};
+  const item={name:'Canon CRG-069HC',priceEUR:2,stockStatus:'onbackorder',type:'compatible',color:'cyan',capacity:'',url:'/produkt/overeny'};
+  const check=(text:string,source=[100,0])=>verifiedChat({parts:[{source,text,evidence:''}]},[policy],[item]);
+  for(const s of ['CRG-069HC je skladom.','Toner máme skladom.','Toner doručíme zajtra.','Toner stojí 1 €.','Pridal som CRG-069HC do košíka.','Pozrite https://example.sk','CRG-069HC dostanete do 5 dní.','Dodanie trvá 1–3 dni.','CRG-064 je na objednávku.'])assert.equal(check(s),null,s);
+  assert.equal(check('Tovar máme skladom.',[0]),null);
+  assert.equal(check('Tovar máme skladom.',[]),null);
+  assert.ok(check('CRG-069HC je na objednávku.'));
+  assert.ok(check('Ak je tovar skladom, kuriér ho obvykle doručí za 1–2 pracovné dni.',[0]));
+});
+test('a failed revision can return only the independent model question, never its false claim',async()=>{
+  const prompt='O ktorú farbu máte záujem?';
+  for(const question of [prompt,'Tovar máme skladom?','Chcete ho za 44 €?','Zrušil som objednávku. Čo ďalej?']){
+    reply=req=>liveFormat([{source:[100],text:'K dispozícii máme 997 ks.'}],JSON.parse(req.input).feedback?question:undefined);
+    const d=await ask('Ako rýchlo mi viete dodať CRG069H?');
+    assert.equal(requests.length,2);
+    assert.ok(requests[1].text.format.schema.required.includes('clarification'));
+    assert.equal(requests[1].tool_choice,'none');
+    if(question===prompt)assert.deepEqual(d.advisor.answer,[prompt]);
+    else assert.equal(d.advisor.source,'ai-unavailable');
+    assert.doesNotMatch(d.advisor.answer.join(' '),/997/);
+    assert.equal(d.action,null);
+  }
+});
+test('a single reply can use a product read with public shipping policy',async()=>{
+  const text='Máme skladom 3 ks. Pri objednaní do 15:00 v pracovný deň ho spravidla odošleme ešte v ten deň.';
+  reply=req=>typeof req.input==='string'?productCall('stock'):liveFormat([{source:[-3,shipping(JSON.parse(req.input[0].content)).index],text}]);
+  const d=await ask('Ako rýchlo mi ho teda doručíte?',remembered());
+  assert.equal(requests.length,2);
+  assert.deepEqual(d.advisor.answer,[text]);
+  assert.equal(d.action,null);
+});
+test('a brand added by the model does not invalidate a code copied from dialogue',async()=>{
+  const state={history:[{role:'user',content:'Zaujíma ma CRG069H.'},{role:'assistant',content:'Odpoveď AI sa nepodarilo overiť. Skúste otázku poslať ešte raz.'}]};
+  reply=req=>typeof req.input==='string'?tool('Canon CRG-069H','find_products'):liveFormat([{source:[100],text:'Čierny CRG-069HBK máme skladom.'}]);
+  const d=await ask('A čo čierny?',state);
+  assert.equal(requests.length,2);
+  assert.doesNotMatch(requests[0].input,/nepodarilo overiť/);
+  assert.equal(d.conversation.modelStatus,'ok');
+  assert.equal(d.action,null);
+});
+test('public dispatch timing never requests a private order, explicit tracking still works',async()=>{
+  const {browserFlow}=await import('./ai-tomas-browser-fixture.ts');
+  const flow=await browserFlow();
+  reply=()=>liveFormat([{source:[],text:'O ktorý spôsob dopravy máte záujem?'}]);
+  await flow.ask('Kedy expedujete tovar skladom a ako dlho ide zásielka? Uveďte len všeobecné podmienky obchodu bez tovarového kódu.');
+  assert.equal(flow.calls.at(-1),'/api/ai-tomas');
+  assert.ok(!flow.calls.includes('/api/ai-order-status'));
+  await flow.ask('Kde je moja objednávka 300945?');
+  assert.equal(flow.calls.at(-1),'/api/ai-order-status');
+  assert.deepEqual(flow.errors,[]);
+});
