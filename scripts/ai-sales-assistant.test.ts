@@ -1,3 +1,5 @@
+import { getProductsCache } from '../src/lib/tm-products-cache.ts';
+import { productPrinterValues } from '../src/lib/catalog-query.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAssistantAnswer } from '../src/lib/aiSalesAssistant.ts';
@@ -178,7 +180,17 @@ for (const [question, intent] of extraRegressionCases) {
 test('OKI C301 pri otázke na toner neponúkne prenosový pás ani valec', async () => {
   const result = await buildAssistantAnswer('Aký toner do OKI C301?', '/');
   const names = (result.products || []).map((p: any) => p.name).join(' ');
-  assert.match(names, /OKI C 301/i);
+  // The current public names carry the OEM code. Validate every product
+  // against its printer list instead of guessing compatibility from the title.
+  const {products}=await getProductsCache();
+  const byId=new Map(products.map(p=>[String(p.id),p] as const));
+  assert.ok(result.products.length);
+  for(const item of result.products){
+    const product=byId.get(String(item.id));
+    assert.ok(product,item.name);
+    assert.match(item.name,/\btoner\w*/i);
+    assert.ok(productPrinterValues(product).some(v=>/^oki\s+c\s*301(?:dn)?$/i.test(v.trim())),item.name);
+  }
   assert.doesNotMatch(names, /prenosov.*pás|valec|drum|fuser/i);
 });
 

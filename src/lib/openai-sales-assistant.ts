@@ -78,7 +78,9 @@ export async function answerWithOpenAi(message: string, page = "", verifiedFacts
     numberEnv("OPENAI_TIMEOUT_MS", 12_000, 1_500, 15_000),
   );
 
-  const retrieved = await groundedSources(safeMessage);
+  const previous=history.findLast(t=>t.role==='user');
+  const retrieved = await groundedSources(previous && !privateQuestion(previous.content) && safeMessage.length<60
+    ? safeMessage+' '+redactForModel(previous.content).slice(0,250) : safeMessage);
   const instructions = [
     "Ste Tomáš, AI poradca slovenského e-shopu ToneryMAXIM.",
     "Odpovedajte prirodzenou slovenčinou, vecne, jednoducho a zdvorilo, ako ochotný poradca pri nákupe. Zákazníkovi vykajte.",

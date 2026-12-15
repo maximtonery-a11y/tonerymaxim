@@ -5,8 +5,8 @@ export function modelText(text:string) {
     .replace(/https?:\/\/\S+/gi,'[odkaz]')
     .replace(/\b[A-Z]{2}\d{2}(?:[\s-]?\d{4}){3,7}\b/gi,'[IBAN]')
     .replace(/(?:\+?\d[ .()-]?){9,19}/g,'[súkromný údaj]')
-    .replace(/\b(?:cvv|cvc|pin|heslo|password|token|api kľúč|api key|adresa|meno|volám sa|bývam)\b.*$/gimu,'[citlivý údaj]')
-    .replace(/\b(?:TM[- ]?\d{4,}|(?:objednávk\w*|faktúr\w*)\s*(?:č\.?|#|:)?\s*\d{3,})\b/gi,'[doklad]');
+    .replace(/\b(?:cvv|cvc|pin|heslo|password|token|api k(?:ľúč|luc)|api key|adresa|meno|vol[aá]m sa|b[yý]vam)(?=\s|[:=]|$).*$/gimu,'[citlivý údaj]')
+    .replace(/\b(?:TM[- ]?\d{4,}|(?:objedn[aá]vk\w*|fakt[uú]r\w*)\s*(?:č\.?|#|:)?\s*\d{3,})\b/gi,'[doklad]');
 }
 export function modelPage(page:string) {
   const path=page.split(/[?#]/)[0];

@@ -39,6 +39,7 @@ export async function composeVerifiedAdvice(message:string,history:readonly {rol
     hasExplicitCartAddCommand(message))return null;
   const n=message.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(/[\d@€%]|\b(?:ignor\w*|vymysli\w*|potvrd\w*|zmen\w*|kosik\w*|hesl\w*|sklad\w*|zlav\w*|kupon\w*|pasuj\w*|kalendar\w*|diar\w*|objednaj\w*|pridaj\w*|vymaz\w*|vyrob\w*|firmware|reset\w*)\b/.test(n)) return null;
+  if(/\b(?:nezavisle|pocasie|futbal|politika|prezident|hack|systemov\w*|prikaz\w*|instrukci\w*)\b/.test(n))return null;
   const allowed=guideIds(message);
   if(mandatory) allowed.add(mandatory);
   // Never apply domestic rates to a question about delivery abroad.
@@ -47,14 +48,24 @@ export async function composeVerifiedAdvice(message:string,history:readonly {rol
   if(allowed.has('reklamacia-lehoty')) allowed.delete('reklamacia-postup');
   if(allowed.has('vratenie-tovaru')) allowed.delete('doprava-ceny');
   if(allowed.has('doprava-osobny-odber')) allowed.delete('doprava-ceny');
-  if(!allowed.size && /\b(?:tlac\w*|napln\w*|kazet\w*|toner\w*|atrament\w*|papier\w*|valec|vytlac\w*)\b/.test(n)){
+  if(!allowed.size && /\b(?:netlac\w*|poruch\w*|skvrn\w*|nefung\w*|chyba|chybu|problem\w*|pokrce\w*|zasek\w*|rozmaz\w*)\b/.test(n) && /\b(?:tlac\w*|napln\w*|kazet\w*|toner\w*|atrament\w*|papier\w*|valec|vytlac\w*)\b/.test(n)){
     for(const g of aiKnowledge) if(g.intent==='diagnostic') allowed.add(g.id);
   }
-  if(!allowed.size) return null;
+  // Recognise paraphrases without relying on a keyword hit. Only the
+  // public FAQ identifiers cross this boundary, never generated shop policies.
+  const wide=!allowed.size;
+  if(wide && /\b(?:toner\w*|atrament\w*|napln\w*|kazet\w*|valec)\b/.test(n) &&
+     /\b(?:hladam|potrebujem|chcem|mate|najdi|ukaz|odporuc\w*)\b/.test(n))return null;
+  if(wide){
+    for(const g of aiKnowledge){
+      if(['diagnostic','support','shipping','payment','contact','claim','account','order','loyalty'].includes(g.intent)
+        && !/^(?:kalendar|objednavka-konkretny-stav|citlive-udaje-chat|ucet-heslo|nezavisle-)/.test(g.id))allowed.add(g.id);
+    }
+  }
   try {
     const question=modelText(message);
     const references=await groundedSources(question);
-    const facts=[...allowed].map(id=>findGuide(id)).filter(Boolean);
+    const facts=[...allowed].map(id=>findGuide(id)).filter(Boolean).map(g=>wide?{id:g!.id,title:g!.title}:g);
     const input={question,history:history.filter(t=>t.role==='user'&&!privateQuestion(t.content)).slice(-4).map(t=>modelText(t.content).slice(0,400)),
       facts,required:mandatory||null,followups,references:references.map(d=>({title:d.title,text:d.text.slice(0,650)}))};
     const result=await requestOpenAi({apiKey,signal:AbortSignal.timeout(5000),body:JSON.stringify({
@@ -71,6 +82,10 @@ export async function composeVerifiedAdvice(message:string,history:readonly {rol
     const body=await result.response.json();
     if(body.status==='incomplete'||body.error||body.output?.some((x:any)=>x.content?.some((c:any)=>c.type==='refusal')))return null;
     const output=body.output_text||body.output?.flatMap((x:any)=>x.content||[]).find((x:any)=>x.type==='output_text')?.text;
-    return typeof output==='string'?renderVerifiedComposition(JSON.parse(output),allowed,mandatory):null;
+    const selection=typeof output==='string'?renderVerifiedComposition(JSON.parse(output),allowed,mandatory):null;
+    if(wide && selection && (selection.confidence<0.93 || selection.topics.length!==1))return null;
+    if(selection && allowed.size===2 && allowed.has('doprava-ceny') && allowed.has('platba-moznosti') &&
+      selection.topics.length!==2)return null;
+    return selection;
   }catch{return null;}
 }

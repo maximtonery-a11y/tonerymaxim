@@ -118,3 +118,50 @@ test('redaction covers URL data, credentials and account references',()=>{
   assert.doesNotMatch(modelText('TM123456 osoba@example.test 0900 111 222 heslo: tajne'),/123456|osoba|0900|tajne/);
   for(const text of ['Je skladom.','Objednávku som potvrdil.','Cena je päť eur.'])assert.equal(safeEducationalAnswer([text]),false);
 });
+test('educational follow-up uses only the last user topic and a paraphrase selects an existing answer',async()=>{
+  process.env.OPENAI_PRIMARY_ENABLED='1';process.env.OPENAI_ASSISTANT_ENABLED='1';
+  process.env.OPENAI_CONTEXT_ENABLED='0';process.env.OPENAI_API_KEY='local-model-dialogue-test-only';
+  const calls:any[]=[];
+  try {
+    globalThis.fetch=async(_,init)=>{
+      const req=JSON.parse(String(init?.body));calls.push(req);
+      const result=req.text.format.name==='verified_composition'
+        ?{ids:['kontakt'],followup:-1,confidence:0.98}
+        :{status:'answer',confidence:0.99,answer:['Toner je jemný prášok. Atrament je tekutý.']};
+      return Response.json({output_text:JSON.stringify(result)});
+    };
+    const q='Aký je rozdiel medzi tonerom a atramentom?';
+    const a=await ask(q);
+    assert.equal(a.advisor.source,'openai-primary-advice');
+    const b=await ask('Vysvetlite to jednoduchšie.',a.state);
+    assert.equal(b.advisor.source,'openai-primary-advice');
+    assert.equal(calls.length,2);
+    assert.ok(JSON.stringify(calls[1].input).includes(q));
+    assert.ok(!JSON.stringify(calls[1].input).includes('jemný prášok'));
+    const c=await ask('Kedy vás zastihnem na linke?');
+    assert.equal(c.advisor.faq,'kontakt');
+    assert.equal(c.advisor.source,'openai-verified-composition');
+    assert.match(c.advisor.answer.join(' '),/9:00/);
+  }finally{process.env.OPENAI_PRIMARY_ENABLED='0';process.env.OPENAI_ASSISTANT_ENABLED='0';}
+});
+test('recommendation uses the selected stock item for page costs and the next question',async()=>{
+  process.env.OPENAI_ASSISTANT_ENABLED='1';process.env.OPENAI_PRODUCT_RECOMMENDATION_ENABLED='1';
+  process.env.OPENAI_API_KEY='local-product-selection-test-only';
+  const extra={...products[0],id:980,sku:'TEST-XL',name:'HP W1420A čierny originálny toner',price:24,capacity:'2 000 strán',product_type_key:'original'};
+  const previous=globals.__TM_PRODUCTS_FILE_CACHE__;
+  globals.__TM_PRODUCTS_FILE_CACHE__={...previous,products:[...products,extra],total:products.length+1,generated_at:'test-2'};
+  delete globals.__TM_PUBLIC_PRODUCTS_CACHE__;delete globals.__TM_PRODUCTS_LOOKUP_INDEX__;
+  try {
+    globalThis.fetch=async()=>Response.json({output_text:JSON.stringify({sku:extra.sku,priceEUR:24,stockStatus:'instock'})});
+    const d=await ask('Odporuč mi toner pre HP LaserJet M110w.');
+    assert.equal(d.advisor.source,'openai-verified-recommendation');
+    assert.match(d.advisor.answer.join(' '),/24,00 €.*1,20/);
+    assert.equal(d.state.currentProductId,'980');
+    assert.equal(d.state.conversationHistory.at(-1).productReference,'SKU: TEST-XL');
+    assert.deepEqual(d.state.cart,[]);assert.equal(d.action,null);
+  } finally {
+    process.env.OPENAI_ASSISTANT_ENABLED='0';process.env.OPENAI_PRODUCT_RECOMMENDATION_ENABLED='0';
+    globals.__TM_PRODUCTS_FILE_CACHE__=previous;
+    delete globals.__TM_PUBLIC_PRODUCTS_CACHE__;delete globals.__TM_PRODUCTS_LOOKUP_INDEX__;
+  }
+});

@@ -518,6 +518,7 @@ function contextualizeFollowUp(message: string, history: AiConversationTurn[] = 
 
 async function buildLocalAssistantAnswer(message: string, page = '', history: AiConversationTurn[] = []) {
   const rawMessage = String(message || '').trim();
+  const inputHistory=history;
   const conversation=resolveConversationContext(rawMessage,history,{},page);
   if(conversation.relation==='clarify')return {answer:[conversation.clarification!],products:[],groups:[],intent:'support',faq:'conversation-clarification',confidence:1,unanswered:false,clarification:true};
   if(conversation.relation==='acknowledge')return {answer:['Rado sa stalo. Ak máte ďalšiu otázku, napíšte mi ju.'],products:[],groups:[],intent:'support',faq:'conversation-acknowledgement',confidence:1,unanswered:false};
@@ -550,9 +551,10 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
   if(!hasProductCodeOrModel(originalMessage)&&!isContextualProductFollowUp){
     const guide=directGuide(originalMessage);
     if(primary){
-      const {primaryAdvice,primaryAdviceEligible}=await import('./ai-grounding/primary-advice.ts');
-      if(!guide && !history.length && primaryAdviceEligible(originalMessage)){
-        const generated=await primaryAdvice(originalMessage,page,history);
+      const {primaryAdvice,primaryAdviceEligible,educationalContext}=await import('./ai-grounding/primary-advice.ts');
+      const previous=educationalContext(rawMessage,inputHistory);
+      if(!guide && (previous || primaryAdviceEligible(originalMessage))){
+        const generated=await primaryAdvice(previous?rawMessage:originalMessage,page,previous?[previous]:[]);
         if(generated)return {answer:generated.answer,products:[],groups:[],intent:'support',confidence:generated.confidence,unanswered:false,source:'openai-primary-advice'};
       } else {
         const {composeVerifiedAdvice}=await import('./ai-grounding/conversation-composer.ts');

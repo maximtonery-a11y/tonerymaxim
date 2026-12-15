@@ -339,10 +339,13 @@ export const POST: APIRoute = async ({ request }) => {
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:answer}].slice(-20);
       return respond({ok:true,route,advisor:{answer:[answer],products:[],groups:[],intent:'printer_conflict',confidence:1,unanswered:false},commerce:null,state,action:{kind:'CLARIFY_PRINTER'}},{headers:{'Cache-Control':'no-store'}});
     }
-    const needsAdvisor = Boolean(conversation.deliveryCountry) || !route.needsProducts && !calendarRoute && route.intents.every(i=>['COMPATIBILITY','COLOR_TYPE_FILTER','PRODUCT_COMPARE'].includes(i)) || !(route.needsProducts && isProductPriceQuestion(message)) && !calendarRoute && route.intents.some(x => ['ADVICE','POLICY','HUMAN_ESCALATION','UNKNOWN'].includes(x));
+    const adviceOnly = !route.needsProducts && !calendarRoute && route.intents.every(i=>['COMPATIBILITY','COLOR_TYPE_FILTER','PRODUCT_COMPARE'].includes(i));
+    const needsAdvisor = Boolean(conversation.deliveryCountry) || adviceOnly || !(route.needsProducts && isProductPriceQuestion(message)) && !calendarRoute && route.intents.some(x => ['ADVICE','POLICY','HUMAN_ESCALATION','UNKNOWN'].includes(x));
     // Poradenska znalostna vrstva a produktovy nakupca sa nacitavaju oddelene.
     // Bezna produktova otazka tak nedrzi v RAM aj cely poradensky modul.
-    const advisorPromise = needsAdvisor ? import('../../lib/aiSalesAssistant.ts').then(({buildAssistantAnswer})=>buildAssistantAnswer(message,page,conversation.deliveryCountry ? [] : conversation.contextHistory as any)) : Promise.resolve({
+    const educationalFollowup=process.env.OPENAI_PRIMARY_ENABLED==='1' && needsAdvisor && !route.needsProducts && !conversation.deliveryCountry
+      ? (await import('../../lib/ai-grounding/primary-advice.ts')).educationalContext(rawMessage,state.history) : null;
+    const advisorPromise = needsAdvisor ? import('../../lib/aiSalesAssistant.ts').then(({buildAssistantAnswer})=>buildAssistantAnswer(educationalFollowup?rawMessage:message,page,educationalFollowup?[educationalFollowup as any]:conversation.deliveryCountry ? [] : conversation.contextHistory as any)) : Promise.resolve({
       answer: route.needsProducts ? ['V našej ponuke máme tieto produkty:'] : ['Rád vám pomôžem s výberom.'],
       products: [], groups: [], intent: 'commerce', confidence: 1, unanswered: false,
     });
@@ -603,7 +606,15 @@ export const POST: APIRoute = async ({ request }) => {
         const {recommendVerifiedProduct}=await import('../../lib/ai-grounding/product-recommendation.ts');
         const sku=await recommendVerifiedProduct(facts);
         const recommended=eligible.find(p=>p.sku===sku);
-        if(recommended)advisor={...advisor,answer:[...(advisor.answer||[]),'Z dostupných možností odporúčam: '+recommended.name+'. Aktuálna cena: '+recommended.price.toFixed(2).replace('.',',')+' € za kus.'],source:'openai-verified-recommendation'};
+        if(recommended){
+          identifiedProductSku=recommended.sku;
+          state.currentProductId=String(recommended.id);
+          state.selectedProductId=null;
+          const {productPageYield}=await import('../../lib/ai-page-yield.ts');
+          const pages=productPageYield(recommended);
+          const unit=pages ? ' Pri deklarovanej výťažnosti '+pages.toLocaleString('sk-SK')+' strán vychádza samotná náplň približne na '+(recommended.price*100/pages).toFixed(2).replace('.',',')+' ct za stranu.' : '';
+          advisor={...advisor,answer:[...(advisor.answer||[]),'Odporúčam '+recommended.name+' za '+recommended.price.toFixed(2).replace('.',',')+' € za kus.'+unit],source:'openai-verified-recommendation'};
+        }
       }catch{ /* preserve original response */ }
     }
     if(advisor?.unanswered===true||advisor?.intent==='fallback'||Number(advisor?.confidence||0)<0.35){void saveAiUnanswered({message:rawMessage,page,intent:String(advisor?.intent||'fallback'),confidence:Number(advisor?.confidence||0),kind:advisor?.unanswered===true||advisor?.intent==='fallback'?'unknown_question':'low_confidence'}).catch(()=>undefined);}
