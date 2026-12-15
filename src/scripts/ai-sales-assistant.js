@@ -1,3 +1,4 @@
+import { catalogOfferAvailability, storefrontStockText } from '../lib/product-availability.ts';
 import { productPageYield } from '../lib/ai-page-yield.ts';
 import { saveShoppingCart } from './submitted-order.js';
 import { collapsePaperRewardCart, isPaperRewardCartItem } from "./paper-reward-cart.js";
@@ -165,13 +166,37 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   }
 
   function textToHtml(answer) {
-    const parts = Array.isArray(answer) ? answer : String(answer || '').split(/\n+/).filter(Boolean);
-    return parts.map((part, index) => {
-      // Escape first. Only paired emphasis markers produce trusted tags.
-      const text = escapeHtml(part).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
-      if (index === 0 && /:$/.test(part)) return `<p><b>${text}</b></p>`;
-      return `<p>${text}</p>`;
-    }).join('');
+    const parts = (Array.isArray(answer) ? answer : [answer]).flatMap(value => String(value || '').split(/\r?\n/)).filter(Boolean);
+    const inline = value => escapeHtml(value).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    const cells = line => line?.includes('|') ? line.trim().replace(/^\||\|$/g, '').split('|').map(v => v.trim()) : [];
+    const row = (values, header = false) => '<tr>' + values.map(value => header
+      ? '<th scope="col">' + inline(value) + '</th>'
+      : '<td>' + inline(value) + '</td>').join('') + '</tr>';
+    const html = [];
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      const titles = cells(part);
+      if (titles.length > 1) {
+        const separator = cells(parts[i + 1]);
+        if (separator.length === titles.length && separator.every(value => /^:?-+:?$/.test(value))) {
+          const rows = [];
+          for (let j = i + 2; j < parts.length; j++) {
+            const values = cells(parts[j]);
+            if (values.length !== titles.length) break;
+            rows.push(row(values));
+          }
+          if (rows.length) {
+            html.push('<div class="tm-ai-table" tabindex="0"><table><thead>' + row(titles, true)
+              + '</thead><tbody>' + rows.join('') + '</tbody></table></div>');
+            i += rows.length + 1;
+            continue;
+          }
+        }
+      }
+      const text = inline(part);
+      html.push(i === 0 && /:$/.test(part) ? `<p><b>${text}</b></p>` : `<p>${text}</p>`);
+    }
+    return html.join('');
   }
 
   function addMessage(type, html, options = {}) {
@@ -257,14 +282,16 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     return price.toLocaleString('sk-SK', { style: 'currency', currency: 'EUR' });
   }
 
+  // A positive price permits ordering, including backorders. It does not imply stock.
   function isAiInStock(product) {
     return Number(product?.price||0)>0;
   }
   function aiStockLabel(product) {
-    if(String(product?.stock_status||'').toLowerCase()==='outofstock'||Number(product?.stock_quantity??1)===0) return 'Na objednávku · dodanie 3–10 pracovných dní';
-    if(!isAiInStock(product)) return 'Nie je možné objednať';
-    const qty=Number(product?.stock_quantity);
-    return Number.isFinite(qty)&&qty>0?`Skladom ${qty} ks`:'Skladom';
+    if (!isAiInStock(product)) return 'Nie je možné objednať';
+    const availability = catalogOfferAvailability(product);
+    if (availability === 'in_stock') return escapeHtml(storefrontStockText(product));
+    if (availability === 'backorder') return 'Na objednávku · dodanie 3–10 pracovných dní';
+    return 'Overte dostupnosť';
   }
   function productPayload(product) {
     return {
@@ -578,7 +605,6 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       state.offerSets=sets;state.offerSingles=singles;saveCommerceSession();
       if(sets.length||singleGroups.length){
         const labels={compatible:'Kompatibilná sada',original:'Originálna sada',renovated:'Renovovaná sada'};
-        const recommended=sets.find(s=>s.type==='compatible'&&s.capacityVariant==='high')||sets.find(s=>s.type==='compatible')||null;
         const indexedSets=sets.map((set,index)=>({set,index}));
         const setCardsByType=new Map(typeOrder.map(type=>{
           const cards=indexedSets.filter(item=>item.set.type===type).map(({set,index:i})=>{
@@ -588,7 +614,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
             const minCapacity=capacities.length===set.products.length&&capacities.length?Math.min(...capacities):0;
             const setPage=minCapacity?Number(set.totalPrice)/minCapacity:0;
             const itemLabel=isInkOffer(set.products)?'náplne':'tonery';
-            return `<article class="tm-ai-set-card is-${set.type}${set===recommended?' is-recommended':''}">${set===recommended?`<span class="tm-ai-recommend-badge">${setPage?'Odporúčame – najlepší pomer cena/strana':'Odporúčame'}</span>`:''}<div class="tm-ai-set-card__head"><div><b>${escapeHtml(set.label||labels[set.type])}</b><small>${catalogPackage?'Kompletná sada CMYK':'4 '+itemLabel+': BK + C + M + Y'} · ${set.products.every(isAiInStock)?'skladom':'overte dostupnosť'}${setPage?` · ${setPage.toLocaleString('sk-SK',{minimumFractionDigits:4,maximumFractionDigits:4})} €/farebná strana`:''}</small></div><strong>${money(set.totalPrice)}</strong></div><div class="tm-ai-set-toners">${set.products.map(p=>`<span>${aiImage(p)?`<img src="${escapeHtml(aiImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy">`:''}<span><b>${catalogPackage?'CMYK':escapeHtml(aiColorLabel(aiColor(p)).split(' / ')[0])}</b><small>${escapeHtml(p.name||p.sku||(isInkOffer([p])?'Náplň':'Toner'))}</small><em>${aiStockLabel(p)}${costPerPage(p)?` · ${costPerPageText(p)}`:''}</em></span></span>`).join('')}</div>${compatible?`<p class="tm-ai-set-discount">${catalogPackage?'Množstevná zľava na rovnakú sadu':'Zľava na každú farbu v sade'}: 2–3 sady −10 % · 4 a viac sád −25 %</p>`:''}<div class="tm-ai-set-actions"><button type="button" data-ai-set="${i}">⚡ Rýchly nákup s AI</button><a href="${escapeHtml(webResultsUrl(set.products))}">Zobraziť na webe</a></div></article>`;
+            return `<article class="tm-ai-set-card is-${set.type}"><div class="tm-ai-set-card__head"><div><b>${escapeHtml(set.label||labels[set.type])}</b><small>${catalogPackage?'Kompletná sada CMYK':'4 '+itemLabel+': BK + C + M + Y'}${setPage?` · ${setPage.toLocaleString('sk-SK',{minimumFractionDigits:4,maximumFractionDigits:4})} €/farebná strana`:''}</small></div><strong>${money(set.totalPrice)}</strong></div><div class="tm-ai-set-toners">${set.products.map(p=>`<span>${aiImage(p)?`<img src="${escapeHtml(aiImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy">`:''}<span><b>${catalogPackage?'CMYK':escapeHtml(aiColorLabel(aiColor(p)).split(' / ')[0])}</b><small>${escapeHtml(p.name||p.sku||(isInkOffer([p])?'Náplň':'Toner'))}</small><em>${aiStockLabel(p)}${costPerPage(p)?` · ${costPerPageText(p)}`:''}</em></span></span>`).join('')}</div>${compatible?`<p class="tm-ai-set-discount">${catalogPackage?'Množstevná zľava na rovnakú sadu':'Zľava na každú farbu v sade'}: 2–3 sady −10 % · 4 a viac sád −25 %</p>`:''}<div class="tm-ai-set-actions"><button type="button" data-ai-set="${i}">⚡ Rýchly nákup s AI</button><a href="${escapeHtml(webResultsUrl(set.products))}">Zobraziť na webe</a></div></article>`;
           }).join('');
           return [type,cards];
         }));
