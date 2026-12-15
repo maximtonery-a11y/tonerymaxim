@@ -5,7 +5,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {compareCosts,validComparison} from '../src/lib/ai-grounding/compare-costs.ts';
-import {verifiedChat} from '../src/lib/ai-grounding/natural-chat.ts';
+import {chatReply} from '../src/lib/ai-grounding/natural-chat.ts';
 const temp=await mkdtemp(join(tmpdir(),'tm-compare-'));
 const original=globalThis.fetch;
 Object.assign(process.env,{TM_PERSISTENT_DATA_DIR:temp,TM_CACHE_DIR:temp,TM_DISABLE_BACKGROUND_WORKERS:'1',
@@ -31,7 +31,9 @@ test('public comparison uses complete packs, lowest published yield and real pri
   assert.equal((await compareCosts({...args,brand:'Canon'})).length,1);
 });
 const part=(text:string,source=-1)=>({source,evidence:'',text});
-const respond=(...parts:any[])=>Response.json({status:'completed',output_text:JSON.stringify({parts})});
+const respond=(...parts:any[])=>Response.json({status:'completed',output_text:JSON.stringify({
+  answer:parts.map(p=>p.text).join('\n'),links:parts.map(p=>p.source).filter(s=>s>=0),offerHuman:false
+})});
 test('a shopper choosing a printer gets costed options without already owning a printer',async()=>{
   const flow=await browserFlow();
   const requests:any[]=[];
@@ -66,26 +68,24 @@ test('a shopper choosing a printer gets costed options without already owning a 
   assert.equal(flow.state.cart.length,0);
   assert.deepEqual(flow.errors,[]);
 });
-test('arithmetic is permitted in general discussion without inventing a price or a product yield',()=>{
-  const check=(text:string)=>verifiedChat({parts:[part(text)]},[]);
-  assert.ok(check('Polovica je 1 000 strán mesačne.'));
-  assert.equal(check('Výťažnosť je 4000 strán.'),null);
-  assert.equal(check('Za stranu dáte 1,20 centa.'),null);
+test('a page volume and a calculated cost are ordinary text and never a quote',()=>{
+  for(const text of ['Polovica je 1 000 strán mesačne.','Výťažnosť je 4000 strán.','Za stranu dáte 1,20 centa.']){
+    const d=chatReply(text,[]);
+    assert.deepEqual(d?.answer,[text]);
+    assert.deepEqual(d?.products,[]);
+    assert.ok(d&&!('quote' in d));
+  }
 });
-test('the model can correct unsupported prose, and no generic sales script replaces a rejected continuation',async()=>{
+test('a continuation reaches the UI in one response, with no prose repair or sales script',async()=>{
   const flow=await browserFlow();
   let calls=0;
-  globalThis.fetch=async()=>{
-    calls++;
-    return respond(part(calls===2?'Môžeme porovnať náklady na tlač.':'Cena je 7 €.'));
-  };
+  globalThis.fetch=async()=>{calls++;return respond(part('Porovnajme cenu sady CMYK a výťažnosť jednotlivých farieb.'));};
   await flow.ask('Zatiaľ iba vyberám tlačiareň.');
-  assert.equal(calls,2);
-  assert.match(flow.messages.at(-1)?.innerHTML,/Môžeme porovnať/);
   await flow.ask('ale ja hladam vhodnu tlačiareň, potrebujem aby si mi napisal konkretne lacne tonery, lacnu tlac');
-  assert.equal(calls,4);
+  assert.equal(calls,2);
   const text=flow.messages.at(-1)?.innerHTML;
-  assert.match(text,/nepodarilo overiť/);
-  assert.doesNotMatch(text,/Áno, tonery|presný model|7 €|OpenAI/);
+  assert.match(text,/Porovnajme cenu/);
+  assert.match(text,/OpenAI/);
+  assert.doesNotMatch(text,/Áno, tonery|presný model|nepodarilo overiť/);
   assert.equal(flow.state.cart.length,0);
 });

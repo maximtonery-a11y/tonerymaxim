@@ -244,11 +244,10 @@ export const POST: APIRoute = async ({ request }) => {
       if(data.state)data.state.conversationHistory=conversationArchive([...state.conversationHistory,...data.state.history.slice(-2)]);
       return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:chat||read||conversation!==fallbackContext?'model':'rules',aiEnabled:attemptedChat||isConversationAiEnabled(),modelStatus,...(attemptedChat?{naturalChat:data.advisor?.source==='ai-unavailable'?'fallback':read?'product':chat?'answered':'fallback'}:{}),...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
     };
-    // Rejected text cannot be replaced with scripted dialogue.
+    // The local service fallback is only for a provider outage. It never
+    // rewrites the model or substitutes product prompts for a live reply.
     const unavailable=()=>{
-      const message=['invalid_response','incomplete_response','refusal'].includes(modelStatus)
-        ? 'Údaje sa nepodarilo overiť. Otázku môžete poslať pracovníkovi.'
-        : 'AI je dočasne nedostupná.';
+      const message='Odpoveď sa nepodarilo načítať. Otázku môžete poslať pracovníkovi.';
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:message}].slice(-20);
       return respond({ok:true,route:{intents:['ADVICE'],needsProducts:false,productQuery:null},
         advisor:{source:'ai-unavailable',answer:[message],products:[],groups:[],intent:'support',sources:[]},
@@ -268,7 +267,10 @@ export const POST: APIRoute = async ({ request }) => {
         state.currentColor=null;state.currentType=null;
       }
       const chatRoute={intents:[state.lastIntent],productQuery:cited.length?catalogQuery:null,needsProducts:!!cited.length};
-      const commerce=cited.length&&catalog?{...catalog,queryLabel:customerProductLabel(catalogQuery,rawMessage,catalog.source,catalog.products)}:null;
+      // A narrow answer must not lead with an unrelated best-selling set.
+      const commerce=cited.length&&catalog?{...catalog,products:cited,
+        presentation:{...catalog.presentation,sets:catalog.presentation.sets.filter((set:any)=>cited.includes(set.catalogProduct)),colors:[]},
+        queryLabel:customerProductLabel(catalogQuery,rawMessage,catalog.source,cited)}:null;
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:chat.answer.join(' ')}].slice(-20);
       return respond({ok:true,route:chatRoute,advisor:chat,commerce,state,action:null},{headers:{'Cache-Control':'no-store'}});
     }
@@ -339,7 +341,16 @@ export const POST: APIRoute = async ({ request }) => {
       : read?.operation==='price'||quantityPriceQuestion
       ? await productQuantityPriceAnswer(rawMessage,page,state,conversation.productQuery,quantity,invalidCount)
       : await productContextAnswer(message,page,state,route,conversationalReference);
-    if(read&&!contextAnswer){diagnose('invalid_response');return unavailable();}
+    if(read&&!contextAnswer&&result&&'compose' in result){
+      // A missing catalogue row is information for the model. Let it ask
+      // for clarification without pretending that an item was selected.
+      const reply=await result.compose([]);
+      if(!reply){diagnose('invalid_response');return unavailable();}
+      state.pendingQuestion=null;state.pendingProductQuestion=null;state.selectedProductId=null;
+      state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:reply.answer.join(' ')}].slice(-20);
+      return respond({ok:true,route:{intents:['ADVICE'],needsProducts:false,productQuery:null},
+        advisor:reply,commerce:null,state,action:null},{headers:{'Cache-Control':'no-store'}});
+    }
     if(contextAnswer){
       const {product,advisor}=contextAnswer;
       if(result&&'compose' in result){
