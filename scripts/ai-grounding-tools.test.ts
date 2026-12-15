@@ -6,10 +6,13 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {verifiedChat} from '../src/lib/ai-grounding/natural-chat.ts';
 
+import {naturalEnabled} from '../src/lib/ai-grounding/chat-config.ts';
+
+const flags=['OPENAI_NATURAL_CHAT_ENABLED','OPENAI_WEB_GROUNDING_ENABLED','OPENAI_PRIMARY_ENABLED'];
+for(const key of [...flags,'OPENAI_MODEL'])delete process.env[key];
 const temp=await mkdtemp(join(tmpdir(),'tm-chat-tools-'));
 Object.assign(process.env,{TM_PERSISTENT_DATA_DIR:temp,TM_CACHE_DIR:temp,TM_DISABLE_BACKGROUND_WORKERS:'1',
-  TM_DISABLE_INDEXNOW:'1',OPENAI_NATURAL_CHAT_ENABLED:'1',OPENAI_ASSISTANT_ENABLED:'1',
-  OPENAI_WEB_GROUNDING_ENABLED:'1',OPENAI_PRIMARY_ENABLED:'1',OPENAI_CONTEXT_ENABLED:'0',
+  TM_DISABLE_INDEXNOW:'1',OPENAI_ASSISTANT_ENABLED:'1',OPENAI_CONTEXT_ENABLED:'1',
   OPENAI_API_KEY:'synthetic-local-only-tool-test'});
 const catalog=[12.89,80.47].map((price,i)=>({
   id:i+1,sku:'TN2421-'+i,name:'Brother TN2421 '+(i?'originálny':'kompatibilný')+' toner',
@@ -40,6 +43,25 @@ async function ask(message:string,state:any={}){
   return r.json();
 }
 
+test('existing assistant configuration enables chat, honors explicit opt-outs and model overrides',async()=>{
+  assert.equal(naturalEnabled(),true);
+  for(const key of [...flags,'OPENAI_ASSISTANT_ENABLED','OPENAI_API_KEY']){
+    const old=process.env[key];
+    try{
+      process.env[key]='0';
+      assert.equal(naturalEnabled(),false,key);
+    }finally{if(old===undefined)delete process.env[key];else process.env[key]=old;}
+  }
+  try{
+    process.env.OPENAI_MODEL=' custom-test-model ';
+    reply=()=>prose('Ako Vám môžem pomôcť?');
+    const d=await ask('Ahoj');
+    assert.equal(d.conversation.naturalChat,'answered');
+    assert.equal(requests.length,1);
+    assert.equal(requests[0].model,'custom-test-model');
+  }finally{delete process.env.OPENAI_MODEL;}
+});
+
 test('unscripted chat works without a matching article and retains the actual dialogue',async()=>{
   const questions=['Ahoj','Tlačím doma len pár čiernobielych strán mesačne. Čo sa mi viac oplatí, laser alebo atrament a prečo?', 'A čo ak budem tlačiť hlavne farebné fotografie?'];
   let state:any={};
@@ -48,6 +70,7 @@ test('unscripted chat works without a matching article and retains the actual di
     reply=()=>prose(output);
     const d=await ask(q,state);
     assert.equal(requests.length,1);
+    assert.equal(requests[0].model,'gpt-6.2-sol');
     const input=JSON.parse(requests[0].input);
     assert.equal(input.question,q);
     assert.equal(input.history.length,i*2);

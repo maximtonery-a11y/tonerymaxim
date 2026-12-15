@@ -1,3 +1,4 @@
+import { naturalEnabled } from './chat-config.ts';
 import { guideIds } from './service-guides.ts';
 import { adviceArticles } from '../../data/advice.ts';
 import { aiKnowledge } from '../../data/ai-knowledge.ts';
@@ -72,7 +73,7 @@ export function retrieveTomasKnowledge(question:string, limit=4, extra:Knowledge
 }
 
 export async function groundedSources(question:string,limit=4) {
-  if(process.env.OPENAI_WEB_GROUNDING_ENABLED!=='1') return [];
+  if(process.env.OPENAI_WEB_GROUNDING_ENABLED!=='1' && !naturalEnabled()) return [];
   try {
     const {publicPageKnowledge}=await import('./public-pages.ts');
     const sources=publicPageKnowledge();

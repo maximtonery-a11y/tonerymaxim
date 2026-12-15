@@ -6,8 +6,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-if (!process.argv.includes('--live') || !process.env.OPENAI_API_KEY?.trim() || !process.env.OPENAI_MODEL?.trim()) {
-  console.error('Vyžaduje sa --live, OPENAI_MODEL a serverový OPENAI_API_KEY. Žiadne volania sa neuskutočnili.');
+if (!process.argv.includes('--live') || !process.env.OPENAI_API_KEY?.trim()) {
+  console.error('Vyžaduje sa --live a serverový OPENAI_API_KEY. Žiadne volania sa neuskutočnili.');
   process.exit(2);
 }
 await import('./ai-grounding-public-pages-loader.mjs');
@@ -17,8 +17,8 @@ let calls=0,searches=0,inputTokens=0,outputTokens=0;
 try {
   Object.assign(process.env,{
     TM_PERSISTENT_DATA_DIR:temp,TM_CACHE_DIR:temp,TM_DISABLE_BACKGROUND_WORKERS:'1',TM_DISABLE_INDEXNOW:'1',
-    OPENAI_NATURAL_CHAT_ENABLED:'1',OPENAI_ASSISTANT_ENABLED:'1',OPENAI_PRIMARY_ENABLED:'1',OPENAI_WEB_GROUNDING_ENABLED:'1',
-    OPENAI_GENERAL_KNOWLEDGE_ENABLED:'1',OPENAI_APPROVED_MEMORY_ENABLED:'0',OPENAI_CONTEXT_ENABLED:'0',
+    OPENAI_ASSISTANT_ENABLED:'1',
+    OPENAI_APPROVED_MEMORY_ENABLED:'0',OPENAI_CONTEXT_ENABLED:'1',
     OPENAI_PRODUCT_SHADOW_ENABLED:'0',OPENAI_PRODUCT_RECOMMENDATION_ENABLED:'0'
   });
   globalThis.fetch=async (url,options)=>{

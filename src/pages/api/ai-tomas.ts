@@ -1,3 +1,4 @@
+import { naturalEnabled } from '../../lib/ai-grounding/chat-config.ts';
 import { requestedPair, eligibleOffers } from '../../lib/ai-grounding/offer-match.ts';
 import { isProductPriceQuestion, productPriceQuantityText, productPriceQuantityCount } from '../../lib/ai-commerce/price-question.ts';
 import { priceForQuantity } from "../../lib/ai-commerce/pricing.ts";
@@ -152,11 +153,12 @@ export const POST: APIRoute = async ({ request }) => {
     const previousQuestion=state.history.findLast(turn=>turn.role==='user')?.content||'';
     const reminderFollowup=/\bstrazc\w*.*(?:vymen|toner|napln)/.test(normalized(previousQuestion)) &&
       /^(?:(?:a|ako|mozem|viem|da sa)\s+)*(?:(?:ho|to|strazcu|upozornenie|pripomienku)\s+)?(?:vypnut|vypnem|zrusit|zrusim)(?:\s+skor)?[?.! ]*$/.test(normalized(rawMessage));
-    const primaryFirst=process.env.OPENAI_PRIMARY_ENABLED==='1'&&!state.conversationHistory.length;
+    const chatEnabled=naturalEnabled();
+    const primaryFirst=(chatEnabled||process.env.OPENAI_PRIMARY_ENABLED==='1')&&!state.conversationHistory.length;
     // Try one read-only, web-grounded conversation turn. Shopping, account
     // actions and unresolved selections always keep the existing router.
     const selectionAtStart=state.selectedProductId;
-    const chatCandidate=process.env.OPENAI_NATURAL_CHAT_ENABLED==='1' &&
+    const chatCandidate=chatEnabled &&
       !state.pendingQuestion && !state.pendingProductQuestion && !state.selectedProductId &&
       !fallbackContext.productQuery && !fallbackContext.deliveryCountry && !fallbackContext.deliveryPrice &&
       !fallbackContext.orderNumber && !fallbackContext.explicitProductReturn &&
@@ -169,7 +171,7 @@ export const POST: APIRoute = async ({ request }) => {
     const chatEngine=chatRoute && !chatRoute.productQuery && !chatRoute.needsProducts &&
       chatRoute.intents.every(i=>['ADVICE','POLICY','UNKNOWN','PRODUCT_COMPARE','COLOR_TYPE_FILTER','COMPATIBILITY'].includes(i))
       ? await import('../../lib/ai-grounding/natural-chat.ts') : null;
-    const useChat=chatEngine?.naturalEnabled() && chatEngine.conversationalQuestion(rawMessage);
+    const useChat=chatEngine?.conversationalQuestion(rawMessage);
     const diagnose=(status:ConversationAiStatus,retryAfterSeconds?:number)=>{
       modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;
     };
@@ -624,14 +626,14 @@ export const POST: APIRoute = async ({ request }) => {
     // Generate conversational guidance only after the existing catalogue
     // has resolved the public offers. Preserve all business calculations,
     // confirmations, warnings and purchase state. No model-selected cart item.
-    if(process.env.OPENAI_NATURAL_CHAT_ENABLED==='1'&&!attemptedChat&&!action&&!needsHandoff&&
+    if(chatEnabled&&!attemptedChat&&!action&&!needsHandoff&&
       !missingCompatibility.length&&!calendarRoute&&!cartMutationForbidden&&!pair&&!requestedTypeUnavailable&&
       !state.pendingQuestion&&!state.pendingProductQuestion&&!selectionAtStart&&!wasPendingQuantity&&!wasPendingType&&
       route.needsProducts&&commerce?.products?.length&&advisor.intent==='commerce'&&
       !isProductPriceQuestion(message)&&!isProductDiscountQuestion(message)&&
       !route.intents.some(i=>['BUY_INTENT','CHECKOUT','ORDER_REPEAT','CART','POLICY'].includes(i))){
       const engine=await import('../../lib/ai-grounding/natural-chat.ts');
-      if(engine.naturalEnabled()&&engine.conversationalQuestion(rawMessage,true)){
+      if(engine.conversationalQuestion(rawMessage,true)){
         const available=commerce.products.filter((p:any)=>p.purchasable===true&&p.stock_status==='instock'&&
           (p.stock_quantity==null||p.stock_quantity>0)&&(!state.selectedProductId||String(p.id)===state.selectedProductId));
         const offers=productFacts(available,route.productQuery||'').map(row=>JSON.parse(row)).filter(p=>p.url);

@@ -15,6 +15,8 @@ const dir=await mkdtemp(join(tmpdir(),'tm-advice-'));
 process.env.TM_PERSISTENT_DATA_DIR=dir;
 process.env.TM_CACHE_DIR=dir;
 process.env.TM_DISABLE_BACKGROUND_WORKERS='1';
+// Exercise the previous advice path independently of the default chat.
+process.env.OPENAI_NATURAL_CHAT_ENABLED='0';
 process.env.OPENAI_ASSISTANT_ENABLED='0';
 process.env.OPENAI_PRIMARY_ENABLED='0';
 const {POST}=await import('../src/pages/api/ai-tomas.ts');

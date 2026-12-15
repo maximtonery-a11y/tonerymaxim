@@ -1,3 +1,4 @@
+import { tomasModel } from './ai-grounding/chat-config.ts';
 import { aiKnowledge } from "../data/ai-knowledge.ts";
 import { modelPage, modelText as redactForModel, privateQuestion } from "./ai-grounding/model-input.ts";
 import { groundedSources } from "./ai-grounding/knowledge.ts";
@@ -108,7 +109,7 @@ export async function answerWithOpenAi(message: string, page = "", verifiedFacts
     const result = await requestOpenAi({
       apiKey: env("OPENAI_API_KEY"),
       body: JSON.stringify({
-        model: env("OPENAI_MODEL") || "gpt-5.6-sol",
+        model: tomasModel(),
         store: false,
         reasoning: { effort: env("OPENAI_REASONING_EFFORT") || "low" },
         text: {

@@ -1,3 +1,4 @@
+import { naturalEnabled, tomasModel } from './chat-config.ts';
 import { requestOpenAi } from '../openai-request.ts';
 import { modelPage, modelText, privateQuestion } from './model-input.ts';
 import { groundedSources } from './knowledge.ts';
@@ -12,10 +13,6 @@ const plain=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 const clean=(s:string)=>s.replace(/\s+/g,' ').trim();
 const sensitive=(s:string)=>privateQuestion(s)||modelText(s)!==s||
   /\b(?:sk-[a-z0-9_-]{8,}|hesl\w*|rodne cislo|priezvisko|iban|ulica|cislo objednavky|osobne udaje su|moj telefon)\b|@|\d{7}/i.test(plain(s));
-export function naturalEnabled(){
-  return ['OPENAI_ASSISTANT_ENABLED','OPENAI_PRIMARY_ENABLED','OPENAI_WEB_GROUNDING_ENABLED','OPENAI_NATURAL_CHAT_ENABLED']
-    .every(key=>process.env[key]==='1') && (process.env.OPENAI_API_KEY||'').trim().length>=20;
-}
 export function conversationalQuestion(s:string,hasOffers=false){
   const n=plain(s);
   return !!s.trim() && s.length<=1200 && !sensitive(s) && (!hasExplicitCartAddCommand(s)||(!hasOffers&&n.trim().endsWith('?'))) &&
@@ -198,7 +195,7 @@ export async function naturalChat(question:string,page:string,turns:readonly Con
     const signal=AbortSignal.timeout(12000);
     const call=(messages:unknown,search:boolean)=>requestOpenAi({
       apiKey:process.env.OPENAI_API_KEY!.trim(),signal,body:JSON.stringify({
-        model:process.env.OPENAI_MODEL||'gpt-5.6-sol',store:false,reasoning:{effort:'low'},max_output_tokens:1150,
+        model:tomasModel(),store:false,reasoning:{effort:'low'},max_output_tokens:1150,
         instructions,input:messages,tools:[searchTool],parallel_tool_calls:false,tool_choice:search?'auto':'none',
         text:{format:{type:'json_schema',name:'tomas_chat',strict:true,schema}}
       })
