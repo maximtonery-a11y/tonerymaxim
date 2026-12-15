@@ -43,8 +43,12 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const when = new Intl.DateTimeFormat('sk-SK', { dateStyle:'medium', timeStyle:'short', timeZone:'Europe/Bratislava' }).format(new Date());
     const transcript=history.length?history.map((turn:any)=>`${turn.role}: ${turn.content}`).join('\n'):'bez predchádzajúceho kontextu';
     const text = `AI Tomáš – odovzdanie pracovníkovi\n\nDôvod: ${reason}\nOtázka: ${question}\nTelefón: ${phone || 'neuvedený'}\nE-mail: ${email || 'neuvedený'}\nStránka: ${page}\nČas: ${when}\n\nPosledný kontext konverzácie:\n${transcript}\n\nZákazník vo formulári súhlasil s kontaktovaním k tejto otázke.`;
-    await sendMail({ to: TARGET, replyTo: email || undefined, subject: 'AI Tomáš – zákazník žiada kontakt', text,
+    try {
+      await sendMail({ to: TARGET, replyTo: email || undefined, subject: 'AI Tomáš – zákazník žiada kontakt', text,
       html:`<h2>AI Tomáš – odovzdanie pracovníkovi</h2><p><b>Dôvod:</b> ${esc(reason)}<br><b>Otázka:</b> ${esc(question)}</p><p><b>Telefón:</b> ${esc(phone || 'neuvedený')}<br><b>E-mail:</b> ${esc(email || 'neuvedený')}<br><b>Stránka:</b> ${esc(page)}<br><b>Čas:</b> ${esc(when)}</p><h3>Posledný kontext konverzácie</h3><ul>${history.map((turn:any)=>`<li><b>${esc(turn.role)}:</b> ${esc(turn.content)}</li>`).join('')||'<li>bez predchádzajúceho kontextu</li>'}</ul><p>Zákazník vo formulári súhlasil s kontaktovaním k tejto otázke.</p>` });
+    } catch {
+      return Response.json({ok:false,error:'Otázku sa nepodarilo odoslať. Napíšte priamo na info@tonerymaxim.sk.'},{status:502,headers:{'Cache-Control':'no-store'}});
+    }
     return new Response(JSON.stringify({ ok:true }), { status:200, headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'} });
   } catch (e:any) {
     return new Response(JSON.stringify({ ok:false, error: clean(e?.message || 'Odoslanie sa nepodarilo.', 180) }), { status:400, headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'} });

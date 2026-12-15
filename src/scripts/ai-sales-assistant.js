@@ -211,11 +211,36 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   }
   // Sizing also persists the panel, so restore the saved contents first.
   setPanelSize(state.size);
+  const includeContext=root.querySelector('[data-ai-include-context]');
+  const contextBox=root.querySelector('[data-ai-context]');
+  const contextPreview=root.querySelector('[data-ai-context-preview]');
+  let handoffHistory=[];
+  let sendingHandoff=false;
+  // Freeze the exact optional attachment when opening the form. Never
+  // include hidden order information, cart objects or the editable question.
+  function supportContext(history,question){
+    const end=history.findLastIndex(t=>t.role==='user'&&t.content===question);
+    if(end<0)return [];
+    return history.slice(Math.max(0,end-12),end)
+      .filter(t=>['user','assistant'].includes(t.role)&&!['order','legal'].includes(t.topic))
+      .map(t=>({role:t.role,content:String(t.content||'').trim().slice(0,4000)}))
+      .filter(t=>t.content&&!/^(?:Odpoveď AI sa nepodarilo overiť|AI je dočasne nedostupná|Údaje sa nepodarilo overiť)/.test(t.content));
+  }
   function openHandoff(question='',reason='customer_request'){
-    if(!handoff)return;
+    if(!handoff||sendingHandoff)return;
+    handoffHistory=supportContext(state.history,question);
+    if(includeContext)includeContext.checked=false;
+    if(handoffConsent)handoffConsent.checked=false;
+    if(contextBox){
+      contextBox.hidden=!handoffHistory.length;
+      const details=contextBox.querySelector('details');
+      if(details)details.open=false;
+    }
+    if(contextPreview)contextPreview.textContent=handoffHistory.map(t=>(t.role==='user'?'Vy':'AI Tomáš')+' — '+t.content).join('\n\n');
+    handoff.scrollTop=0;
     handoff.hidden=false;handoff.classList.remove('is-success');handoff.dataset.reason=reason;
     const generic=/\b(clovek|človek|operator|pracovnik|pracovník|kontaktujte ma|hovorit s|hovoriť s)\b/i.test(question);
-    if(handoffQuestion)handoffQuestion.value=generic?'':question;
+    if(handoffQuestion)handoffQuestion.value=generic&&reason!=='unanswered'?'':question;
     if(handoffStatus)handoffStatus.textContent=reason==='unanswered'
       ?'AI Tomáš si nie je odpoveďou istý. Otázku môžete odovzdať pracovníkovi.'
       :reason==='product_availability'
@@ -756,6 +781,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     const cartMutationForbidden=forbidsCartMutation(question);
     const commerceCartBefore=(state.commerceState?.cart||[]).map(item=>({...item}));
     const uiCartBefore=state.cart.map(item=>({...item}));
+    const contactButton='<button type="button" class="tm-ai-contact" data-ai-ask-human>Požiadať o pomoc pracovníka</button>';
     state.busy=true; state.lastQuestion=question;trackEvent('question',{question:String(question).slice(0,300)});
     addMessage('user',`<p>${escapeHtml(question)}</p>`); const loading=addMessage('bot','<p>Pripravujem odpoveď…</p>');
     try{
@@ -781,7 +807,11 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
         origin==='fallback'&&d.advisor?.source!=='ai-unavailable'?'Záložný režim · údaje ToneryMAXIM':'';
       loading.innerHTML=textToHtml(d.advisor?.answer||'')+(label?'<small class="tm-ai-origin">'+label+'</small>':'');
       trackEvent('answer',{intent:d.advisor?.intent||'',unanswered:Boolean(d.advisor?.unanswered)});
-      if(d.advisor?.handoffSuggested===true||d.action?.kind==='OPEN_HANDOFF')openHandoff(question,d.action?.reason||'customer_request');
+      const contactRequested=d.advisor?.handoffSuggested===true||d.action?.kind==='OPEN_HANDOFF';
+      if(contactRequested)openHandoff(question,d.action?.reason||'customer_request');
+      else if(d.advisor?.offerHuman===true||d.advisor?.source==='ai-unavailable'||d.advisor?.unanswered===true){
+        loading.innerHTML+=contactButton;
+      }
       if(d.commerce?.products?.length)renderCommerceResults(d.commerce,{target:loading});
       else if(d.advisor?.products?.length)renderSafeProducts(d.advisor.products,'',d.advisor.products,loading);
       if(d.action?.kind==='ADD_TO_CART'&&d.action.product){
@@ -800,10 +830,10 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       else if(d.action?.kind==='ASK_PRODUCT_TYPE') renderTypeQuestion(d.action);
       else if(d.action?.kind==='OPEN_CART') renderCart();
       else if(d.action?.kind==='OPEN_CHECKOUT') state.cart.length?prepareHandoff():renderCart();
-      if(!loading.textContent.trim()&& !d.commerce?.products?.length)loading.innerHTML='<p>Potrebujem ešte upresniť, s čím vám mám pomôcť. Ak hľadáte náplň, napíšte jej označenie alebo model tlačiarne.</p>';
+      if(!loading.textContent.trim()&& !d.commerce?.products?.length)loading.innerHTML=contactButton;
       appendSources(loading,d.advisor?.sources);attachFeedback(loading,question,(d.advisor?.answer||[]).join(' '));
       saveCommerceSession(); requestAnimationFrame(()=>loading.scrollIntoView({behavior:'smooth',block:'start'}));
-    }catch(err){console.error('[AI Tomas unifiedAsk]',err);loading.innerHTML=`<p>${escapeHtml(aiRequestErrorMessage(err))}</p>`;}
+    }catch(err){console.error('[AI Tomas unifiedAsk]',err);loading.innerHTML=`<p>${escapeHtml(aiRequestErrorMessage(err))}</p>`+contactButton;}
     finally{state.busy=false;}
   }
   function looksLikeShopping(q){ return /\b(chcem|objedna|objednaj|kúp|kup|potrebujem|pridaj|toner|náplň|napln|\b(?:cf|ce|crg|tn|dr|w)\s*-?\s*\d{2,})/i.test(q) && !/(rozdiel|prečo|preco|ako|problém|problem|nepasuje|pásy|pasy|reklamac|doprava|platba)/i.test(q); }
@@ -920,7 +950,14 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   handoffContinue?.addEventListener('click', () => hideHandoff({ focusInput: true }));
 
   resizeButton?.addEventListener('click',()=>setPanelSize(state.size==='expanded'?'compact':'expanded',{manual:true,track:true}));
-  supportButton?.addEventListener('click',()=>openHandoff(state.lastQuestion||'','customer_request'));
+  messages.addEventListener('click',event=>{
+    const trigger=event.target.closest('[data-ai-ask-human]');
+    if(!trigger)return;
+    const previous=trigger.closest('.tm-ai-msg')?.previousElementSibling;
+    const question=previous?.classList.contains('tm-ai-msg--user')?previous.textContent.trim():state.lastQuestion;
+    openHandoff(question||'','unanswered');
+  });
+  supportButton?.addEventListener('click',()=>openHandoff(state.history.findLast(t=>t.role==='user')?.content||state.lastQuestion||'','customer_request'));
   downloadButton?.addEventListener('click',()=>{
     const lines=['AI Tomáš – komunikácia ToneryMAXIM',`Vytvorené: ${new Date().toLocaleString('sk-SK')}`,`Stránka: ${location.href}`,''];
     state.history.forEach(turn=>lines.push(`${turn.role==='assistant'?'AI Tomáš':'Zákazník'}: ${String(turn.content||'').replace(/\s+/g,' ').trim()}`));
@@ -930,6 +967,8 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   });
   function closeNewDialog(){if(newDialog)newDialog.hidden=true;}
   function resetConversation(keepCart){
+    handoffForm?.reset();handoffHistory=[];
+    if(contextPreview)contextPreview.textContent='';
     const kept=keepCart?state.cart:[];state.history=[];state.lastQuestion='';state.mode='auto';state.started=false;state.offerSets=[];state.offerSingles=[];state.cart=kept;
     state.commerceState={version:1,sessionId:'',history:[],currentPrinter:null,currentProductId:null,selectedProductId:null,currentColor:null,currentType:null,cart:kept.map(x=>({id:x.product?.id||'',sku:x.product?.sku||'',quantity:x.qty})),checkoutDraft:{},lastProductQuery:null,lastIntent:null,pendingQuestion:null,pendingProductQuestion:null};
     messages.innerHTML=initialMessagesHtml;messages.hidden=false;form.hidden=false;commerce.hidden=true;commerce.innerHTML='';home.hidden=false;back.hidden=true;quick.hidden=false;root.classList.remove('is-started');setExperience('home');setProgress(1);hideHandoff();closeNewDialog();updateLiveCart();state.manualSize=false;setPanelSize('compact');saveCommerceSession();trackEvent('new_conversation',{keptCart:keepCart,cartItems:kept.length});input.focus();
@@ -941,25 +980,29 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
 
   handoffForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const question = handoffQuestion?.value.trim() || state.lastQuestion || '';
+    if(sendingHandoff||handoff?.classList.contains('is-success'))return;
+    const question = handoffQuestion?.value.trim() || '';
     const phone = handoffPhone?.value.trim() || '';
     const email = handoffEmail?.value.trim() || '';
     if (!question) { if (handoffStatus) handoffStatus.textContent = 'Napíšte otázku pre pracovníka.'; return; }
     if (!phone && !email) { if (handoffStatus) handoffStatus.textContent = 'Chýba kontakt: zadajte telefón alebo e-mail.'; handoffPhone?.focus(); return; }
     if (!handoffConsent?.checked) { if (handoffStatus) handoffStatus.textContent = 'Pred odoslaním potvrďte súhlas s kontaktovaním.'; handoffConsent?.focus(); return; }
+    sendingHandoff=true;
     const button = handoffForm.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
     if (handoffStatus) handoffStatus.textContent = 'Odosielam…';
     try {
-      const response = await fetch('/api/ai-handoff', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ phone, email, question, page:location.pathname, consent:true, reason:handoff?.dataset.reason||'customer_request', history:state.history.slice(-12), website:handoffHp?.value || '' }) });
+      const response = await fetch('/api/ai-handoff', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ phone, email, question, page:location.pathname, consent:true, reason:handoff?.dataset.reason||'customer_request', history:includeContext?.checked?handoffHistory:[], website:handoffHp?.value || '' }) });
+      if(response.status>=500)throw new Error('Odoslanie sa nepodarilo. Napíšte priamo na info@tonerymaxim.sk.');
       const data = await readAiJson(response);
       if (!response.ok || !data.ok) throw new Error(data.error || 'Odoslanie sa nepodarilo.');
-      if (handoffStatus) handoffStatus.textContent = 'Odoslané. Kolega dostal vašu otázku a kontakt. Môžete pokračovať s AI Tomášom.';
+      if (handoffStatus) handoffStatus.textContent = 'Otázku a kontakt sme odoslali na info@tonerymaxim.sk. Môžete pokračovať v rozhovore.';
       trackEvent('handoff_sent',{reason:handoff?.dataset.reason||'customer_request'});
       handoff?.classList.add('is-success');
+      if(handoffQuestion)handoffQuestion.value='';handoffHistory=[];if(contextPreview)contextPreview.textContent='';
       if (handoffPhone) handoffPhone.value = ''; if (handoffEmail) handoffEmail.value = ''; if (handoffConsent) handoffConsent.checked = false;
-    } catch (error) { if (handoffStatus) handoffStatus.textContent = error?.message || 'Odoslanie sa nepodarilo. Skúste kontakt info@tonerymaxim.sk.'; }
-    finally { if (button) button.disabled = false; }
+    } catch (error) { if (handoffStatus) handoffStatus.textContent = error instanceof TypeError ? 'Spojenie zlyhalo. Napíšte priamo na info@tonerymaxim.sk.' : error?.message || 'Odoslanie sa nepodarilo. Skúste kontakt info@tonerymaxim.sk.'; }
+    finally { sendingHandoff=false; if (button) button.disabled = false; }
   });
 
   messages.addEventListener('click', (event) => {
