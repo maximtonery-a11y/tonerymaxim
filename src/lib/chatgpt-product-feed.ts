@@ -75,7 +75,7 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
       id, title, description, `${ORIGIN}/produkt/${encodeURIComponent(slug)}`, brand, "ToneryMAXIM.sk",
       image, availability, `${regularPrice} EUR`, '["SK"]', "SK", hasSale ? `${currentPrice} EUR` : "",
       product.product_type_key === "renovated" ? "refurbished" : "new",
-      ORIGIN, "true", "14", ORIGIN + "/odstupenie-od-zmluvy",
+      ORIGIN + "/o-nas", "true", "14", ORIGIN + "/odstupenie-od-zmluvy",
       product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : ownIds.gtin,
       product.product_type_key === "original" ? cleanMpn(product.mpn) : ownIds.mpn,
     ].map(csvCell).join(","));

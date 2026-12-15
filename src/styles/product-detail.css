@@ -2995,6 +2995,11 @@ body.product-detail-body .purchase-panel .delivery-box {
 .delivery-estimate { margin-top:8px; border-top:1px solid #d5e4ed; padding-top:7px; }
 .delivery-box .delivery-estimate strong { font-size:1.12rem; color:#071b3a; }
 .delivery-box small { font-size:13px; color:#425c72; }
+.tm-detail .purchase-panel .tm-help-link {
+  display:block; font-size:14px; line-height:1.4; font-weight:600; text-align:center;
+  color:#075889; padding:6px 0; text-underline-offset:3px; overflow-wrap:anywhere;
+}
+.tm-detail .delivery-box small a { display:block; color:#075889; text-underline-offset:2px; margin-top:4px; }
 .offer-reason { font-size:.94rem; line-height:1.35; }
 .offer-detail { color:#045a87; font-size:1rem; font-weight:650; text-underline-offset:3px; padding:8px 0; }
 .print-costs { display:none; }

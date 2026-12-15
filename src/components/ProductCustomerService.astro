@@ -1,4 +1,5 @@
 ---
+import { STORE_SERVICES as service } from '../lib/store-services.ts';
 import HeurekaSummary from "./HeurekaSummary.astro";
 import Icon from "./ProductInfoIcon.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
@@ -47,6 +48,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
           </p> : <p>Skontrolujte názov, parametre a počet kusov v balení. Pri otázkach nám pošlite názov produktu{product.sku && <> alebo kód {product.sku}</>}.</p>}
           {renovated && (toner || ink) && <p>Renovovaná kazeta využíva pôvodné telo kazety, ktoré sa po kontrole opätovne naplní. Tým sa znižuje spotreba nových materiálov.</p>}
           {hpAlternative && <p>Pri aktívnej službe HP+ vyberte originálnu kazetu HP. Rozpoznanie inej kazety môže ovplyvniť aj firmvér tlačiarne.</p>}
+          {printer && <p>{service.advice}</p>}
           <div class="actions">
             {printer && showPhotoSearch(Astro.url) && <a class="action" href={PHOTO_SEARCH_PATH}>Vyhľadať podľa fotky</a>}
             {printer ? <a href="/ako-overujeme-kompatibilitu">Ako overujeme kompatibilitu</a> : <a href="/kontakt">Kontaktovať podporu</a>}
@@ -59,7 +61,8 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
         <summary><Icon name="truck"/><span><b>Doprava a platba</b><small>Doprava zdarma od 29 € po zľavách</small></span><Icon name="chevron"/></summary>
         <div class="answer">
           <p>Za doručenie do boxu alebo na výdajné miesto DPD či GLS zaplatíte 2,90 €, za kuriéra na adresu 3,90 €. Od 29 € s DPH po zľavách je doprava po Slovensku zdarma. Príplatok za dobierku je 1,20 €.</p>
-          <p>{isAvailableNow(product) ? "Tovar skladom pri objednávke v pracovný deň do 15.00 spravidla odošleme ešte v ten deň, inak najbližší pracovný deň. Dopravca ho zvyčajne doručí za 1 až 2 pracovné dni od prevzatia." : ORDER_DELIVERY_LABEL + "."} Pri platbe prevodom začneme objednávku pripravovať po pripísaní úhrady.</p>
+          <p>{service.delivery}</p>
+          {isAvailableNow(product) ? <p>{service.dispatch} {service.transit}</p> : <p>{ORDER_DELIVERY_LABEL}. Pri platbe prevodom začneme objednávku pripravovať po pripísaní úhrady.</p>}
           <a class="action" href="/doprava-a-platba">Možnosti dopravy a platby</a>
         </div>
       </details>
@@ -80,7 +83,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
           {ink && <p>Skontrolujte kód náplne a farbu. Pri kazete overte odstránenie prepravnej poistky a správne osadenie. Ak chýba farba na výtlačku, spustite kontrolu trysiek podľa návodu tlačiarne.</p>}
           {toner && <p>Porovnajte kód kazety s pôvodnou. Skontrolujte, či ste odstránili prepravné poistky a či toner správne dosadol. Kazetu neupravujte a nedotýkajte sa elektrických kontaktov.</p>}
           {printer && !drum && !ink && !toner && <p>Porovnajte označenie dielu s pôvodným a overte postup výmeny v návode výrobcu. Diel nevkladajte nasilu.</p>}
-          <p>{printer ? "Ak problém pretrváva, pošlite nám presný model tlačiarne, kód výrobku a chybové hlásenie. Pomôže aj fotografia displeja alebo výtlačku." : "Pošlite nám číslo objednávky a stručný opis problému."} Bežné problémy vieme telefonicky alebo e-mailom vyriešiť do 24 hodín.</p>
+          <p>{printer ? "Ak problém pretrváva, pošlite nám presný model tlačiarne, kód výrobku a chybové hlásenie. Pomôže aj fotografia displeja alebo výtlačku." : "Pošlite nám číslo objednávky a stručný opis problému."} Poradíme vám telefonicky alebo e-mailom.</p>
           <div class="actions">
             {toner && <a class="action" href="/poradna/tlaciaren-po-vymene-nerozpoznala-toner">Postup pri nerozpoznanom toneri</a>}
             {drum && <a class="action" href="/poradna/toner-alebo-opticky-valec">Rozlíšiť valec a toner</a>}
@@ -110,6 +113,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
       <div class="contact">
         <div class="top"><div class="headset"><Icon name="help"/></div><div><h3>Potrebujete poradiť?</h3><span>Po – Pi &nbsp; 9.00 – 15.00</span></div></div>
         <p>{printer ? "Stačí nám model tlačiarne alebo fotka štítku. Pomôžeme vám s výberom." : "Pošlite nám označenie produktu. Radi vám poradíme s výberom."}</p>
+        <p>{service.email}</p>
         <div class="calls">
           <a href="tel:+421917859206"><Icon name="phone"/>+421 917 859 206</a>
           <a href="mailto:info@tonerymaxim.sk"><Icon name="mail"/>info@tonerymaxim.sk</a>

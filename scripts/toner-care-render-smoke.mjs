@@ -52,6 +52,8 @@ const env = { PATH: process.env.PATH, NODE_ENV: 'production', HOST: '127.0.0.1',
   WOO_URL: 'https://woo.example.invalid', WOO_CONSUMER_KEY: 'fixture', WOO_CONSUMER_SECRET: 'fixture',
   TM_CACHE_DIR: directory, TM_PERSISTENT_DATA_DIR: directory, TM_TONER_CARE_ENABLED: '0',
   TM_DISABLE_BACKGROUND_WORKERS: '1', TM_DISABLE_INDEXNOW: '1', OPENAI_ASSISTANT_ENABLED: '0' };
+const { seedStoreProducts, verifyStoreServices } = await import('./verify-store-services.mjs');
+await seedStoreProducts(directory);
 const child = spawn(process.execPath, ['--import', preload, './dist/server/entry.mjs'], { cwd: process.cwd(), env, stdio: ['ignore', 'pipe', 'pipe'] });
 let logs = ''; child.stdout.on('data', data => { logs += data; if (process.argv.includes('--serve')) process.stdout.write(data); }); child.stderr.on('data', data => logs += data);
 function request(path, body, method = 'GET', options = {}) {
@@ -140,6 +142,7 @@ try {
     await verifySavedTonerCare('http://127.0.0.1:' + port);
   }
   const guide = await request('/toner-bez-starosti'); assert.equal(guide.status, 200); assert.match(guide.text, /každých 7 dní/);
+  await verifyStoreServices(request, 'http://127.0.0.1:' + port, process.argv.includes('--responsive'));
   console.log(JSON.stringify({ ok: true, existingRoutes: paths.length, trustedProxyHosts: 4, rejectedProxyOriginCases: 5, proxyFormSave: true, unrelatedCustomerSettingsPreserved: true, otherPrinterUnchanged: true, disableSurvivesReload: true, historyRetained: true }));
   if (process.argv.includes('--serve')) {
     await request('/__guard_fixture_reset');

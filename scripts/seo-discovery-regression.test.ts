@@ -136,7 +136,7 @@ test("ChatGPT CSV uses stable item IDs, the actual brand and current EUR pricing
     product({ id: 23, product_type_key: "original", price: 0 }),
   ]);
   assert.equal(feed.count, 3);
-  assert.match(feed.body, /"refurbished","https:\/\/www.tonerymaxim.sk","true","14","https:\/\/www.tonerymaxim.sk\/odstupenie-od-zmluvy"/);
+  assert.match(feed.body, /"refurbished","https:\/\/www.tonerymaxim.sk\/o-nas","true","14","https:\/\/www.tonerymaxim.sk\/odstupenie-od-zmluvy"/);
   assert.match(feed.body, /Interný kód obchodu \(SKU\): 054480/);
   assert.match(buildAiProductFeed([original], GENERATED_AT), /<tm:sku>054480<\/tm:sku>/);
   assert.match(feed.body, /^item_id,title,description,url,brand,seller_name,image_url,availability,price,target_countries,store_country,sale_price,condition,seller_url,accepts_returns,return_deadline_in_days,return_policy,gtin,mpn\r\n/);

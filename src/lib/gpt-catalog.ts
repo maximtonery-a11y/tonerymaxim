@@ -1,3 +1,4 @@
+import { STOCK_ESTIMATE } from './store-services.ts';
 import { offerSummary } from './catalog-offer-facts.ts';
 import { setImmediate as yieldToRequests } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
@@ -13,7 +14,7 @@ const columns = [
   'color', 'capacity', 'condition', 'price_eur', 'availability', 'stock_quantity',
   'delivery_estimate', 'compatible_printers', 'printer_count', 'url', 'image_url',
   'image_is_placeholder', 'description', 'warranty', 'seller_name', 'store_country',
-  'gtin', 'mpn', 'return_policy', 'shipping', 'claims', 'as_of',
+  'gtin', 'mpn', 'return_policy', 'shipping', 'claims', 'as_of', 'seller_url', 'email_response_hours', 'delivery_options',
 ];
 
 function clean(value: unknown) {
@@ -64,7 +65,7 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
       id, product.sku, stripHtml(product.name), type, brand,
       type === 'product' ? '' : resolvedPublicationBrand(product), feedSearchCodes(product).join(' '),
       feedVariantColor(product), product.capacity, type === 'renovated' ? 'refurbished' : 'new',
-      price.toFixed(2), availability, stock, availability === 'backorder' ? ORDER_DELIVERY_LABEL : '',
+      price.toFixed(2), availability, stock, availability === 'backorder' ? ORDER_DELIVERY_LABEL : availability === 'in_stock' ? STOCK_ESTIMATE : '',
       Array.from(names.values()).join(' | '), names.size, origin + '/produkt/' + encodeURIComponent(clean(product.slug)),
       img, /placeholder|no-image|image-coming-soon/i.test(img),
       [offerSummary(product), stripHtml(product.description || product.short_description_html || product.description_html || product.name)].filter(Boolean).join(' ').slice(0, 10000),
@@ -72,6 +73,7 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
       original ? cleanGtin(product.gtin || product.global_unique_id) : own.gtin,
       original ? cleanMpn(product.mpn) : own.mpn, origin + '/odstupenie-od-zmluvy',
       origin + '/doprava-a-platba', origin + '/reklamacia-online', generatedAt,
+      origin + '/o-nas', 24, 'DPD, GLS – kuriér, výdajné miesta a boxy vrátane vybraných AlzaBoxov',
     ].map(cell).join(','));
   }
   return { body: '\uFEFF' + rows.join('\r\n') + '\r\n', count: ids.size };

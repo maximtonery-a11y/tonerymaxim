@@ -1,3 +1,4 @@
+import { STORE_SERVICES as service } from './store-services.ts';
 import { offerFacts } from './catalog-offer-facts.ts';
 import { productRating } from './product-presentation.ts';
 import { catalogOfferAvailability } from "./product-availability.ts";
@@ -37,6 +38,8 @@ export function organizationJsonLd(origin: string) {
     '@id': `${origin}/#organization`,
     name: SEO_COMPANY.brand,
     legalName: SEO_COMPANY.name,
+    description: 'Slovenský obchod s viac ako 17 rokmi skúseností s náplňami do tlačiarní. ' + service.advice,
+    subjectOf: { '@type': 'AboutPage', url: origin + '/o-nas' },
     url: origin,
     sameAs: [
       'https://obchody.heureka.sk/tonerymaxim-sk/recenze/',
@@ -53,7 +56,7 @@ export function organizationJsonLd(origin: string) {
       addressLocality: SEO_COMPANY.city,
       addressCountry: SEO_COMPANY.country,
     },
-    contactPoint: [{ '@type': 'ContactPoint', telephone: SEO_COMPANY.phone, email: SEO_COMPANY.email, contactType: 'customer service', availableLanguage: ['sk', 'cs'] }],
+    contactPoint: [{ '@type': 'ContactPoint', telephone: SEO_COMPANY.phone, email: SEO_COMPANY.email, contactType: 'customer service', url: origin + '/kontakt', description: service.email, availableLanguage: ['sk', 'cs'] }],
   };
 }
 

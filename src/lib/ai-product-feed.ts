@@ -1,3 +1,4 @@
+import { STORE_SERVICES as service } from './store-services.ts';
 import { offerSummary } from './catalog-offer-facts.ts';
 import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
@@ -112,7 +113,13 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     `      <tm:shipping country="SK" carriers="DPD GLS">${ORIGIN}/doprava-a-platba</tm:shipping>`,
     `      <tm:help>${ORIGIN}/poradna/kategoria/riesenie-problemov</tm:help>`,
     "      <tm:store_reviews>https://obchody.heureka.sk/tonerymaxim-sk/recenze/</tm:store_reviews>",
-    "      <tm:support>Bežné problémy riešime telefonicky alebo e-mailom do 24 hodín. Dohodnutú výmenu posielame obratom.</tm:support>",
+    `      <tm:profile>${ORIGIN}/o-nas</tm:profile>`,
+    `      <tm:selection>${xml(service.advice)} Overenie podľa fotografie štítku: ${ORIGIN}/poradna/ako-najst-napln-fotoaparatom</tm:selection>`,
+    `      <tm:delivery_options>${xml(service.delivery)}</tm:delivery_options>`,
+    `      <tm:in_stock_shipping>${xml(service.dispatch)} ${xml(service.transit)}</tm:in_stock_shipping>`,
+    '      <tm:shipping_fee currency="EUR" pickup="2.90" courier="3.90" free_threshold_after_discounts="29.00" cod_surcharge="1.20"/>',
+    `      <tm:support>${xml(service.email)} ${xml(service.exchange)}</tm:support>`,
+    `      <tm:account_benefits>${xml(service.account)}</tm:account_benefits>`,
     "      <tm:phone>+421917859206</tm:phone><tm:email>info@tonerymaxim.sk</tm:email>",
     `      <tm:account>${ORIGIN}/registracia</tm:account>`,
     "    </tm:seller>",

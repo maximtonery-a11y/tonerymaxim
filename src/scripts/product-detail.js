@@ -873,6 +873,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
               <div class="delivery-estimate">Spolu s dopravou <strong data-delivery-total></strong></div>
             </div>
             <small>Odhad bez osobných zliav. Pri prevode odosielame po prijatí platby.</small>
+            <small><a href="/doprava-a-platba">DPD a GLS · boxy vrátane dostupných AlzaBoxov, výdajné miesta a kuriér</a></small>
           </div>
 
           <label for="tm-product-quantity">Množstvo</label>
@@ -888,6 +889,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
           <button type="button" class="buy-now" data-buy-now>Kúpiť ihneď</button>
 
+          <a class="tm-help-link" href="/kontakt">Napíšte nám · odpovieme do 24 hodín</a>
           <div data-purchase-rating></div>
           <div class="purchase-note">
             <a href="#sluzby-pri-nakupe">Doprava, zľavy a pomoc s nákupom</a>
@@ -1047,13 +1049,16 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       details.append(summary);
       item.before(details);
       details.append(item);
+      return details;
     };
     const syncFacts = () => {
       if (mobile.matches) {
-        fold(decision?.querySelector("dl"), decision?.querySelector("h2")?.textContent);
+        const [first, ...more] = decision?.querySelectorAll(":scope > dl") || [];
+        const facts = fold(first, decision?.querySelector("h2")?.textContent);
+        facts?.append(...more);
         fold(root.querySelector(".bulk-discount-strip"), "Množstevné zľavy až 25 %");
       } else {
-        for (const section of root.querySelectorAll(".mobile-facts")) section.replaceWith(section.lastElementChild);
+        for (const section of root.querySelectorAll(".mobile-facts")) section.replaceWith(...Array.from(section.children).slice(1));
       }
     };
     syncFacts();

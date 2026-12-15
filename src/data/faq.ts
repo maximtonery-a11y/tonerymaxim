@@ -1,3 +1,4 @@
+import { STORE_SERVICES as service } from '../lib/store-services.ts';
 export type FaqItem = {
   id: string;
   category: string;
@@ -88,8 +89,22 @@ export const faqItems: FaqItem[] = [
     id: 'doprava',
     category: 'objednavka',
     question: 'Aké možnosti dopravy ponúkate?',
-    answer: 'Ponúkame doručenie kuriérom GLS alebo DPD a doručenie do výdajných miest alebo boxov podľa dostupnosti. Presnú cenu dopravy uvidíte v košíku a v pokladni pred odoslaním objednávky.',
-    keywords: ['doprava', 'GLS', 'DPD', 'box', 'pickup'],
+    answer: service.delivery + ' Cenu dopravy uvidíte pred odoslaním objednávky.',
+    keywords: ['doprava', 'GLS', 'DPD', 'box', 'pickup', 'AlzaBox'],
+  },
+  {
+    id: 'kedy-pride-zasielka',
+    category: 'objednavka',
+    question: 'Môžem mať toner v boxe už na druhý deň?',
+    answer: service.dispatch + ' ' + service.transit + ' Pri tovare na objednávku je predpokladané dodanie 3 až 10 pracovných dní.',
+    keywords: ['doručenie', 'zajtra', 'expedícia', 'skladom', 'box'],
+  },
+  {
+    id: 'osobna-pomoc',
+    category: 'vyber-tonera',
+    question: 'Kto mi poradí, keď si nie som istý výberom?',
+    answer: service.advice + ' Na info@tonerymaxim.sk nám môžete poslať aj fotografiu štítku. ' + service.email,
+    keywords: ['AI Tomáš', 'podpora', 'kontakt', 'fotka', 'e-mail'],
   },
   {
     id: 'platba',
@@ -102,7 +117,7 @@ export const faqItems: FaqItem[] = [
     id: 'reklamacia',
     category: 'objednavka',
     question: 'Ako postupovať pri reklamácii toneru?',
-    answer: 'Toner prestaňte používať, odložte ho do obalu a kontaktujte nás s číslom objednávky, popisom problému a ideálne aj fotografiou výtlačku alebo chybového hlásenia. Pomôže nám to reklamáciu vybaviť rýchlejšie.',
+    answer: 'Toner prestaňte používať, odložte ho do obalu a kontaktujte nás s číslom objednávky, popisom problému a ideálne aj fotografiou výtlačku alebo chybového hlásenia. ' + service.exchange,
     keywords: ['reklamácia', 'chybný toner', 'fotka výtlačku'],
   },
 ];
