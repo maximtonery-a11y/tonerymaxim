@@ -149,8 +149,11 @@ export const POST: APIRoute = async ({ request }) => {
     let modelRetryAfterSeconds:number|undefined;
     // No references to resolve on the first turn. Primary advice already
     // interprets the question, so avoid a second diagnostic API round trip.
+    const previousQuestion=state.history.findLast(turn=>turn.role==='user')?.content||'';
+    const reminderFollowup=/\bstrazc\w*.*(?:vymen|toner|napln)/.test(normalized(previousQuestion)) &&
+      /^(?:(?:a|ako|mozem|viem|da sa)\s+)*(?:(?:ho|to|strazcu|upozornenie|pripomienku)\s+)?(?:vypnut|vypnem|zrusit|zrusim)(?:\s+skor)?[?.! ]*$/.test(normalized(rawMessage));
     const primaryFirst=process.env.OPENAI_PRIMARY_ENABLED==='1'&&!state.conversationHistory.length;
-    const contextPlan=guidedQuantity||guidedType||primaryFirst?null:await interpretConversation(rawMessage,page,state.conversationHistory,(status,retryAfterSeconds)=>{modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;});
+    const contextPlan=guidedQuantity||guidedType||primaryFirst||reminderFollowup?null:await interpretConversation(rawMessage,page,state.conversationHistory,(status,retryAfterSeconds)=>{modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;});
     const conversation=applyConversationPlan(rawMessage,state.conversationHistory,fallbackContext,contextPlan);
     const message=conversation.question;
     let identifiedProductSku:string|null=null;
@@ -172,6 +175,11 @@ export const POST: APIRoute = async ({ request }) => {
       if(data.state)data.state.conversationHistory=conversationArchive([...state.conversationHistory,...data.state.history.slice(-2)]);
       return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:conversation!==fallbackContext?'model':'rules',aiEnabled:isConversationAiEnabled(),modelStatus,...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
     };
+    if(reminderFollowup){
+      const answer=['Áno. V účte otvorte Moje tlačiarne a pri danej tlačiarni kliknite na „Vypnúť strážcu“. Ďalšie upozornenia prestanú chodiť. Uložená tlačiareň aj história zostanú zachované.'];
+      state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:answer[0]}].slice(-20);
+      return respond({ok:true,route:{intents:['ADVICE'],productQuery:null,needsProducts:false},advisor:{answer,products:[],groups:[],intent:'account',faq:'strazca-vypnut',confidence:1,unanswered:false,sources:[{label:'Moje tlačiarne',url:'/ucet/tlaciarne'}]},commerce:null,state,action:null},{headers:{'Cache-Control':'no-store'}});
+    }
     if(conversation.resetSelection){
       state.pendingQuestion=null;state.pendingProductQuestion=null;state.selectedProductId=null;
       state.currentColor=null;state.currentType=null;
@@ -225,7 +233,7 @@ export const POST: APIRoute = async ({ request }) => {
     const contextAnswer = specificDiscount
       ? await productDiscountAnswer(rawMessage,page,state,conversation.productQuery)
       : conversation.deliveryPrice
-      ? await productDeliveryAnswer(rawMessage,page,state,conversation.productQuery,quantity,hasInvalidRequestedQuantity(rawMessage)||[...rawMessage.matchAll(/\b\d+\s*(?:ks|kus\w*)\b/gi)].length>1)
+      ? await productDeliveryAnswer(rawMessage,page,state,conversation.productQuery,quantity,hasInvalidRequestedQuantity(rawMessage)||productPriceQuantityCount(rawMessage)>1)
       : quantityPriceQuestion
       ? await productQuantityPriceAnswer(rawMessage,page,state,conversation.productQuery,quantity,hasInvalidRequestedQuantity(quantityText))
       : await productContextAnswer(message,page,state,route,conversationalReference);
@@ -343,7 +351,8 @@ export const POST: APIRoute = async ({ request }) => {
     const needsAdvisor = Boolean(conversation.deliveryCountry) || adviceOnly || !(route.needsProducts && isProductPriceQuestion(message)) && !calendarRoute && route.intents.some(x => ['ADVICE','POLICY','HUMAN_ESCALATION','UNKNOWN'].includes(x));
     // Poradenska znalostna vrstva a produktovy nakupca sa nacitavaju oddelene.
     // Bezna produktova otazka tak nedrzi v RAM aj cely poradensky modul.
-    const educationalFollowup=process.env.OPENAI_PRIMARY_ENABLED==='1' && needsAdvisor && !route.needsProducts && !conversation.deliveryCountry
+    const educationalFollowup=needsAdvisor && !route.needsProducts && !conversation.deliveryCountry &&
+      /jednoduch|priklad|preco|ako to funguje|co to znamena|medzi nimi/.test(normalized(rawMessage))
       ? (await import('../../lib/ai-grounding/primary-advice.ts')).educationalContext(rawMessage,state.history) : null;
     const advisorPromise = needsAdvisor ? import('../../lib/aiSalesAssistant.ts').then(({buildAssistantAnswer})=>buildAssistantAnswer(educationalFollowup?rawMessage:message,page,educationalFollowup?[educationalFollowup as any]:conversation.deliveryCountry ? [] : conversation.contextHistory as any)) : Promise.resolve({
       answer: route.needsProducts ? ['V našej ponuke máme tieto produkty:'] : ['Rád vám pomôžem s výberom.'],
@@ -408,7 +417,7 @@ export const POST: APIRoute = async ({ request }) => {
     if(wantsHuman)advisor={...advisor,answer:['Samozrejme, môžete sa obrátiť na kolegu z našej podpory. Vyplňte telefón alebo e-mail vo formulári nižšie. Po jeho odoslaní dostane vašu otázku aj doterajší rozhovor, aby ste nemuseli všetko vysvetľovať odznova.'],products:[],groups:[],intent:'handoff',confidence:1,unanswered:false,handoffSuggested:true};
     else if(needsHandoff)advisor={...advisor,handoffSuggested:true};
     const links=advisorLinks(advisor);
-    if(advisor.source==='openai-verified-composition' && advisor.topics?.length===2){
+    if(['openai-verified-composition','verified-guides'].includes(advisor.source) && advisor.topics?.length===2){
       const {findGuide}=await import('../../lib/ai-grounding/service-guides.ts');
       const other=findGuide(advisor.topics[1]);
       if(other) for(const link of advisorLinks({faq:other.id,intent:other.intent})){

@@ -1,4 +1,4 @@
-import { directGuide } from './ai-grounding/service-guides.ts';
+import { directGuide, guideIds, findGuide } from './ai-grounding/service-guides.ts';
 import { productPageYield } from './ai-page-yield.ts';
 import { isGeneralProductTypeComparison } from './ai-product-type-question.ts';
 import { isDeliveredButMissingQuestion } from './ai-order-question.ts';
@@ -561,6 +561,22 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
         const result=await composeVerifiedAdvice(originalMessage,history,guide?.id);
         if(result) return result;
       }
+    }
+    if(/^(?:vysvetlite|vysvetli|mozete)\b.*jednoduchsie/.test(normalize(rawMessage))){
+      const earlier=normalize(inputHistory.findLast(t=>t.role==='user')?.content||'');
+      if(/toner/.test(earlier)&&/val(?:ec|c)/.test(earlier)){
+        return {answer:['Toner dodáva prášok na tlač. Optický valec vytvorí obraz, podľa ktorého sa prášok prenesie na papier. Pri výmene tonera preto nemusíte automaticky meniť aj valec.'],products:[],groups:[],intent:'support',faq:'toner-opticky-valec',confidence:1,unanswered:false};
+      }
+      if(/toner/.test(earlier)&&/atrament/.test(earlier)){
+        return {answer:['Toner je prášok do laserovej tlačiarne. Atrament je tekutina do atramentovej tlačiarne.'],products:[],groups:[],intent:'support',faq:'toner-atrament',confidence:1,unanswered:false};
+      }
+    }
+    const ids=guideIds(originalMessage);
+    if(ids.size===2 && ids.has('reklamacia-postup') && ids.has('doprava-ceny') &&
+      /\ba (?:ako|kde|co|kedy|kolko|aka)\b/.test(normalizedMessage) && !/spatn|vrat|odoslat|poslat|hrad/.test(normalizedMessage)){
+      const shipping=findGuide('doprava-ceny')!,claim=findGuide('reklamacia-postup')!;
+      return {answer:[...shipping.answer,...claim.answer],products:[],groups:[],intent:claim.intent,faq:claim.id,
+        topics:[claim.id,shipping.id],confidence:1,unanswered:false,source:'verified-guides'};
     }
     if(guide) return {answer:guide.answer,products:[],groups:[],intent:guide.intent,faq:guide.id,confidence:1,unanswered:false};
   }

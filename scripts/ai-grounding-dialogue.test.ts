@@ -165,3 +165,29 @@ test('recommendation uses the selected stock item for page costs and the next qu
     delete globals.__TM_PUBLIC_PRODUCTS_CACHE__;delete globals.__TM_PRODUCTS_LOOKUP_INDEX__;
   }
 });
+test('offline follow-ups preserve the reminder subject and the exact item including quantity in words',async()=>{
+  const reminder=await ask('Ako funguje strážca výmeny tonera?');
+  const stop=await ask('Môžem ho vypnúť?',reminder.state);
+  assert.equal(stop.advisor.faq,'strazca-vypnut');
+  assert.equal(stop.advisor.sources[0].url,'/ucet/tlaciarne');
+  assert.deepEqual(stop.state.cart,[]);
+  assert.equal(stop.action,null);
+  assert.notEqual((await ask('Môžem ho vypnúť?')).advisor.faq,'strazca-vypnut');
+  const first=await ask('HP W1420A');
+  const quote=await ask('Koľko stoja dva kusy aj s dopravou?',first.state);
+  assert.equal(quote.quote?.sku,'TEST-0');
+  assert.equal(quote.quote.quantity,2);
+  assert.equal(quote.quote.goodsTotal,32.83);
+  assert.ok(quote.quote.options.every((o:any)=>o.total===32.83));
+  assert.deepEqual(quote.state.cart,[]);
+  assert.equal((await ask('Koľko stoja dva kusy alebo tri kusy s dopravou?',first.state)).quote,null);
+  const two=await ask('Aká je cena dopravy a ako reklamovať toner?');
+  assert.match(two.advisor.answer.join(' '),/3,90.*reklam/i);
+  assert.ok(two.advisor.sources.some((x:any)=>x.url==='/doprava-a-platba'));
+});
+test('simplification remains useful without an API connection',async()=>{
+  const question=await ask('Aký je rozdiel medzi tonerom a valcom?');
+  const simple=await ask('Vysvetlite to jednoduchšie.',question.state);
+  assert.match(simple.advisor.answer[0],/Toner dodáva prášok.*valec/);
+  assert.equal(simple.action,null);
+});

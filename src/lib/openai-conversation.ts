@@ -49,6 +49,7 @@ export function applyConversationPlan(message:string,history:ConversationTurn[],
   if(!plan||fallback.deliveryCountry||isConversationRepairQuestion(message)||hasExplicitCartAddCommand(message)||conversationProductReference(message))return fallback;
   // "Za jeden kus" asks for a unit price at the remembered purchase quantity.
   // A model must not turn that denominator into a new order of one unit.
+  if(fallback.deliveryPrice && fallback.productQuery)return fallback;
   if(isProductUnitPriceQuestion(message)&&fallback.topic==='product'&&fallback.productQuery)return fallback;
   if(fallback.deliveryPrice&&!fallback.productQuery&&/\b(?:tento|tato|tieto|uvedeny)\b/i.test(message.normalize('NFD').replace(/[\u0300-\u036f]/g,'')))return fallback;
   const topic=conversationTopicTag(plan.topic);
