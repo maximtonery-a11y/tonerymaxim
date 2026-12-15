@@ -19,7 +19,10 @@ const catalog=[12.89,80.47].map((price,i)=>({
   slug:'brother-tn2421-'+i,price,stock_status:'instock',stock_quantity:3,
   product_type_key:i?'original':'compatible',product_type_label:'Toner',compatible_printers:['Brother HL-L2352DW']
 }));
-(globalThis as any).__TM_PRODUCTS_FILE_CACHE__={ok:true,version:4,generated_at:new Date().toISOString(),total:2,products:catalog};
+const canon=['069HBK','069HC','069BK'].map((code,i)=>({...catalog[0],id:501+i,sku:'TEST-CRG-'+code,
+    name:'Canon CRG-'+code+(i===1?' azúrový':' čierny')+' kompatibilný toner',slug:'test-crg-'+code,compatible_printers:['Canon LBP673Cdw'],
+    stock_status:i===1?'outofstock':'instock',stock_quantity:i===1?0:3}));
+(globalThis as any).__TM_PRODUCTS_FILE_CACHE__={ok:true,version:4,generated_at:new Date().toISOString(),total:catalog.length+canon.length,products:[...catalog,...canon]};
 const {POST}=await import('../src/pages/api/ai-tomas.ts');
 const original=globalThis.fetch;
 const requests:any[]=[];
@@ -117,13 +120,16 @@ test('no external URLs, arbitrary actions, private lookups or recursive tool cha
   }
 });
 test('model references a verified catalogue row without setting price, selection or quantity',async()=>{
-  reply=()=>prose('Z ponuky by som Vám odporučil {{offer:0}}.',-2);
+  reply=req=>{
+    const row=JSON.parse(req.input).offers[0];
+    return prose('Odporúčam '+row.name+' za '+row.price+'.',row.source);
+  };
   const d=await ask('Máte TN-2421?');
   assert.equal(requests.length,1);
   const {offers}=JSON.parse(requests[0].input);
   assert.equal(offers.length,2);
   assert.ok(d.advisor.answer[0].includes(offers[0].name));
-  assert.ok(d.advisor.answer[0].includes(offers[0].priceEUR.toFixed(2).replace('.',',')+' €'));
+  assert.ok(d.advisor.answer[0].includes(offers[0].price));
   assert.ok(d.advisor.sources[0].url.startsWith('/produkt/'));
   assert.equal(d.conversation.naturalChat,'answered');
   assert.equal(d.state.selectedProductId,null);
@@ -131,7 +137,7 @@ test('model references a verified catalogue row without setting price, selection
   assert.deepEqual(d.state.cart,[]);
   assert.equal(d.commerce.products.length,2);
   assert.equal(d.state.currentProductId,String(d.commerce.products[0].id));
-  reply=()=>prose('Ďalšou možnosťou je {{offer:1}}.',-2);
+  reply=()=>prose('Ďalšou možnosťou je '+offers[1].name+' za '+offers[1].price+'.',offers[1].source);
   const other=await ask('Máte TN-2421?');
   assert.equal(other.state.currentProductId,String(other.commerce.products[1].id));
   assert.equal(other.state.selectedProductId,null);
@@ -139,8 +145,11 @@ test('model references a verified catalogue row without setting price, selection
 });
 test('unsupported claims and incorrect product indexes cannot reach a customer',()=>{
   const offer={name:'Overená náplň',priceEUR:9.55,type:'compatible',color:'black',capacity:'',stockStatus:'instock',url:'/produkt/overena'};
-  const check=(text:string,source:number)=>verifiedChat({parts:[{text,source,evidence:''}]},[],source===-2?[offer]:[]);
+  const check=(text:string,source:number)=>verifiedChat({parts:[{text,source,evidence:''}]},[],[offer]);
   for(const text of ['Kuriér je zdarma.','Doprava je vždy bezplatná.','Zrušil som objednávku.','Všetko máme skladom.','Pozrite https://example.sk','{{offer:0}}','Cena je 10 €','Pridal som to do košíka.'])assert.equal(check(text,-1),null,text);
+  assert.ok(check('Overená náplň stojí 9,55 €.',100));
+  assert.equal(check('Overená náplň stojí 9,55 €.',101),null);
+  for(const text of ['Zrušil som objednávku.','Všetko máme skladom.','Pozrite https://example.sk','Cena je 10 €','Pridal som to do košíka.','Overená náplň má výťažnosť 500 strán.'])assert.equal(check(text,100),null,text);
   for(const text of ['{{offer:9}}','{{offer:0}} za 1 €','{{offer:0}} je skladom.','{{offer:0}} {{offer:3}}','{{offer:0}}<a>'])assert.equal(check(text,-2),null,text);
 });
 test('unavailable API is diagnosed without retries or leaking an error payload',async()=>{
@@ -175,7 +184,7 @@ test('model can interrupt a product discussion, ask back and resume by a verifie
   assert.equal(a.advisor.source,'openai-natural-chat');
   assert.match(a.advisor.answer[0],/fotografie/);
   assert.equal(a.action,null);
-  reply=()=>productCall('price',4);
+  reply=req=>typeof req.input==='string'?productCall('price',4):prose('Za 4 ks zaplatíte spolu 38,67 €.',-3);
   const b=await ask('Vráťme sa k tomu prvému. Na akú sumu sa dostanem pri štyroch kusoch?',a.state);
   assert.equal(requests.length,2);
   assert.ok(requests[0].tools.some((t:any)=>t.name==='read_product'));
@@ -186,7 +195,7 @@ test('model can interrupt a product discussion, ask back and resume by a verifie
   assert.equal(b.state.selectedProductId,null);
   assert.equal(b.action,null);
   assert.equal(b.state.cart[0].quantity,1);
-  reply=()=>productCall('delivery');
+  reply=req=>typeof req.input==='string'?productCall('delivery'):prose('S kuriérom to vychádza na 38,67 €.',-3);
   const c=await ask('A s kuriérom?',b.state);
   assert.equal(c.quote?.quantity,4);
   assert.equal(c.quote?.options[0].total,38.67);
@@ -195,7 +204,11 @@ test('model can interrupt a product discussion, ask back and resume by a verifie
 
 test('read-only product tools use current stock, discounts and printer assignments',async()=>{
   for(const [operation,pattern] of [['stock',/skladom/i],['printers',/HL-L2352DW/i],['discounts',/25 %/],['capacity',/výťažnosť/i]] as const){
-    reply=()=>productCall(operation);
+    reply=req=>{
+      if(typeof req.input==='string')return productCall(operation);
+      const values=JSON.parse(req.input.at(-1).output).result;
+      return prose(values.find((v:string)=>pattern.test(v)),-3);
+    };
     const d=await ask('Priblížite mi ešte tento údaj?',remembered());
     assert.match(d.advisor.answer.join(' '),pattern);
     assert.equal(d.conversation.naturalChat,'product');
@@ -215,7 +228,7 @@ test('model cannot supply SKU, invent amounts, select another index, or turn a l
     assert.equal(d.state.cart[0].quantity,1);
     assert.equal(d.action,null);
   }
-  reply=()=>productCall('price',9);
+  reply=req=>typeof req.input==='string'?productCall('price',9):prose('Na aký počet kusov mám cenu vypočítať?',-3);
   const d=await ask('A na akú sumu sa dostanem?',remembered());
   assert.equal(d.quote,null);
   assert.equal(d.action,null);
@@ -223,7 +236,7 @@ test('model cannot supply SKU, invent amounts, select another index, or turn a l
 });
 
 test('the model can choose a price calculation across payment and discount phrasing',async()=>{
-  reply=()=>productCall('price',4);
+  reply=req=>typeof req.input==='string'?productCall('price',4):prose('Za 4 ks zaplatíte spolu 38,67 €.',-3);
   let state:any=remembered();
   for(const question of ['Koľko by ma vyšli štyri kusy toho kompatibilného tonera po množstevnej zľave?', 'Koľko teda zaplatím za 4 ks?']){
     const d=await ask(question,state);
@@ -288,7 +301,7 @@ test('a short response to a follow-up is not a new product or purchase quantity'
     assert.deepEqual(d.state.cart,[]);
     assert.equal(d.action,null);
   }
-  reply=()=>prose('Pozrite si {{offer:0}}.',-2);
+  reply=()=>prose('Pozrite si Brother TN2421 za 12,89 €.',100);
   const next=await ask('Máte TN-2421?',{history});
   assert.equal(next.commerce.products.length,2);
 });
@@ -306,9 +319,10 @@ test('model can resolve the earlier of two items after a public search, without 
   state.history.unshift({role:'user',topic:'order',content:'moja objednávka TM123456',productReference:'SKU: PRIVATE'},{role:'assistant',topic:'order',content:'PRIVATE'});
   state.history.push({role:'user',topic:'product',content:'A originál?',productReference:'SKU: TN2421-1'},
     {role:'assistant',topic:'product',content:'Originál',productReference:'SKU: TN2421-1'});
-  reply=req=>typeof req.input==='string'?tool('množstevné zľavy'):productCall('price',4,1);
+  reply=req=>typeof req.input==='string'?tool('množstevné zľavy'):req.tool_choice==='none'?prose('Za 4 ks zaplatíte 38,67 €.',-3):productCall('price',4,1);
   const d=await ask('Ako by to dopadlo pri štyroch kusoch z prvej ponuky?',state);
-  assert.equal(requests.length,2);
+  assert.equal(requests.length,3);
+  assert.equal(d.advisor.answer[0],'Za 4 ks zaplatíte 38,67 €.');
   assert.doesNotMatch(JSON.stringify(requests),/PRIVATE|TM123456/);
   assert.equal(d.quote?.quantity,4);
   assert.equal(d.state.currentProductId,'1');
@@ -316,7 +330,7 @@ test('model can resolve the earlier of two items after a public search, without 
   assert.equal(d.action,null);
 });
 test('a product detail is a public read target even without a previous item',async()=>{
-  reply=()=>productCall('stock');
+  reply=req=>typeof req.input==='string'?productCall('stock'):prose('Toner je skladom.',-3);
   const d=await ask('Viete mi to ešte overiť?',{},'/produkt/brother-tn2421-0?extra=private-query');
   assert.doesNotMatch(JSON.stringify(requests),/private-query/);
   assert.equal(d.conversation.naturalChat,'product');
@@ -336,7 +350,7 @@ test('OpenAI may ignore a product match, reuse customer values and continue an u
 });
 test('a catalogue lookup is initiated by the model and restricted to a customer reference',async()=>{
   const state={history:[{role:'user',content:'Používam TN-2421.'},{role:'assistant',content:'Chcete porovnať ponuku?'}]};
-  reply=req=>typeof req.input==='string'?tool('TN-2421','find_products'):prose('Odporúčam {{offer:0}}.',-2);
+  reply=req=>typeof req.input==='string'?tool('TN-2421','find_products'):prose('Odporúčam Brother TN-2421 za 12,89 €.',100);
   const a=await ask('Áno, ukážte mi ju.',state);
   assert.equal(requests.length,2);
   assert.equal(a.commerce.products.length,2);
@@ -353,7 +367,7 @@ test('live chat retrieves an older quote and composes a response around server t
   for(const [operation,question] of [['delivery','A spolu s dopravou?'],['price','Aká je cena za jeden kus?']]){
     reply=req=>typeof req.input==='string'?productCall(operation):Response.json({status:'completed',output_text:JSON.stringify({parts:[
       {text:'Vráťme sa k Vašej pôvodnej ponuke.',source:-1,evidence:''},
-      {text:'{{result}}',source:-3,evidence:''}
+      {text:'Za 4 ks zaplatíte spolu 38,67 €.',source:-3,evidence:''}
     ]})});
     const d=await ask(question,{...state,conversationHistory});
     assert.ok(JSON.parse(requests[0].input).history.length>20);
@@ -363,6 +377,127 @@ test('live chat retrieves an older quote and composes a response around server t
     assert.equal(d.quote.sku,'TN2421-0');
     assert.equal(d.quote.quantity,4);
     assert.equal(d.quote.goodsTotal,38.67);
+    assert.equal(d.action,null);
+  }
+});
+
+const shipping=(data:any)=>data.references.find((r:any)=>r.title.includes('Expedícia a doručenie'));
+test('delivery uses model wording, exact variant data and public shop facts',async()=>{
+  const question='ako rychlo mi viete dodat tonery CRG069H?';
+  const follow='Potrebujete konkrétnu farbu alebo celú sadu?';
+  const timing='Ak je tovar skladom a objednáte do 15:00 v pracovný deň, zvyčajne ho odošleme ešte v ten deň. Doručenie potom bežne trvá 1–2 pracovné dni.';
+  reply=req=>{
+    const data=JSON.parse(req.input);
+    const ref=shipping(data);
+    const parts=[{source:ref.index,text:timing,evidence:''},
+      {source:data.offers[0].source,text:'Z čierneho tonera CRG-069HBK máme skladom 3 ks.',evidence:''},
+      {source:data.offers[1].source,text:'CRG-069HC je na objednávku, počítajte približne s 3–10 pracovnými dňami.',evidence:''},
+      {source:-1,text:follow,evidence:''}];
+    return Response.json({status:'completed',output_text:JSON.stringify({parts})});
+  };
+  const d=await ask(question);
+  assert.equal(requests.length,1);
+  const input=JSON.parse(requests[0].input);
+  assert.equal(input.offers.length,2);
+  assert.deepEqual(input.offers.map((o:any)=>o.availability).sort(),['Na objednávku · Predpokladané dodanie 3–10 pracovných dní','Skladom 3 ks']);
+  const ref=shipping(input);
+  assert.match(ref.text,/15:00/);
+  assert.match(ref.text,/1–2 pracovných dní/);
+  assert.equal(d.conversation.naturalChat,'answered');
+  assert.equal(d.advisor.answer[0],timing);
+  assert.ok(!ref.text.includes(timing));
+  assert.equal(d.advisor.answer.at(-1),follow);
+  assert.match(d.advisor.answer.join(' '),/069HBK .*skladom 3 ks/);
+  assert.match(d.advisor.answer.join(' '),/069HC .*na objednávku/);
+  assert.doesNotMatch(JSON.stringify(d),/069BK|\{\{stock|\{\{policy/);
+  assert.ok(d.advisor.sources.some((s:any)=>s.url==='/doprava-a-platba'));
+  assert.equal(d.action,null);assert.deepEqual(d.state.cart,[]);
+});
+
+test('unsupported wording cannot overwrite a verified service term or authorize a stock claim',async()=>{
+  reply=req=>{
+    const data=JSON.parse(req.input);
+    const ref=shipping(data);
+    if(data.feedback)return prose('Kuriér bežne doručí balík za 1–2 pracovné dni od prevzatia zásielky.',ref.index);
+    return prose('Všetky farby sú skladom, garantujeme dodanie do 8 hodín.',ref.index,ref.text.slice(0,60));
+  };
+  const d=await ask('Ako rýchlo mi viete dodať tonery TN-2421?');
+  const term=shipping(JSON.parse(requests[0].input)).text;
+  assert.equal(requests.length,2);
+  assert.equal(requests[1].tool_choice,'none');
+  assert.ok(!JSON.stringify(requests[1]).includes('garantujeme dodanie'));
+  assert.deepEqual(d.advisor.answer,['Kuriér bežne doručí balík za 1–2 pracovné dni od prevzatia zásielky.']);
+  assert.doesNotMatch(d.advisor.answer.join(' '),/garantujeme|8 hodín|Všetky farby/);
+  const check=(text:string,stockStatus:string,stockQuantity:number|null=null)=>
+    verifiedChat({parts:[{source:100,text,evidence:''}]},[],[{name:'Toner',priceEUR:2,stockStatus,stockQuantity,type:'compatible',color:'black',capacity:'',url:'/produkt/overeny'}]);
+  assert.equal(check('Toner je skladom.','instock',0),null);
+  assert.equal(check('Toner je skladom.','unknown'),null);
+  assert.equal(check('Toner je skladom.','onbackorder'),null);
+  assert.equal(check('Toner doručíme zajtra.','instock'),null);
+  assert.equal(check('Toner stojí 1 €.','instock'),null);
+  assert.equal(check('Toner je skladom, máme 20 ks.','instock',2),null);
+  assert.equal(check('Toner je na objednávku.','instock'),null);
+  assert.ok(check('Toner je na objednávku.','onbackorder'));
+  assert.equal(verifiedChat({parts:[{source:0,evidence:'',text:'{{policy}}'}]},[{id:'fake',title:'Iný zdroj',text:term}]),null);
+});
+test('after a product read the model may combine real stock with the public delivery terms',async()=>{
+  reply=req=>{
+    if(typeof req.input==='string')return productCall('stock');
+    const ref=shipping(JSON.parse(req.input[0].content));
+    return Response.json({status:'completed',output_text:JSON.stringify({parts:[
+      {source:-3,text:'Skladom máme 3 ks.',evidence:''},{source:ref.index,text:'Pri objednaní do 15:00 v pracovný deň ho spravidla odošleme v ten istý deň.',evidence:''}
+    ]})});
+  };
+  const d=await ask('Kedy mi ho môžete dodať?',remembered());
+  assert.equal(requests.length,2);
+  assert.match(d.advisor.answer.join(' '),/Skladom máme 3 ks/);
+  assert.match(d.advisor.answer.join(' '),/15:00/);
+  assert.ok(d.advisor.sources.some((s:any)=>s.url==='/doprava-a-platba'));
+  assert.equal(d.action,null);
+});
+
+test('fresh source values replace previous values without changing dialogue code',()=>{
+  const text='Pri objednaní do 15:00 tovar spravidla odošleme ešte v rovnaký pracovný deň.';
+  const source={id:'time',title:'Expedícia',text,url:'/doprava-a-platba'};
+  const answer='Do 15:00 ešte stíhate bežné odoslanie v ten istý pracovný deň.';
+  const part=(text:string,source=0)=>({parts:[{source,text,evidence:''}]});
+  const later={...source,text:text.replace('15:00','13:30')};
+  assert.deepEqual(verifiedChat(part(answer),[source])?.answer,[answer]);
+  assert.equal(verifiedChat(part(answer),[later]),null);
+  const updated='Tovar bežne odošleme v deň objednania, ak objednáte v pracovný deň do 13:30.';
+  assert.deepEqual(verifiedChat(part(updated),[later])?.answer,[updated]);
+  const item={name:'Náplň',priceEUR:2,stockStatus:'instock',stockQuantity:3,type:'compatible',color:'black',capacity:'',url:'/produkt/overeny'};
+  const old=part('Máme skladom 3 ks.',100);
+  assert.ok(verifiedChat(old,[],[item]));
+  assert.equal(verifiedChat(old,[],[{...item,stockQuantity:1}]),null);
+  assert.ok(verifiedChat(part('Zostal nám skladom 1 ks.',100),[],[{...item,stockQuantity:1}]));
+});
+test('after tool use only OpenAI can repair its draft, without a second search or a stock script',async()=>{
+  const state={history:[{role:'user',content:'Zaujíma ma TN-2421.'}]};
+  reply=req=>{
+    if(typeof req.input!=='string')return prose('Dnes ho máte za 1 €.',100);
+    const input=JSON.parse(req.input);
+    if(!input.feedback)return tool('TN-2421','find_products');
+    return prose('Pri kompatibilnej verzii TN-2421 sa dostanete na '+input.offers[0].price+'.',input.offers[0].source);
+  };
+  const d=await ask('Ako teda vychádza kompatibilná verzia?',state);
+  assert.equal(requests.length,3);
+  assert.equal(requests[2].tool_choice,'none');
+  assert.equal(d.conversation.modelStatus,'ok');
+  assert.deepEqual(d.advisor.answer,['Pri kompatibilnej verzii TN-2421 sa dostanete na 12,89 €.']);
+  assert.doesNotMatch(requests[2].input,/Dnes ho máte/);
+  assert.equal(d.action,null);
+});
+test('the model rewrites an invalid tool conclusion and never exposes server scripts as its own message',async()=>{
+  for(const repair of [true,false]){
+    reply=req=>typeof req.input==='string'?productCall('stock'):requests.length===3&&repair
+      ?prose('Aktuálne sú skladom 3 ks.',-3):prose('Máme skladom 42 ks.',-3);
+    const d=await ask('Ako je na tom s dostupnosťou?',remembered());
+    assert.equal(requests.length,3);
+    assert.equal(requests[2].tool_choice,'none');
+    if(repair)assert.deepEqual(d.advisor.answer,['Aktuálne sú skladom 3 ks.']);
+    else assert.equal(d.advisor.source,'ai-unavailable');
+    assert.doesNotMatch(d.advisor.answer.join(' '),/42 ks|Myslíte produkt/);
     assert.equal(d.action,null);
   }
 });

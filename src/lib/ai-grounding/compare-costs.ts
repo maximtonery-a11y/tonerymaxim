@@ -59,9 +59,3 @@ export async function compareCosts(options:Options){
     seen.add(key);return true;
   }).slice(0,8);
 }
-export function costDetails(cost:CostFacts){
-  const pages=cost.pages.toLocaleString('sk-SK');
-  const cents=cost.cents.toFixed(2).replace('.',',');
-  return ' Príklad tlačiarne – '+cost.printers[0]+'. '+(cost.pack?'Najnižšia výťažnosť v sade':'Deklarovaná výťažnosť')+
-    ' je '+pages+' strán. Samotné náplne stoja orientačne '+cents+' centa za stranu.';
-}

@@ -42,7 +42,9 @@ test('a shopper choosing a printer gets costed options without already owning a 
     if(requests.length===1)return respond(part('Čo a ako často tlačíte?'));
     if(requests.length===2)return respond(part('Na takýto objem má zmysel porovnať náklady na farebnú tlač.'));
     if(requests.length===3)return Response.json({status:'completed',output:[{type:'function_call',name:'compare_printing_costs',call_id:'abc',arguments:JSON.stringify(args)}]});
-    return respond(part('Pre Vás by som porovnal dve možnosti.'),part('{{offer:0}}',-2),part('{{offer:1}}',-2));
+    const {offers}=JSON.parse(req.input.at(-1).output);
+    return respond(part('Pre Vás by som porovnal dve možnosti.'),...offers.map((o:any)=>
+      part('Pre '+o.printer+' stojí sada '+o.price+'. Pri výťažnosti '+o.yield+' vychádza toner na '+o.costPerPage+' za stranu.',o.source)));
   };
   await flow.ask('hladam tonery na laserovu tlačiareň kde vychádza najlacnejšia tlač');
   await flow.ask('tlačím farebne okolo 2000 strán mesačne');
@@ -51,8 +53,8 @@ test('a shopper choosing a printer gets costed options without already owning a 
   assert.ok(requests[2].tools.some((t:any)=>t.name==='compare_printing_costs'));
   assert.match(requests[2].input,/2000 strán/);
   const items=JSON.parse(requests[3].input.at(-1).output).offers;
-  assert.equal(items[0].cost.cents,2);
-  assert.deepEqual(items[0].cost.printers,['Brother Model-100']);
+  assert.equal(items[0].costPerPage,'2,00 centa');
+  assert.equal(items[0].printer,'Brother Model-100');
   assert.equal(requests[3].store,false);
   const text=flow.messages.at(-1)?.innerHTML;
   assert.match(text,/Brother Model-100/);
