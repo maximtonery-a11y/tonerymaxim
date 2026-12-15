@@ -29,6 +29,9 @@ function scheduleBackgroundWorkers(): void {
         ensureFirmwareInfoWorkerStarted();
         ensureNightlyPriceWorkerStarted();
         ensureDpdPickupRepairStarted();
+        if(process.env.OPENAI_KNOWLEDGE_SCAN_ENABLED==='1'){
+          void Promise.all([import('./lib/ai-grounding/knowledge-scan'),import('./lib/ai-grounding/public-pages')]).then(([scanner,pages])=>scanner.startKnowledgeScanner(pages.publicPageKnowledge)).catch(()=>console.warn('[AI knowledge] scanner startup failed'));
+        }
       }
     } catch (error) {
       globalState[BACKGROUND_WORKERS_GLOBAL_KEY] = false;

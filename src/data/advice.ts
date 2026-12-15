@@ -1,4 +1,4 @@
-import { additionalAdviceArticles } from "./advice-extra";
+import { additionalAdviceArticles } from "./advice-extra.ts";
 import type { AdviceCategorySlug } from "./advice-categories";
 
 export type AdviceArticle = {

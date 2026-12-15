@@ -27,7 +27,7 @@ export function isProductDeliveryPriceQuestion(message: string, deliveryContext 
   const delivery=/\b(?:doprav\w*|postovn\w*|kurier\w*|dorucen\w*|balikomat\w*|pickup|parcelshop|box\w*|dobierk\w*)\b/.test(n);
   const total=/\b(?:spolu|celkom|dokopy|dohromady|celkov\w*)\b/.test(n);
   const product=/\b(?:toner\w*|napln\w*|produkt\w*|tovar\w*|sada|sadu|sady|atrament\w*|to|ho|ju|ich)\b/.test(n);
-  const quantity=/\b\d+\s*(?:ks|kus\w*)\b/.test(n);
+  const quantity=productPriceQuantityCount(message)>0;
   const shippingOnly=/\b(?:stoji|stoja|stat|zaplat\w*)\s+(?:za\s+)?(?:doprav\w*|postovn\w*|dobierk\w*)\b/.test(n);
   return price && (delivery && (product || total || quantity&&!shippingOnly) || deliveryContext && total);
 }

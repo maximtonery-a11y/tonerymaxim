@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     # The full OCR/browser/payment suite exceeded the former total job limit.
     # Individual test deadlines still fail stalled or unresponsive scenarios.
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       TM_DISABLE_BACKGROUND_WORKERS: '1'
       TM_DISABLE_INDEXNOW: '1'
@@ -29,6 +29,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: node --experimental-strip-types --test scripts/ai-grounding-*.test.ts scripts/openai-conversation.test.ts
       - run: npm run test:order-emails
       - run: npm run test:toner-care
       - run: npm run test:account-speed
@@ -50,13 +51,70 @@ jobs:
           TM_FIXTURE_ORDER_COUNT=3 node scripts/account-orders-render-smoke.mjs --measure-navigation --expect-fast-navigation
       - run: node scripts/toner-care-render-smoke.mjs
       - run: node --experimental-strip-types scripts/verify-order-worker-restart.mjs
-      - name: Check the mobile, tablet and desktop shopping journey
+  browser-checks:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --ipc=host
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      TM_DISABLE_BACKGROUND_WORKERS: '1'
+      TM_DISABLE_INDEXNOW: '1'
+      OPENAI_ASSISTANT_ENABLED: '0'
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Playwright package
+        timeout-minutes: 3
         run: |
-          npm install --prefix "$RUNNER_TEMP/tm-browser" --no-save --no-audit --no-fund playwright@1.62.1
-          "$RUNNER_TEMP/tm-browser/node_modules/.bin/playwright" install --with-deps chromium webkit firefox
-          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" node scripts/toner-care-render-smoke.mjs --responsive
-          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" node scripts/account-orders-render-smoke.mjs --responsive
-          TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" node scripts/verify-gopay-return.mjs
+          echo 'Starting: Install Playwright package'
+          timeout --verbose --kill-after=15s 150s npm install --prefix "$RUNNER_TEMP/tm-browser" --no-save --no-audit --no-fund playwright@1.62.1
+          echo 'Completed: Install Playwright package'
+      - name: Verify preinstalled browser executables
+        timeout-minutes: 2
+        run: |
+          node --input-type=module -e 'import {access} from "node:fs/promises"; const p=await import(process.env.RUNNER_TEMP+"/tm-browser/node_modules/playwright/index.mjs"); for(const name of ["chromium","webkit","firefox"]) {const executable=p[name].executablePath(); await access(executable); console.log(name, executable);}'
+      - name: Responsive toner-care shopping journey
+        timeout-minutes: 4
+        run: |
+          echo 'Starting: Responsive toner-care shopping journey'
+          HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/toner-care-render-smoke.mjs --responsive
+          echo 'Completed: Responsive toner-care shopping journey'
+      - name: Responsive customer-account shopping journey (chromium)
+        timeout-minutes: 6
+        run: |
+          echo 'Starting: responsive account chromium'
+          HOME=/root TM_RESPONSIVE_ENGINE=chromium TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 330s node scripts/account-orders-render-smoke.mjs --responsive
+          echo 'Completed: responsive account chromium'
+      - name: Responsive customer-account shopping journey (webkit)
+        timeout-minutes: 7
+        run: |
+          echo 'Starting: responsive account webkit'
+          HOME=/root TM_RESPONSIVE_ENGINE=webkit TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 390s node scripts/account-orders-render-smoke.mjs --responsive
+          echo 'Completed: responsive account webkit'
+      - name: Responsive customer-account shopping journey (firefox)
+        timeout-minutes: 4
+        run: |
+          echo 'Starting: responsive account firefox'
+          HOME=/root TM_RESPONSIVE_ENGINE=firefox TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/account-orders-render-smoke.mjs --responsive
+          echo 'Completed: responsive account firefox'
+      - name: Verify GoPay return in browser
+        timeout-minutes: 5
+        run: |
+          echo 'Starting: Verify GoPay return in browser'
+          HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 270s node scripts/verify-gopay-return.mjs
+          echo 'Completed: Verify GoPay return in browser'
   native-woo-vat:
     runs-on: ubuntu-latest
     # Test the shop's precise PHP patch regardless of runner image updates.

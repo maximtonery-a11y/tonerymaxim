@@ -1,0 +1,58 @@
+---
+export const prerender=false;
+Astro.response.headers.set('Cache-Control','no-store');
+Astro.response.headers.set('X-Robots-Tag','noindex, nofollow');
+Astro.response.headers.set('Referrer-Policy','no-referrer');
+---
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>AI Tomáš – správa znalostí</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#142942;background:#f2f6fb}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:clamp(26px,4vw,40px);margin:0}h2{font-size:21px}p{color:#53647a}section{background:white;border:1px solid #d5e0ec;border-radius:14px;padding:20px;margin-top:18px}form,.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end}label{display:block;font-weight:650}input{font:inherit;padding:10px;border:1px solid #9cadbf;border-radius:7px;max-width:100%}input[type=password],input[type=search]{width:min(360px,100%)}button{font:inherit;font-weight:650;background:#164574;color:white;border:0;border-radius:7px;padding:10px 16px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button.secondary{color:#164574;background:#e8eff7}article{padding:16px 0;border-top:1px solid #dce5ef}article h3{margin:0;font-size:17px}article pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f5f7fa;padding:12px;border-radius:8px}article a{color:#164574;overflow-wrap:anywhere}.meta{font-size:13px;color:#53647a}.row{display:flex;align-items:center;gap:10px}.row h3{flex:1}#status{min-height:1.5em}#status[data-error=true]{color:#a32222}[hidden]{display:none!important}@media(max-width:600px){main{padding:12px}section{padding:14px}.toolbar,form{align-items:stretch;flex-direction:column}button{width:100%}.row{align-items:start}}
+</style>
+</head>
+<body><main>
+<h1>AI Tomáš – správa znalostí</h1>
+<p>Kontrolujte verejné zdroje, schvaľujte nové poznatky a rušte ich prednostné využívanie. Zmenené zdroje vyžadujú nové schválenie.</p>
+<section><form id="login"><div><label for="key">Administrátorský kľúč</label><input id="key" type="password" autocomplete="off" required /></div><button type="submit">Načítať znalosti</button><button type="button" class="secondary" id="logout" hidden>Odpojiť</button></form><p id="status" role="status" aria-live="polite"></p></section>
+<div id="workspace" hidden>
+<section><h2>Prehľad</h2><p id="counts"></p><p id="scan-status"></p><button type="button" class="secondary" id="scan">Skontrolovať zmeny znalostí teraz</button><div class="toolbar"><div><label for="search">Vyhľadať zdroj</label><input id="search" type="search" placeholder="Názov alebo stránka"/></div><button type="button" id="refresh" class="secondary">Aktualizovať</button></div></section>
+<section><h2>Na schválenie</h2><p>Prečítajte si obsah pred označením. Schválenie platí len pre zobrazenú verziu.</p><button id="approve" type="button" disabled>Schváliť označené</button><div id="candidates"></div></section>
+<section><h2>Schválené zdroje</h2><div id="approved"></div></section>
+</div>
+<noscript>Na správu znalostí je potrebný JavaScript.</noscript>
+</main>
+<script>
+type Candidate={id:string;title:string;url:string;sourceHash:string;text?:string};
+type Review={total:number;approved:Candidate[];candidates:Candidate[];scan?:{checkedAt:string;total:number;added:string[];changed:string[];removed:string[]}|null};
+const $=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
+const key=$<HTMLInputElement>('key'),status=$('status'),workspace=$('workspace'),approve=$<HTMLButtonElement>('approve'),search=$<HTMLInputElement>('search');
+let secret='',review:Review|null=null,busy=false,generation=0;
+const selected=new Map<string,string>();
+function message(value:string,error=false){status.textContent=value;status.dataset.error=String(error);}
+function setBusy(value:boolean){busy=value;approve.disabled=value||selected.size===0;for(const button of workspace.querySelectorAll<HTMLButtonElement>('button'))if(button!==approve)button.disabled=value;}
+async function call(body?:unknown){const response=await fetch('/api/admin/ai-knowledge',{method:body===undefined?'GET':'POST',credentials:'omit',cache:'no-store',headers:{'x-tm-admin-key':secret,...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error(response.status===401?'Neplatný administrátorský kľúč.':response.status===409?'Zdroj sa zmenil alebo úložisko nie je dostupné. Obnovte prehľad.':'Požiadavka zlyhala ('+response.status+').');return response.json();}
+function addSource(parent:HTMLElement,item:Candidate,pending:boolean){
+ const card=document.createElement('article'),row=document.createElement('div'),title=document.createElement('h3');
+ row.className='row';title.textContent=item.title;
+ if(pending){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=selected.get(item.id)===item.sourceHash;check.setAttribute('aria-label','Označiť '+item.title);check.addEventListener('change',()=>{if(check.checked)selected.set(item.id,item.sourceHash);else selected.delete(item.id);approve.disabled=busy||!selected.size;});label.append(check);row.append(label);}
+ row.append(title);card.append(row);
+ const link=document.createElement('a');link.textContent=item.url;if(/^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(item.url)){link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';}card.append(link);
+ const meta=document.createElement('p');meta.className='meta';meta.textContent=item.id+' · '+item.sourceHash.slice(0,12);card.append(meta);
+ if(pending){const pre=document.createElement('pre');pre.textContent=item.text||'';card.append(pre);}
+ else{const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Odvolať schválenie';button.addEventListener('click',()=>{if(confirm('Odvolať schválenie tohto zdroja?'))void mutate({action:'revoke',id:item.id});});card.append(button);}
+ parent.append(card);
+}
+function render(){if(!review)return;const q=search.value.toLocaleLowerCase('sk').trim();const scan=review.scan;$('scan-status').textContent=scan?'Posledná kontrola: '+new Date(scan.checkedAt).toLocaleString('sk-SK')+' · Nové: '+scan.added.length+' · Zmenené: '+scan.changed.length+' · Odstránené: '+scan.removed.length:'Automatická kontrola zatiaľ nemá uložený výsledok.';$('counts').textContent='Zdroje: '+review.total+' · Schválené: '+review.approved.length+' · Návrhy na kontrolu: '+review.candidates.length;for(const [id,items,pending] of [['candidates',review.candidates,true],['approved',review.approved,false]] as const){const el=$(id);el.replaceChildren();const visible=items.filter(i=>(i.title+' '+i.url+' '+(i.text||'')).toLocaleLowerCase('sk').includes(q));for(const item of visible)addSource(el,item,pending);if(!visible.length)el.textContent='Žiadne zodpovedajúce zdroje.';}approve.disabled=busy||!selected.size;}
+async function load(){if(busy||!secret)return;const token=generation;setBusy(true);try{const result=await call();if(token!==generation)return;review=result;selected.clear();workspace.hidden=false;$('logout').hidden=false;render();message('Znalosti boli načítané.');}catch(e){if(token===generation)message(e instanceof Error?e.message:'Načítanie zlyhalo.',true);}finally{if(token===generation)setBusy(false);}}
+async function mutate(body:unknown){if(busy||!secret)return;const token=generation;setBusy(true);try{await call(body);if(token!==generation)return;review=await call();if(token!==generation)return;selected.clear();render();message('Zmena bola uložená.');}catch(e){if(token===generation)message(e instanceof Error?e.message:'Zmena zlyhala.',true);}finally{if(token===generation)setBusy(false);}}
+$('login').addEventListener('submit',e=>{e.preventDefault();if(busy)return;secret=key.value.trim();key.value='';generation++;review=null;selected.clear();workspace.hidden=true;void load();});
+$('logout').addEventListener('click',()=>{generation++;secret='';review=null;selected.clear();key.value='';$('candidates').replaceChildren();$('approved').replaceChildren();workspace.hidden=true;$('logout').hidden=true;setBusy(false);message('Odpojené.');});
+$('scan').addEventListener('click',()=>void mutate({action:'scan'}));
+$('refresh').addEventListener('click',()=>void load());search.addEventListener('input',render);
+approve.addEventListener('click',()=>{if(selected.size&&confirm('Schváliť označené verzie zdrojov?'))void mutate({action:'approve',reviewed:[...selected].map(([id,sourceHash])=>({id,sourceHash}))});});
+</script>
+</body></html>

@@ -115,16 +115,36 @@ test('an uncertain abbreviated HP code requests a model while a full OEM remains
   assert.equal(full.commerce.products.length, 2);
 });
 
-test('component explanation includes the waste container and known answers never wait for a model call', async () => {
-  const before = externalCalls;
-  const result = await ask('Aký je rozdiel medzi tonerom, optickým valcom a odpadovou nádobou?');
-  assert.match(answer(result), /Toner dodáva/);
-  assert.match(answer(result), /Optický valec/);
-  assert.match(answer(result), /Odpadová nádoba zachytáva/);
-  await ask('Aké máte možnosti dopravy a platby?');
-  await ask('HP CF230X');
-  assert.equal(externalCalls, before);
-});
+for (const enabled of [true, false]) {
+  test(enabled ? 'default chat attempts each question once and keeps local answers on outage'
+    : 'chat opt-out keeps known component, shipping and catalogue answers offline', async t => {
+    const old = process.env.OPENAI_NATURAL_CHAT_ENABLED;
+    t.after(() => {
+      if (old === undefined) delete process.env.OPENAI_NATURAL_CHAT_ENABLED;
+      else process.env.OPENAI_NATURAL_CHAT_ENABLED = old;
+    });
+    if (enabled) delete process.env.OPENAI_NATURAL_CHAT_ENABLED;
+    else process.env.OPENAI_NATURAL_CHAT_ENABLED = '0';
+    for (const question of [
+      'Aký je rozdiel medzi tonerom, optickým valcom a odpadovou nádobou?',
+      'Aké máte možnosti dopravy a platby?',
+      'HP CF230X',
+    ]) {
+      const before = externalCalls;
+      const result = await ask(question);
+      assert.equal(externalCalls - before, enabled ? 1 : 0, question);
+      assert.equal(result.conversation.naturalChat, enabled ? 'fallback' : undefined);
+      assert.equal(result.action, null);
+      if (question === 'HP CF230X') assert.equal(result.commerce.products.length, 2);
+      else if (question.includes('dopravy')) assert.match(answer(result), /dopravu|doprava|kuriér/i);
+      else {
+        assert.match(answer(result), /Toner dodáva/);
+        assert.match(answer(result), /Optický valec/);
+        assert.match(answer(result), /Odpadová nádoba zachytáva/);
+      }
+    }
+  });
+}
 
 test('exact Lexmark fallback restores yield and manufacturer-listed printers without overwriting supplier data', async () => {
   const result = await ask('Máte kompatibilný Lexmark 56F2X0E?');

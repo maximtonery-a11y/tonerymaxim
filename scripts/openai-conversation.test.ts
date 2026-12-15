@@ -121,3 +121,23 @@ test('model môže naviazať zľavu na produkt z histórie aj keď sa zmenila t�
  const applied=applyConversationPlan(question,initial,fallback,{...plan,topic:'discount',deliveryPrice:false,quantity:null});
  assert.equal(applied.topic,'discount');assert.equal(applied.productQuery,'SKU: HP-C');
 });
+
+
+test('first-turn opt-in calls model but cannot rewrite purchase routing',async()=>{
+ const old=process.env.OPENAI_FIRST_TURN_ENABLED;
+ try {
+  process.env.OPENAI_FIRST_TURN_ENABLED='0';
+  assert.equal(await interpretConversation('Aké máte možnosti dopravy?','/',[]),null);
+  assert.equal(requests.length,0);
+  process.env.OPENAI_FIRST_TURN_ENABLED='1';
+  const first={relation:'new',topic:'shipping',anchor:null,deliveryPrice:false,quantity:null,subject:'doprava',confidence:0.99};
+  globalThis.fetch=async(_url,options)=>{requests.push(JSON.parse(String(options?.body)));return Response.json({output_text:JSON.stringify(first)});};
+  const answer=await interpretConversation('Aké máte možnosti dopravy?','/',[]);
+  assert.deepEqual(answer,first);assert.equal(requests.length,1);
+  const fallback=resolveConversationContext('Aké máte možnosti dopravy?',[]);
+  assert.equal(applyConversationPlan('Aké máte možnosti dopravy?',[],fallback,answer),fallback);
+  assert.equal(await interpretConversation('Pridaj 2 ks HP W1420A.','/',[]),null);assert.equal(requests.length,1);
+  globalThis.fetch=async()=>Response.json({output_text:JSON.stringify({...first,relation:'resume',anchor:0})});
+  assert.equal(await interpretConversation('Koľko spolu?','/',[]),null);
+ } finally {if(old===undefined)delete process.env.OPENAI_FIRST_TURN_ENABLED;else process.env.OPENAI_FIRST_TURN_ENABLED=old;}
+});

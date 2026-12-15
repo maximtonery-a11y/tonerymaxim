@@ -1,3 +1,4 @@
+import { directGuide, guideIds, findGuide } from './ai-grounding/service-guides.ts';
 import { productPageYield } from './ai-page-yield.ts';
 import { isGeneralProductTypeComparison } from './ai-product-type-question.ts';
 import { isDeliveredButMissingQuestion } from './ai-order-question.ts';
@@ -515,8 +516,9 @@ function contextualizeFollowUp(message: string, history: AiConversationTurn[] = 
   return `${productContext}. Nadväzujúca požiadavka zákazníka: ${current}`;
 }
 
-export async function buildAssistantAnswer(message: string, page = '', history: AiConversationTurn[] = []) {
+async function buildLocalAssistantAnswer(message: string, page = '', history: AiConversationTurn[] = [], allowModel=true) {
   const rawMessage = String(message || '').trim();
+  const inputHistory=history;
   const conversation=resolveConversationContext(rawMessage,history,{},page);
   if(conversation.relation==='clarify')return {answer:[conversation.clarification!],products:[],groups:[],intent:'support',faq:'conversation-clarification',confidence:1,unanswered:false,clarification:true};
   if(conversation.relation==='acknowledge')return {answer:['Rado sa stalo. Ak máte ďalšiu otázku, napíšte mi ju.'],products:[],groups:[],intent:'support',faq:'conversation-acknowledgement',confidence:1,unanswered:false};
@@ -545,9 +547,53 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
 
   // Jednoznačné obchodné témy routujeme priamo, aby ich všeobecné slová ako „nákup“ neprebili.
   const normalizedMessage = normalize(originalMessage);
+  const primary=process.env.OPENAI_PRIMARY_ENABLED==='1';
+  if(!hasProductCodeOrModel(originalMessage)&&!isContextualProductFollowUp){
+    const guide=directGuide(originalMessage);
+    if(primary && allowModel){
+      const {primaryAdvice,primaryAdviceEligible,educationalContext}=await import('./ai-grounding/primary-advice.ts');
+      const previous=educationalContext(rawMessage,inputHistory);
+      if(!guide && (previous || primaryAdviceEligible(originalMessage))){
+        const generated=await primaryAdvice(previous?rawMessage:originalMessage,page,previous?[previous]:[]);
+        if(generated)return {answer:generated.answer,products:[],groups:[],intent:'support',confidence:generated.confidence,unanswered:false,source:'openai-primary-advice'};
+      } else {
+        const {composeVerifiedAdvice}=await import('./ai-grounding/conversation-composer.ts');
+        const result=await composeVerifiedAdvice(originalMessage,history,guide?.id);
+        if(result) return result;
+      }
+    }
+    if(/^(?:vysvetlite|vysvetli|mozete)\b.*jednoduchsie/.test(normalize(rawMessage))){
+      const earlier=normalize(inputHistory.findLast(t=>t.role==='user')?.content||'');
+      if(/toner/.test(earlier)&&/val(?:ec|c)/.test(earlier)){
+        return {answer:['Toner dodáva prášok na tlač. Optický valec vytvorí obraz, podľa ktorého sa prášok prenesie na papier. Pri výmene tonera preto nemusíte automaticky meniť aj valec.'],products:[],groups:[],intent:'support',faq:'toner-opticky-valec',confidence:1,unanswered:false};
+      }
+      if(/toner/.test(earlier)&&/atrament/.test(earlier)){
+        return {answer:['Toner je prášok do laserovej tlačiarne. Atrament je tekutina do atramentovej tlačiarne.'],products:[],groups:[],intent:'support',faq:'toner-atrament',confidence:1,unanswered:false};
+      }
+    }
+    const ids=guideIds(originalMessage);
+    if(ids.size===2 && ids.has('reklamacia-postup') && ids.has('doprava-ceny') &&
+      /\ba (?:ako|kde|co|kedy|kolko|aka)\b/.test(normalizedMessage) && !/spatn|vrat|odoslat|poslat|hrad/.test(normalizedMessage)){
+      const shipping=findGuide('doprava-ceny')!,claim=findGuide('reklamacia-postup')!;
+      return {answer:[...shipping.answer,...claim.answer],products:[],groups:[],intent:claim.intent,faq:claim.id,
+        topics:[claim.id,shipping.id],confidence:1,unanswered:false,source:'verified-guides'};
+    }
+    if(guide) return {answer:guide.answer,products:[],groups:[],intent:guide.intent,faq:guide.id,confidence:1,unanswered:false};
+  }
   if (isGeneralProductTypeComparison(rawMessage)) {
     const comparison = aiKnowledge.find((item) => item.id === 'kompatibilny-original-renovovany');
-    if (comparison) return { answer: [`${comparison.title}:`, ...comparison.answer], products: [], groups: [], intent: 'compatibility', faq: comparison.id, confidence: 1, unanswered: false };
+    if (comparison) {
+      // Only a non-procedural comparison can be reordered. All verified
+      // statements remain verbatim; no price, product or cart data is sent.
+      if (allowModel && !primary && process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1') {
+        try {
+          const { prioritizeDiagnosticAdvice } = await import('./ai-grounding/prioritize-advice.ts');
+          const ordered = await prioritizeDiagnosticAdvice('', comparison.answer);
+          if (ordered) return { answer: [`${comparison.title}:`, ...ordered], products: [], groups: [], intent: 'compatibility', faq: comparison.id, confidence: 1, unanswered: false, source: 'openai-verified-advice-order' };
+        } catch { /* use the existing verified answer */ }
+      }
+      return { answer: [`${comparison.title}:`, ...comparison.answer], products: [], groups: [], intent: 'compatibility', faq: comparison.id, confidence: 1, unanswered: false };
+    }
   }
 
   // Súhrnná otázka na dopravu A platbu musí vrátiť obe časti. Generické
@@ -593,7 +639,11 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
         : '';
   if (directDiagnosticId) {
     const diagnostic = aiKnowledge.find((item) => item.id === directDiagnosticId);
-    if (diagnostic) return { answer: [`${diagnostic.title}:`, ...diagnostic.answer], products: [], groups: [], intent: 'diagnostic', faq: diagnostic.id, confidence: 0.99 };
+    if (diagnostic) {
+      // The verified sequence of diagnostic steps is safety-critical. Never
+      // let a language model reorder it or replace it with free-form advice.
+      return { answer: [`${diagnostic.title}:`, ...diagnostic.answer], products: [], groups: [], intent: 'diagnostic', faq: diagnostic.id, confidence: 0.99 };
+    }
   }
 
   if (/\b(?:aky je rozdiel|rozdiel|co je)\b.*\btoner\w*\b.*\batrament\w*\b|\btoner\w*\b.*\b(?:alebo|versus|vs)\b.*\batrament\w*\b/.test(normalizedMessage)) {
@@ -931,7 +981,21 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
       : '';
   if (technicalKnowledgeId) {
     const technical = aiKnowledge.find((item) => item.id === technicalKnowledgeId);
-    if (technical) return { answer: [`${technical.title}:`, ...technical.answer], products: [], groups: [], intent: 'support', faq: technical.id, confidence: 0.98 };
+    if (technical) {
+      // Experimental prose only for general printer technology explanations.
+      // Price calculations, purchase recommendations and repair steps stay local.
+      if (allowModel && !primary && process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1' &&
+          technical.id === 'typy-tlaciarni-prehlad' &&
+          !hasProductCodeOrModel(originalMessage) &&
+          !/\b(?:cen\w*|kolko|kup\w*|objedn\w*|zlav\w*|sklad\w*|pasuje|kompatibil\w*|firmware|reset|reklamac\w*|zaruk\w*|oprav\w*)\b/.test(normalizedMessage)) {
+        const generated = await answerWithOpenAi(originalMessage, page, technical.answer, history);
+        if (generated?.status === 'answer' && generated.confidence >= 0.85 &&
+            generated.answer.every(line => !/[\d%€<>]|https?:|www\.|\b(?:sku|firmware|reset)\b/i.test(line))) {
+          return { answer: generated.answer, products: [], groups: [], intent: 'support', faq: technical.id, confidence: generated.confidence, source: 'openai-general-advice-lab' };
+        }
+      }
+      return { answer: [`${technical.title}:`, ...technical.answer], products: [], groups: [], intent: 'support', faq: technical.id, confidence: 0.98 };
+    }
   }
 
   const matched = knowledgeMatch(originalMessage, classified.intent);
@@ -977,7 +1041,8 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
     };
   }
 
-  const aiResult = await answerWithOpenAi(originalMessage, page, [], history);
+  // Unrestricted prose must never replace a failed structured decision.
+  const aiResult = primary || !allowModel ? null : await answerWithOpenAi(originalMessage, page, [], history);
   if (aiResult) {
     return {
       answer: aiResult.answer,
@@ -1007,4 +1072,7 @@ export async function buildAssistantAnswer(message: string, page = '', history: 
 
 // Spatne kompatibilny verejny nazov pouzivany technickymi a integracnymi
 // testami. Implementacia zostava na jednom mieste.
+export async function buildAssistantAnswer(message:string,page='',history:AiConversationTurn[]=[],allowModel=true){
+  return buildLocalAssistantAnswer(message,page,history,allowModel);
+}
 export const answerAiSalesQuestion = buildAssistantAnswer;
