@@ -39,7 +39,9 @@ const pages = [
   ['/partneri-a-tretie-strany','Partneri a tretie strany',partners],
   ['/cookies','Cookies',cookies],
 ] as const;
+let cache:PublicPageKnowledge[]|undefined;
 export function publicPageKnowledge(): PublicPageKnowledge[] {
+  if(cache) return cache;
   const extracted = pages.flatMap(([url,title,raw])=>{
     // Extract static visible prose only; skip dynamic template expressions.
     const html=raw.replace(/^---[\s\S]*?---\s*/,'').replace(/<!--[^]*?-->/g,'').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
@@ -53,5 +55,8 @@ export function publicPageKnowledge(): PublicPageKnowledge[] {
     for(const b of blocks){if(/^h/.test(b.tag)){flush();heading=b.text;}else{if(lines.join('\n').length+b.text.length>3500)flush();lines.push(b.text.slice(0,3500));}}
     flush();return out;
   });
-  return [...extracted, ...faqItems.map(f=>({id:'faq:'+f.id,title:f.question,text:f.answer,url:'/faq',kind:'page' as const}))];
+  cache = [...extracted, ...faqItems.map(f=>({id:'faq:'+f.id,title:f.question,text:f.answer,url:'/faq',kind:'page' as const}))];
+  cache.forEach(doc=>Object.freeze(doc));
+  Object.freeze(cache);
+  return cache;
 }

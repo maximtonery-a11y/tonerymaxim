@@ -11,6 +11,7 @@ const normalize = (value: unknown) => String(value || '')
  */
 export function forbidsCartMutation(value: unknown) {
   const text = normalize(value);
+  if (/\bbez\s+(?:(?:mojho|nasho|vyslovneho|dalsieho)\s+){0,3}(?:suhlasu|potvrdenia|povolenia)\b/.test(text)) return true;
   // Machine-readable/action wording is used by audits and integrations as
   // well as by customers. A ban on any shopping action must win even when
   // the message does not literally contain the word "košík".

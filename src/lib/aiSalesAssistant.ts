@@ -1,3 +1,4 @@
+import { directGuide } from './ai-grounding/service-guides.ts';
 import { productPageYield } from './ai-page-yield.ts';
 import { isGeneralProductTypeComparison } from './ai-product-type-question.ts';
 import { isDeliveredButMissingQuestion } from './ai-order-question.ts';
@@ -545,19 +546,28 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
 
   // Jednoznačné obchodné témy routujeme priamo, aby ich všeobecné slová ako „nákup“ neprebili.
   const normalizedMessage = normalize(originalMessage);
-  // Model-first for bounded educational questions. On any failure, continue
-  // through the existing deterministic routes without changing commerce state.
-  if(process.env.OPENAI_PRIMARY_ENABLED==='1'&&!hasProductCodeOrModel(originalMessage)&&!isContextualProductFollowUp){
-    const {primaryAdvice}=await import('./ai-grounding/primary-advice.ts');
-    const generated=await primaryAdvice(originalMessage,page,history);
-    if(generated)return {answer:generated.answer,products:[],groups:[],intent:'support',confidence:generated.confidence,unanswered:false,source:'openai-primary-advice'};
+  const primary=process.env.OPENAI_PRIMARY_ENABLED==='1';
+  if(!hasProductCodeOrModel(originalMessage)&&!isContextualProductFollowUp){
+    const guide=directGuide(originalMessage);
+    if(primary){
+      const {primaryAdvice,primaryAdviceEligible}=await import('./ai-grounding/primary-advice.ts');
+      if(!guide && !history.length && primaryAdviceEligible(originalMessage)){
+        const generated=await primaryAdvice(originalMessage,page,history);
+        if(generated)return {answer:generated.answer,products:[],groups:[],intent:'support',confidence:generated.confidence,unanswered:false,source:'openai-primary-advice'};
+      } else {
+        const {composeVerifiedAdvice}=await import('./ai-grounding/conversation-composer.ts');
+        const result=await composeVerifiedAdvice(originalMessage,history,guide?.id);
+        if(result) return result;
+      }
+    }
+    if(guide) return {answer:guide.answer,products:[],groups:[],intent:guide.intent,faq:guide.id,confidence:1,unanswered:false};
   }
   if (isGeneralProductTypeComparison(rawMessage)) {
     const comparison = aiKnowledge.find((item) => item.id === 'kompatibilny-original-renovovany');
     if (comparison) {
       // Only a non-procedural comparison can be reordered. All verified
       // statements remain verbatim; no price, product or cart data is sent.
-      if (process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1') {
+      if (!primary && process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1') {
         try {
           const { prioritizeDiagnosticAdvice } = await import('./ai-grounding/prioritize-advice.ts');
           const ordered = await prioritizeDiagnosticAdvice('', comparison.answer);
@@ -956,7 +966,7 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
     if (technical) {
       // Experimental prose only for general printer technology explanations.
       // Price calculations, purchase recommendations and repair steps stay local.
-      if (process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1' &&
+      if (!primary && process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1' &&
           technical.id === 'typy-tlaciarni-prehlad' &&
           !hasProductCodeOrModel(originalMessage) &&
           !/\b(?:cen\w*|kolko|kup\w*|objedn\w*|zlav\w*|sklad\w*|pasuje|kompatibil\w*|firmware|reset|reklamac\w*|zaruk\w*|oprav\w*)\b/.test(normalizedMessage)) {
@@ -1013,7 +1023,8 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
     };
   }
 
-  const aiResult = await answerWithOpenAi(originalMessage, page, [], history);
+  // Unrestricted prose must never replace a failed structured decision.
+  const aiResult = primary ? null : await answerWithOpenAi(originalMessage, page, [], history);
   if (aiResult) {
     return {
       answer: aiResult.answer,
@@ -1044,13 +1055,6 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
 // Spatne kompatibilny verejny nazov pouzivany technickymi a integracnymi
 // testami. Implementacia zostava na jednom mieste.
 export async function buildAssistantAnswer(message:string,page='',history:AiConversationTurn[]=[]){
-  const local=await buildLocalAssistantAnswer(message,page,history);
-  if(process.env.OPENAI_PRIMARY_ENABLED!=='1'||!('faq' in local)||typeof local.faq!=='string'||('source' in local&&local.source)||('unanswered' in local&&local.unanswered)||('clarification' in local&&local.clarification)||local.products.length||local.groups.length)return local;
-  try{
-    const {composeVerifiedAdvice}=await import('./ai-grounding/conversation-composer.ts');
-    const answer=await composeVerifiedAdvice(local.answer,local.intent,local.faq,message,history);
-    if(answer)return {...local,answer,source:'openai-verified-composition'};
-  }catch{ /* authoritative fallback */ }
-  return local;
+  return buildLocalAssistantAnswer(message,page,history);
 }
 export const answerAiSalesQuestion = buildAssistantAnswer;

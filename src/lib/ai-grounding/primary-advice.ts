@@ -8,7 +8,7 @@ export function primaryAdviceEligible(message:string):boolean{
  return /\b(?:co je|co znamena|aky je rozdiel|aky rozdiel|vysvetli\w*|ako funguje|aka je|ake su typy)\b/.test(n)&&/\b(?:toner\w*|atrament\w*|tlac\w*|valec|valc\w*|kazet\w*|vytaznost\w*|renovac\w*|renovovan\w*)\b/.test(n);
 }
 export function safeEducationalAnswer(value:unknown):value is string[]{
- return Array.isArray(value)&&value.length>=1&&value.length<=4&&value.every(line=>typeof line==='string'&&line.trim().length>0&&line.length<=500&&!/[\d%€<>@]|https?:|www\.|\b(?:sku|firmware|reset|heslo|iban|cvv|cvc)\b/i.test(line));
+ return Array.isArray(value)&&value.length>=1&&value.length<=4&&value.every(line=>typeof line==='string'&&!/\b(?:cen\w*|stoji|sklad\w*|dostupn\w*|zlav\w*|eur\w*|zadarmo|objedn\w*|odosl\w*|doruc\w*|vrati\w*|zaruk\w*|platb\w*|reklam\w*|kosik\w*|potvrd\w*|pasuje|garant\w*|rozober\w*|reset\w*)\b/.test(line.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase())&&line.trim().length>0&&line.length<=500&&!/[\d%€<>@]|https?:|www\.|\b(?:sku|firmware|reset|heslo|iban|cvv|cvc)\b/i.test(line));
 }
 export async function primaryAdvice(message:string,page:string,history:readonly {role:string;content:string}[]){
  if(process.env.OPENAI_PRIMARY_ENABLED!=='1'||!primaryAdviceEligible(message)||history.length)return null;

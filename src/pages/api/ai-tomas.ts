@@ -1,3 +1,4 @@
+import { requestedPair, eligibleOffers } from '../../lib/ai-grounding/offer-match.ts';
 import { isProductPriceQuestion, productPriceQuantityText, productPriceQuantityCount } from '../../lib/ai-commerce/price-question.ts';
 import { priceForQuantity } from "../../lib/ai-commerce/pricing.ts";
 import type { APIRoute } from 'astro';
@@ -91,7 +92,7 @@ export function requestedQuantity(message:string){
   return null;
 }
 function upsertCart(state:any,product:any,quantity:number){const key=String(product.id);const found=state.cart.find((x:any)=>String(x.id)===key||String(x.sku)===String(product.sku));if(found){found.quantity=Math.min(99,Number(found.quantity||1)+quantity);return found.quantity;}const total=Math.min(99,quantity);state.cart.push({id:key,sku:String(product.sku||''),quantity:total});return total;}
-function wantsCompleteSet(message:string){const n=normalized(message);return /\b(?:cmyk|sada|set|komplet)\w*\b/.test(n)||/\b(?:vsetky|styri|4)\b(?:\s+\w+){0,3}\s+\b(?:farb|toner|napln)\w*\b/.test(n);}
+function wantsCompleteSet(message:string){const n=normalized(message);return /\b(?:cmyk|sad(?:a|u|y|ou|e)\b|set|komplet)\w*\b/.test(n)||/\b(?:vsetky|styri|4)\b(?:\s+\w+){0,3}\s+\b(?:farb|toner|napln)\w*\b/.test(n);}
 function wantsHighCapacity(message:string){const n=normalized(message);return /\bvysokokapacit\w*\b|\bhigh[ -]?yield\b|\b(?:crg|tn|clt)[- ]?\d+h\b/.test(n);}
 function chooseCompleteSet(sets:any[],type:string|null,message:string){
   const high=wantsHighCapacity(message);
@@ -146,7 +147,10 @@ export const POST: APIRoute = async ({ request }) => {
     const guidedType=state.pendingQuestion==='product_type'&&/^\s*(?:(?:a|ten|chcem|prosim)\s+)*(?:original\w*|kompatibil\w*|renov\w*|repas\w*)(?:\s+(?:toner\w*|napln\w*|sadu|sada|produkt\w*))*[?.! ]*$/.test(normalized(rawMessage));
     let modelStatus:ConversationAiStatus='skipped';
     let modelRetryAfterSeconds:number|undefined;
-    const contextPlan=guidedQuantity||guidedType?null:await interpretConversation(rawMessage,page,state.conversationHistory,(status,retryAfterSeconds)=>{modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;});
+    // No references to resolve on the first turn. Primary advice already
+    // interprets the question, so avoid a second diagnostic API round trip.
+    const primaryFirst=process.env.OPENAI_PRIMARY_ENABLED==='1'&&!state.conversationHistory.length;
+    const contextPlan=guidedQuantity||guidedType||primaryFirst?null:await interpretConversation(rawMessage,page,state.conversationHistory,(status,retryAfterSeconds)=>{modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;});
     const conversation=applyConversationPlan(rawMessage,state.conversationHistory,fallbackContext,contextPlan);
     const message=conversation.question;
     let identifiedProductSku:string|null=null;
@@ -187,6 +191,20 @@ export const POST: APIRoute = async ({ request }) => {
     const cartMutationForbidden=explicitCartBan||isNonExecutingShoppingRequest(rawMessage);
     const cartBeforeRequest=state.cart.map((item:any)=>({...item}));
     const route = routeCommerceMessage(rawMessage,state,conversation);
+    const pair = !route.intents.includes('HUMAN_ESCALATION') ? requestedPair(rawMessage) : null;
+    const pairedOffers = pair && route.needsProducts ? await searchCommerce(pair.code) : null;
+    if(pair && pairedOffers){
+      if(!pairedOffers.products.some(pair.matches)){
+        const answer='Pri označení '+pair.code+' nemám potvrdenú kompatibilitu s '+pair.model+'. Aký presný model je na štítku tlačiarne?';
+        state.pendingQuestion=null;
+        state.pendingProductQuestion=null;
+        state.currentProductId=null;
+        state.selectedProductId=null;
+        state.lastProductQuery=null;
+        state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:answer}].slice(-20);
+        return respond({ok:true,route,advisor:{answer:[answer],products:[],groups:[],intent:'compatibility',clarification:true,confidence:1,unanswered:false},commerce:null,state,action:{kind:'CLARIFY_PRINTER'}},{headers:{'Cache-Control':'no-store'}});
+      }
+    }
     const discountHelp = !conversation.deliveryPrice && discountHelpAnswer(message,conversation.contextHistory);
     const specificDiscount=discountHelp&&['zlavy-prehlad','mnozstevne-zlavy-tonery','zlava-upresnenie'].includes(discountHelp.faq)&&isProductDiscountQuestion(rawMessage);
     if(discountHelp&&!specificDiscount){
@@ -321,7 +339,7 @@ export const POST: APIRoute = async ({ request }) => {
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:answer}].slice(-20);
       return respond({ok:true,route,advisor:{answer:[answer],products:[],groups:[],intent:'printer_conflict',confidence:1,unanswered:false},commerce:null,state,action:{kind:'CLARIFY_PRINTER'}},{headers:{'Cache-Control':'no-store'}});
     }
-    const needsAdvisor = Boolean(conversation.deliveryCountry) || !(route.needsProducts && isProductPriceQuestion(message)) && !calendarRoute && route.intents.some(x => ['ADVICE','POLICY','HUMAN_ESCALATION','UNKNOWN'].includes(x));
+    const needsAdvisor = Boolean(conversation.deliveryCountry) || !route.needsProducts && !calendarRoute && route.intents.every(i=>['COMPATIBILITY','COLOR_TYPE_FILTER','PRODUCT_COMPARE'].includes(i)) || !(route.needsProducts && isProductPriceQuestion(message)) && !calendarRoute && route.intents.some(x => ['ADVICE','POLICY','HUMAN_ESCALATION','UNKNOWN'].includes(x));
     // Poradenska znalostna vrstva a produktovy nakupca sa nacitavaju oddelene.
     // Bezna produktova otazka tak nedrzi v RAM aj cely poradensky modul.
     const advisorPromise = needsAdvisor ? import('../../lib/aiSalesAssistant.ts').then(({buildAssistantAnswer})=>buildAssistantAnswer(message,page,conversation.deliveryCountry ? [] : conversation.contextHistory as any)) : Promise.resolve({
@@ -331,10 +349,17 @@ export const POST: APIRoute = async ({ request }) => {
     // A single selected offer is stored in the conversation as “SKU: 15048”.
     // Look up the same catalogue identity when the next turn only says “it”.
     const strictSku = explicitSkuFromMessage(rawMessage) || route.productQuery?.match(/^SKU:\s*(\S+)$/i)?.[1];
-    const commercePromise = route.needsProducts && route.productQuery ? searchCommerce(strictSku || route.productQuery) : Promise.resolve(null);
+    const commercePromise = route.needsProducts && route.productQuery ? (pairedOffers ? Promise.resolve(pairedOffers) : searchCommerce(strictSku || route.productQuery)) : Promise.resolve(null);
     const resolved = await Promise.all([advisorPromise,commercePromise]);
     let advisor:any = resolved[0];
     let commerce:any = resolved[1];
+    if(pair && commerce){
+      const exact=commerce.products.filter(pair.matches);
+      commerce={...commerce,products:exact,presentation:{...commerce.presentation,sets:(commerce.presentation?.sets||[]).filter((set:any)=>set.products?.length===1 && pair.matches(set.products[0])),colors:[...new Set(exact.map((p:any)=>p.color))]}};
+      if(!hasExplicitCartAddCommand(rawMessage) && exact.length && route.intents.includes('COMPATIBILITY')){
+        advisor={...advisor,answer:['Pri '+pair.code+' máme potvrdený model '+pair.model+' pri produktoch uvedených nižšie.'],products:[],groups:[],unanswered:false,intent:'compatibility'};
+      }
+    }
     // Verejné API posiela iba skutočné katalógové sady. Virtuálne kombinácie
     // BK+C+M+Y nesmú zostať ani ako skryté dáta pre starší alebo budúci klient.
     if(commerce?.presentation){
@@ -379,7 +404,15 @@ export const POST: APIRoute = async ({ request }) => {
     const needsHandoff=wantsHuman||advisor?.unanswered===true;
     if(wantsHuman)advisor={...advisor,answer:['Samozrejme, môžete sa obrátiť na kolegu z našej podpory. Vyplňte telefón alebo e-mail vo formulári nižšie. Po jeho odoslaní dostane vašu otázku aj doterajší rozhovor, aby ste nemuseli všetko vysvetľovať odznova.'],products:[],groups:[],intent:'handoff',confidence:1,unanswered:false,handoffSuggested:true};
     else if(needsHandoff)advisor={...advisor,handoffSuggested:true};
-    advisor={...advisor,sources:advisorLinks(advisor)};
+    const links=advisorLinks(advisor);
+    if(advisor.source==='openai-verified-composition' && advisor.topics?.length===2){
+      const {findGuide}=await import('../../lib/ai-grounding/service-guides.ts');
+      const other=findGuide(advisor.topics[1]);
+      if(other) for(const link of advisorLinks({faq:other.id,intent:other.intent})){
+        if(!links.some(x=>x.url===link.url)) links.push(link);
+      }
+    }
+    advisor={...advisor,sources:links};
     state.lastIntent=route.intents[0] || 'UNKNOWN';
     const previousQuery=state.lastProductQuery;
     const isNewProduct=Boolean(route.productQuery&&previousQuery&&normalized(route.productQuery)!==normalized(previousQuery)&&route.intents.some(x=>['PRODUCT_SEARCH','PRINTER_SEARCH'].includes(x)));
@@ -552,7 +585,7 @@ export const POST: APIRoute = async ({ request }) => {
     // Opt-in lab evaluation: only public catalogue data, never cart, account,
     // free-form customer text or history. Output does not affect the customer.
     let productModelStatus: 'skipped'|'ok'|'unavailable'|'rejected' = 'skipped';
-    if(process.env.OPENAI_PRODUCT_SHADOW_ENABLED==='1'&&!action&&!cartMutationForbidden&&!needsHandoff&&!calendarRoute&&route.needsProducts&&commerce?.products?.length){
+    if(process.env.OPENAI_PRODUCT_SHADOW_ENABLED==='1'&&process.env.OPENAI_PRODUCT_RECOMMENDATION_ENABLED!=='1'&&!action&&!cartMutationForbidden&&!needsHandoff&&!calendarRoute&&route.needsProducts&&commerce?.products?.length){
       try {
         const facts=productFacts(commerce.products, route.productQuery || '');
         if(facts.length){
@@ -563,13 +596,13 @@ export const POST: APIRoute = async ({ request }) => {
       } catch { productModelStatus='unavailable'; }
     }
     // Optional model recommendation; the server renders verified facts only.
-    if(process.env.OPENAI_PRODUCT_RECOMMENDATION_ENABLED==='1'&&!action&&!cartMutationForbidden&&!needsHandoff&&!calendarRoute&&!missingCompatibility.length&&route.needsProducts&&commerce?.products?.length>1&&route.intents.every(i=>['PRODUCT_SEARCH','PRINTER_SEARCH','COMPATIBILITY','ADVICE'].includes(i))&&/\b(?:odporuc\w*|porad\w*|najvyhodnejs\w*)\b/.test(n)&&!/\b(?:zlav\w*|cen\w*|kolko|kup\w*|objedn\w*)\b/.test(n)){
+    if(process.env.OPENAI_PRODUCT_RECOMMENDATION_ENABLED==='1'&&!action&&!cartMutationForbidden&&!needsHandoff&&!calendarRoute&&!missingCompatibility.length&&route.needsProducts&&commerce?.products?.length>1&&route.intents.every(i=>['PRODUCT_SEARCH','PRINTER_SEARCH','COMPATIBILITY','ADVICE','COLOR_TYPE_FILTER'].includes(i))&&/\b(?:odporuc\w*|porad\w*|najvyhodnejs\w*)\b/.test(n)&&!/\b(?:zlav\w*|cen\w*|kolko|kup\w*|objedn\w*)\b/.test(n)){
       try{
-        const eligible=commerce.products.filter((p:any)=>p.stock_status==='instock'&&p.purchasable===true);
+        const eligible=eligibleOffers(commerce.products, commerce.source==='printer' ? route.productQuery||'' : '');
         const facts=productFacts(eligible,route.productQuery||'');
         const {recommendVerifiedProduct}=await import('../../lib/ai-grounding/product-recommendation.ts');
         const sku=await recommendVerifiedProduct(facts);
-        const recommended=eligible.find((p:any)=>p.sku===sku);
+        const recommended=eligible.find(p=>p.sku===sku);
         if(recommended)advisor={...advisor,answer:[...(advisor.answer||[]),'Z dostupných možností odporúčam: '+recommended.name+'. Aktuálna cena: '+recommended.price.toFixed(2).replace('.',',')+' € za kus.'],source:'openai-verified-recommendation'};
       }catch{ /* preserve original response */ }
     }

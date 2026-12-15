@@ -7,6 +7,18 @@ export type AiAdvisorLink = { label: string; url: string };
 export function advisorLinks(advisor: { intent?: unknown; faq?: unknown; sources?: unknown } | null | undefined): AiAdvisorLink[] {
   const intent = String(advisor?.intent || '');
   const faq = String(advisor?.faq || '');
+  const guideLinks = new Map<string, [string,string]>([
+    ['strazca-vymeny',['Strážca výmeny tonera','/toner-bez-starosti']],
+    ['opakovat-objednavku',['Moje objednávky','/ucet/objednavky']],
+    ['potvrdenie-chyba',['Kontaktovať nás','/kontakt']],
+    ['metodika-kompatibility',['Ako overujeme kompatibilitu','/ako-overujeme-kompatibilitu']],
+    ['hladat-fotkou',['Hľadať fotkou','/hladat-fotkou']],
+    ['vytaznost-kazety',['Výťažnosť tonera','/poradna/co-znamena-vytaznost-tonera']],
+    ['xl-kapacita',['Štandardná alebo XL náplň','/poradna/standardny-alebo-xl-toner']],
+    ['patent-free',['Renovované tonery a Patent Free','/poradna/renovovany-toner-vyhody-a-obmedzenia']],
+  ]);
+  const link=guideLinks.get(faq);
+  if(link) return [{label:link[0],url:link[1]}];
   if (faq === 'hp-plus-nastavenie') return [{ label: HP_TONER_HELP_LABEL, url: HP_TONER_HELP_PATH }];
 
   if (intent === 'calendar_overview' && Array.isArray(advisor?.sources)) {
