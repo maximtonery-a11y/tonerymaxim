@@ -595,3 +595,25 @@ test('The product page and three AI feeds share declared facts without borrowing
     assert.ok(body.indexOf(summary) < body.indexOf('Podrobný text'));
   }
 });
+
+test('Repeated OEM projections are removed in JSON-LD, XML and both CSVs without splitting multi-word codes', async () => {
+  const { displayOemCodes } = await import('../src/lib/catalog-offer-facts.ts');
+  const { productJsonLd } = await import('../src/lib/seo.ts');
+  const { buildGptCatalog } = await import('../src/lib/gpt-catalog.ts');
+  for (const list of ['W2190X', 'W2190X, W2191X, W2192X, W2193X', '0455B002, C-EXV 21Y', '14N1068B (No. 100XL)']) {
+    const tokens = list.replaceAll(', ', ' ');
+    const item = product({oem_codes: [list, tokens, tokens].join(' ')});
+    assert.equal(displayOemCodes(item), list);
+    const json = productJsonLd(ORIGIN, item) as any;
+    assert.equal(json.additionalProperty[0].value, list);
+    const xml = buildAiProductFeed([item], GENERATED_AT);
+    assert.ok(xml.includes('<tm:oem_codes>' + list + '</tm:oem_codes>'));
+    for (const output of [xml, buildChatGptProductFeed([item]).body, (await buildGptCatalog([item], GENERATED_AT)).body]) {
+      assert.ok(output.includes('Nahrádza OEM: ' + list + '.'));
+      assert.ok(!output.includes('Nahrádza OEM: ' + list + ' ' + tokens));
+    }
+  }
+  for (const value of ['C-EXV 21Y C-EXV 21M', 'CRG-075 CRG-075H', 'W2190A W2190X W2190A', '00121 00122']) {
+    assert.equal(displayOemCodes(product({oem_codes:value})), value);
+  }
+});

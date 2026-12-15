@@ -121,3 +121,12 @@ test('Tomáš reads published delivery terms and support commitments without tem
   assert.match(copy('/o-nas'), /Po dohode o výmene/);
   assert.doesNotMatch(copy('/o-nas'), /\{service\./);
 });
+
+test('combined delivery and email question keeps the response deadline separate from phone hours', async () => {
+  const refs = await chatSources('Ak objednám v pracovný deň o 10.00 skladový toner HP W2190X a zaplatím kartou, kedy ho odošlete? Môžem si ho dať do AlzaBoxu a dokedy odpoviete na e-mail?', [], '/', true);
+  assert.ok(refs.some(r => r.text.includes('AlzaBox')));
+  assert.ok(refs.some(r => r.text.includes('15:00') && r.text.includes('odoslaní')));
+  const contact = refs.find(r => r.faq === 'kontakt');
+  assert.match(contact?.text || '', /Telefonicky.*9:00 do 15:00/);
+  assert.match(contact?.text || '', /info@tonerymaxim.sk.*najneskôr do 24 hodín/);
+});

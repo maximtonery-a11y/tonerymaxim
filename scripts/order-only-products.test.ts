@@ -21,6 +21,7 @@ test('kladný sklad zostáva skladom', () => {
 test('množstvo nad sklad sa nezablokuje a zobrazí rozdelené dodanie', () => {
   const product = { price: 69.36, stock_status: 'instock', stock_quantity: 1 };
   assert.equal(orderFulfilmentText(product, 1), 'Skladom 1 ks');
+  assert.equal(orderFulfilmentText(product, 2), '1 ks skladom · zostávajúci 1 ks dodáme do 3–10 pracovných dní');
   assert.equal(orderFulfilmentText(product, 3), '1 ks skladom · zostávajúce 2 ks dodáme do 3–10 pracovných dní');
 });
 

@@ -45,5 +45,6 @@ export function orderFulfilmentText(product: ProductLike, requestedQuantity: unk
 
   if (stock <= 0) return `${requested} ks na objednávku · dodanie 3–10 pracovných dní`;
   if (requested <= stock) return `Skladom ${stock} ks`;
+  if (requested - stock === 1) return `${stock} ks skladom · zostávajúci 1 ks dodáme do 3–10 pracovných dní`;
   return `${stock} ks skladom · zostávajúce ${requested - stock} ks dodáme do 3–10 pracovných dní`;
 }
