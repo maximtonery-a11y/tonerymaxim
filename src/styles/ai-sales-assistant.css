@@ -319,6 +319,10 @@
 
 .tm-ai-msg p { margin: 0 0 9px; }
 .tm-ai-msg p:last-child { margin-bottom: 0; }
+.tm-ai-msg .tm-ai-table { max-width: 100%; overflow-x: auto; margin: 8px 0; }
+.tm-ai-table table { width: 100%; border-collapse: collapse; font-size: inherit; color: inherit; }
+.tm-ai-table th, .tm-ai-table td { padding: 6px 8px; border: 1px solid var(--tm-ai-line); text-align: left; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+.tm-ai-table th { background: #eef5ff; color: #17365f; }
 
 .tm-ai-msg--bot {
   align-self: flex-start;
