@@ -73,11 +73,17 @@ test('unsupported references, extra actions, prices and made-up links are reject
   for(const extra of [{action:'ADD_TO_CART'},{source:4},{evidence:'Neexistujúce tvrdenie'}])assert.equal(check(evidence,extra),null);
   for(const q of ['Pridaj TN-2421','Moje heslo je abc','Platba kartou na účet SK12 1234 5678 9012 3456 7890','Potvrď platbu','Môj email je klient@example.org'])assert.equal(conversationalQuestion(q),false);
 });
-test('invalid input from model or outage falls back locally without retry or cart action',async()=>{
+test('rejected content is disclosed and an outage can still show a verified FAQ without a cart action',async()=>{
   for(const fn of [()=>({parts:[{source:90,evidence:'Zlý zdroj',text:'Doprava zdarma.'}]}),()=>{throw Error('offline')}]){
     requests.length=0;generate=fn;
     const d=await ask('Ako funguje strážca výmeny tonera?');
-    assert.equal(d.advisor.faq,'strazca-vymeny');
+    if(d.conversation.modelStatus==='invalid_response'){
+      assert.equal(d.advisor.source,'ai-unavailable');
+      assert.doesNotMatch(d.advisor.answer.join(' '),/Doprava zdarma/);
+    }else{
+      assert.equal(d.conversation.modelStatus,'network_error');
+      assert.equal(d.advisor.faq,'strazca-vymeny');
+    }
     assert.equal(requests.length,1);assert.equal(d.action,null);assert.deepEqual(d.state.cart,[]);
   }
 });

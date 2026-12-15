@@ -774,7 +774,10 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       if(d.commerce?.products?.length||shoppingAction){state.mode='shop';setExperience('shop');}
       else autoPanelSize('advice');
       state.commerceState=d.state||state.commerceState; state.history=Array.isArray(d.state?.history)?d.state.history.slice(-20):state.history;
-      loading.innerHTML=textToHtml(d.advisor?.answer||'');
+      const origin=d.conversation?.naturalChat;
+      const label=origin==='answered'?'OpenAI':origin==='product'?'OpenAI · údaje ToneryMAXIM':
+        origin==='fallback'&&d.advisor?.source!=='ai-unavailable'?'Záložný režim · údaje ToneryMAXIM':'';
+      loading.innerHTML=textToHtml(d.advisor?.answer||'')+(label?'<small class="tm-ai-origin">'+label+'</small>':'');
       trackEvent('answer',{intent:d.advisor?.intent||'',unanswered:Boolean(d.advisor?.unanswered)});
       if(d.advisor?.handoffSuggested===true||d.action?.kind==='OPEN_HANDOFF')openHandoff(question,d.action?.reason||'customer_request');
       if(d.commerce?.products?.length)renderCommerceResults(d.commerce,{target:loading});

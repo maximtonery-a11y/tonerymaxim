@@ -94,7 +94,7 @@ test('model chooses its own search terms and cites the store result',async()=>{
   };
   const d=await ask('Ako je to s tým upozornením?');
   assert.equal(requests.length,2);
-  assert.deepEqual(requests[0].tools.map((t:any)=>t.name),['search_tonerymaxim','find_products']);
+  assert.deepEqual(requests[0].tools.map((t:any)=>t.name),['search_tonerymaxim','compare_printing_costs','find_products']);
   assert.ok(requests.every(r=>!r.store&&!r.parallel_tool_calls));
   assert.equal(requests[1].tool_choice,'none');
   assert.equal(requests[1].input.at(-1).call_id,'abc');
