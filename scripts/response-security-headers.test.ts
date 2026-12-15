@@ -14,6 +14,8 @@ const outfile = join(temporary, 'middleware.mjs');
 await build({
   entryPoints: ['src/middleware.ts'], outfile, bundle: true,
   platform: 'node', format: 'esm', packages: 'external',
+  // Match Vite's text imports for the public knowledge worker (.astro?raw).
+  loader: { '.astro': 'text' },
   define: { 'import.meta.env': '{}' }, logLevel: 'silent',
   plugins: [{ name: 'astro-middleware-test-adapter', setup(builder) {
     builder.onResolve({ filter: /^astro:middleware$/ }, () => ({ path: 'middleware', namespace: 'test' }));
