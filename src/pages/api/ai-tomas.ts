@@ -241,17 +241,19 @@ export const POST: APIRoute = async ({ request }) => {
         }
       }
       if(data.state)data.state.conversationHistory=conversationArchive([...state.conversationHistory,...data.state.history.slice(-2)]);
-      return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:chat||read||conversation!==fallbackContext?'model':'rules',aiEnabled:attemptedChat||isConversationAiEnabled(),modelStatus,...(attemptedChat?{naturalChat:read?'product':chat?'answered':'fallback'}:{}),...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
+      return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:chat||read||conversation!==fallbackContext?'model':'rules',aiEnabled:attemptedChat||isConversationAiEnabled(),modelStatus,...(attemptedChat?{naturalChat:data.advisor?.source==='ai-unavailable'?'fallback':read?'product':chat?'answered':'fallback'}:{}),...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
     };
-    // Never hand a rejected model response to the old sales scripts.
-    // Keep an explicit outage distinguishable from ordinary conversation.
-    if(attemptedChat&&!result&&['invalid_response','incomplete_response','refusal'].includes(modelStatus)){
-      const message='Odpoveď AI sa nepodarilo overiť. Skúste otázku poslať ešte raz.';
+    // Rejected text cannot be replaced with scripted dialogue.
+    const unavailable=()=>{
+      const message=['invalid_response','incomplete_response','refusal'].includes(modelStatus)
+        ? 'Odpoveď AI sa nepodarilo overiť. Skúste otázku poslať ešte raz.'
+        : 'AI je dočasne nedostupná. Skúste správu poslať znova o chvíľu.';
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:message}].slice(-20);
       return respond({ok:true,route:{intents:['ADVICE'],needsProducts:false,productQuery:null},
         advisor:{source:'ai-unavailable',answer:[message],products:[],groups:[],intent:'support',sources:[]},
         commerce:null,state,action:null},{headers:{'Cache-Control':'no-store'}});
-    }
+    };
+    if(attemptedChat&&!result&&['invalid_response','incomplete_response','refusal'].includes(modelStatus))return unavailable();
     if(chat){
       // A conversation never authorizes or confirms an earlier cart prompt.
       state.pendingQuestion=null;state.pendingProductQuestion=null;state.selectedProductId=null;
@@ -295,7 +297,7 @@ export const POST: APIRoute = async ({ request }) => {
     const route = routeCommerceMessage(rawMessage,state,conversation);
     const pair = !route.intents.includes('HUMAN_ESCALATION') ? requestedPair(rawMessage) : null;
     const pairedOffers = pair && route.needsProducts ? await searchCommerce(pair.code) : null;
-    if(pair && pairedOffers){
+    if(!read&&pair&&pairedOffers){
       if(!pairedOffers.products.some(pair.matches)){
         const answer='Pri označení '+pair.code+' nemám potvrdenú kompatibilitu s '+pair.model+'. Aký presný model je na štítku tlačiarne?';
         state.pendingQuestion=null;
@@ -336,14 +338,14 @@ export const POST: APIRoute = async ({ request }) => {
       : read?.operation==='price'||quantityPriceQuestion
       ? await productQuantityPriceAnswer(rawMessage,page,state,conversation.productQuery,quantity,invalidCount)
       : await productContextAnswer(message,page,state,route,conversationalReference);
+    if(read&&!contextAnswer){diagnose('invalid_response');return unavailable();}
     if(contextAnswer){
       const {product,advisor}=contextAnswer;
-      if(result&&'compose' in result&&product){
+      if(result&&'compose' in result){
         const composed=await result.compose(advisor.answer);
-        if(composed){
-          advisor.answer=composed.answer;
-          advisor.sources=[...advisor.sources,...composed.sources.filter(link=>!advisor.sources.some(s=>s.url===link.url))];
-        }
+        if(!composed){diagnose('invalid_response');return unavailable();}
+        advisor.answer=composed.answer;
+        advisor.sources=[...advisor.sources,...composed.sources.filter(link=>!advisor.sources.some(s=>s.url===link.url))];
       }
       identifiedProductSku=product?.sku||null;
       state.currentProductId=product?String(product.id):null;
