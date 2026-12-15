@@ -1,3 +1,4 @@
+import { groundedCount } from '../../lib/ai-grounding/product-reader.ts';
 import { naturalEnabled } from '../../lib/ai-grounding/chat-config.ts';
 import { requestedPair, eligibleOffers } from '../../lib/ai-grounding/offer-match.ts';
 import { isProductPriceQuestion, productPriceQuantityText, productPriceQuantityCount } from '../../lib/ai-commerce/price-question.ts';
@@ -19,7 +20,7 @@ import { customerProductLabel } from '../../lib/ai-product-label.ts';
 import { productContextAnswer, productDeliveryAnswer, productDiscountAnswer, productQuantityPriceAnswer } from '../../lib/ai-commerce/product-context.ts';
 import { isProductDiscountQuestion } from '../../lib/ai-commerce/discount-question.ts';
 import { discountHelpAnswer } from '../../lib/ai-discount-help.ts';
-import { resolveConversationContext, conversationProductPage, conversationArchive } from '../../lib/ai-conversation-context.ts';
+import { resolveConversationContext, conversationProductReference, conversationProductPage, conversationArchive } from '../../lib/ai-conversation-context.ts';
 import { interpretConversation, applyConversationPlan, isConversationAiEnabled, type ConversationAiStatus } from '../../lib/openai-conversation.ts';
 
 export const prerender = false;
@@ -155,34 +156,45 @@ export const POST: APIRoute = async ({ request }) => {
       /^(?:(?:a|ako|mozem|viem|da sa)\s+)*(?:(?:ho|to|strazcu|upozornenie|pripomienku)\s+)?(?:vypnut|vypnem|zrusit|zrusim)(?:\s+skor)?[?.! ]*$/.test(normalized(rawMessage));
     const chatEnabled=naturalEnabled();
     const primaryFirst=(chatEnabled||process.env.OPENAI_PRIMARY_ENABLED==='1')&&!state.conversationHistory.length;
-    // Try one read-only, web-grounded conversation turn. Shopping, account
-    // actions and unresolved selections always keep the existing router.
-    const selectionAtStart=state.selectedProductId;
-    const chatCandidate=chatEnabled &&
-      !state.pendingQuestion && !state.pendingProductQuestion && !state.selectedProductId &&
-      !fallbackContext.productQuery && !fallbackContext.deliveryCountry && !fallbackContext.deliveryPrice &&
-      !fallbackContext.orderNumber && !fallbackContext.explicitProductReturn &&
-      !['calendar','discount','legal','order'].includes(fallbackContext.topic||'') &&
-      !(fallbackContext.topic==='product' && (state.currentProductId||state.lastProductQuery||state.currentPrinter)) &&
-      !conversationProductPage(page) && !isCalendarQuery(rawMessage) &&
-      !requestedPair(rawMessage) && !isProductPriceQuestion(rawMessage) &&
-      !/\b(?:cesk\w*|brno|praha|cz|cr|zahranic\w*|do rakuska|do nemecka)\b/.test(normalized(rawMessage));
-    const chatRoute=chatCandidate?routeCommerceMessage(rawMessage,state,fallbackContext):null;
-    const chatEngine=chatRoute && !chatRoute.productQuery && !chatRoute.needsProducts &&
-      chatRoute.intents.every(i=>['ADVICE','POLICY','UNKNOWN','PRODUCT_COMPARE','COLOR_TYPE_FILTER','COMPATIBILITY'].includes(i))
-      ? await import('../../lib/ai-grounding/natural-chat.ts') : null;
+    // The local router has no vote on conversational intent. Only protect
+    // transactions, private operations and a requested human hand-off.
+    const operations=chatEnabled?routeCommerceMessage(rawMessage,state,fallbackContext):null;
+    const protectedAction=guidedQuantity||guidedType||fallbackContext.orderNumber||
+      operations?.intents.some(i=>['CART','CHECKOUT','ORDER_REPEAT','HUMAN_ESCALATION'].includes(i));
+    const chatEngine=chatEnabled&&!protectedAction?await import('../../lib/ai-grounding/natural-chat.ts'):null;
     const useChat=chatEngine?.conversationalQuestion(rawMessage);
+    let publicCatalog:Awaited<ReturnType<typeof searchCommerce>>|null=null;
+    let catalogQuery='';
+    const findOffers=async(query:string)=>{
+      const matches=await searchCommerce(query);
+      const pair=requestedPair(rawMessage);
+      const available=matches.products.filter((p:any)=>p.purchasable===true&&p.stock_status==='instock'&&
+        (p.stock_quantity==null||p.stock_quantity>0)&&p.compatible_printers?.length&&(!pair||pair.matches(p)));
+      publicCatalog=pair?{...matches,products:available,presentation:{isColorPrinter:false,sets:[],colors:[]}}:matches;
+      catalogQuery=query;
+      return productFacts(available,query).map(row=>JSON.parse(row)).filter(p=>p.url);
+    };
     const diagnose=(status:ConversationAiStatus,retryAfterSeconds?:number)=>{
       modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;
     };
-    let chat=useChat ? await chatEngine!.naturalChat(rawMessage,page,state.history,diagnose) : null;
-    let attemptedChat=Boolean(useChat);
+    // Prefetch a named item as optional context. Only an offer referenced
+    // by OpenAI can display product cards. Other lookups are tool driven.
+    const explicitQuery=conversationProductReference(rawMessage);
+    const offers=useChat&&explicitQuery?await findOffers(operations?.productQuery||explicitQuery).catch(()=>[]):[];
+    const result=useChat ? await chatEngine!.naturalChat(rawMessage,page,state.conversationHistory,diagnose,offers,findOffers) : null;
+    const read=result&&'read' in result?result.read:null;
+    const chat=result&&'answer' in result?result:null;
+    const attemptedChat=Boolean(useChat);
     const contextPlan=useChat||guidedQuantity||guidedType||primaryFirst||reminderFollowup?null:await interpretConversation(rawMessage,page,state.conversationHistory,diagnose);
-    const conversation=applyConversationPlan(rawMessage,state.conversationHistory,fallbackContext,contextPlan);
+    const conversation=read?{...fallbackContext,topic:'product' as const,relation:'follow_up' as const,
+      productQuery:read.target.reference,deliveryPrice:read.operation==='delivery',resetSelection:false,
+      explicitProductReturn:false,question:rawMessage}:applyConversationPlan(rawMessage,state.conversationHistory,fallbackContext,contextPlan);
+    const catalog=publicCatalog as Awaited<ReturnType<typeof searchCommerce>>|null;
+    const cited=chat&&catalog?catalog.products.filter((p:any)=>chat.sources.some(s=>s.url===p.url)):[];
     const message=conversation.question;
     let identifiedProductSku:string|null=null;
     const respond=(data:any,init?:ResponseInit)=>{
-      const topic=data.advisor?.intent==='loyalty'?'discount':conversation.topic;
+      const topic=cited.length?'product':data.advisor?.intent==='loyalty'?'discount':conversation.topic;
       // Persist the actual resolved topic with both turns. Subsequent messages
       // must not reclassify an elliptical return-postage question as shopping.
       const sku=data.action?.product?.sku||identifiedProductSku||(data.commerce?.products?.length===1?data.commerce.products[0].sku:null);
@@ -197,14 +209,26 @@ export const POST: APIRoute = async ({ request }) => {
         const productPage=conversationProductPage(page);if((topic==='product'||data.advisor?.faq==='product-discounts')&&productPage&&sku)turn.productPage=productPage;
       }
       if(data.state)data.state.conversationHistory=conversationArchive([...state.conversationHistory,...data.state.history.slice(-2)]);
-      return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:chat||conversation!==fallbackContext?'model':'rules',aiEnabled:attemptedChat||isConversationAiEnabled(),modelStatus,...(attemptedChat?{naturalChat:chat?'answered':'fallback'}:{}),...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
+      return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:chat||read||conversation!==fallbackContext?'model':'rules',aiEnabled:attemptedChat||isConversationAiEnabled(),modelStatus,...(attemptedChat?{naturalChat:read?'product':chat?'answered':'fallback'}:{}),...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
     };
-    if(chat && chatRoute){
-      state.lastIntent=chatRoute.intents[0]||'ADVICE';
+    if(chat){
+      // A conversation never authorizes or confirms an earlier cart prompt.
+      state.pendingQuestion=null;state.pendingProductQuestion=null;state.selectedProductId=null;
+      state.checkoutDraft={...state.checkoutDraft,guidedQuantity:null,guidedSet:null,printerConflict:null};
+      state.lastIntent=cited.length?'PRODUCT_SEARCH':'ADVICE';
+      if(cited.length){
+        state.lastProductQuery=catalogQuery;
+        state.currentProductId=cited.length===1?String(cited[0].id):null;
+        identifiedProductSku=cited.length===1?cited[0].sku:null;
+        state.currentPrinter=catalog?.source==='printer'?catalogQuery:null;
+        state.currentColor=null;state.currentType=null;
+      }
+      const chatRoute={intents:[state.lastIntent],productQuery:cited.length?catalogQuery:null,needsProducts:!!cited.length};
+      const commerce=cited.length&&catalog?{...catalog,queryLabel:customerProductLabel(catalogQuery,rawMessage,catalog.source,catalog.products)}:null;
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:chat.answer.join(' ')}].slice(-20);
-      return respond({ok:true,route:chatRoute,advisor:chat,commerce:null,state,action:null},{headers:{'Cache-Control':'no-store'}});
+      return respond({ok:true,route:chatRoute,advisor:chat,commerce,state,action:null},{headers:{'Cache-Control':'no-store'}});
     }
-    if(reminderFollowup){
+    if(!read&&reminderFollowup){
       const answer=['Áno. V účte otvorte Moje tlačiarne a pri danej tlačiarni kliknite na „Vypnúť strážcu“. Ďalšie upozornenia prestanú chodiť. Uložená tlačiareň aj história zostanú zachované.'];
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:answer[0]}].slice(-20);
       return respond({ok:true,route:{intents:['ADVICE'],productQuery:null,needsProducts:false},advisor:{answer,products:[],groups:[],intent:'account',faq:'strazca-vypnut',confidence:1,unanswered:false,sources:[{label:'Moje tlačiarne',url:'/ucet/tlaciarne'}]},commerce:null,state,action:null},{headers:{'Cache-Control':'no-store'}});
@@ -215,7 +239,7 @@ export const POST: APIRoute = async ({ request }) => {
       state.checkoutDraft={...state.checkoutDraft,guidedQuantity:null,guidedSet:null,printerConflict:null};
       if(conversation.topic==='product'||conversation.topic==='calendar'||!conversation.topic){state.currentProductId=null;state.lastProductQuery=null;state.currentPrinter=null;}
     }
-    if(conversation.productQuery){
+    if(!read&&conversation.productQuery){
       if(conversation.explicitProductReturn){state.currentProductId=null;state.selectedProductId=null;state.currentType=null;state.currentColor=null;state.pendingQuestion=null;state.pendingProductQuestion=null;}
       state.lastProductQuery=conversation.productQuery;
     }
@@ -242,7 +266,7 @@ export const POST: APIRoute = async ({ request }) => {
         return respond({ok:true,route,advisor:{answer:[answer],products:[],groups:[],intent:'compatibility',clarification:true,confidence:1,unanswered:false},commerce:null,state,action:{kind:'CLARIFY_PRINTER'}},{headers:{'Cache-Control':'no-store'}});
       }
     }
-    const discountHelp = !conversation.deliveryPrice && discountHelpAnswer(message,conversation.contextHistory);
+    const discountHelp = !read && !conversation.deliveryPrice && discountHelpAnswer(message,conversation.contextHistory);
     const specificDiscount=discountHelp&&['zlavy-prehlad','mnozstevne-zlavy-tonery','zlava-upresnenie'].includes(discountHelp.faq)&&isProductDiscountQuestion(rawMessage);
     if(discountHelp&&!specificDiscount){
       // Discount instructions are factual service answers even on a toner
@@ -257,20 +281,30 @@ export const POST: APIRoute = async ({ request }) => {
     const conversationalReference=conversation.explicitProductReturn||conversation.topic==='product'&&conversation.relation!=='new'&&!/\b(?:tento|tato|tieto|tuto|uvedeny|uvedena)\b/.test(normalized(message))?conversation.productQuery:null;
     const quoteNumber=(text:string)=>requestedQuantity(text)||requestedQuantity(normalized(text).match(/\b(?:jeden|jednu|jedno|dva|dve|tri|styri|pat)\s+(?:ks|kus\w*)\b/)?.[0]||'');
     const quantityText=productPriceQuantityText(rawMessage);
-    const quantity=quoteNumber(quantityText)||conversation.quoteQuantity||conversation.contextHistory.filter(turn=>turn.role==='user').reverse().map(turn=>turn.productQuantity||quoteNumber(productPriceQuantityText(turn.content))).find(Boolean)||1;
+    const explicitCount=quoteNumber(quantityText);
+    const invalidModelCount=read?.quantity!=null&&!explicitCount&&!groundedCount(rawMessage,read.quantity);
+    const quantity=explicitCount||(read?(read.quantity??read.target.quantity??1):undefined)||conversation.quoteQuantity||conversation.contextHistory.filter(turn=>turn.role==='user').reverse().map(turn=>turn.productQuantity||quoteNumber(productPriceQuantityText(turn.content))).find(Boolean)||1;
     const quantityPriceQuestion=isProductPriceQuestion(rawMessage)&&!hasExplicitCartAddCommand(rawMessage)&&productPriceQuantityCount(rawMessage)<=1;
-    const contextAnswer = specificDiscount
+    const invalidCount=hasInvalidRequestedQuantity(quantityText)||invalidModelCount;
+    const contextAnswer = read && (read.operation==='stock'||read.operation==='capacity'||read.operation==='printers')
+      ? await productContextAnswer(rawMessage,page,state,route,read.target.reference,read.operation)
+      : read?.operation==='discounts'||specificDiscount
       ? await productDiscountAnswer(rawMessage,page,state,conversation.productQuery)
       : conversation.deliveryPrice
-      ? await productDeliveryAnswer(rawMessage,page,state,conversation.productQuery,quantity,hasInvalidRequestedQuantity(rawMessage)||productPriceQuantityCount(rawMessage)>1)
-      : quantityPriceQuestion
-      ? await productQuantityPriceAnswer(rawMessage,page,state,conversation.productQuery,quantity,hasInvalidRequestedQuantity(quantityText))
+      ? await productDeliveryAnswer(rawMessage,page,state,conversation.productQuery,quantity,invalidModelCount||hasInvalidRequestedQuantity(rawMessage)||productPriceQuantityCount(rawMessage)>1)
+      : read?.operation==='price'||quantityPriceQuestion
+      ? await productQuantityPriceAnswer(rawMessage,page,state,conversation.productQuery,quantity,invalidCount)
       : await productContextAnswer(message,page,state,route,conversationalReference);
     if(contextAnswer){
       const {product,advisor}=contextAnswer;
+      if(result&&'compose' in result&&product){
+        const composed=await result.compose(advisor.answer);
+        if(composed)advisor.answer=composed;
+      }
       identifiedProductSku=product?.sku||null;
       state.currentProductId=product?String(product.id):null;
-      state.selectedProductId=product?String(product.id):null;
+      // A model lookup cannot select an item for a future purchase.
+      state.selectedProductId=read?null:product?String(product.id):null;
       state.lastProductQuery=product?String(product.sku||product.name):null;
       state.currentColor=null;state.currentType=null;state.pendingQuestion=null;
       state.pendingProductQuestion=contextAnswer.pendingProductQuestion;
@@ -622,36 +656,6 @@ export const POST: APIRoute = async ({ request }) => {
     if(missingCompatibility.length){
       const names=missingCompatibility.slice(0,3).map((p:any)=>p.name).join('; ');
       advisor={...advisor,answer:[...(advisor.answer||[]),`Pri produkte ${names} nám chýba zoznam kompatibilných tlačiarní. Napíšte nám presný model zo štítku tlačiarne a pred objednaním spolu overíme, či bude pasovať.`]};
-    }
-    // Generate conversational guidance only after the existing catalogue
-    // has resolved the public offers. Preserve all business calculations,
-    // confirmations, warnings and purchase state. No model-selected cart item.
-    if(chatEnabled&&!attemptedChat&&!action&&!needsHandoff&&
-      !missingCompatibility.length&&!calendarRoute&&!cartMutationForbidden&&!pair&&!requestedTypeUnavailable&&
-      !state.pendingQuestion&&!state.pendingProductQuestion&&!selectionAtStart&&!wasPendingQuantity&&!wasPendingType&&
-      route.needsProducts&&commerce?.products?.length&&advisor.intent==='commerce'&&
-      !isProductPriceQuestion(message)&&!isProductDiscountQuestion(message)&&
-      !route.intents.some(i=>['BUY_INTENT','CHECKOUT','ORDER_REPEAT','CART','POLICY'].includes(i))){
-      const engine=await import('../../lib/ai-grounding/natural-chat.ts');
-      if(engine.conversationalQuestion(rawMessage,true)){
-        const available=commerce.products.filter((p:any)=>p.purchasable===true&&p.stock_status==='instock'&&
-          (p.stock_quantity==null||p.stock_quantity>0)&&(!state.selectedProductId||String(p.id)===state.selectedProductId));
-        const offers=productFacts(available,route.productQuery||'').map(row=>JSON.parse(row)).filter(p=>p.url);
-        if(offers.length){
-          attemptedChat=true;
-          chat=await engine.naturalChat(rawMessage,page,state.history,diagnose,offers);
-          if(chat){
-            advisor={...advisor,answer:chat.answer,source:chat.source,sources:chat.sources};
-            // Remember a single referenced public item for follow-up questions.
-            // This is not a purchase selection or permission to add anything.
-            const cited=available.filter((p:any)=>chat!.sources.some(s=>s.url===p.url));
-            if(cited.length===1){
-              identifiedProductSku=cited[0].sku;
-              state.currentProductId=String(cited[0].id);
-            }
-          }
-        }
-      }
     }
     // Opt-in lab evaluation: only public catalogue data, never cart, account,
     // free-form customer text or history. Output does not affect the customer.

@@ -15,7 +15,13 @@ beforeEach(()=>{requests=[];process.env.OPENAI_ASSISTANT_ENABLED='1';process.env
 afterEach(()=>{globalThis.fetch=originalFetch;for(const [key,value]of Object.entries({OPENAI_ASSISTANT_ENABLED:previous.enabled,OPENAI_API_KEY:previous.key,OPENAI_CONTEXT_ENABLED:previous.context})){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
 const initial=[{role:'user',content:'Ukáž HP W1420A kompatibilný toner.',topic:'product' as const,productReference:'SKU: HP-C'},{role:'assistant',content:'V našej ponuke máme tento toner.',topic:'product' as const}];
 
-test('model dostane starší predmet mimo krátkej histórie a server sám vypočíta cenu',async()=>{
+function useReferencePlanner(t:import('node:test').TestContext){
+ const old=process.env.OPENAI_NATURAL_CHAT_ENABLED;
+ process.env.OPENAI_NATURAL_CHAT_ENABLED='0';
+ t.after(()=>{if(old===undefined)delete process.env.OPENAI_NATURAL_CHAT_ENABLED;else process.env.OPENAI_NATURAL_CHAT_ENABLED=old;});
+}
+test('model dostane starší predmet mimo krátkej histórie a server sám vypočíta cenu',async t=>{
+ useReferencePlanner(t);
  const state=emptyCommerceState();state.history=[{role:'user',content:'Koľko stojí doprava?',topic:'shipping'},{role:'assistant',content:'Cena dopravy: kuriér 3,90 €.',topic:'shipping'}];
  state.conversationHistory=[...initial,...Array.from({length:30},(_,i)=>({role:i%2?'assistant':'user',content:i%2?'Možnosti platby.':'Ako môžem zaplatiť?',topic:'payment' as const})),...state.history] as any;
  const response=await POST({request:new Request('http://localhost/api/ai-tomas',{method:'POST',body:JSON.stringify({message:'A koľko zaplatím nakoniec dokopy?',state})})} as any);const data=await response.json();
@@ -49,7 +55,8 @@ test('model nesmie prepísať nový konkrétny kód starým produktom',()=>{
  const question='Koľko stojí Canon CRG-055 aj s dopravou?';const fallback=resolveConversationContext(question,initial);
  assert.equal(applyConversationPlan(question,initial,fallback,plan),fallback);
 });
-test('model nezamení cenu za jeden kus s novým množstvom jeden po ponuke na štyri',async()=>{
+test('model nezamení cenu za jeden kus s novým množstvom jeden po ponuke na štyri',async t=>{
+ useReferencePlanner(t);
  const history=[...initial,{role:'user',content:'Koľko stoja 4 ks?',topic:'product',productReference:'SKU: HP-C',productQuantity:4},{role:'assistant',content:'Za 4 ks spolu 54,72 €.',topic:'product',productReference:'SKU: HP-C',productQuantity:4}];
  for(const relation of ['resume','new']){
   globalThis.fetch=async()=>Response.json({output_text:JSON.stringify({...plan,relation,anchor:relation==='new'?null:2,quantity:1,deliveryPrice:false})});
