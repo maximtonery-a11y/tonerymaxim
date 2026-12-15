@@ -233,21 +233,22 @@ export const POST: APIRoute = async ({ request }) => {
         // lists. Never replace a follow-up with a generic purchase prompt.
         const hasFacts=data.advisor.faq||data.quote||data.discounts||data.commerce?.products?.length;
         if(!hasFacts&&(!data.action||data.action.kind==='OPEN_HANDOFF')){
-          const notice='AI je dočasne nedostupná. Skúste správu poslať znova o chvíľu.';
+          const notice='AI je dočasne nedostupná.';
           data.advisor={source:'ai-unavailable',answer:[notice],products:[],groups:[],intent:'support',sources:[]};
           data.action=null;
           const previous=data.state?.history?.at(-1);
           if(previous?.role==='assistant')previous.content=notice;
         }
       }
+      if(data.advisor?.source==='ai-unavailable')data.advisor.offerHuman=true;
       if(data.state)data.state.conversationHistory=conversationArchive([...state.conversationHistory,...data.state.history.slice(-2)]);
       return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:chat||read||conversation!==fallbackContext?'model':'rules',aiEnabled:attemptedChat||isConversationAiEnabled(),modelStatus,...(attemptedChat?{naturalChat:data.advisor?.source==='ai-unavailable'?'fallback':read?'product':chat?'answered':'fallback'}:{}),...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
     };
     // Rejected text cannot be replaced with scripted dialogue.
     const unavailable=()=>{
       const message=['invalid_response','incomplete_response','refusal'].includes(modelStatus)
-        ? 'Odpoveď AI sa nepodarilo overiť. Skúste otázku poslať ešte raz.'
-        : 'AI je dočasne nedostupná. Skúste správu poslať znova o chvíľu.';
+        ? 'Údaje sa nepodarilo overiť. Otázku môžete poslať pracovníkovi.'
+        : 'AI je dočasne nedostupná.';
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:message}].slice(-20);
       return respond({ok:true,route:{intents:['ADVICE'],needsProducts:false,productQuery:null},
         advisor:{source:'ai-unavailable',answer:[message],products:[],groups:[],intent:'support',sources:[]},
@@ -345,6 +346,7 @@ export const POST: APIRoute = async ({ request }) => {
         const composed=await result.compose(advisor.answer);
         if(!composed){diagnose('invalid_response');return unavailable();}
         advisor.answer=composed.answer;
+        Object.assign(advisor,{offerHuman:composed.offerHuman,handoffSuggested:false});
         advisor.sources=[...advisor.sources,...composed.sources.filter(link=>!advisor.sources.some(s=>s.url===link.url))];
       }
       identifiedProductSku=product?.sku||null;
@@ -523,7 +525,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
     const wantsHuman=route.intents.includes('HUMAN_ESCALATION');
     const needsHandoff=wantsHuman||advisor?.unanswered===true;
-    if(wantsHuman)advisor={...advisor,answer:['Samozrejme, môžete sa obrátiť na kolegu z našej podpory. Vyplňte telefón alebo e-mail vo formulári nižšie. Po jeho odoslaní dostane vašu otázku aj doterajší rozhovor, aby ste nemuseli všetko vysvetľovať odznova.'],products:[],groups:[],intent:'handoff',confidence:1,unanswered:false,handoffSuggested:true};
+    if(wantsHuman)advisor={...advisor,answer:['Samozrejme, môžete sa obrátiť na kolegu z našej podpory. Vyplňte telefón alebo e-mail vo formulári nižšie. K otázke môžete priložiť aj predchádzajúce správy. Odošlete ju až potvrdením formulára.'],products:[],groups:[],intent:'handoff',confidence:1,unanswered:false,handoffSuggested:true};
     else if(needsHandoff)advisor={...advisor,handoffSuggested:true};
     const links=advisorLinks(advisor);
     if(['openai-verified-composition','verified-guides'].includes(advisor.source) && advisor.topics?.length===2){

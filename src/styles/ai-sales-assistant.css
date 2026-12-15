@@ -1088,3 +1088,9 @@
 
 /* Choosing a mode before typing should leave a prompt in the conversation. */
 .tm-ai-assistant.is-started .tm-ai-msg--welcome:only-child { display:grid !important; }
+
+.tm-ai-msg .tm-ai-contact{display:block;margin:10px 0 2px;padding:10px 14px;min-height:42px;max-width:100%;border:1px solid #b2cfed;border-radius:10px;background:#edf5ff;color:#0b396c;font:inherit;font-weight:700;cursor:pointer;white-space:normal}
+.tm-ai-msg .tm-ai-contact:hover,.tm-ai-msg .tm-ai-contact:focus-visible{background:#dcecff;outline:2px solid #3c72a5;outline-offset:1px}
+.tm-ai-handoff [data-ai-context] summary{margin:5px 0;color:#134e88;cursor:pointer;text-decoration:underline}
+.tm-ai-handoff [data-ai-context-preview]{max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;background:#fff;border-radius:8px}
+.tm-ai-handoff.is-success form>:not([data-ai-handoff-status]):not([data-ai-handoff-continue]){display:none!important}

@@ -56,7 +56,7 @@ export function isOrderStatusQuestion(value: unknown) {
   const explicitStatus = /\b(?:kde|stav|zist|over|skontrol|sled|tracking|track)\w*\b/.test(text);
   // Otázka „kedy bude doručená?“ žiada všeobecnú dodaciu lehotu. Bez čísla
   // objednávky alebo výslovnej požiadavky na stav nesmie otvoriť formulár.
-  const generalDeliveryTiming = /\b(?:kedy|ako dlho|kolko)\b[^.?!]*\b(?:doruc|pride|dodanie|dorucenie)\w*\b/.test(text)
+  const generalDeliveryTiming = /\b(?:kedy|ako dlho|kolko)\b[^.?!]*\b(?:doruc|pride|doda|exped|odosl|posiel|poslet|trva|ide)\w*\b/.test(text)
     && !hasOrderNumber && !explicitStatus;
   const asksStatus = /\b(?:kde|stav|zist|over|skontrol|sled|tracking|track|doruc|odoslan|exped|pripraven|vybav)\w*\b/.test(text)
     || /\bco\s+je\s+s\b/.test(text);

@@ -501,3 +501,197 @@ test('the model rewrites an invalid tool conclusion and never exposes server scr
     assert.equal(d.action,null);
   }
 });
+
+function liveFormat(parts:{source:number[];text:string}[],clarification?:string,offerHuman=false){
+  return Response.json({status:'completed',output_text:JSON.stringify({
+    parts,clarification,offerHuman
+  })});
+}
+test('one model paragraph can combine dispatch, stock, family and a second product',async()=>{
+  const text='Čierny CRG-069HBK máme skladom (3 kusy). Pri objednaní v pracovný deň do 15:00 ho spravidla odošleme ešte v ten deň a kuriér zvyčajne doručuje za 1–2 pracovné dni. Azúrový CRG-069HC je na objednávku s dodaním približne 3–10 pracovných dní.';
+  const clarify='Ktorú farbu CRG069H potrebujete?';
+  reply=req=>{
+    const d=JSON.parse(req.input);
+    return liveFormat([{source:[d.offers[0].source,shipping(d).index,d.offers[1].source],text},{source:[],text:clarify}]);
+  };
+  const d=await ask('ako rychlo mi viete dodat tonery CRG069H?');
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].text.format.schema.properties.parts.items.properties.source.type,'array');
+  assert.equal(d.conversation.modelStatus,'ok');
+  assert.deepEqual(d.advisor.answer,[text,clarify]);
+  assert.equal(d.advisor.sources.length,3);
+  assert.equal(d.action,null);
+  assert.deepEqual(d.state.cart,[]);
+});
+test('a policy cannot authorize unsupported inventory, dates, prices or external actions',()=>{
+  const policy={id:'time',title:'Doručenie',text:'Ak je tovar skladom, kuriér doručuje za 1–2 pracovné dni.'};
+  const item={name:'Canon CRG-069HC',priceEUR:2,stockStatus:'onbackorder',type:'compatible',color:'cyan',capacity:'',url:'/produkt/overeny'};
+  const check=(text:string,source=[100,0])=>verifiedChat({parts:[{source,text,evidence:''}]},[policy],[item]);
+  for(const s of ['CRG-069HC je skladom.','Toner máme skladom.','Toner doručíme zajtra.','Toner stojí 1 €.','Pridal som CRG-069HC do košíka.','Pozrite https://example.sk','CRG-069HC dostanete do 5 dní.','Dodanie trvá 1–3 dni.','CRG-064 je na objednávku.'])assert.equal(check(s),null,s);
+  assert.equal(check('Tovar máme skladom.',[0]),null);
+  assert.equal(check('Tovar máme skladom.',[]),null);
+  assert.ok(check('CRG-069HC je na objednávku.'));
+  assert.ok(check('Ak je tovar skladom, kuriér ho obvykle doručí za 1–2 pracovné dni.',[0]));
+});
+test('a failed revision can return only the independent model question, never its false claim',async()=>{
+  const prompt='O ktorú farbu máte záujem?';
+  for(const question of [prompt,'Tovar máme skladom?','Chcete ho za 44 €?','Zrušil som objednávku. Čo ďalej?']){
+    reply=req=>liveFormat([{source:[100],text:'K dispozícii máme 997 ks.'}],JSON.parse(req.input).feedback?question:undefined);
+    const d=await ask('Ako rýchlo mi viete dodať CRG069H?');
+    assert.equal(requests.length,2);
+    assert.ok(requests[1].text.format.schema.required.includes('clarification'));
+    assert.equal(requests[1].tool_choice,'none');
+    if(question===prompt)assert.deepEqual(d.advisor.answer,[prompt]);
+    else assert.equal(d.advisor.source,'ai-unavailable');
+    assert.doesNotMatch(d.advisor.answer.join(' '),/997/);
+    assert.equal(d.action,null);
+  }
+});
+test('a single reply can use a product read with public shipping policy',async()=>{
+  const text='Máme skladom 3 ks. Pri objednaní do 15:00 v pracovný deň ho spravidla odošleme ešte v ten deň.';
+  reply=req=>typeof req.input==='string'?productCall('stock'):liveFormat([{source:[-3,shipping(JSON.parse(req.input[0].content)).index],text}]);
+  const d=await ask('Ako rýchlo mi ho teda doručíte?',remembered());
+  assert.equal(requests.length,2);
+  assert.deepEqual(d.advisor.answer,[text]);
+  assert.equal(d.action,null);
+});
+test('a brand added by the model does not invalidate a code copied from dialogue',async()=>{
+  const state={history:[{role:'user',content:'Zaujíma ma CRG069H.'},{role:'assistant',content:'Odpoveď AI sa nepodarilo overiť. Skúste otázku poslať ešte raz.'}]};
+  reply=req=>typeof req.input==='string'?tool('Canon CRG-069H','find_products'):liveFormat([{source:[100],text:'Čierny CRG-069HBK máme skladom.'}]);
+  const d=await ask('A čo čierny?',state);
+  assert.equal(requests.length,2);
+  assert.doesNotMatch(requests[0].input,/nepodarilo overiť/);
+  assert.equal(d.conversation.modelStatus,'ok');
+  assert.equal(d.action,null);
+});
+test('public dispatch timing never requests a private order, explicit tracking still works',async()=>{
+  const {browserFlow}=await import('./ai-tomas-browser-fixture.ts');
+  const flow=await browserFlow();
+  reply=()=>liveFormat([{source:[],text:'O ktorý spôsob dopravy máte záujem?'}]);
+  await flow.ask('Kedy expedujete tovar skladom a ako dlho ide zásielka? Uveďte len všeobecné podmienky obchodu bez tovarového kódu.');
+  assert.equal(flow.calls.at(-1),'/api/ai-tomas');
+  assert.ok(!flow.calls.includes('/api/ai-order-status'));
+  await flow.ask('Kde je moja objednávka 300945?');
+  assert.equal(flow.calls.at(-1),'/api/ai-order-status');
+  assert.deepEqual(flow.errors,[]);
+});
+test('the model can ask for one missing detail, then offer a person without contacting anyone',async()=>{
+  const {browserFlow}=await import('./ai-tomas-browser-fixture.ts');
+  const flow=await browserFlow();
+  const clarification='Ktorú farbu potrebujete?';
+  reply=()=>liveFormat([{source:[],text:clarification}]);
+  await flow.ask('Ako rýchlo mi viete dodať tonery CRG069H?');
+  assert.match(flow.messages.at(-1).innerHTML,/Ktorú farbu/);
+  assert.doesNotMatch(flow.messages.at(-1).innerHTML,/data-ai-ask-human/);
+  assert.ok(requests.at(-1).text.format.schema.required.includes('offerHuman'));
+  const uncertainty='Presný čas prevzatia vie overiť kolega.';
+  reply=()=>liveFormat([{source:[],text:uncertainty}],undefined,true);
+  await flow.ask('Čiernu. Potrebujem ich presne na otvorenie predajne.');
+  assert.ok(JSON.parse(requests.at(-1).input).history.some((t:any)=>t.content===clarification));
+  assert.ok(flow.messages.at(-1).innerHTML.includes(uncertainty));
+  assert.match(flow.messages.at(-1).innerHTML,/data-ai-ask-human/);
+  assert.deepEqual(flow.calls,['/api/ai-tomas','/api/ai-tomas']);
+  assert.deepEqual(flow.errors,[]);
+  assert.equal(flow.state.cart.length,0);
+});
+test('unverified output, incomplete answers and network errors offer a person with no retry loop',async()=>{
+  const {browserFlow}=await import('./ai-tomas-browser-fixture.ts');
+  for(const mode of ['unverified','incomplete','browser']){
+    const flow=await browserFlow('/',null,mode==='browser'?async()=>new Response('gateway',{status:502}):undefined);
+    reply=()=>mode==='incomplete'?Response.json({status:'incomplete'}):liveFormat([{source:[100],text:'Máme skladom 887 kusov.'}],requests.at(-1).text.format.schema.required.includes('clarification')?'':undefined);
+    await flow.ask('ako rychlo mi viete dodat tonery CRG069H?');
+    const html=flow.messages.at(-1).innerHTML;
+    assert.match(html,/data-ai-ask-human/,mode);
+    assert.doesNotMatch(html,/887|gateway|Skúste otázku poslať ešte raz/);
+    assert.deepEqual(flow.calls,['/api/ai-tomas']);
+  }
+});
+test('a contact offer may not smuggle a recipient, claim delivery of email or collect a phone',async()=>{
+  for(const text of ['Vašu správu som odoslal.','Pošlite mi telefón.','Napíšte na test@example.org.']){
+    reply=()=>liveFormat([{source:[],text}],requests.at(-1).text.format.schema.required.includes('clarification')?'':undefined,true);
+    const d=await ask('Ako postupovať pri výbere náplne?');
+    assert.equal(d.advisor.source,'ai-unavailable',text);
+    assert.equal(d.advisor.offerHuman,true);
+    assert.equal(d.action,null);
+  }
+  reply=()=>Response.json({status:'completed',output_text:JSON.stringify({parts:[{source:[],text:'Ktorú farbu?'}],offerHuman:true,to:'nobody@example.org'})});
+  const d=await ask('Akú náplň mám vybrať?');
+  assert.equal(d.advisor.source,'ai-unavailable');
+  assert.equal(d.action,null);
+});
+test('form sends only edited question and optional preview after explicit consent, mail transport isolated',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {register}=await import('node:module');
+  const vm=await import('node:vm');
+  const attempts:any[]=[],sent:any[]=[];
+  let offline=false;
+  // Isolate only this endpoint's mail import. No real mail or credentials.
+  register('data:text/javascript,'+encodeURIComponent(`
+    export async function resolve(specifier,ctx,next){
+      if(ctx.parentURL?.endsWith('/api/ai-handoff.ts')&&specifier.endsWith('/lib/mail.ts')){
+        return {shortCircuit:true,url:'data:text/javascript,export const sendMail=globalThis.__fakeTomasMail'};
+      }
+      return next(specifier,ctx);
+    }`),import.meta.url);
+  (globalThis as any).__fakeTomasMail=async(message:any)=>{
+    if(offline)throw Error('smtp-secret-test');
+    sent.push(message);
+  };
+  const submitMail=(await import('../src/pages/api/ai-handoff.ts')).POST;
+  delete (globalThis as any).__fakeTomasMail;
+  const post=async(body:any)=>submitMail({request:new Request('http://localhost/api/ai-handoff',{method:'POST',body:JSON.stringify(body)}),clientAddress:'127.0.0.1'} as any);
+  const fields:any={};
+  const field=(key:string)=>fields[key]??={checked:false,value:'',focus(){},querySelector:()=>null};
+  const src=await readFile(new URL('../src/scripts/ai-sales-assistant.js',import.meta.url),'utf8');
+  const formCode=src.slice(src.indexOf('  const includeContext='),src.indexOf('  function formatPrice('))+
+    src.slice(src.indexOf("  handoffForm?.addEventListener('submit'"),src.indexOf("  messages.addEventListener('click', (event) => {",src.indexOf("  handoffForm?.addEventListener('submit'")));
+  const history=[{role:'assistant',content:'PRIVATE',topic:'order'},{role:'user',content:'Zháňam toner.'},
+    {role:'assistant',content:'Ktorú farbu?'},{role:'user',content:'Čiernu.'}];
+  const success=new Set<string>();
+  let submit:any;
+  const open=vm.runInNewContext(formCode+';openHandoff',{
+    state:{history},root:{querySelector:field},requestAnimationFrame:()=>{},autoPanelSize:()=>{},trackEvent:()=>{},
+    handoffForm:{querySelector:field,addEventListener:(_:string,handler:any)=>{submit=handler;}},
+    handoff:{classList:{add:(k:string)=>success.add(k),remove:(k:string)=>success.delete(k),contains:(k:string)=>success.has(k)},dataset:{}},
+    handoffQuestion:field('q'),handoffEmail:field('email'),handoffConsent:field('consent'),handoffStatus:field('status'),
+    handoffPhone:field('phone'),handoffHp:field('hp'),location:{pathname:'/'},readAiJson:(r:Response)=>r.json(),
+    fetch:async(url:string,options:any)=>{assert.equal(url,'/api/ai-handoff');const body=JSON.parse(options.body);attempts.push(body);return post(body);}
+  });
+  const click=()=>submit({preventDefault(){}});
+  open('Čiernu.','unanswered');
+  field('email').value='customer@example.org';
+  await click();
+  assert.equal(attempts.length,0);
+  assert.match(field('[data-ai-context-preview]').textContent,/Zháňam toner/);
+  assert.doesNotMatch(field('[data-ai-context-preview]').textContent,/PRIVATE|Čiernu/);
+  field('q').value='Nová otázka';
+  field('consent').checked=true;
+  await Promise.all([click(),click()]);
+  assert.equal(attempts.length,1);
+  assert.deepEqual(attempts[0].history,[]);
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].to,'info@tonerymaxim.sk');
+  assert.equal(sent[0].replyTo,'customer@example.org');
+  assert.match(sent[0].text,/Nová otázka/);
+  assert.doesNotMatch(sent[0].text,/Čiernu|PRIVATE|Zháňam toner/);
+  open('Čiernu.','unanswered');
+  field('phone').value='0900000000';
+  field('consent').checked=true;
+  field('[data-ai-include-context]').checked=true;
+  history.push({role:'user',content:'LATER'});
+  await click();
+  assert.equal(sent.length,2);
+  assert.match(sent[1].text,/Zháňam toner/);
+  assert.doesNotMatch(sent[1].text,/PRIVATE|LATER/);
+  assert.equal((await post({...attempts[0],consent:false})).status,400);
+  assert.equal((await post({...attempts[0],email:'',phone:''})).status,400);
+  offline=true;
+  open('Čiernu.','unanswered');
+  field('email').value='customer@example.org';
+  field('consent').checked=true;
+  await click();
+  assert.equal(sent.length,2);
+  assert.equal(success.has('is-success'),false);
+  assert.match(field('status').textContent,/info@tonerymaxim.sk/);
+  assert.doesNotMatch(field('status').textContent,/smtp-secret-test/);
+});

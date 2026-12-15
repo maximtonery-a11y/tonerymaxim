@@ -64,9 +64,13 @@ const quickPrompts = quickPromptsForPath(Astro.url.pathname);
         <strong>Chcete pomoc od človeka?</strong>
         <button type="button" class="tm-ai-handoff__close" data-ai-handoff-close aria-label="Zavrieť formulár a pokračovať s AI">×</button>
       </div>
-      <p>Zanechajte kontakt a otázku. Pošleme ju pracovníkovi ToneryMAXIM.</p>
+      <p>Otázku dostane pracovník ToneryMAXIM na <b>info@tonerymaxim.sk</b>. Pred odoslaním ju môžete upraviť.</p>
       <form data-ai-handoff-form>
-        <textarea data-ai-handoff-question rows="3" maxlength="1500" placeholder="Vaša otázka" required></textarea>
+        <textarea data-ai-handoff-question rows="3" maxlength="4000" aria-label="Otázka pre pracovníka" placeholder="Vaša otázka" required></textarea>
+        <div data-ai-context hidden>
+          <label class="tm-ai-handoff__consent"><input type="checkbox" data-ai-include-context /> Priložiť predchádzajúce správy</label>
+          <details><summary>Ukázať správy pred odoslaním</summary><div data-ai-context-preview></div></details>
+        </div>
         <p class="tm-ai-handoff__contact-note"><b>Kam vám máme odpovedať?</b> Zadajte aspoň telefón alebo e-mail.</p>
         <input data-ai-handoff-phone type="tel" autocomplete="tel" placeholder="Telefón (zadajte telefón alebo e-mail)" aria-label="Telefón – zadajte telefón alebo e-mail" />
         <input data-ai-handoff-email type="email" autocomplete="email" placeholder="E-mail (zadajte telefón alebo e-mail)" aria-label="E-mail – zadajte telefón alebo e-mail" />
