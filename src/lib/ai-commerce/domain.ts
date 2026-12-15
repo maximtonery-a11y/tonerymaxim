@@ -5,7 +5,7 @@ export type AiIntent =
   | 'COLOR_TYPE_FILTER' | 'BUY_INTENT' | 'CART' | 'CHECKOUT' | 'ORDER_REPEAT'
   | 'ADVICE' | 'POLICY' | 'HUMAN_ESCALATION' | 'FOLLOW_UP' | 'UNKNOWN';
 
-export type ConversationTurn = { role: 'user' | 'assistant'; content: string; topic?: ConversationTopic | 'other'; relation?: string; productPage?: string; productReference?: string; productQuantity?: number };
+export type ConversationTurn = { role: 'user' | 'assistant'; content: string; topic?: ConversationTopic | 'other'; relation?: string; productPage?: string; productReference?: string; shownProducts?: string[]; productQuantity?: number };
 export type CartInput = { id?: string | number; sku?: string; quantity?: number; qty?: number };
 
 export type CommerceState = {

@@ -167,7 +167,8 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   function textToHtml(answer) {
     const parts = Array.isArray(answer) ? answer : String(answer || '').split(/\n+/).filter(Boolean);
     return parts.map((part, index) => {
-      const text = escapeHtml(part);
+      // Escape first. Only paired emphasis markers produce trusted tags.
+      const text = escapeHtml(part).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
       if (index === 0 && /:$/.test(part)) return `<p><b>${text}</b></p>`;
       return `<p>${text}</p>`;
     }).join('');
@@ -833,7 +834,9 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       if(!loading.textContent.trim()&& !d.commerce?.products?.length)loading.innerHTML=contactButton;
       appendSources(loading,d.advisor?.sources);attachFeedback(loading,question,(d.advisor?.answer||[]).join(' '));
       saveCommerceSession(); requestAnimationFrame(()=>loading.scrollIntoView({behavior:'smooth',block:'start'}));
-    }catch(err){console.error('[AI Tomas unifiedAsk]',err);loading.innerHTML=`<p>${escapeHtml(aiRequestErrorMessage(err))}</p>`+contactButton;}
+    }catch(err){
+      if(err?.retryAfter&&typeof input!=='undefined'&&!input.value)input.value=question;
+      console.error('[AI Tomas unifiedAsk]',err);loading.innerHTML=`<p>${escapeHtml(aiRequestErrorMessage(err))}</p>`+contactButton;}
     finally{state.busy=false;}
   }
   function looksLikeShopping(q){ return /\b(chcem|objedna|objednaj|kúp|kup|potrebujem|pridaj|toner|náplň|napln|\b(?:cf|ce|crg|tn|dr|w)\s*-?\s*\d{2,})/i.test(q) && !/(rozdiel|prečo|preco|ako|problém|problem|nepasuje|pásy|pasy|reklamac|doprava|platba)/i.test(q); }

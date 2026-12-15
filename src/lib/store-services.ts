@@ -6,7 +6,7 @@ export const STORE_SERVICES = {
   exchange: 'Reklamáciu môžete podať online aj bez registrácie. Po dohode o výmene odošleme náhradný produkt obratom.',
   delivery: 'DPD a GLS doručujú kuriérom na adresu, do boxov aj na výdajné miesta. V pokladni si môžete vybrať aj AlzaBox, ak ho dopravca pre vašu zásielku ponúka.',
   dispatch: 'Ak je celá objednávka skladom a prijmeme ju v pracovný deň do 15:00, spravidla ju odošleme ešte v ten deň. Neskôr prijaté objednávky odosielame najbližší pracovný deň. Pri platbe prevodom čakáme na pripísanie úhrady.',
-  transit: 'Zásielku môžete mať v boxe už nasledujúci pracovný deň po odoslaní. Doručenie zvyčajne trvá 1 až 2 pracovné dni podľa dopravcu a dostupnosti miesta.',
+  transit: 'Zásielku môžete mať v boxe už nasledujúci pracovný deň po odoslaní. DPD a GLS doručujú zvyčajne do 1–2 pracovných dní od prevzatia zásielky.',
   account: 'V účte si môžete uložiť tlačiareň, nastaviť pripomienku výmeny, zopakovať objednávku a využiť vernostné body.',
 } as const;
 
