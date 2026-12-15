@@ -1,3 +1,4 @@
+import type { CommerceProduct } from '../../lib/ai-commerce/catalog.ts';
 import { groundedCount } from '../../lib/ai-grounding/product-reader.ts';
 import { naturalEnabled } from '../../lib/ai-grounding/chat-config.ts';
 import { requestedPair, eligibleOffers } from '../../lib/ai-grounding/offer-match.ts';
@@ -6,7 +7,8 @@ import { priceForQuantity } from "../../lib/ai-commerce/pricing.ts";
 import type { APIRoute } from 'astro';
 import { randomUUID } from 'node:crypto';
 import { normalizeCommerceState } from '../../lib/ai-commerce/domain.ts';
-import { explicitSkuFromMessage } from '../../lib/catalog-query.ts';
+import { catalogOfferAvailability } from '../../lib/product-availability.ts';
+import { explicitSkuFromMessage, findExactProductIdentityMatches } from '../../lib/catalog-query.ts';
 import { routeCommerceMessage } from '../../lib/ai-commerce/router.ts';
 import { isPackProduct, searchCommerce } from '../../lib/ai-commerce/engine.ts';
 import { forbidsCartMutation, hasExplicitCartAddCommand, isCartChangingAction, isNonExecutingShoppingRequest } from '../../lib/ai-cart-safety.ts';
@@ -165,21 +167,39 @@ export const POST: APIRoute = async ({ request }) => {
     const useChat=chatEngine?.conversationalQuestion(rawMessage);
     let publicCatalog:Awaited<ReturnType<typeof searchCommerce>>|null=null;
     let catalogQuery='';
+    const explicitQuery=conversationProductReference(rawMessage);
     const findOffers=async(query:string)=>{
       const matches=await searchCommerce(query);
       const pair=requestedPair(rawMessage);
-      const available=matches.products.filter((p:any)=>p.purchasable===true&&p.stock_status==='instock'&&
-        (p.stock_quantity==null||p.stock_quantity>0)&&p.compatible_printers?.length&&(!pair||pair.matches(p)));
-      publicCatalog=pair?{...matches,products:available,presentation:{isColorPrinter:false,sets:[],colors:[]}}:matches;
+      // A family search can also return related standard-yield cartridges.
+      // Keep stock, links and the visible cards on the same exact identities.
+      const identity=conversationProductReference(query)||explicitQuery;
+      const exact=matches.source==='product'&&identity&&!identity.startsWith('SKU:')
+        ? findExactProductIdentityMatches(matches.products,identity,{includeFamilyColors:true}) : [];
+      const ids=new Set(exact.map(m=>m.product.id));
+      const products:CommerceProduct[]=matches.products.filter((p:CommerceProduct)=>p.purchasable===true&&p.compatible_printers?.length&&
+        (!ids.size||ids.has(p.id))&&(!pair||pair.matches(p)));
+      publicCatalog=pair?{...matches,products,presentation:{isColorPrinter:false,sets:[],colors:[]}}
+        : ids.size&&products.length!==matches.products.length
+          ? {...matches,products,presentation:{...matches.presentation,sets:matches.presentation.sets.filter((set:any)=>products.includes(set.catalogProduct))}}
+          : matches;
       catalogQuery=query;
-      return productFacts(available,query).map(row=>JSON.parse(row)).filter(p=>p.url);
+      // Backorders can supply an availability fact but cannot become an
+      // in-stock recommendation. Use the same stock semantics as the shop.
+      const rows=products.map(product=>({product,status:catalogOfferAvailability(product)}))
+        .filter(({status})=>status==='in_stock'||status==='backorder')
+        .sort((a,b)=>Number(a.status!=='in_stock')-Number(b.status!=='in_stock'));
+      // Allow room for all four colours, the pack and alternate variants.
+      return rows.slice(0,ids.size?12:8).flatMap(({product,status})=>
+        productFacts([product],query).map(row=>({...JSON.parse(row),
+          stockStatus:status==='in_stock'?'instock':'onbackorder',stockQuantity:product.stock_quantity}))
+      ).filter(p=>p.url);
     };
     const diagnose=(status:ConversationAiStatus,retryAfterSeconds?:number)=>{
       modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;
     };
     // Prefetch a named item as optional context. Only an offer referenced
     // by OpenAI can display product cards. Other lookups are tool driven.
-    const explicitQuery=conversationProductReference(rawMessage);
     const offers=useChat&&explicitQuery?await findOffers(operations?.productQuery||explicitQuery).catch(()=>[]):[];
     const result=useChat ? await chatEngine!.naturalChat(rawMessage,page,state.conversationHistory,diagnose,offers,findOffers) : null;
     const read=result&&'read' in result?result.read:null;
@@ -320,7 +340,10 @@ export const POST: APIRoute = async ({ request }) => {
       const {product,advisor}=contextAnswer;
       if(result&&'compose' in result&&product){
         const composed=await result.compose(advisor.answer);
-        if(composed)advisor.answer=composed;
+        if(composed){
+          advisor.answer=composed.answer;
+          advisor.sources=[...advisor.sources,...composed.sources.filter(link=>!advisor.sources.some(s=>s.url===link.url))];
+        }
       }
       identifiedProductSku=product?.sku||null;
       state.currentProductId=product?String(product.id):null;

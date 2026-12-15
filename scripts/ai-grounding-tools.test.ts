@@ -19,7 +19,10 @@ const catalog=[12.89,80.47].map((price,i)=>({
   slug:'brother-tn2421-'+i,price,stock_status:'instock',stock_quantity:3,
   product_type_key:i?'original':'compatible',product_type_label:'Toner',compatible_printers:['Brother HL-L2352DW']
 }));
-(globalThis as any).__TM_PRODUCTS_FILE_CACHE__={ok:true,version:4,generated_at:new Date().toISOString(),total:2,products:catalog};
+const canon=['069HBK','069HC','069BK'].map((code,i)=>({...catalog[0],id:501+i,sku:'TEST-CRG-'+code,
+    name:'Canon CRG-'+code+' kompatibilný toner',slug:'test-crg-'+code,compatible_printers:['Canon LBP673Cdw'],
+    stock_status:i===1?'outofstock':'instock',stock_quantity:i===1?0:3}));
+(globalThis as any).__TM_PRODUCTS_FILE_CACHE__={ok:true,version:4,generated_at:new Date().toISOString(),total:catalog.length+canon.length,products:[...catalog,...canon]};
 const {POST}=await import('../src/pages/api/ai-tomas.ts');
 const original=globalThis.fetch;
 const requests:any[]=[];
@@ -365,4 +368,67 @@ test('live chat retrieves an older quote and composes a response around server t
     assert.equal(d.quote.goodsTotal,38.67);
     assert.equal(d.action,null);
   }
+});
+
+test('delivery can use a model-selected public policy and live stock without a preset response',async()=>{
+  const question='ako rychlo mi viete dodat tonery CRG069H?';
+  const follow='Ktorú farbu potrebujete?';
+  reply=req=>{
+    const {offers,references}=JSON.parse(req.input);
+    const ref=references.find((r:any)=>r.policy);
+    const parts=[{source:ref.index,text:'{{policy}}',evidence:''},
+      ...offers.map((o:any)=>({source:-2,text:'{{stock:'+o.index+'}}',evidence:''})),
+      {source:-1,text:follow,evidence:''}];
+    return Response.json({status:'completed',output_text:JSON.stringify({parts})});
+  };
+  const d=await ask(question);
+  assert.equal(requests.length,1);
+  const input=JSON.parse(requests[0].input);
+  assert.equal(input.offers.length,2);
+  assert.deepEqual(input.offers.map((o:any)=>o.availability).sort(),['Na objednávku · Predpokladané dodanie 3–10 pracovných dní','Skladom 3 ks']);
+  const ref=input.references.find((r:any)=>r.policy);
+  assert.match(ref.text,/15:00/);
+  assert.match(ref.text,/1–2 pracovných dní/);
+  assert.equal(d.conversation.naturalChat,'answered');
+  assert.equal(d.advisor.answer[0],ref.text);
+  assert.equal(d.advisor.answer.at(-1),follow);
+  assert.match(d.advisor.answer.join(' '),/069HBK .*Skladom 3 ks/);
+  assert.match(d.advisor.answer.join(' '),/069HC .*Na objednávku/);
+  assert.doesNotMatch(JSON.stringify(d),/069BK|\{\{stock|\{\{policy/);
+  assert.ok(d.advisor.sources.some((s:any)=>s.url==='/doprava-a-platba'));
+  assert.equal(d.action,null);assert.deepEqual(d.state.cart,[]);
+});
+
+test('unsupported wording cannot overwrite a verified service term or authorize a stock claim',async()=>{
+  reply=req=>{
+    const ref=JSON.parse(req.input).references.find((r:any)=>r.policy);
+    return prose('Všetky farby sú skladom, garantujeme dodanie do 8 hodín.',ref.index,ref.text.slice(0,60));
+  };
+  const d=await ask('Ako rýchlo mi viete dodať tonery TN-2421?');
+  const term=JSON.parse(requests[0].input).references.find((r:any)=>r.policy).text;
+  assert.deepEqual(d.advisor.answer,[term]);
+  assert.doesNotMatch(d.advisor.answer.join(' '),/garantujeme|8 hodín|Všetky farby/);
+  const check=(text:string,stockStatus:string,stockQuantity:number|null=null)=>
+    verifiedChat({parts:[{source:-2,text,evidence:''}]},[],[{name:'Toner',priceEUR:2,stockStatus,stockQuantity,type:'compatible',color:'black',capacity:'',url:'/produkt/overeny'}]);
+  assert.equal(check('{{stock:0}}','instock',0),null);
+  assert.equal(check('{{stock:0}}','unknown'),null);
+  assert.equal(check('{{stock:1}}','instock'),null);
+  assert.equal(check('{{stock:0}} doručíme zajtra','instock'),null);
+  assert.equal(check('{{offer:0}}','onbackorder'),null);
+  assert.equal(verifiedChat({parts:[{source:0,evidence:'',text:'{{policy}}'}]},[{id:'fake',title:'Iný zdroj',text:term}]),null);
+});
+test('after a product read the model may combine real stock with the public delivery terms',async()=>{
+  reply=req=>{
+    if(typeof req.input==='string')return productCall('stock');
+    const ref=JSON.parse(req.input[0].content).references.find((r:any)=>r.policy);
+    return Response.json({status:'completed',output_text:JSON.stringify({parts:[
+      {source:-3,text:'{{result}}',evidence:''},{source:ref.index,text:'{{policy}}',evidence:''}
+    ]})});
+  };
+  const d=await ask('Kedy mi ho môžete dodať?',remembered());
+  assert.equal(requests.length,2);
+  assert.match(d.advisor.answer.join(' '),/Skladom 3 ks/);
+  assert.match(d.advisor.answer.join(' '),/15:00/);
+  assert.ok(d.advisor.sources.some((s:any)=>s.url==='/doprava-a-platba'));
+  assert.equal(d.action,null);
 });
