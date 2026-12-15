@@ -1,0 +1,77 @@
+name: Public catalog acceptance for release 142
+on:
+  push:
+    branches: ['test/catalog-release-142-20261215']
+permissions: {}
+jobs:
+  public-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Compare live XML, sitemap, CSV and public product offers
+        run: |
+          python3 - <<'PY'
+          import csv, io, json, re, time, urllib.request, urllib.error, xml.etree.ElementTree as ET
+          from decimal import Decimal
+          base = 'https://www.tonerymaxim.sk'
+          def read(path, check=False):
+              start=time.monotonic()
+              with urllib.request.urlopen(base+'/'+path,timeout=45) as response:
+                  assert response.status==200
+                  body=response.read(60000001)
+                  assert len(body)<60000001
+                  tag=response.headers.get('etag')
+              print(path, 'HTTP 200 bytes',len(body),'ms',round(1000*(time.monotonic()-start)),flush=True)
+              if check:
+                  assert tag
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(base+'/'+path,headers={'If-None-Match':tag}),timeout=30) as again:
+                          assert again.status==304
+                  except urllib.error.HTTPError as ex:
+                      assert ex.code==304
+                  print(path, 'revalidated 304')
+              return body
+          xml=ET.fromstring(read('ai-product-feed.xml',True))
+          seller=xml.find('channel/{*}seller')
+          assert seller is not None
+          text=' '.join(seller.itertext())
+          for word in ('AlzaBox','24 hodín','AI Tomáš','15:00','DPD','GLS','výmene'):
+              assert word in text,word
+          rows=xml.findall('channel/item')
+          offers={x.findtext('{*}link'):x for x in rows}
+          print('XML rows',len(rows),'unique',len(offers),'seller checks OK')
+          assert len(offers)==len(rows)>100
+          sm=ET.fromstring(read('sitemap-products.xml',True))
+          urls={x.findtext('{*}loc') for x in sm.findall('{*}url')}
+          print('Sitemap count',len(urls),'dates',len(sm.findall('{*}url/{*}lastmod')),'omitted XML links',len(set(offers)-urls))
+          def table(path):
+              return {r['url']:r for r in csv.DictReader(io.StringIO(read(path).decode('utf-8-sig')))}
+          full=table('chatgpt-product-feed-full.csv')
+          merchant=table('chatgpt-product-feed.csv')
+          print('CSV counts',len(full),len(merchant),'XML vs full URL differences',len(set(offers)^set(full)))
+          assert set(offers)==set(full) and set(merchant)<=set(full)
+          def amount(s): return Decimal(s.split()[0])
+          bad=0
+          for url, row in full.items():
+              x=offers[url]
+              availability=x.findtext('{*}availability')
+              price=amount(x.findtext('{*}sale_price') or x.findtext('{*}price'))
+              ok=(availability==row['availability'] and price==amount(row['price_eur']))
+              if url in merchant:
+                  m=merchant[url]
+                  ok=ok and m['availability']==availability and amount(m['sale_price'] or m['price'])==price
+              bad+=int(not ok)
+          print('Stock or price mismatches',bad)
+          assert bad==0
+          for slug in ('canon-crg-075-cmyk-kompatibilna-sada-tonerov-4-ks','canon-crg-075h-cmyk-kompatibilna-sada-tonerov-4-ks','hp-219x-cmyk-kompatibilna-sada-tonerov','hp-w2190x-219x-black-kompatibilny-toner'):
+              path='produkt/'+slug
+              url=base+'/'+path
+              assert url in urls and url in merchant
+              html=read(path).decode()
+              docs=[json.loads(s) for s in re.findall(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>',html,re.S)]
+              product=next(d for d in docs if isinstance(d,dict) and d.get('@type')=='Product')
+              assert Decimal(str(product['offers']['price']))==amount(full[url]['price_eur'])
+              assert product['offers']['availability'].endswith('BackOrder' if full[url]['availability']=='backorder' else 'InStock')
+              assert 'AlzaBox' in html and 'najneskôr do 24 hodín' in html
+          print('All four live pages match sitemap and both feed types')
+          PY
