@@ -53,7 +53,7 @@ test('a shopper choosing a printer gets costed options without already owning a 
   await flow.ask('ale ja hladam vhodnu tlačiareň, potrebujem aby si mi napisal konkretne lacne tonery, lacnu tlac');
   assert.equal(requests.length,4);
   assert.ok(requests[2].tools.some((t:any)=>t.name==='compare_printing_costs'));
-  assert.match(requests[2].input,/2000 strán/);
+  assert.match(JSON.stringify(requests[2].input),/2000 strán/);
   const items=JSON.parse(requests[3].input.at(-1).output).offers;
   assert.equal(items[0].costPerPage,'2,00 centa');
   assert.equal(items[0].printer,'Brother Model-100');

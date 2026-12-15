@@ -18,7 +18,7 @@ globalThis.fetch=async(url,opt)=>{
   if(String(url)!=='https://api.openai.com/v1/responses')throw Error('offline');
   const req=JSON.parse(String(opt?.body));
   requests.push(req);
-  return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(generate(JSON.parse(req.input)))}]}]});
+  return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(generate({...JSON.parse(req.input.at(-1).content[0].text),question:req.input.at(-1).content[1].text,history:req.input.slice(0,-1)}))}]}]});
 };
 after(async()=>{globalThis.fetch=original;await rm(dir,{recursive:true,force:true,maxRetries:3});});
 async function ask(message:string,state:any={},page='/'){

@@ -165,8 +165,9 @@ export const POST: APIRoute = async ({ request }) => {
       operations?.intents.some(i=>['CART','CHECKOUT','ORDER_REPEAT','HUMAN_ESCALATION'].includes(i));
     const chatEngine=chatEnabled&&!protectedAction?await import('../../lib/ai-grounding/natural-chat.ts'):null;
     const useChat=chatEngine?.conversationalQuestion(rawMessage);
-    let publicCatalog:Awaited<ReturnType<typeof searchCommerce>>|null=null;
-    let catalogQuery='';
+    type Catalog=Awaited<ReturnType<typeof searchCommerce>>;
+    // Bind cards to their originating search, even across several lookups.
+    const byUrl=new Map<string,{product:CommerceProduct;catalog:Catalog;query:string}>();
     const explicitQuery=conversationProductReference(rawMessage);
     const findOffers=async(query:string)=>{
       const matches=await searchCommerce(query);
@@ -179,18 +180,19 @@ export const POST: APIRoute = async ({ request }) => {
       const ids=new Set(exact.map(m=>m.product.id));
       const products:CommerceProduct[]=matches.products.filter((p:CommerceProduct)=>p.purchasable===true&&p.compatible_printers?.length&&
         (!ids.size||ids.has(p.id))&&(!pair||pair.matches(p)));
-      publicCatalog=pair?{...matches,products,presentation:{isColorPrinter:false,sets:[],colors:[]}}
+      const catalog=pair?{...matches,products,presentation:{isColorPrinter:false,sets:[],colors:[]}}
         : ids.size&&products.length!==matches.products.length
           ? {...matches,products,presentation:{...matches.presentation,sets:matches.presentation.sets.filter((set:any)=>products.includes(set.catalogProduct))}}
           : matches;
-      catalogQuery=query;
       // Backorders can supply an availability fact but cannot become an
       // in-stock recommendation. Use the same stock semantics as the shop.
       const rows=products.map(product=>({product,status:catalogOfferAvailability(product)}))
         .filter(({status})=>status==='in_stock'||status==='backorder')
         .sort((a,b)=>Number(a.status!=='in_stock')-Number(b.status!=='in_stock'));
       // Allow room for all four colours, the pack and alternate variants.
-      return rows.slice(0,ids.size?12:8).flatMap(({product,status})=>
+      const visible=rows.slice(0,ids.size?12:8);
+      for(const {product} of visible)byUrl.set(product.url,{product,catalog,query});
+      return visible.flatMap(({product,status})=>
         productFacts([product],query).map(row=>({...JSON.parse(row),
           stockStatus:status==='in_stock'?'instock':'onbackorder',stockQuantity:product.stock_quantity}))
       ).filter(p=>p.url);
@@ -209,8 +211,13 @@ export const POST: APIRoute = async ({ request }) => {
     const conversation=read?{...fallbackContext,topic:'product' as const,relation:'follow_up' as const,
       productQuery:read.target.reference,deliveryPrice:read.operation==='delivery',resetSelection:false,
       explicitProductReturn:false,question:rawMessage}:applyConversationPlan(rawMessage,state.conversationHistory,fallbackContext,contextPlan);
-    const catalog=publicCatalog as Awaited<ReturnType<typeof searchCommerce>>|null;
-    const cited=chat&&catalog?catalog.products.filter((p:any)=>chat.sources.some(s=>s.url===p.url)):[];
+    const matches=(chat?.sources||[]).flatMap(({url})=>{
+      const item=byUrl.get(url);
+      return item?[item]:[];
+    });
+    const catalog=matches[0]?.catalog;
+    const catalogQuery=matches[0]?.query||'';
+    const cited=matches.map(item=>item.product);
     const message=conversation.question;
     let identifiedProductSku:string|null=null;
     const respond=(data:any,init?:ResponseInit)=>{
@@ -269,7 +276,8 @@ export const POST: APIRoute = async ({ request }) => {
       const chatRoute={intents:[state.lastIntent],productQuery:cited.length?catalogQuery:null,needsProducts:!!cited.length};
       // A narrow answer must not lead with an unrelated best-selling set.
       const commerce=cited.length&&catalog?{...catalog,products:cited,
-        presentation:{...catalog.presentation,sets:catalog.presentation.sets.filter((set:any)=>cited.includes(set.catalogProduct)),colors:[]},
+        presentation:{...catalog.presentation,sets:matches.flatMap(({catalog,product})=>
+          catalog.presentation.sets.filter((set:any)=>set.catalogProduct===product)),colors:[]},
         queryLabel:customerProductLabel(catalogQuery,rawMessage,catalog.source,cited)}:null;
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:chat.answer.join(' ')}].slice(-20);
       return respond({ok:true,route:chatRoute,advisor:chat,commerce,state,action:null},{headers:{'Cache-Control':'no-store'}});
