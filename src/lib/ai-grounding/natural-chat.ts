@@ -22,6 +22,31 @@ export function conversationalQuestion(s:string){
 }
 // Only the current public build supplies facts. Neither history nor the model
 // can add documents, set a target URL or request a write.
+// Look for a combination of terms, including Slovak inflections in headings
+// and the vocabulary already maintained for each public FAQ. A generic word
+// like “tlačiareň” alone must not outrank a phrase like “uložiť tlačiareň”.
+const ignore=new Set(['ktory','ktora','ktore','mate','mozem','prosim','viete','preco','medzi','alebo','chcem','potrebujem','tento','tieto','tato','teda','vasom','toto','vlastne','kedze','vase','vasa','najdem','funguje']);
+function keywords(s:string){
+  return new Set((plain(s).match(/[a-z]{4,}/g)||[]).filter(t=>!ignore.has(t)).map(t=>t.slice(0,5)));
+}
+function preparePhrases(docs:Reference[]){
+  const rows=docs.map(doc=>({doc,title:keywords(doc.title),body:keywords(doc.text)}));
+  return (text:string)=>{
+    const q=keywords(text);
+    if(q.size<2)return [];
+    return rows.map(({doc,title,body})=>{
+      let hits=0,score=0;
+      for(const token of q){
+        if(title.has(token)){hits++;score+=4;}
+        else if(body.has(token)){hits++;score++;}
+      }
+      return {doc,score:hits>=2?score:0};
+    }).filter(row=>row.score>=5).sort((a,b)=>b.score-a.score).map(row=>row.doc);
+  };
+}
+let headings:ReturnType<typeof preparePhrases>|undefined;
+let vocabulary:ReturnType<typeof preparePhrases>|undefined;
+
 export async function chatSources(question:string,history:readonly ConversationTurn[],page:string){
   const refs:Reference[]=[];
   const add=(doc:Reference)=>{
@@ -44,6 +69,11 @@ export async function chatSources(question:string,history:readonly ConversationT
   if(/toner/.test(n)&&/valec|valc|co je toner/.test(n))hints.add('toner-opticky-valec');
   const current=await groundedSources(question,8);
   const context=previous ? await groundedSources(query,8) : [];
+  const {aiKnowledge}=await import('../../data/ai-knowledge.ts');
+  vocabulary??=preparePhrases(aiKnowledge.map(g=>({
+    id:'legacy:'+g.id,title:g.title+' '+g.triggers.join(' '),text:g.answer.join(' '),faq:g.id
+  })));
+  const relevant=vocabulary(question).slice(0,2);
   const pageHints=new Set([path]);
   for(const id of hints){
     const g=findGuide(id);
@@ -51,6 +81,8 @@ export async function chatSources(question:string,history:readonly ConversationT
   }
   try {
     const {publicPageKnowledge}=await import('./public-pages.ts');
+    headings??=preparePhrases(publicPageKnowledge());
+    for(const doc of headings(question).slice(0,2))add(doc);
     const pages=publicPageKnowledge().filter(d=>d.url!=='/' && pageHints.has(d.url));
     const tokens=new Set(plain(query).match(/[a-z]{4,}/g)||[]);
     const rank=(d:Reference)=>[...tokens].filter(t=>plain(d.title+' '+d.text).includes(t.slice(0,6))).length;
@@ -59,6 +91,10 @@ export async function chatSources(question:string,history:readonly ConversationT
   for(const key of [...hints].slice(0,2)){
     const g=findGuide(key);
     if(g)add({id:'legacy:'+key,title:g.title,text:g.answer.join(' '),faq:key});
+  }
+  for(const doc of relevant){
+    const g=doc.faq && findGuide(doc.faq);
+    if(g)add({...doc,title:g.title});
   }
   for(let i=0;i<8;i++)for(const d of [current[i],context[i]]){
     if(d)add({...d,faq:d.kind==='legacy'?d.id.slice(7):undefined});

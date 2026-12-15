@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { verifiedChat,conversationalQuestion } from '../src/lib/ai-grounding/natural-chat.ts';
+import { verifiedChat,conversationalQuestion,chatSources } from '../src/lib/ai-grounding/natural-chat.ts';
 
 const dir=await mkdtemp(join(tmpdir(),'tm-natural-'));
 Object.assign(process.env,{TM_PERSISTENT_DATA_DIR:dir,TM_CACHE_DIR:dir,TM_DISABLE_BACKGROUND_WORKERS:'1',
@@ -80,4 +80,23 @@ test('invalid input from model or outage falls back locally without retry or car
     assert.equal(d.advisor.faq,'strazca-vymeny');
     assert.equal(requests.length,1);assert.equal(d.action,null);assert.deepEqual(d.state.cart,[]);
   }
+});
+test('inflected phrases find the public procedure, not only the generic printer term',async()=>{
+  for(const q of ['Ako uložiť tlačiareň?','Ako si uložím svoju tlačiareň?','Ako si ulozim svoju tlaciaren?']){
+    const docs=await chatSources(q,[],'/');
+    assert.equal(docs[0].url,'/toner-bez-starosti');
+    assert.match(docs[0].text,/Moje tlačiarne/);
+    assert.ok(docs.some(x=>x.faq==='registracia-co-uklada'));
+  }
+  const sources=await chatSources('Ako porovnáte náklady na firemnú tlač?',[],'/');
+  assert.ok(sources.some(x=>x.faq==='firemna-kontrola-tlace'));
+  assert.ok(sources.some(x=>x.url==='/firemna-tlac'));
+});
+test('a follow-up on an article can cite the current article, but not a user-supplied path',async()=>{
+  const path='/poradna/co-znamena-vytaznost-tonera';
+  const docs=await chatSources('Čo to pre mňa znamená?',[],path+'?email=test@example.org');
+  assert.equal(docs[0].url,path);
+  assert.ok(docs.every(x=>!x.url?.includes('?')));
+  const other=await chatSources('Čo to pre mňa znamená?',[],'https://example.org/');
+  assert.ok(other.every(x=>!x.url?.includes('example.org')));
 });
