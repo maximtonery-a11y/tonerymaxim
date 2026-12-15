@@ -98,13 +98,16 @@ export async function verifyStoreServices(request, origin, responsive) {
       }
       await page.goto(origin + '/produkt/hp-3', { waitUntil: 'domcontentloaded' });
       await visible('.tm-help-link', '24 hodín');
-      for (const n of [1, 15, 1]) {
+      for (const n of [1, 2, 15, 1]) {
         await page.locator('.purchase-panel [data-qty]').first().evaluate((el, n) => {
           el.value = String(n);
           el.dispatchEvent(new Event('input', { bubbles: true }));
         }, n);
-        assert.equal(await eta.evaluate(el => el.hidden), n > 1);
-        if (n > 1) assert.match(await page.locator('.purchase-status').innerText(), /dostupnosť celého množstva/);
+        assert.equal(await eta.evaluate(el => el.hidden), false);
+        assert.match(await eta.textContent(), /Odhad doručenia .+DPD alebo GLS/);
+        const status = await page.locator('.purchase-status').textContent();
+        assert.match(status, /Odošleme/i);
+        assert.doesNotMatch(status, /overte dostupnosť/i);
       }
       console.log('OK: storefront and quantity-dependent ETA at ' + width + 'px');
       await context.close();
