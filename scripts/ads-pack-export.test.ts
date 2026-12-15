@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { toAdsProduct } from "../src/lib/ads-products.ts";
 import { buildProductSeo } from "../src/lib/catalog-seo-text.ts";
+import { toMerchantProduct } from "../src/lib/merchant-products.ts";
 
 const origin = "https://www.tonerymaxim.sk";
 const pack = {
@@ -32,4 +33,19 @@ test("Ads preserves missing quantities and agrees with the shop's stock flag", (
 test("a quantity in the pack name takes precedence over a shortened HP OEM suffix", () => {
   assert.match(buildProductSeo(pack).title, /4 ks/);
   assert.doesNotMatch(buildProductSeo({ ...pack, name: pack.name.replace(" (4 ks)", "") }).title, /3 ks/);
+});
+
+test("OKI models with a plus remain distinct in both advertising exports", () => {
+  const product = {
+    ...pack,
+    id: 37800,
+    name: "OKI B411 44574702 čierny kompatibilný toner",
+    slug: "oki-b411-44574702-cierny-kompatibilny-toner",
+    categories: [{ name: "Kompatibilné OKI tonery" }],
+    compatible_printers: ["OKI B431DN", "OKI B431dn+", "oki b431dn+", "OKI MB491", "OKI MB491+", "OKI MB491+LP"],
+  };
+  const expected = ["OKI B431DN", "OKI B431dn+", "OKI MB491", "OKI MB491+", "OKI MB491+LP"];
+
+  assert.deepEqual(toAdsProduct(product, origin)?.compatible_printers, expected);
+  assert.equal(toMerchantProduct(product, origin)?.printerCompatibility, `Určené pre tlačiarne ${expected.join(", ")}.`);
 });

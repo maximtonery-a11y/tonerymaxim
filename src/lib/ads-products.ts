@@ -1,4 +1,5 @@
 import { isAvailableNow } from "./product-availability.ts";
+import { okiModelIdentity } from "./oki-printer-model.ts";
 import { isSearchPack } from "./catalog-query.ts";
 import { merchantMaterialType } from "./merchant-products.ts";
 import type { TmProduct } from "./tm-products-cache.ts";
@@ -110,13 +111,13 @@ function absoluteImageUrl(origin: string, value: unknown) {
   }
 }
 
-function unique(values: unknown[], max = 80) {
+function unique(values: unknown[], max = 80, identity: (value: string) => string = (value) => value) {
   const seen = new Set<string>();
   const output: string[] = [];
   for (const value of values) {
     const clean = String(value || "").replace(/\s+/g, " ").trim();
     if (!clean) continue;
-    const key = compactKey(clean);
+    const key = compactKey(identity(clean));
     if (!key || seen.has(key)) continue;
     seen.add(key);
     output.push(clean);
@@ -183,6 +184,8 @@ export function toAdsProduct(product: TmProduct, origin: string): AdsProduct | n
       : Array.isArray(product.printers)
         ? product.printers
         : attributeValues(product, ["Model tlačiarne", "modeltlaciarne"]),
+    80,
+    okiModelIdentity,
   );
   const actualBrand = verifiedFeedBrand(product);
   const compatiblePrinterBrand = printerBrand(product, printers) || resolvedPublicationBrand(product);

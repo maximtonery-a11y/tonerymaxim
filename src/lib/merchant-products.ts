@@ -5,6 +5,7 @@ import { cartridgeIdentifiers, isAlternativeCartridge, publicationEligibleProduc
 import { buildProductSeo } from "./catalog-seo-text.ts";
 import { isSearchPack } from "./catalog-query.ts";
 import { isAvailableNow } from "./product-availability.ts";
+import { okiModelIdentity } from "./oki-printer-model.ts";
 
 export type MerchantProductType = "compatible" | "original" | "renovated" | "product";
 export type MerchantMaterialType = "toner" | "ink" | "drum" | "component";
@@ -49,12 +50,12 @@ function cleanText(value: unknown, max: number): string {
     .slice(0, max);
 }
 
-function unique(values: unknown[], max = 10): string[] {
+function unique(values: unknown[], max = 10, identity: (value: string) => string = (value) => value): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const value of values) {
     const clean = cleanText(value, 2_000);
-    const key = compactKey(clean);
+    const key = compactKey(identity(clean));
     if (!clean || !key || seen.has(key)) continue;
     seen.add(key);
     result.push(clean);
@@ -213,7 +214,7 @@ function merchantColor(product: TmProduct): string {
 
 function printerCompatibility(product: TmProduct): string {
   const source = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
-  const printers = unique(source, source.length);
+  const printers = unique(source, source.length, okiModelIdentity);
   const prefix = "Určené pre tlačiarne ";
   const selected: string[] = [];
   let length = prefix.length + 1;
