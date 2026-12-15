@@ -84,6 +84,8 @@ export function merchantMaterialType(product: TmProduct): MerchantMaterialType |
     const name = compactKey(product.name || "");
     if (/optick.{0,8}val|fotoval|imagingunit|drumunit/.test(name)) return "drum";
     if (/odpadov|wastetoner|zapekac|fuser|prenosov|transferbelt/.test(name)) return "component";
+    // Older Canon toner URLs use "cartridge" even for laser supplies.
+    if (/^canoncrg\d/.test(name) && name.includes("toner")) return "toner";
   }
   if (/atrament|\bink\b|inkjet|cartridge|napln/.test(text)) return "ink";
   if (/optick.*valec|fotovalec|\bdrum\b/.test(text)) return "drum";
