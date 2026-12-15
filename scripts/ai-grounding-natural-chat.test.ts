@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { verifiedChat,conversationalQuestion,chatSources } from '../src/lib/ai-grounding/natural-chat.ts';
+import { chatReply,conversationalQuestion,chatSources } from '../src/lib/ai-grounding/natural-chat.ts';
 
 const dir=await mkdtemp(join(tmpdir(),'tm-natural-'));
 Object.assign(process.env,{TM_PERSISTENT_DATA_DIR:dir,TM_CACHE_DIR:dir,TM_DISABLE_BACKGROUND_WORKERS:'1',
@@ -13,7 +13,7 @@ Object.assign(process.env,{TM_PERSISTENT_DATA_DIR:dir,TM_CACHE_DIR:dir,TM_DISABL
 const {POST}=await import('../src/pages/api/ai-tomas.ts');
 const original=globalThis.fetch;
 const requests:any[]=[];
-let generate:(input:any)=>any=()=>({parts:[]});
+let generate:(input:any)=>any=()=>({answer:''});
 globalThis.fetch=async(url,opt)=>{
   if(String(url)!=='https://api.openai.com/v1/responses')throw Error('offline');
   const req=JSON.parse(String(opt?.body));
@@ -40,7 +40,7 @@ test('original prose follows a new customer preference, with one request per tur
   generate=d=>{
     input=d;
     const evidence=d.history.length?'Na fotografie je atramentová technológia spravidla vhodnejšia než laser.':'atrament v tlačovej hlave môže pri dlhom nepoužívaní zasychať';
-    return {parts:[{source:d.references.findIndex((r:any)=>r.text.includes(evidence)),evidence,text:d.history.length?second:first}]};
+    return {links:[d.references.findIndex((r:any)=>r.text.includes(evidence))],answer:d.history.length?second:first,offerHuman:false};
   };
   const a=await ask('Tlačím iba občas, čo sa mi oplatí, laser alebo atrament?');
   assert.deepEqual(a.advisor.answer,[first]);
@@ -57,23 +57,24 @@ test('model sees public prose but not query string, private turns or checkout da
   requests.length=0;
   generate=d=>{
     const evidence='Tlačidlom „Vypnúť strážcu“ ho môžete ukončiť aj skôr bez odstránenia tlačiarne.';
-    return {parts:[{source:d.references.findIndex((r:any)=>r.text.includes(evidence)),evidence,text:'Strážcu môžete vypnúť aj skôr. Tlačiareň Vám zostane uložená.'}]};
+    return {links:[d.references.findIndex((r:any)=>r.text.includes(evidence))],answer:'Strážcu môžete vypnúť aj skôr. Tlačiareň Vám zostane uložená.',offerHuman:false};
   };
   const a=await ask('Ako si vypnem Strážcu výmeny tonera?',{history:[{role:'user',content:'Moje heslo: NIKDY123'},{role:'assistant',content:'Meno: NIKDY321'}],checkoutDraft:{note:'NIKDY999'}},'/toner-bez-starosti?key=NIKDY444');
   assert.equal(a.advisor.source,'openai-natural-chat');
   assert.equal(a.advisor.sources[0].url,'/toner-bez-starosti');
   assert.equal(requests.length,1);assert.doesNotMatch(JSON.stringify(requests),/NIKDY/);
 });
-test('unsupported references, extra actions, prices and made-up links are rejected',()=>{
-  const evidence='Doprava kuriérom GLS alebo DPD stojí 3,90 € s DPH.';
-  const refs=[{id:'one',title:'Kuriér',text:evidence,url:'/doprava-a-platba'}];
-  const check=(text:string,extra={})=>verifiedChat({parts:[{source:0,evidence,text,...extra}]},refs);
-  assert.ok(check('Za kuriéra GLS zaplatíte 3,90 €.'));
-  for(const text of ['Za kuriéra zaplatíte 1,90 €.','Kuriér je zdarma.','Kuriér na www.example.sk','Kuriéra som pridal do košíka.','Toner je skladom.','Kuriér <a>','Toner má vyššiu kapacitu.'])assert.equal(check(text),null,text);
-  for(const extra of [{action:'ADD_TO_CART'},{source:4},{evidence:'Neexistujúce tvrdenie'}])assert.equal(check(evidence,extra),null);
+test('only site links are clickable and sensitive or transactional requests stay separate',()=>{
+  const refs=[{id:'one',title:'Kuriér',text:'Doprava kuriérom GLS alebo DPD stojí 3,90 € s DPH.',url:'/doprava-a-platba'}];
+  const answer='Za kuriéra GLS zaplatíte 3,90 €.';
+  for(const links of [null,[],[1234],['https://example.org'],[0]]){
+    const d=chatReply(JSON.stringify({answer,links}),refs);
+    assert.deepEqual(d?.answer,[answer]);
+    assert.deepEqual(d?.sources,links?.[0]===0?[{url:refs[0].url,label:refs[0].title}]:[]);
+  }
   for(const q of ['Pridaj TN-2421','Moje heslo je abc','Platba kartou na účet SK12 1234 5678 9012 3456 7890','Potvrď platbu','Môj email je klient@example.org'])assert.equal(conversationalQuestion(q),false);
 });
-test('rejected content is disclosed and an outage can still show a verified FAQ without a cart action',async()=>{
+test('missing answer offers support, a disconnected provider can return labelled site information',async()=>{
   for(const fn of [()=>({parts:[{source:90,evidence:'Zlý zdroj',text:'Doprava zdarma.'}]}),()=>{throw Error('offline')}]){
     requests.length=0;generate=fn;
     const d=await ask('Ako funguje strážca výmeny tonera?');
@@ -82,7 +83,7 @@ test('rejected content is disclosed and an outage can still show a verified FAQ 
       assert.doesNotMatch(d.advisor.answer.join(' '),/Doprava zdarma/);
     }else{
       assert.equal(d.conversation.modelStatus,'network_error');
-      assert.equal(d.advisor.faq,'strazca-vymeny');
+      assert.equal(d.advisor.faq,'strazca-vymeny');assert.equal(d.conversation.naturalChat,'fallback');
     }
     assert.equal(requests.length,1);assert.equal(d.action,null);assert.deepEqual(d.state.cart,[]);
   }
