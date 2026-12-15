@@ -260,15 +260,12 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       if (isProductInStock(product)) {
         const available = Number(product.stock_quantity);
         const split = available > 0 && qty > available;
-        const unknownQuantity = !(available > 0) && qty > 1;
         // This estimate has its own refresh so the generic timer cannot overwrite split deliveries.
         stock.setAttribute("data-tm-dispatch-static", "");
         const schedule = shippingWindow();
-        stock.textContent = unknownQuantity
-          ? "Pri viacerých kusoch si overte dostupnosť celého množstva u nás."
-          : split ? orderFulfilmentText(product, qty) : schedule.title + " " + schedule.detail;
+        stock.textContent = split ? orderFulfilmentText(product, qty) : schedule.title + " " + schedule.detail;
         const eta = root.querySelector("[data-eta]");
-        eta.hidden = split || unknownQuantity;
+        eta.hidden = split;
         eta.textContent = eta.hidden ? "" : schedule.eta + " · DPD alebo GLS";
       }
     }
