@@ -10,13 +10,14 @@ if (!process.argv.includes('--live') || !process.env.OPENAI_API_KEY?.trim() || !
   console.error('Vyžaduje sa --live, OPENAI_MODEL a serverový OPENAI_API_KEY. Žiadne volania sa neuskutočnili.');
   process.exit(2);
 }
+await import('./ai-grounding-public-pages-loader.mjs');
 const temp = await mkdtemp(join(tmpdir(),'tm-advice-live-'));
 const realFetch=globalThis.fetch;
 let calls=0;
 try {
   Object.assign(process.env,{
     TM_PERSISTENT_DATA_DIR:temp,TM_CACHE_DIR:temp,TM_DISABLE_BACKGROUND_WORKERS:'1',TM_DISABLE_INDEXNOW:'1',
-    OPENAI_ASSISTANT_ENABLED:'1',OPENAI_PRIMARY_ENABLED:'1',OPENAI_WEB_GROUNDING_ENABLED:'1',
+    OPENAI_NATURAL_CHAT_ENABLED:'1',OPENAI_ASSISTANT_ENABLED:'1',OPENAI_PRIMARY_ENABLED:'1',OPENAI_WEB_GROUNDING_ENABLED:'1',
     OPENAI_GENERAL_KNOWLEDGE_ENABLED:'1',OPENAI_APPROVED_MEMORY_ENABLED:'0',OPENAI_CONTEXT_ENABLED:'0',
     OPENAI_PRODUCT_SHADOW_ENABLED:'0',OPENAI_PRODUCT_RECOMMENDATION_ENABLED:'0'
   });
@@ -29,16 +30,19 @@ try {
     return response;
   };
   const {POST}=await import('../src/pages/api/ai-tomas.ts');
-  for(const [question,source,patterns] of [
-    ['Aký je rozdiel medzi tonerom a atramentom?','openai-primary-advice',[/toner/i,/atrament/i]],
-    ['Koľko stojí doprava a ako zaplatím?','openai-verified-composition',[/3,90/,/GoPay/]],
-    ['Tlač je bledá.','openai-verified-composition',[/bled|tlač/i]],
+  let state={};
+  for(const [question,patterns] of [
+    ['Tlačím iba občas, čo sa mi oplatí, laser alebo atrament?',[/laser/i,/atrament/i]],
+    ['A ak budem tlačiť hlavne fotografie?',[/fotograf/i,/atrament/i]],
+    ['Ako si vypnem Strážcu výmeny tonera?',[/vyp/i,/stráž/i]],
   ]) {
     const start=performance.now();
-    const res=await POST({request:new Request('http://localhost/api/ai-tomas',{method:'POST',body:JSON.stringify({message:question})})});
+    const res=await POST({request:new Request('http://localhost/api/ai-tomas',{method:'POST',body:JSON.stringify({message:question,state})})});
     const result=await res.json();
     assert.equal(res.status,200);
-    assert.equal(result.advisor.source,source);
+    assert.equal(result.advisor.source,'openai-natural-chat');
+    state=result.state;
+    assert.ok(result.advisor.sources.length);
     assert.equal(result.action,null);
     assert.deepEqual(result.state.cart,[]);
     for(const pattern of patterns)assert.match(result.advisor.answer.join(' '),pattern);

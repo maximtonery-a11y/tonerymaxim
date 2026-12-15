@@ -153,7 +153,24 @@ export const POST: APIRoute = async ({ request }) => {
     const reminderFollowup=/\bstrazc\w*.*(?:vymen|toner|napln)/.test(normalized(previousQuestion)) &&
       /^(?:(?:a|ako|mozem|viem|da sa)\s+)*(?:(?:ho|to|strazcu|upozornenie|pripomienku)\s+)?(?:vypnut|vypnem|zrusit|zrusim)(?:\s+skor)?[?.! ]*$/.test(normalized(rawMessage));
     const primaryFirst=process.env.OPENAI_PRIMARY_ENABLED==='1'&&!state.conversationHistory.length;
-    const contextPlan=guidedQuantity||guidedType||primaryFirst||reminderFollowup?null:await interpretConversation(rawMessage,page,state.conversationHistory,(status,retryAfterSeconds)=>{modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;});
+    // Try one read-only, web-grounded conversation turn. Shopping, account
+    // actions and unresolved selections always keep the existing router.
+    const chatCandidate=process.env.OPENAI_NATURAL_CHAT_ENABLED==='1' &&
+      !state.pendingQuestion && !state.pendingProductQuestion && !state.selectedProductId &&
+      !fallbackContext.productQuery && !fallbackContext.deliveryCountry && !fallbackContext.deliveryPrice &&
+      !fallbackContext.orderNumber && !fallbackContext.explicitProductReturn &&
+      !['calendar','discount','legal'].includes(fallbackContext.topic||'') &&
+      !(fallbackContext.topic==='product' && (state.currentProductId||state.lastProductQuery||state.currentPrinter)) &&
+      !conversationProductPage(page) && !isCalendarQuery(rawMessage) &&
+      !requestedPair(rawMessage) && !isProductPriceQuestion(rawMessage) &&
+      !/\b(?:cesk\w*|brno|praha|cz|cr|zahranic\w*|do rakuska|do nemecka)\b/.test(normalized(rawMessage));
+    const chatRoute=chatCandidate?routeCommerceMessage(rawMessage,state,fallbackContext):null;
+    const chatEngine=chatRoute && !chatRoute.productQuery && !chatRoute.needsProducts &&
+      chatRoute.intents.every(i=>['ADVICE','POLICY','UNKNOWN','PRODUCT_COMPARE','COLOR_TYPE_FILTER','COMPATIBILITY'].includes(i))
+      ? await import('../../lib/ai-grounding/natural-chat.ts') : null;
+    const useChat=chatEngine?.naturalEnabled() && chatEngine.conversationalQuestion(rawMessage);
+    const chat=useChat ? await chatEngine!.naturalChat(rawMessage,page,state.history) : null;
+    const contextPlan=useChat||guidedQuantity||guidedType||primaryFirst||reminderFollowup?null:await interpretConversation(rawMessage,page,state.conversationHistory,(status,retryAfterSeconds)=>{modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;});
     const conversation=applyConversationPlan(rawMessage,state.conversationHistory,fallbackContext,contextPlan);
     const message=conversation.question;
     let identifiedProductSku:string|null=null;
@@ -173,8 +190,13 @@ export const POST: APIRoute = async ({ request }) => {
         const productPage=conversationProductPage(page);if((topic==='product'||data.advisor?.faq==='product-discounts')&&productPage&&sku)turn.productPage=productPage;
       }
       if(data.state)data.state.conversationHistory=conversationArchive([...state.conversationHistory,...data.state.history.slice(-2)]);
-      return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:conversation!==fallbackContext?'model':'rules',aiEnabled:isConversationAiEnabled(),modelStatus,...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
+      return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:chat||conversation!==fallbackContext?'model':'rules',aiEnabled:Boolean(chat)||isConversationAiEnabled(),modelStatus,...(useChat?{naturalChat:chat?'answered':'fallback'}:{}),...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
     };
+    if(chat && chatRoute){
+      state.lastIntent=chatRoute.intents[0]||'ADVICE';
+      state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:chat.answer.join(' ')}].slice(-20);
+      return respond({ok:true,route:chatRoute,advisor:chat,commerce:null,state,action:null},{headers:{'Cache-Control':'no-store'}});
+    }
     if(reminderFollowup){
       const answer=['Áno. V účte otvorte Moje tlačiarne a pri danej tlačiarni kliknite na „Vypnúť strážcu“. Ďalšie upozornenia prestanú chodiť. Uložená tlačiareň aj história zostanú zachované.'];
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:answer[0]}].slice(-20);
@@ -354,7 +376,7 @@ export const POST: APIRoute = async ({ request }) => {
     const educationalFollowup=needsAdvisor && !route.needsProducts && !conversation.deliveryCountry &&
       /jednoduch|priklad|preco|ako to funguje|co to znamena|medzi nimi/.test(normalized(rawMessage))
       ? (await import('../../lib/ai-grounding/primary-advice.ts')).educationalContext(rawMessage,state.history) : null;
-    const advisorPromise = needsAdvisor ? import('../../lib/aiSalesAssistant.ts').then(({buildAssistantAnswer})=>buildAssistantAnswer(educationalFollowup?rawMessage:message,page,educationalFollowup?[educationalFollowup as any]:conversation.deliveryCountry ? [] : conversation.contextHistory as any)) : Promise.resolve({
+    const advisorPromise = needsAdvisor ? import('../../lib/aiSalesAssistant.ts').then(({buildAssistantAnswer})=>buildAssistantAnswer(educationalFollowup?rawMessage:message,page,educationalFollowup?[educationalFollowup as any]:conversation.deliveryCountry ? [] : conversation.contextHistory as any,!useChat)) : Promise.resolve({
       answer: route.needsProducts ? ['V našej ponuke máme tieto produkty:'] : ['Rád vám pomôžem s výberom.'],
       products: [], groups: [], intent: 'commerce', confidence: 1, unanswered: false,
     });

@@ -516,7 +516,7 @@ function contextualizeFollowUp(message: string, history: AiConversationTurn[] = 
   return `${productContext}. Nadväzujúca požiadavka zákazníka: ${current}`;
 }
 
-async function buildLocalAssistantAnswer(message: string, page = '', history: AiConversationTurn[] = []) {
+async function buildLocalAssistantAnswer(message: string, page = '', history: AiConversationTurn[] = [], allowModel=true) {
   const rawMessage = String(message || '').trim();
   const inputHistory=history;
   const conversation=resolveConversationContext(rawMessage,history,{},page);
@@ -550,7 +550,7 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
   const primary=process.env.OPENAI_PRIMARY_ENABLED==='1';
   if(!hasProductCodeOrModel(originalMessage)&&!isContextualProductFollowUp){
     const guide=directGuide(originalMessage);
-    if(primary){
+    if(primary && allowModel){
       const {primaryAdvice,primaryAdviceEligible,educationalContext}=await import('./ai-grounding/primary-advice.ts');
       const previous=educationalContext(rawMessage,inputHistory);
       if(!guide && (previous || primaryAdviceEligible(originalMessage))){
@@ -585,7 +585,7 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
     if (comparison) {
       // Only a non-procedural comparison can be reordered. All verified
       // statements remain verbatim; no price, product or cart data is sent.
-      if (!primary && process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1') {
+      if (allowModel && !primary && process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1') {
         try {
           const { prioritizeDiagnosticAdvice } = await import('./ai-grounding/prioritize-advice.ts');
           const ordered = await prioritizeDiagnosticAdvice('', comparison.answer);
@@ -984,7 +984,7 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
     if (technical) {
       // Experimental prose only for general printer technology explanations.
       // Price calculations, purchase recommendations and repair steps stay local.
-      if (!primary && process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1' &&
+      if (allowModel && !primary && process.env.OPENAI_ADVICE_PRIMARY_ENABLED === '1' &&
           technical.id === 'typy-tlaciarni-prehlad' &&
           !hasProductCodeOrModel(originalMessage) &&
           !/\b(?:cen\w*|kolko|kup\w*|objedn\w*|zlav\w*|sklad\w*|pasuje|kompatibil\w*|firmware|reset|reklamac\w*|zaruk\w*|oprav\w*)\b/.test(normalizedMessage)) {
@@ -1042,7 +1042,7 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
   }
 
   // Unrestricted prose must never replace a failed structured decision.
-  const aiResult = primary ? null : await answerWithOpenAi(originalMessage, page, [], history);
+  const aiResult = primary || !allowModel ? null : await answerWithOpenAi(originalMessage, page, [], history);
   if (aiResult) {
     return {
       answer: aiResult.answer,
@@ -1072,7 +1072,7 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
 
 // Spatne kompatibilny verejny nazov pouzivany technickymi a integracnymi
 // testami. Implementacia zostava na jednom mieste.
-export async function buildAssistantAnswer(message:string,page='',history:AiConversationTurn[]=[]){
-  return buildLocalAssistantAnswer(message,page,history);
+export async function buildAssistantAnswer(message:string,page='',history:AiConversationTurn[]=[],allowModel=true){
+  return buildLocalAssistantAnswer(message,page,history,allowModel);
 }
 export const answerAiSalesQuestion = buildAssistantAnswer;

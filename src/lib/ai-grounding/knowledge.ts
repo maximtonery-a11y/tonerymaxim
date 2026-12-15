@@ -71,15 +71,15 @@ export function retrieveTomasKnowledge(question:string, limit=4, extra:Knowledge
     .slice(0,Math.max(0,Math.min(8,Math.floor(limit)||0))).map(x=>({...x.doc,text:x.doc.text.slice(0,4000)}));
 }
 
-export async function groundedSources(question:string) {
+export async function groundedSources(question:string,limit=4) {
   if(process.env.OPENAI_WEB_GROUNDING_ENABLED!=='1') return [];
   try {
     const {publicPageKnowledge}=await import('./public-pages.ts');
     const sources=publicPageKnowledge();
     const approved=process.env.OPENAI_APPROVED_MEMORY_ENABLED==='1'
       ? await (await import('./approved-memory.ts')).readApprovedKnowledge(sources) : [];
-    return retrieveTomasKnowledge(question,4,sources,new Set(approved.map(x=>x.id)));
+    return retrieveTomasKnowledge(question,limit,sources,new Set(approved.map(x=>x.id)));
   } catch {
-    return retrieveTomasKnowledge(question,4);
+    return retrieveTomasKnowledge(question,limit);
   }
 }

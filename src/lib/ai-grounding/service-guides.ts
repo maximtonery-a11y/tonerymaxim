@@ -36,6 +36,8 @@ export const findGuide = (id:string):Guide|undefined => byId.get(id);
 // Distinct signals allow more than one topic in a question. Never derive a
 // product, a transaction, a quantity or a delivery quote from these matches.
 const signals: [string,RegExp][] = [
+  ['toner-opticky-valec',/^(?:prosim,? )?(?:co je|co znamena) (?:to )?(?:toner|opticky valec|valec)[?.! ]*$/],
+  ['toner-atrament',/^(?:prosim,? )?(?:co je|co znamena) (?:to )?atrament[?.! ]*$/],
   ['sype-toner',/\b(?:syp|vysyp|unik)\w*.*(?:prasok|prach|toner)|(?:prasok|prach|toner|kazet).*\b(?:syp|vysyp|unik)\w*/],
   ['strazca-vymeny',/\bstrazc\w*.*(?:vymen|toner|napln)|pripom\w*.*vymen/],
   ['opakovat-objednavku',/\bako\b.*(?:z?opakovat|zopakujem).*objednav/],
