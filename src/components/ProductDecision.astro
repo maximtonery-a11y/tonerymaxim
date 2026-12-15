@@ -25,6 +25,10 @@ const kind=p.product_type_key;
 const field=(key:string)=>facts.find(f=>f.label===key)?.value;
 const code=codes.length===1 ? codes[0] : String(p.name).match(/^SHARP originál toner (MX-61GT[BCM]B) /i)?.[1] || String(p.name).match(/^\S+\s+([a-z0-9-]*\d[a-z0-9-]*)\b/i)?.[1];
 const brand=field('Značka');
+const setCodes = b.size > 1 && consumable && ['compatible', 'renovated'].includes(kind) && codes.length === b.size
+  && codes.every(c => /^[A-Z0-9][A-Z0-9.-]{1,23}$/i.test(c)) && new Set(codes.map(c => c.toUpperCase().replace(/[-.]/g,''))).size === b.size
+  && !yields.some(y => y.code) ? codes.join(', ') : '';
+const setWarranty = field('Záruka');
 const materialNotes:Record<string,string[]>={
   drum:['Kedy vymeniť optický valec','Samostatný optický valec neobsahuje toner. Vymeňte ho pri výzve na výmenu valca. Ak dochádza toner, skontrolujte označenie tonerovej kazety.'],
   waste:['Kedy potrebujete nádobku','Zachytáva zvyškový toner. Pri hlásení o plnej nádobke porovnajte kód dielu s označením v tlačiarni.'],
@@ -58,6 +62,13 @@ const rows=[
   {yields.length ? <dl class="pc-spec by-tone">
     {yields.map(y=><div><dt data-swatch={y.key}>{y.name}</dt><dd>{y.code}</dd><dd>{y.pages} strán</dd></div>)}
   </dl> : <dl class="pc-spec">{rows.slice(0,6).map(([k,v])=><div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+  {!single && consumable && (setCodes || setWarranty || (yields.length > 0 && specs.chip)) && (
+    <dl class="pc-spec">
+      {setCodes && <div><dt>Nahrádza OEM</dt><dd style="overflow-wrap:anywhere">{setCodes}</dd></div>}
+      {yields.length > 0 && specs.chip && <div><dt>Čip</dt><dd>{specs.chip}</dd></div>}
+      {setWarranty && <div><dt>Záruka</dt><dd>{setWarranty}</dd></div>}
+    </dl>
+  )}
   {total && total>0 ? <p class="bundle-value">Ušetríte <b>{money(total/100-price)}</b> oproti kúpe štyroch farieb samostatne za {money(total/100)}.</p> : null}
   {hint ? <a class="decision-guide upgrade" data-alternative={hint.stockAlternative || undefined} href={'/produkt/'+encodeURIComponent(hint.slug)}>
     <b>{hint.title}</b>

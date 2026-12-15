@@ -1,3 +1,4 @@
+import { offerSummary } from './catalog-offer-facts.ts';
 import { setImmediate as yieldToRequests } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { getProductsCache, stripHtml, type TmProduct } from './tm-products-cache.ts';
@@ -66,7 +67,7 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
       price.toFixed(2), availability, stock, availability === 'backorder' ? ORDER_DELIVERY_LABEL : '',
       Array.from(names.values()).join(' | '), names.size, origin + '/produkt/' + encodeURIComponent(clean(product.slug)),
       img, /placeholder|no-image|image-coming-soon/i.test(img),
-      stripHtml(product.description || product.short_description_html || product.description_html || product.name).slice(0, 10000),
+      [offerSummary(product), stripHtml(product.description || product.short_description_html || product.description_html || product.name)].filter(Boolean).join(' ').slice(0, 10000),
       product.warranty, 'ToneryMAXIM.sk', 'SK',
       original ? cleanGtin(product.gtin || product.global_unique_id) : own.gtin,
       original ? cleanMpn(product.mpn) : own.mpn, origin + '/odstupenie-od-zmluvy',

@@ -155,7 +155,7 @@ export function productSpecifications(product: Product) {
     const pages = /^\d[\d .,]*\s*(?:stran(?:a|y)?|pages?)$/.test(normalize(capacity)) && parsePageYieldValue(capacity);
     add(/\b(?:ml|cl|dl|l|g|kg)\b/i.test(capacity) ? 'Kapacita' : 'Výťažnosť', pages ? numberFormat.format(pages) + ' strán' : capacity, 'pages');
   }
-  const chip = field(chipKeys);
+  const chip = field(chipKeys) || present(product.catalog_chip);
   add('Čip', toner && normalize(chip) === 's cipom' ? 'Súčasť kazety' : chip, 'chip');
   add('Záruka', present(product.warranty) || present(product.zaruka) || field(warrantyKeys), 'shield');
   if (codes.length === 1) add(alternative ? 'Nahrádza OEM kód' : 'Kód výrobcu (OEM)', codes[0], 'tag');

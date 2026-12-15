@@ -323,11 +323,11 @@ function naturalQualifier(product: TmProduct, identity: string): string {
     if (size) return size.toUpperCase();
   }
   if (/\b(twin|dvojbalenie|dual\s*pack)\b/i.test(name)) return "dvojbalenie";
-  const thousandYield = name.match(/\b(\d{1,3}(?:[.,]\d+)?)\s*K\b/i)?.[1];
+  const thousandYield = name.match(/(?:^|\s|\()(\d{1,3}(?:[.,]\d+)?)\s*K\b/i)?.[1];
   if (thousandYield) return `${thousandYield.replace(".", ",")} tis. strán`;
   const volume = name.match(/\b(\d+(?:[.,]\d+)?)\s*ml\b/i)?.[1];
   if (volume) return `${volume.replace(".", ",")} ml`;
-  const pieces = name.match(/\((\d{1,2})\s*ks\)/i) || name.match(/(?:^|\s)(\d{1,2})\s*x\b/i);
+  const pieces = name.match(/\((\d{1,2})\s*ks\)/i) || name.match(/(?:^|\s)([2-9])\s*x\b/i);
   if (pieces) return pieces[1] + " ks";
   if (/\bCMYK\b/i.test(name)) return "CMYK sada";
   if (/\bCMY\b/i.test(name)) return "CMY sada";
@@ -350,7 +350,7 @@ function humanVariantQualifier(product: TmProduct): string {
   if (parenthesized) return parenthesized.toUpperCase();
   if (/\blight\s+cyan\b|\bsvetlo\s*az[úu]rov/i.test(name)) return "svetloazúrová";
   if (/\blight\s+(?:magenta|mag\.?)\b|\bsvetlo\s*purpur/i.test(name)) return "svetlopurpurová";
-  const thousandYield = name.match(/\b(\d{1,3}(?:[.,]\d+)?)\s*K\b/i)?.[1];
+  const thousandYield = name.match(/(?:^|\s|\()(\d{1,3}(?:[.,]\d+)?)\s*K\b/i)?.[1];
   if (thousandYield) return `${thousandYield.replace(".", ",")} tis. strán`;
   const volume = name.match(/\b(\d+(?:[.,]\d+)?)\s*ml\b/i)?.[1];
   if (volume) return `${volume.replace(".", ",")} ml`;
