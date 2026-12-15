@@ -34,6 +34,15 @@ export async function verifyStoreServices(request, origin, responsive) {
     const text = await get(path);
     for (const word of ['AlzaBox', '24 hodín', 'AI Tomáš']) assert.ok(text.includes(word), path + ' ' + word);
   }
+  const xml = await request('/ai-product-feed.xml', null, 'GET', { guest: true });
+  assert.equal(xml.status, 200);
+  assert.equal(xml.headers['x-ai-product-feed-items'], '2');
+  assert.ok(xml.headers.etag);
+  for (const tag of [xml.headers.etag, 'W/' + xml.headers.etag, '*', '"stale"']) {
+    const next = await request('/ai-product-feed.xml', null, 'GET', { guest: true, headers: { 'If-None-Match': tag } });
+    assert.equal(next.status, tag === '"stale"' ? 200 : 304);
+    assert.equal(next.text, next.status === 200 ? xml.text : '');
+  }
   for (const id of [1, 2]) {
     const html = await get('/produkt/hp-' + id);
     const support = html.split('id="sluzby-pri-nakupe"')[1]?.split('</section>')[0] || '';

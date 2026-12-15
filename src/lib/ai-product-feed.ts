@@ -130,11 +130,23 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
   ].join("\n");
 }
 
+// The public product array is immutable for one sync generation. Keep UTF-8 bytes
+// only while that array is live. A new generation always re-renders stock and price.
+const rendered = new WeakMap<TmProduct[], {
+  stamp: string; body: Uint8Array<ArrayBuffer>; etag: string; count: number;
+}>();
+
 export async function aiProductFeedResponse(request?: Request): Promise<Response> {
   try {
     const cache = await getProductsCache();
-    const body = buildAiProductFeed(cache.products, cache.generated_at);
-    const etag = `"${createHash("sha256").update(body).digest("hex").slice(0, 24)}"`;
+    let feed = rendered.get(cache.products);
+    if (!feed || feed.stamp !== cache.generated_at) {
+      const body = new TextEncoder().encode(buildAiProductFeed(cache.products, cache.generated_at));
+      const etag = '"' + createHash("sha256").update(body).digest("hex").slice(0, 24) + '"';
+      feed = { stamp: cache.generated_at, body, etag, count: cache.products.filter(publicationEligibleProduct).length };
+      rendered.set(cache.products, feed);
+    }
+    const { body, etag, count } = feed;
     const headers = new Headers({
       "Content-Type": "application/xml; charset=utf-8",
       "Content-Disposition": 'inline; filename="tonerymaxim-ai-product-feed.xml"',
@@ -142,10 +154,11 @@ export async function aiProductFeedResponse(request?: Request): Promise<Response
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow",
       "ETag": etag,
-      "X-AI-Product-Feed-Items": String(cache.products.filter(publicationEligibleProduct).length),
+      "X-AI-Product-Feed-Items": String(count),
       "X-AI-Product-Feed-Generated-At": cache.generated_at,
     });
-    if (request?.headers.get("if-none-match")?.split(",").map((value) => value.trim()).includes(etag)) {
+    const tags = request?.headers.get("if-none-match")?.split(",").map(value => value.trim().replace(/^W\//, ""));
+    if (tags?.includes(etag) || tags?.includes("*")) {
       return new Response(null, { status: 304, headers });
     }
     return new Response(body, { status: 200, headers });
