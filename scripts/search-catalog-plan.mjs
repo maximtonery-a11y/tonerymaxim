@@ -1,7 +1,8 @@
 import {addTonerChoices} from './search-catalog-cf217.mjs';
 import {addInkChoices, isInkFamily} from './search-catalog-ink.mjs';
 import {refineIntent} from './search-catalog-intent.mjs';
-import {bestseller, bestsellerAd} from './search-catalog-bestsellers.mjs';
+import {reviewedGroupCopy} from './search-catalog-reviewed-copy.mjs';
+import {assemble, bestseller, bestsellerAd} from './search-catalog-bestsellers.mjs';
 
 const prefix = 'SK | Katalóg | ';
 const identity = word => word.toLowerCase().replace(/[-\s]+/g, ' ').trim();
@@ -101,6 +102,8 @@ export function selectKeywords(products, reserved = []) {
 
 export function searchAd(product, group) {
   const priority = bestseller(product);
+  const copy = reviewedGroupCopy[groupName(product)];
+  if (priority && copy) return assemble(product, group, {...copy, pinDescription:true});
   if (priority) return bestsellerAd(product, group, priority);
   const {brand, isSet, refurbished} = product;
   const ink = product.kind === 'ink';
@@ -113,6 +116,10 @@ export function searchAd(product, group) {
   catalog.searchParams.set('brand', brand);
   catalog.searchParams.set('type', refurbished ? 'renovated' : 'compatible');
   catalog.searchParams.set('category', ink ? 'atramentove-naplne' : 'tonery');
+  if (copy) {
+    catalog.searchParams.set('s', 'sada');
+    return assemble({...product, url:catalog.href}, group, {...copy, pinDescription:true});
+  }
   const brandHeadline = (headline + ' pre ' + brand).length <= 30
     ? headline + ' pre ' + brand : 'Náplne pre ' + brand;
   const typedTitle = type + ' ' + title;
