@@ -235,7 +235,7 @@ export async function productDiscountAnswer(message:string,page:string,state:Com
 }
 
 /** Factual product questions bypass purchasing and the generative fallback. */
-export async function productContextAnswer(message: string, page: string, state: CommerceState, route: { intents: string[]; productQuery: string | null }, returnedReference: string | null = null) {
+export async function productContextAnswer(message: string, page: string, state: CommerceState, route: { intents: string[]; productQuery: string | null }, returnedReference: string | null = null, field?: 'stock'|'capacity'|'printers') {
   if (route.intents.includes('HUMAN_ESCALATION') || isGeneralProductTypeComparison(message)) return null;
   const pending = productSelection(message) ? pendingProductQuestion(state) : null;
   if(pending&&isProductDiscountQuestion(pending))return productDiscountAnswer(pending,page,state,returnedReference);
@@ -244,13 +244,13 @@ export async function productContextAnswer(message: string, page: string, state:
   const overview = !pending && shortProductReference(message);
   const explanation = /\bako\s+funguj\w*\b/.test(n)
     && (!route.intents.includes('POLICY') || /\b(?:produkt\w*|toner\w*|napln\w*|sada|sady|sadu)\b/.test(n));
-  const capacity = /\b(?:vytaznost|kapacita|vydrz|kolko\s+stran)\b/.test(n);
-  const list = /\b(?:do|pre|s)\s+(?:ktorych|ktorymi|akych|akymi|akej|ktorej)\s+tlaciarn\w*\b|\b(?:zoznam|ktore)\s+(?:kompatibilnych\s+)?tlaciarn\w*\b/.test(n);
+  const capacity = field==='capacity' || /\b(?:vytaznost|kapacita|vydrz|kolko\s+stran)\b/.test(n);
+  const list = field==='printers' || /\b(?:do|pre|s)\s+(?:ktorych|ktorymi|akych|akymi|akej|ktorej)\s+tlaciarn\w*\b|\b(?:zoznam|ktore)\s+(?:kompatibilnych\s+)?tlaciarn\w*\b/.test(n);
   const compatibility = list || !explanation && /\b(?:pasuje|pasuju|hodi|fungovat|funguje|funguju)\b/.test(n) && /\b(?:tlaciarn\w*|produkt\w*|toner\w*|napln\w*|sada|sady|sadu)\b/.test(n)
     || /\b(?:je|su|bude|budu)\b.*\b(?:kompatibiln|vhodn)\w*\b/.test(n) && /\btlaciarn\w*\b/.test(n);
   const firmware = /firmware|firmver|hp\s*\+|cartridge\s+(?:protection|policy)|authorized\s+hp|nerozpozna|\bcip\w*\b/.test(n)
     && /potvrd|over|fung|pasuj|kompatibil/.test(n);
-  const stock = /\b(?:skladom|dostupnost|dostupny|dostupna|dostupne)\b/.test(n);
+  const stock = field==='stock' || /\b(?:skladom|dostupnost|dostupny|dostupna|dostupne)\b/.test(n);
   const price = !route.intents.includes('POLICY')&&!isProductPriceQuestion(question)&&/\b(?:cena|cenu|ceny|stoji|stoja)\b/.test(n);
   // Do not turn service questions, general explanations or purchase commands
   // into a page lookup just because a product detail happens to be open.
@@ -258,9 +258,9 @@ export async function productContextAnswer(message: string, page: string, state:
   const refersToProduct = /\b(?:tento|tato|tieto|tuto|ten|ta|ho|uvedeny|uvedena|uvedene)\b/.test(n);
   const printerToTonerSearch = /\b(?:aky|ktory|najdi|najdite|hladam|potrebujem)\b.*\b(?:toner|napln|atrament)\w*\b/.test(n);
   const generalExplanation = /\b(?:ako\s+funguj\w*|preco|rozdiel)\b/.test(n);
-  if (!list && !refersToProduct && !firmware && !pending && !overview && (printerToTonerSearch || generalExplanation)) return null;
-  if (!compatibility && !firmware && !explanation && !overview && !capacity && !price && route.intents.some(intent => ['POLICY', 'BUY_INTENT', 'ADVICE', 'PRODUCT_COMPARE'].includes(intent))) return null;
-  const hasContext = Boolean(productSlug(page) || catalogueSearch(page) || state.currentProductId || state.selectedProductId || state.lastProductQuery || route.productQuery);
+  if (!field && !list && !refersToProduct && !firmware && !pending && !overview && (printerToTonerSearch || generalExplanation)) return null;
+  if (!field && !compatibility && !firmware && !explanation && !overview && !capacity && !price && route.intents.some(intent => ['POLICY', 'BUY_INTENT', 'ADVICE', 'PRODUCT_COMPARE'].includes(intent))) return null;
+  const hasContext = Boolean(returnedReference || productSlug(page) || catalogueSearch(page) || state.currentProductId || state.selectedProductId || state.lastProductQuery || route.productQuery);
   if (!list && !hasContext && !refersToProduct && !overview) return null;
 
   const { product, choices } = await resolveProduct(returnedReference?`${message} ${returnedReference}`:message, page, state, route.intents.includes('PRODUCT_SEARCH')||Boolean(returnedReference));
