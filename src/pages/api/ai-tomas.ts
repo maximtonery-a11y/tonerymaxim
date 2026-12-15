@@ -7,8 +7,8 @@ import { priceForQuantity } from "../../lib/ai-commerce/pricing.ts";
 import type { APIRoute } from 'astro';
 import { randomUUID } from 'node:crypto';
 import { normalizeCommerceState } from '../../lib/ai-commerce/domain.ts';
-import { catalogOfferAvailability } from '../../lib/product-availability.ts';
-import { explicitSkuFromMessage, findExactProductIdentityMatches } from '../../lib/catalog-query.ts';
+import { chatCatalog, initialSearch, previousOffers } from '../../lib/ai-grounding/chat-catalog.ts';
+import { explicitSkuFromMessage } from '../../lib/catalog-query.ts';
 import { routeCommerceMessage } from '../../lib/ai-commerce/router.ts';
 import { isPackProduct, searchCommerce } from '../../lib/ai-commerce/engine.ts';
 import { forbidsCartMutation, hasExplicitCartAddCommand, isCartChangingAction, isNonExecutingShoppingRequest } from '../../lib/ai-cart-safety.ts';
@@ -165,45 +165,18 @@ export const POST: APIRoute = async ({ request }) => {
       operations?.intents.some(i=>['CART','CHECKOUT','ORDER_REPEAT','HUMAN_ESCALATION'].includes(i));
     const chatEngine=chatEnabled&&!protectedAction?await import('../../lib/ai-grounding/natural-chat.ts'):null;
     const useChat=chatEngine?.conversationalQuestion(rawMessage);
-    type Catalog=Awaited<ReturnType<typeof searchCommerce>>;
-    // Bind cards to their originating search, even across several lookups.
-    const byUrl=new Map<string,{product:CommerceProduct;catalog:Catalog;query:string}>();
-    const explicitQuery=conversationProductReference(rawMessage);
-    const findOffers=async(query:string)=>{
-      const matches=await searchCommerce(query);
-      const pair=requestedPair(rawMessage);
-      // A family search can also return related standard-yield cartridges.
-      // Keep stock, links and the visible cards on the same exact identities.
-      const identity=conversationProductReference(query)||explicitQuery;
-      const exact=matches.source==='product'&&identity&&!identity.startsWith('SKU:')
-        ? findExactProductIdentityMatches(matches.products,identity,{includeFamilyColors:true}) : [];
-      const ids=new Set(exact.map(m=>m.product.id));
-      const products:CommerceProduct[]=matches.products.filter((p:CommerceProduct)=>p.purchasable===true&&p.compatible_printers?.length&&
-        (!ids.size||ids.has(p.id))&&(!pair||pair.matches(p)));
-      const catalog=pair?{...matches,products,presentation:{isColorPrinter:false,sets:[],colors:[]}}
-        : ids.size&&products.length!==matches.products.length
-          ? {...matches,products,presentation:{...matches.presentation,sets:matches.presentation.sets.filter((set:any)=>products.includes(set.catalogProduct))}}
-          : matches;
-      // Backorders can supply an availability fact but cannot become an
-      // in-stock recommendation. Use the same stock semantics as the shop.
-      const rows=products.map(product=>({product,status:catalogOfferAvailability(product)}))
-        .filter(({status})=>status==='in_stock'||status==='backorder')
-        .sort((a,b)=>Number(a.status!=='in_stock')-Number(b.status!=='in_stock'));
-      // Allow room for all four colours, the pack and alternate variants.
-      const visible=rows.slice(0,ids.size?12:8);
-      for(const {product} of visible)byUrl.set(product.url,{product,catalog,query});
-      return visible.flatMap(({product,status})=>
-        productFacts([product],query).map(row=>({...JSON.parse(row),
-          stockStatus:status==='in_stock'?'instock':'onbackorder',stockQuantity:product.stock_quantity}))
-      ).filter(p=>p.url);
-    };
+    const {byUrl,findOffers}=chatCatalog(rawMessage);
+    const explicitQuery=useChat?initialSearch(rawMessage,operations?.productQuery):null;
     const diagnose=(status:ConversationAiStatus,retryAfterSeconds?:number)=>{
       modelStatus=status;modelRetryAfterSeconds=retryAfterSeconds;
     };
     // Prefetch a named item as optional context. Only an offer referenced
     // by OpenAI can display product cards. Other lookups are tool driven.
-    const offers=useChat&&explicitQuery?await findOffers(operations?.productQuery||explicitQuery).catch(()=>[]):[];
-    const result=useChat ? await chatEngine!.naturalChat(rawMessage,page,state.conversationHistory,diagnose,offers,findOffers) : null;
+    const [offers,prior]=await Promise.all([
+      explicitQuery?findOffers(explicitQuery).catch(()=>[]):[],
+      useChat?previousOffers(state.conversationHistory,page).catch(()=>[]):[]
+    ]);
+    const result=useChat ? await chatEngine!.naturalChat(rawMessage,page,state.conversationHistory,diagnose,offers,findOffers,prior) : null;
     const read=result&&'read' in result?result.read:null;
     const chat=result&&'answer' in result?result:null;
     const attemptedChat=Boolean(useChat);
@@ -248,6 +221,14 @@ export const POST: APIRoute = async ({ request }) => {
         }
       }
       if(data.advisor?.source==='ai-unavailable')data.advisor.offerHuman=true;
+      // Keep public identities in display order, never a saved price.
+      if(attemptedChat&&result&&data.state?.history?.at(-1)?.role==='assistant'){
+        const shown=(data.advisor?.sources||[]).flatMap(({url}:{url:string})=>{
+          const id=byUrl.get(url)?.product.id||prior.find(p=>p.url===url)?.productId;
+          return id?[String(id)]:[];
+        });
+        if(shown.length)data.state.history.at(-1).shownProducts=[...new Set(shown)].slice(0,12);
+      }
       if(data.state)data.state.conversationHistory=conversationArchive([...state.conversationHistory,...data.state.history.slice(-2)]);
       return Response.json({...data,conversation:{relation:conversation.relation,topic,engine:chat||read||conversation!==fallbackContext?'model':'rules',aiEnabled:attemptedChat||isConversationAiEnabled(),modelStatus,...(attemptedChat?{naturalChat:data.advisor?.source==='ai-unavailable'?'fallback':read?'product':chat?'answered':'fallback'}:{}),...(modelRetryAfterSeconds?{modelRetryAfterSeconds}:{})}},init);
     };
@@ -362,17 +343,27 @@ export const POST: APIRoute = async ({ request }) => {
     if(contextAnswer){
       const {product,advisor}=contextAnswer;
       if(result&&'compose' in result){
-        const composed=await result.compose(advisor.answer);
+        const composed=await result.compose(product?advisor.answer:[],product);
         if(!composed){diagnose('invalid_response');return unavailable();}
         advisor.answer=composed.answer;
         Object.assign(advisor,{offerHuman:composed.offerHuman,handoffSuggested:false});
-        advisor.sources=[...advisor.sources,...composed.sources.filter(link=>!advisor.sources.some(s=>s.url===link.url))];
+        // A product inspected for comparison may be the wrong cartridge.
+        // Never attach a lookup URL unless the model chose to show it.
+        advisor.sources=composed.sources;
       }
-      identifiedProductSku=product?.sku||null;
-      state.currentProductId=product?String(product.id):null;
+      // A compatibility lookup can be a rejection. Keep only the model's
+      // linked product as the topic in that case, never the inspected SKU.
+      const linked=(advisor.sources||[]).filter((s:{url:string})=>s.url.startsWith('/produkt/'));
+      const url=linked.length===1?linked[0].url:null;
+      const previous=prior.find(p=>p.url===url);
+      const topicProduct=read?.operation==='printers'
+        ? (url&&byUrl.get(url)?.product)||(previous?{id:previous.productId,sku:previous.sku,name:previous.name}:null)
+        : product;
+      identifiedProductSku=topicProduct?.sku||null;
+      state.currentProductId=topicProduct?String(topicProduct.id):null;
       // A model lookup cannot select an item for a future purchase.
       state.selectedProductId=read?null:product?String(product.id):null;
-      state.lastProductQuery=product?String(product.sku||product.name):null;
+      state.lastProductQuery=topicProduct?String(topicProduct.sku||topicProduct.name):null;
       state.currentColor=null;state.currentType=null;state.pendingQuestion=null;
       state.pendingProductQuestion=contextAnswer.pendingProductQuestion;
       state.checkoutDraft={...state.checkoutDraft,guidedQuantity:null,guidedSet:null};
