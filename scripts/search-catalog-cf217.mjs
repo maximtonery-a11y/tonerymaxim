@@ -58,6 +58,35 @@ export function reviewedCopy({code, model, compare, drum, pages}) {
     'Valec je vhodný aj pre tlačiarne Brother DCP-L2500D a HL-L2300D.',
     'Pri výzve na výmenu valca skontrolujte označenie DR-2300 na pôvodnom valci.', delivery,
   ]};
+  if (compare && ['M102a', 'M102w', 'M130a'].includes(model)) {
+    const printer = model === 'M130a' ? 'HP LaserJet Pro MFP ' + model : 'HP LaserJet Pro ' + model;
+    return {
+      pinnedHeadlines: 2,
+      headlines: [
+        'Toner pre HP ' + model,
+        printer,
+        'CF217A alebo CF217XXL',
+        'Čierne kompatibilné tonery',
+        'Náhrada za HP 17A',
+        'CF217A na cca 1 600 strán',
+        'XXL na približne 5 000 strán',
+        'Porovnajte cenu za stranu',
+        'Vyberte si podľa výťažnosti',
+        'Na častú tlač skúste XXL',
+        'Overte si kód na kazete',
+        'Pozrite si obe možnosti',
+        'Objednajte si toner online',
+        'Kuriér alebo výdajný box',
+        'ToneryMAXIM.sk',
+      ],
+      descriptions: [
+        'Hľadáte toner pre ' + printer + '? Porovnajte dve čierne kompatibilné kazety.',
+        'CF217A vystačí približne na 1 600 strán a CF217XXL približne na 5 000 strán.',
+        'Porovnajte si cenu za 1 000 strán. Pred nákupom skontrolujte kód na pôvodnej kazete.',
+        delivery,
+      ],
+    };
+  }
   if (compare) return {pinDescription:true, headlines:[
     model ? 'Tonery pre HP ' + model : 'Kompatibilné tonery HP CF217',
     'CF217A alebo CF217XXL', 'Vyberte si podľa výťažnosti', 'Porovnajte ceny za stranu',
