@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
+import { printerCapacityAdvice } from "../../../lib/printer-capacity-advice";
 import { parsePageYieldValue } from "../../../lib/ai-page-yield";
 import { productMaterial } from "../../../lib/product-alternatives";
 import { localPrinterImage } from "../../../lib/printer-images";
@@ -248,25 +249,15 @@ const recommendation = compatibleBest && allBest?.product?.product_type_key === 
     ? `Najnižšiu vypočítanú cenu za stranu má aktuálne ${brandName} ${productPrimaryOem(allBest.product) || "toner"} – približne ${allBest.cpp.toFixed(4).replace(".", ",")} € za stranu.`
     : "";
 
-// Kapacitné odporúčanie vytvárame iba pre laserové tonery a iba z jednoznačne priradených OEM variantov.
-const capacityByOem = new Map<string, number>();
-if (!inkBased) {
-  for (const product of baseProducts) {
-    const pages = numericYield(product);
-    if (!pages) continue;
-    for (const code of brandOemCodes(product, brandName)) {
-      const old = capacityByOem.get(code);
-      if (!old || pages > old) capacityByOem.set(code, pages);
-    }
-  }
-}
-const capacityVariants = [...capacityByOem.entries()]
-  .map(([code, pages]) => ({ code, pages }))
-  .sort((a, b) => a.pages - b.pages);
-const lowVariant = capacityVariants[0];
-const highVariant = capacityVariants.at(-1);
-const capacityAdvice = lowVariant && highVariant && highVariant.pages > lowVariant.pages
-  ? `Pre menší objem tlače je určený ${brandName} ${lowVariant.code}; pri pravidelnej alebo častejšej tlači je praktickejší ${brandName} ${highVariant.code} s výťažnosťou približne ${highVariant.pages.toLocaleString("sk-SK")} strán.`
+// Use only unambiguous single original toner listings on this exact model page.
+const capacityAdvice = !inkBased && laserBased
+  ? printerCapacityAdvice(brandName, singleOriginalProducts
+    .filter((product) => consumableKind(product) === "toner")
+    .map((product) => ({
+      codes: brandOemCodes(product, brandName),
+      color: product.color,
+      pages: numericYield(product) ?? 0,
+    })))
   : "";
 
 function colorFact(values: string[]): string {
