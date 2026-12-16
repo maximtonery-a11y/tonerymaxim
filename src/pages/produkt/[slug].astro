@@ -10,6 +10,7 @@ import "../../styles/product-desktop.css";
 import "../../styles/product-mobile.css";
 import { smallProductPhoto } from "../../lib/catalog-thumbnail";
 import { storefrontImage } from "../../lib/product-presentation";
+import { hpDetailCopy } from "../../lib/hp-plus";
 import { displayChip, chipEvidence, hpPlusRestriction } from "../../lib/product-chip";
 import { shippingWindow } from "../../scripts/dispatch-message.js";
 import ProductCustomerService from "../../components/ProductCustomerService.astro";
@@ -75,6 +76,7 @@ if (!product) {
     },
   });
 }
+product = hpDetailCopy(product);
 const SEO_ORIGIN = 'https://www.tonerymaxim.sk';
 const specs = productSpecifications(product);
 const productSeo = buildProductSeo(product, cache?.products || []);

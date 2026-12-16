@@ -1,3 +1,4 @@
+import { hpDetailCopy, legacy220 } from "./hp-plus.ts";
 import { deriveChipEvidence } from './product-chip.ts';
 import { trackOfferChanges } from './catalog-freshness.ts';
 import { isOkiModel, okiModelIdentity } from "./oki-printer-model.ts";
@@ -1508,6 +1509,13 @@ function isHiddenRenovationService(product: TmProduct) {
 function publicCatalogCache(cache: CacheFile): CacheFile {
   const current = globalStore.__TM_PUBLIC_PRODUCTS_CACHE__;
   if (current?.generated_at === cache.generated_at) return current;
+  // Legacy 220A/X titles incorrectly assigned HP+ to Color LaserJet 4202/4302.
+  // Correct the public view also for caches generated before this release.
+  for (const product of cache.products) {
+    if (legacy220(product) && product.name.includes("HP+")) {
+      Object.assign(product, hpDetailCopy(product));
+    }
+  }
   const products = cache.products.filter((product) => Number.isFinite(Number(product.price)) && Number(product.price) >= 0.01 && !isHiddenRenovationService(product));
   const result = products.length === cache.products.length
     ? cache
@@ -1581,6 +1589,7 @@ function compactProductDetail(product: TmProduct): TmProduct {
 
 function canonicalWarrantyProduct(product: TmProduct): TmProduct {
   const warranty = product.warranty || product.zaruka || DEFAULT_WARRANTY;
+  if (legacy220(product)) product = hpDetailCopy(product);
   return applyDrumColorRule({
     ...product,
     description_html: normalizeDescriptionWarranty(product.description_html, warranty),

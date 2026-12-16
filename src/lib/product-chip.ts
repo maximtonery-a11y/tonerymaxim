@@ -1,3 +1,4 @@
+import { hpPlusMessage, hpPlusModels } from "./hp-plus.ts";
 const fold = (value: unknown) => String(value ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 // Keep the existing variant classification for search and alternative ordering.
@@ -85,7 +86,5 @@ export function displayChip(product: Record<string, any>) {
 }
 
 export function hpPlusRestriction(product: Record<string, any>) {
-  return ["compatible","renovated"].includes(product.product_type_key) && cartridge(product)
-    && /^HP\b/i.test(String(product.name || ""))
-    ? "Pri aktívnej službe HP+ vyberte originálnu kazetu HP." : "";
+  return cartridge(product) ? hpPlusMessage(hpPlusModels(product)) : "";
 }

@@ -35,7 +35,7 @@ test('chip: full description evidence survives a compact cache; unknown, conflic
   assert.equal(deriveChipEvidence({...hp, description_html: '', attributes: [{name:'Čip', visible:false, options:['S čipom']}]}).value, '');
   assert.equal(deriveChipEvidence({...hp, description_html: '', attributes: [{name:'Čip', options:['S OEM čipom']}]}).value,'S OEM čipom');
   assert.equal(deriveChipEvidence({...hp, name:'HP 219X CMYK kompatibilná sada optických valcov (4 ks)'}).value,'');
-  assert.match(hpPlusRestriction(hp), /HP\+/);
+  assert.equal(hpPlusRestriction(hp), '');
   assert.equal(hpPlusRestriction({...hp, product_type_key:'original'}), '');
 });
 
@@ -128,4 +128,34 @@ test('31. 12. je výnimka GLS, nie uzávierka obchodu ani DPD. Feedy používaj�
     assert.match(body, /2027-01-07/);
   }
   assert.equal(shippingWindow(new Date('2027-01-07T10:00Z')).seasonal, false);
+});
+
+import { hpPlusModels, hpPlusSelection, hpDetailCopy } from '../src/lib/hp-plus.ts';
+
+test('HP+ distinguishes a European supply family from an exact printer and the activated service', () => {
+  const item = { name:'HP W1350A (135A) čierny kompatibilný toner nefunguje v HP+', product_type_key:'compatible',
+    compatible_printers:['HP LaserJet M207dw','HP LaserJet M209dw','HP LaserJet MFP M234sdw'] };
+  const names = item.compatible_printers, models = hpPlusModels(item);
+  assert.deepEqual(models,['M209dwe','M234sdwe']);
+  assert.doesNotMatch(hpPlusRestriction(item), /207/);
+  assert.equal(hpPlusSelection(models, names, 'M207dw'), 'standard');
+  assert.equal(hpPlusSelection(models, names, 'HP LaserJet M209dw'), 'standard');
+  assert.equal(hpPlusSelection(models, names, 'm209dwe'), 'M209dwe');
+  assert.equal(hpPlusSelection(models, names, 'M209'), '');
+  assert.equal(hpPlusRestriction({...item,compatible_printers:names.slice(0,1)}),'');
+  assert.equal(hpPlusRestriction({...item,product_type_key:'original'}),'');
+  assert.equal(hpPlusRestriction({...item,name:'HP CE285A kompatibilný toner'}),'');
+  assert.equal(hpPlusRestriction({...item,name:'HP CF212A žltý toner'}),'');
+  for (const [oem, model] of [['W1420A','M110w'],['W1390X','3002dw'],['W1490X','4102fdw']]) {
+    const p = {...item, name:'HP '+oem+' renovovaný toner', product_type_key:'renovated', compatible_printers:['HP LaserJet Pro '+model]};
+    assert.ok(hpPlusRestriction(p).includes(model+'e'));
+  }
+  const ink={...item,name:'HP 305XXL atramentová náplň',compatible_printers:['HP DeskJet 2720e','HP DeskJet 2720']};
+  assert.match(hpPlusRestriction(ink),/2720e/);
+  assert.equal(hpPlusRestriction({...ink,compatible_printers:['HP ENVY 5540e','HP OfficeJet Pro 8600e','HP DeskJet 2720']}),'');
+  const stale = {...item,name:'HP W2200X toner nefunguje v HP+', description_html:'<li>Vyhotovenie: s čipom, nefunguje v HP+</li><p><strong>Upozornenie HP+:</strong> Produkt nie je určený pre tlačiarne aktivované v programe HP+.</p>'};
+  assert.equal(hpPlusRestriction(stale),'');
+  assert.equal(hpDetailCopy(stale).description_html,'<li>Vyhotovenie: s čipom</li>');
+  assert.equal(hpDetailCopy(stale).name,'HP W2200X toner');
+  assert.ok(stale.name.includes('HP+'));
 });
