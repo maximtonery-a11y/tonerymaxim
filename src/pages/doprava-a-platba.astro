@@ -28,6 +28,20 @@ const payments = [
     <article class="contact-card"><span class="info-icon">📦</span><div><h2>Boxy a výdajné miesta</h2><p>V pokladni vyberte miesto zo siete DPD alebo GLS vrátane dostupných AlzaBoxov.</p></div></article>
     <article class="contact-card"><span class="info-icon">✓</span><div><h2>Doprava zdarma</h2><p>Pri hodnote tovaru po zľavách najmenej 29 € s DPH je doprava za 0 €.</p></div></article>
   </section>
+  <p data-shipping-calendar hidden></p>
+  <script>
+    import { shippingWindow } from "../scripts/dispatch-message.js";
+    const panel = document.querySelector<HTMLElement>("[data-shipping-calendar]")!;
+    function updateCalendar() {
+      const estimate = shippingWindow();
+      panel.hidden = !estimate.seasonal;
+      panel.textContent = "Pri objednávke skladom a platbe kartou alebo dobierkou · Odhad odoslania "
+        + estimate.dispatchLabel + " · " + estimate.eta;
+    }
+    updateCalendar();
+    window.setInterval(updateCalendar, 60000);
+    document.addEventListener("visibilitychange", updateCalendar);
+  </script>
   <section class="shipping-grid">
     <article class="price-card"><span class="card-eyebrow">Doprava</span><h2>Možnosti doručenia</h2><div class="price-list">
       {shipping.map(([icon, name, desc, price, free]) => <div class:list={["price-row", free && "is-free"]}><span class="info-icon">{icon}</span><div><strong>{name}</strong><small>{desc}</small></div><b>{price}</b></div>)}

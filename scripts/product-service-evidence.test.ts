@@ -89,3 +89,42 @@ test('feeds share verified chip, exact components, stock estimates, support; dat
   assert.doesNotMatch(off, /<tm:estimated_dispatch_date>/);
   assert.match(off, /3–10/);
 });
+
+test('GLS: skladom do 15:00 vrátane, zvoz aj doručenie podľa dátumu', () => {
+  for (const [local, dispatch, from, to] of [
+    ['2026-12-18T15:00', '2026-12-18', '2026-12-21', '2026-12-22'],
+    ['2026-12-18T15:01', '2026-12-21', '2026-12-22', '2026-12-23'],
+    ['2026-12-21T09:00', '2026-12-21', '2026-12-22', '2026-12-23'],
+    ['2026-12-23T14:59', '2026-12-23', '2026-12-28', '2026-12-29'],
+    ['2026-12-23T15:00', '2026-12-23', '2026-12-28', '2026-12-29'],
+    ['2026-12-23T15:01', '2026-12-28', '2026-12-29', '2026-12-30'],
+    ['2026-12-24T11:00', '2026-12-28', '2026-12-29', '2026-12-30'],
+    ['2026-12-29T11:00', '2026-12-29', '2026-12-30', '2027-01-04'],
+    ['2026-12-30T15:00', '2026-12-30', '2027-01-04', '2027-01-05'],
+    ['2026-12-30T15:01', '2027-01-04', '2027-01-05', '2027-01-07'],
+    ['2026-12-31T09:00', '2027-01-04', '2027-01-05', '2027-01-07'],
+    ['2027-01-05T11:00', '2027-01-05', '2027-01-07', '2027-01-08'],
+    ['2027-01-06T11:00', '2027-01-07', '2027-01-08', '2027-01-11'],
+    ['2027-01-07T11:00', '2027-01-07', '2027-01-08', '2027-01-11'],
+    ['2027-12-31T09:00', '2027-12-31', '2028-01-03', '2028-01-04'],
+  ]) {
+    const date = new Date(local + '+01:00');
+    const gls = shippingWindow(date);
+    assert.deepEqual([gls.dispatchDate, gls.arrivalFrom, gls.arrivalTo], [dispatch, from, to], local);
+    assert.doesNotMatch(gls.eta + gls.title + gls.detail, /garanc|garant|Vianoc/i);
+  }
+});
+
+test('31. 12. je výnimka GLS, nie uzávierka obchodu ani DPD. Feedy používajú opatrný odhad.', async () => {
+  const date = new Date('2026-12-30T16:00+01:00');
+  const gls = shippingWindow(date);
+  assert.equal(gls.readyDate, '2026-12-31');
+  assert.equal(gls.dispatchDate, '2027-01-04');
+  for (const body of [buildAiProductFeed([hp],stamp,gls), (await buildGptCatalog([hp],stamp,gls)).body,
+    buildChatGptProductFeed([hp],gls).body, productDelivery(hp, gls).deliveryEstimate]) {
+    assert.match(body, /2027-01-04/);
+    assert.match(body, /2027-01-05/);
+    assert.match(body, /2027-01-07/);
+  }
+  assert.equal(shippingWindow(new Date('2027-01-07T10:00Z')).seasonal, false);
+});

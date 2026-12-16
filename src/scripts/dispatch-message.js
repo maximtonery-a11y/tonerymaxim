@@ -1,6 +1,6 @@
 const SHIPPING_TIME_ZONE = "Europe/Bratislava";
 const SHIPPING_CUTOFF_MINUTES = 15 * 60;
-export const DISPATCH_RULE_VERSION = "2026-07-15-v2";
+export const DISPATCH_RULE_VERSION = "2026-12-16-v3";
 
 function easterSunday(year) {
   const a = year % 19;
@@ -90,30 +90,31 @@ export function isSlovakNonWorkingHoliday(date = new Date()) {
   return slovakNonWorkingHolidayKeys(parts.year).has(isoDate(parts.year, parts.month, parts.day));
 }
 
-export function getDispatchMessage(date = new Date()) {
+function canPrepareToday(date) {
   const parts = bratislavaParts(date);
   const isWeekend = parts.weekday === 0 || parts.weekday === 6;
   const isHoliday = slovakNonWorkingHolidayKeys(parts.year).has(isoDate(parts.year, parts.month, parts.day));
   const minutes = parts.hour * 60 + parts.minute;
 
   // Do 15:00 vrátane expedujeme dnes. Od 15:01 už najbližší pracovný deň.
-  if (isWeekend || isHoliday || minutes > SHIPPING_CUTOFF_MINUTES) {
-    return "Expedujeme najbližší pracovný deň";
-  }
+  return !isWeekend && !isHoliday && minutes <= SHIPPING_CUTOFF_MINUTES;
+}
 
-  return "Expedujeme dnes pri objednávke do 15:00";
+export function getDispatchMessage(date = new Date()) {
+  const { title, detail } = getDispatchParts(date);
+  return title + " " + detail;
 }
 
 export function getDispatchParts(date = new Date()) {
-  const message = getDispatchMessage(date);
-
-  if (message === "Expedujeme dnes pri objednávke do 15:00") {
+  const schedule = shippingWindow(date);
+  if (schedule.title.includes("dnes")) {
     return {
       title: "Expedujeme dnes",
       detail: "pri objednávke do 15:00",
     };
   }
 
+  if (schedule.readyDate !== schedule.dispatchDate) return { title: schedule.title, detail: schedule.detail };
   return {
     title: "Expedujeme",
     detail: "najbližší pracovný deň",
@@ -130,29 +131,42 @@ export function refreshDispatchMessages(root = document) {
   });
 }
 
-// Advance local calendar days in UTC to avoid daylight-saving shifts.
+// GLS Slovakia, Vianočné doručovanie 2026/27: https://gls-group.com/SK/sk/home/
+// The other closures also fall on public holidays. Never add Dec 31 to the shop calendar.
+const glsClosed = new Set(["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-01-06"]);
+
+// One conservative estimate for every option. No DPD-specific exceptions confirmed.
 let scheduleKey, schedule;
 export function shippingWindow(date = new Date()) {
-  const key = Math.floor(date.getTime()/60000);
-  if (key === scheduleKey) return schedule;
-  const {year, month, day} = bratislavaParts(date);
+  const minute = Math.floor(date.getTime() / 60000);
+  if (scheduleKey === minute) return schedule;
+  const { year, month, day } = bratislavaParts(date);
+  const localDay = isoDate(year, month, day);
+  const seasonal = localDay >= "2026-12-21" && localDay <= "2027-01-06";
   const ship = new Date(Date.UTC(year, month - 1, day));
-  function advance() {
-    do { ship.setUTCDate(ship.getUTCDate()+1); }
-    while ([0,6].includes(ship.getUTCDay()) || slovakNonWorkingHolidayKeys(ship.getUTCFullYear()).has(dateKeyFromUtcDate(ship)));
+  const key = () => dateKeyFromUtcDate(ship);
+  const short = () => ship.getUTCDate() + '. ' + (ship.getUTCMonth() + 1) + '.';
+  const unavailable = () => glsClosed.has(key());
+  // Advance local calendar days in UTC to avoid daylight-saving shifts.
+  function advance(requireCarrier = true) {
+    do { ship.setUTCDate(ship.getUTCDate() + 1); }
+    while ([0, 6].includes(ship.getUTCDay()) || slovakNonWorkingHolidayKeys(ship.getUTCFullYear()).has(key()) || (requireCarrier && unavailable()));
   }
-  const short = () => ship.getUTCDate()+'. '+(ship.getUTCMonth()+1)+'.';
-  const today = getDispatchMessage(date).includes('dnes');
-  if (!today) advance();
-  const title = today ? 'Odošleme dnes' : 'Odošleme ' + ['v nedeľu','v pondelok','v utorok','v stredu','vo štvrtok','v piatok','v sobotu'][ship.getUTCDay()];
-  const detail = today ? 'pri objednávke do 15:00' : short();
-  const dispatchDate = dateKeyFromUtcDate(ship);
+  if (!canPrepareToday(date)) advance(false);
+  const readyDate = key();
+  if (unavailable()) advance();
+  const dispatchDate = key();
   const dispatchLabel = short();
+  const today = dispatchDate === localDay;
+  const weekday = ["v nedeľu", "v pondelok", "v utorok", "v stredu", "vo štvrtok", "v piatok", "v sobotu"][ship.getUTCDay()];
+  const title = "Odošleme " + (today ? "dnes" : weekday);
+  const detail = today ? "pri objednávke do 15:00" : dispatchLabel;
   advance();
   const from = short();
-  const arrivalFrom = dateKeyFromUtcDate(ship);
+  const arrivalFrom = key();
   advance();
-  const arrivalTo = dateKeyFromUtcDate(ship);
-  scheduleKey = key;
-  return schedule = { title, detail, dispatchDate, dispatchLabel, arrivalFrom, arrivalTo, eta: 'Odhad doručenia '+from+' – '+short() };
+  const arrivalTo = key();
+  const eta = "Odhad doručenia " + from + " – " + short();
+  scheduleKey = minute;
+  return schedule = { title, detail, readyDate, dispatchDate, dispatchLabel, arrivalFrom, arrivalTo, eta, seasonal };
 }

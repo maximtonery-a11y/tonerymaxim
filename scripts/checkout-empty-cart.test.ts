@@ -131,3 +131,12 @@ test("Spodná lišta ostáva stabilná na hranici viditeľnosti tlačidla", () =
     stop();
   } finally { globalThis.IntersectionObserver = original; }
 });
+
+test("Sviatočná pokladňa má spoločný odhad pre GLS aj DPD podľa platby a dostupnosti celej objednávky", () => {
+  const item = { stock_status: "instock", stock_quantity: 2, qty: 1 };
+  const date = new Date("2026-12-30T10:00Z");
+  assert.match(orderWindow([item], false, date).option, /4\. 1\. – 5\. 1\./);
+  assert.match(orderWindow([item], false, date).arrival, /4\. 1\. – 5\. 1\./);
+  assert.match(orderWindow([item], true, date).dispatch, /po prijatí platby/);
+  assert.match(orderWindow([{ ...item, qty: 3 }], false, date).option, /3–10/);
+});
