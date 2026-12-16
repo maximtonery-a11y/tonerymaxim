@@ -58,14 +58,14 @@ export function reviewedCopy({code, model, compare, drum, pages}) {
     'Valec je vhodný aj pre tlačiarne Brother DCP-L2500D a HL-L2300D.',
     'Pri výzve na výmenu valca skontrolujte označenie DR-2300 na pôvodnom valci.', delivery,
   ]};
-  if (compare && ['M102a', 'M102w', 'M130a'].includes(model)) {
-    const printer = model === 'M130a' ? 'HP LaserJet Pro MFP ' + model : 'HP LaserJet Pro ' + model;
+  if (compare) {
+    const printer = model?.startsWith('M130') ? 'HP LaserJet Pro MFP ' + model : 'HP LaserJet Pro ' + model;
     return {
       pinnedHeadlines: 2,
       headlines: [
-        'Toner pre HP ' + model,
-        printer,
-        'CF217A alebo CF217XXL',
+        model ? 'Toner pre HP ' + model : 'Čierne tonery HP CF217',
+        model ? printer : 'HP CF217A a CF217XXL',
+        model ? 'CF217A alebo CF217XXL' : 'Dve kazety pre LaserJet Pro',
         'Čierne kompatibilné tonery',
         'Náhrada za HP 17A',
         'CF217A na cca 1 600 strán',
@@ -80,22 +80,15 @@ export function reviewedCopy({code, model, compare, drum, pages}) {
         'ToneryMAXIM.sk',
       ],
       descriptions: [
-        'Hľadáte toner pre ' + printer + '? Porovnajte dve čierne kompatibilné kazety.',
+        model
+          ? 'Hľadáte toner pre ' + printer + '? Porovnajte dve čierne kompatibilné kazety.'
+          : 'Hľadáte toner HP CF217? Porovnajte dve čierne kompatibilné kazety pre HP LaserJet Pro.',
         'CF217A vystačí približne na 1 600 strán a CF217XXL približne na 5 000 strán.',
         'Porovnajte si cenu za 1 000 strán. Pred nákupom skontrolujte kód na pôvodnej kazete.',
         delivery,
       ],
     };
   }
-  if (compare) return {pinDescription:true, headlines:[
-    model ? 'Tonery pre HP ' + model : 'Kompatibilné tonery HP CF217',
-    'CF217A alebo CF217XXL', 'Vyberte si podľa výťažnosti', 'Porovnajte ceny za stranu',
-    'Čierne tonery pre LaserJet', ...footer,
-  ], descriptions:[
-    'Kompatibilné čierne tonery pre HP ' + (model || 'LaserJet Pro') + '. Porovnajte CF217A a CF217XXL.',
-    'CF217A vytlačí približne 1 600 strán a CF217XXL približne 5 000 strán.',
-    'Vyberte si podľa toho, ako často tlačíte. Pred nákupom si overte model tlačiarne.', delivery,
-  ]};
   return {pinDescription:true, headlines:[
     'Kompatibilný toner HP ' + code, code === 'CF217A' ? 'Náhrada za HP 17A' : 'Na častú čiernobielu tlač',
     'Približne ' + pages + ' strán', 'Pre HP LaserJet Pro M102w', 'Objednajte si čierny toner', ...footer,
