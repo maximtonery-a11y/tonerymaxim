@@ -427,6 +427,9 @@
   }
 }
 
+.tm-detail .printer-check-actions .check-long {
+  color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;
+}
 /* Keep both printer actions in one row on small phones and let large text wrap. */
 @media (max-width: 380px) {
   .product-detail-body .tm-detail .detail-hero-card .product-info > .compat-preview {
@@ -438,10 +441,15 @@
     font-size:13px;
   }
 }
+@media (max-width: 760px) and (max-height: 860px) {
+  .product-detail-body .tm-detail .detail-hero-card .product-info:has(> .region-check) > .tm-rate {order:-3}
+}
 @media (max-width: 760px) and (max-height: 740px) {
+  /* Put long regional checks and photo help between availability and delivery. */
+  .product-detail-body .tm-detail .detail-hero-card .product-info > :is(.region-check, .fit-help) {order:-4}
   .product-detail-body .tm-detail [data-product-head] > .detail-hero-card {row-gap:6px}
   .product-detail-body .tm-detail .detail-hero-card .purchase-panel > .purchase-status {
-    padding:8px 10px;gap:4px;
+    order:-5;padding:8px 10px;gap:4px;
   }
   .product-detail-body .tm-detail .purchase-status [data-tm-dispatch-message] b {font-size:17px}
   .product-detail-body .tm-detail .purchase-status [data-eta] {padding-top:5px}
