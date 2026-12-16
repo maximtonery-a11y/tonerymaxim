@@ -309,6 +309,10 @@ test('Kyocera, Canon and Lexmark set ads preserve the offer type and filter out 
     assert.ok(descriptions.every(part => part.text.length <= 90));
     assert.equal(descriptions[0].pinnedField, 'DESCRIPTION_1');
     assert.match(descriptions[0].text, refurbished ? /renovovan/i : /kompatibiln/i);
+    if (brand === 'Kyocera') {
+      const codes = refurbished ? ['TK-5220', 'TK-5230', 'TK-5240', 'TK-590'] : ['TK-5230', 'TK-5430', 'TK-5270', 'TK-5280'];
+      for (const code of codes) assert.ok(headlines.some(h => h.text.includes(code)), code);
+    }
     if (brand === 'Canon') {
       assert.ok(headlines.some(h => h.text.includes('GI-41')));
       assert.ok(descriptions.some(d => d.text.includes('PGI-1500XL')));
@@ -329,6 +333,11 @@ test('Single refurbished toners keep their brand, category and product headlines
     const {headlines, descriptions} = ad.responsiveSearchAd;
     assert.equal(new Set(headlines.map(h => h.text)).size, 15);
     const first = headlines.filter(h => h.pinnedField === 'HEADLINE_1');
+    if (brand === 'Lexmark') {
+      for (const code of ['60F2H00', '50F2U00', '51B2000', 'X203A11G']) {
+        assert.ok(headlines.some(h => h.text.includes(code)), code);
+      }
+    }
     assert.equal(first.length, 2);
     assert.ok(first.every(h => h.text.includes(brand) && /toner/i.test(h.text)));
     assert.equal(descriptions.length, 4);
