@@ -94,10 +94,24 @@ export async function verifyStoreServices(request, origin, responsive) {
       await visible('.tm-product-problem-link', 'Pomôžeme');
       await page.locator('.tm-product-problem-link').click();
       assert.equal(await page.locator('#pomoc-s-naplnou').evaluate(el => el.open), true);
-      await page.locator('.delivery-method select').selectOption('390');
-      assert.match(await page.locator('[data-eta]').first().textContent(), /kuriérom/);
-      await page.locator('.delivery-method select').selectOption('290');
-      assert.match(await page.locator('[data-eta]').first().textContent(), /do boxu/);
+      const method = page.locator('.delivery-method select');
+      const choices = page.locator('.delivery-choices button');
+      assert.equal(await choices.count(), 2);
+      await choices.last().click();
+      assert.equal(await method.inputValue(), '390');
+      await visible('.delivery-box a', 'Kuriér DPD alebo GLS');
+      await choices.first().click();
+      assert.equal(await method.inputValue(), '290');
+      for (const name of ['DPD Pickup Boxy', 'GLS Balíkomaty', 'Výdajné miesta', 'GLS ParcelShop', 'AlzaBoxy']) {
+        await visible('.delivery-box a', name);
+      }
+      await visible('.delivery-box .delivery-estimate', 'Spolu s dopravou');
+      await visible('.delivery-box small:last-of-type', 'Odhad bez osobných zliav');
+      assert.equal(await page.locator('.pc-services small').count(), 0);
+      const positions = await page.locator('.purchase-status > *').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().top));
+      assert.ok(positions[0] < positions[1] && positions[1] < positions[2]);
+      await visible('.purchase-status [data-tm-dispatch-message] b', 'Odošleme');
       if (mobile) await page.locator('[data-decision] .mobile-facts').evaluate(el => { el.open = true; });
       await visible('[data-decision] dl.by-tone', 'W2193X');
       for (const code of ['W2190X', 'W2191X', 'W2193X', 'W2192X']) await visible('[data-decision] dl.by-tone', code);
@@ -119,7 +133,7 @@ export async function verifyStoreServices(request, origin, responsive) {
           el.dispatchEvent(new Event('input', { bubbles: true }));
         }, n);
         assert.equal(await eta.evaluate(el => el.hidden), false);
-        assert.match(await eta.textContent(), /Odhad doručenia .+do boxu \/ na výdajné miesto/);
+        assert.match(await eta.textContent(), /Odhad doručenia .+ – .+/);
         const status = await page.locator('.purchase-status').textContent();
         assert.match(status, /Odošleme/i);
         assert.doesNotMatch(status, /overte dostupnosť/i);
@@ -148,13 +162,18 @@ export async function verifyStoreServices(request, origin, responsive) {
         assert.equal(await total(), '361,58€');
         await page.locator('.pc-presets [data-count="4"]').evaluate(el => el.click());
         assert.equal(await total(), '401,76€');
+        await page.locator('.delivery-choices button').last().click();
         await page.setViewportSize({width:390,height:844});
         await page.locator('.pc-title').waitFor({state:'detached'});
+        assert.equal(await page.locator('.delivery-choices').count(), 1);
+        assert.equal(await method.inputValue(), '390');
+        await visible('.delivery-box a', 'Kuriér DPD alebo GLS');
         assert.equal(await page.locator('.purchase-panel [data-qty]').inputValue(), '4');
         assert.equal(await page.locator('.purchase-panel .tm-help-link').count(), 2);
         await page.setViewportSize({width:1440,height:900});
         await page.locator('.pc-title').waitFor();
         assert.equal(await page.locator('.pc-presets').count(), 1);
+        assert.equal(await page.locator('.delivery-choices button[aria-pressed=true]').innerText(), 'Kuriér na adresu');
         assert.equal(await total(), '401,76€');
       }
       console.log('OK: storefront and quantity-dependent ETA at ' + width + 'px');

@@ -242,6 +242,29 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const method = box.querySelector("select");
     const stock = root.querySelector(".purchase-status [data-tm-dispatch-message]");
     const bulk = hasCompatibleBulkDiscount(product);
+    const phone = matchMedia("(max-width:760px)");
+    const choices = box.querySelector(".delivery-choices");
+    const link = box.querySelector("a");
+    // All layouts share the same selection, prices and change handler.
+    const buttons = Array.from(method.options, option => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.append(option.text, document.createElement("b"));
+      button.addEventListener("click", () => {
+        method.value = option.value;
+        method.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      choices.append(button);
+      return button;
+    });
+    function updateNetwork() {
+      if (method.selectedIndex === 0) {
+        link.replaceChildren("Výdajné miesta DPD Pickup a GLS ParcelShop", document.createElement("br"),
+          "GLS Balíkomaty, DPD Pickup Boxy a dostupné AlzaBoxy");
+      } else {
+        link.textContent = "Kuriér DPD alebo GLS doručí zásielku na vašu adresu.";
+      }
+    }
     function refresh() {
       const { qty, total, discount, missing } = lineEstimate(product.price, qtyInput.value, bulk);
       const shipping = missing ? Number(method.value) : 0;
@@ -251,9 +274,17 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       root.querySelector("[data-dock-label]").textContent = "Tovar s DPH" + (discount ? " · zľava " + amount(discount) : "");
       root.querySelector("[data-dock-minus]").disabled = qty <= 1;
       root.querySelector("[data-dock-plus]").disabled = qty >= 99;
+      const desktop = root.hasAttribute("data-pc-detail");
+      const useButtons = desktop || phone.matches;
+      method.hidden = useButtons;
+      choices.hidden = !useButtons;
+      buttons.forEach((button, index) => {
+        button.setAttribute("aria-pressed", String(index === method.selectedIndex));
+        button.lastElementChild.textContent = missing ? amount(Number(method.options[index].value)) : "Zadarmo";
+      });
       box.querySelector("[data-delivery-gap]").textContent = missing
         ? "Do dopravy zdarma chýba " + amount(missing)
-        : "Doprava zdarma od 29 € po zľavách";
+        : desktop ? "od 29 € po zľavách" : "Doprava zdarma od 29 € po zľavách";
       box.toggleAttribute("data-free-shipping", !missing);
       box.querySelector("[data-delivery-total]").textContent = amount(total + shipping);
       box.querySelector("[data-delivery-fee]").textContent = shipping ? amount(shipping) : "Zadarmo";
@@ -263,20 +294,44 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         // This estimate has its own refresh so the generic timer cannot overwrite split deliveries.
         stock.setAttribute("data-tm-dispatch-static", "");
         const schedule = shippingWindow();
-        stock.textContent = split ? orderFulfilmentText(product, qty) :
-          schedule.title + " (" + schedule.dispatchLabel + ")" + (schedule.title.includes("dnes") ? " · pri objednávke do 15:00" : "");
         const eta = root.querySelector("[data-eta]");
         eta.hidden = split;
-        eta.textContent = eta.hidden ? "" : schedule.productEta;
+        if (split) {
+          stock.textContent = orderFulfilmentText(product, qty);
+          eta.textContent = "";
+        } else if (useButtons) {
+          const title = document.createElement("b");
+          title.textContent = schedule.title;
+          const date = document.createElement("time");
+          date.dateTime = schedule.dispatchDate;
+          date.textContent = desktop ? "(" + schedule.dispatchLabel + ")" : schedule.dispatchLabel;
+          stock.replaceChildren(title, " ", date);
+          if (schedule.title.includes("dnes")) {
+            const cutoff = document.createElement("small");
+            cutoff.textContent = schedule.detail;
+            stock.append(" ", cutoff);
+          }
+          const dates = document.createElement("b");
+          dates.textContent = schedule.eta.replace(/^Odhad doručenia /, "");
+          eta.replaceChildren("Odhad doručenia ", dates);
+        } else {
+          stock.textContent = schedule.title + " (" + schedule.dispatchLabel + ")" +
+            (schedule.title.includes("dnes") ? " · pri objednávke do 15:00" : "");
+          eta.textContent = schedule.productEta;
+        }
       }
     }
     window.setInterval(refresh,60000);
     document.addEventListener("visibilitychange",refresh);
+    phone.addEventListener("change", refresh);
+    method.addEventListener("change", updateNetwork);
     method.addEventListener("change", refresh);
+    updateNetwork();
     qtyInput.addEventListener("input", refresh);
     qtyInput.addEventListener("change", refresh);
     root.querySelectorAll("[data-qty-plus],[data-qty-minus]").forEach(btn => btn.addEventListener("click", refresh));
     refresh();
+    return refresh;
   }
 
   function hasCompatibleBulkDiscount(product) {
@@ -858,25 +913,27 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           <small class="no-vat">bez DPH ${moneyPlain(priceWithoutVat)} €</small>
 
           <div class="purchase-status ${isProductInStock(product) ? "is-available" : "is-unavailable"}">
-            <strong>● ${esc(stockText(product))}</strong>
+            <strong>${esc(stockText(product))}</strong>
             <span data-tm-dispatch-message${isProductInStock(product) ? "" : " data-tm-dispatch-static"}>${esc(dispatchText(product))}</span>
             <small data-eta hidden></small>
           </div>
 
           <div class="delivery-box">
             <div class="delivery-method">
+              <b class="delivery-heading">Doprava</b>
               <select aria-label="Spôsob dopravy pre odhad ceny">
                 <option value="290">Výdajné miesto / box</option>
                 <option value="390">Kuriér na adresu</option>
               </select>
               <b data-delivery-fee></b>
             </div>
+            <div class="delivery-choices" role="group" aria-label="Spôsob dopravy pre odhad ceny" hidden></div>
+            <small><a href="/doprava-a-platba"></a></small>
             <div aria-live="polite">
               <b data-delivery-gap></b>
               <div class="delivery-estimate">Spolu s dopravou <strong data-delivery-total></strong></div>
             </div>
             <small>Odhad bez osobných zliav. Pri prevode odosielame po prijatí platby.</small>
-            <small><a href="/doprava-a-platba">DPD a GLS · boxy vrátane dostupných AlzaBoxov, výdajné miesta a kuriér</a></small>
           </div>
 
           <label for="tm-product-quantity">Množstvo</label>
@@ -1046,7 +1103,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     }
     const decision = root.querySelector("[data-decision]");
     if (decision) root.querySelector(".chips-inline").before(decision);
-    bindDeliveryEstimate(root, product, qtyInput);
+    const refreshDelivery = bindDeliveryEstimate(root, product, qtyInput);
     // One quantity and one pricing path for the inline controls and fixed mobile dock.
     for (const step of ["minus", "plus"]) {
       root.querySelector(`[data-dock-${step}]`).addEventListener("click", () => {
@@ -1154,7 +1211,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     if (regional) root.querySelector(".compat-preview,.fit-help")?.after(regional.cloneNode(true));
     const resetRegion = regional ? bindRegion(root) : undefined;
     const desktop = setupDesktopDetail(root, product, {
-      printers, printerProductsUrl, productYield, productColor, productWarrantyValue,
+      printers, printerProductsUrl, productYield, productColor, productWarrantyValue, refreshDelivery,
       bulk: hasCompatibleBulkDiscount(product), qtyInput,
     });
 

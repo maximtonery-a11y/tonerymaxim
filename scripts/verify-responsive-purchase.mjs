@@ -410,10 +410,18 @@ async function checkLayout(page, origin, [width, height, touch]) {
       }
       await quantity.fill('2');
       assert.match(await page.locator('[data-delivery-gap]').innerText(), /11,00/);
-      await page.locator('.delivery-method select').selectOption('390');
+      if (await page.locator('.delivery-choices').isVisible()) {
+        await page.locator('.delivery-choices button').last().click();
+      } else {
+        await page.locator('.delivery-method select').selectOption('390');
+      }
       assert.match(await page.locator('[data-delivery-total]').innerText(), /21,90/);
       await quantity.fill('4');
-      assert.match(await page.locator('[data-delivery-fee]').innerText(), /Zadarmo/);
+      if (await page.locator('.delivery-choices button b').first().isVisible()) {
+        assert.deepEqual(await page.locator('.delivery-choices button b').allInnerTexts(), ['Zadarmo', 'Zadarmo']);
+      } else {
+        assert.match(await page.locator('[data-delivery-fee]').innerText(), /Zadarmo/);
+      }
       assert.match(await page.locator('[data-delivery-total]').innerText(), /30,00/);
     }
     if (id === 32) {
