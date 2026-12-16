@@ -284,3 +284,30 @@ test('924e bundle keeps the HP+ restriction visible with every headline', () => 
   assert.match(descriptions[0].text, /Nefunguje v HP\+/);
   assert.ok(headlines.slice(0, 3).every(part => part.text.includes('HP 924e')));
 });
+
+test('Kyocera and Lexmark set ads preserve the offer type and filter out single cartridges', () => {
+  for (const [brand, kind, refurbished] of [
+    ['Kyocera', 'toner', true],
+    ['Kyocera', 'toner', false],
+    ['Lexmark', 'ink', false],
+  ]) {
+    const product = {...bundle, id: 'standard', brand, kind, refurbished, terms: []};
+    const ad = searchAd(product, groupName(product)).ad;
+    const url = new URL(ad.finalUrls[0]);
+    assert.equal(url.searchParams.get('brand'), brand);
+    assert.equal(url.searchParams.get('category'), kind === 'ink' ? 'atramentove-naplne' : 'tonery');
+    assert.equal(url.searchParams.get('type'), refurbished ? 'renovated' : 'compatible');
+    assert.equal(url.searchParams.get('s'), 'sada');
+    const {headlines, descriptions} = ad.responsiveSearchAd;
+    const first = headlines.filter(part => part.pinnedField === 'HEADLINE_1');
+    assert.equal(first.length, 2);
+    assert.ok(first.every(part => part.text.includes(brand) && /sad[ay]/i.test(part.text)));
+    assert.equal(new Set(headlines.map(h => h.text)).size, 15);
+    assert.ok(headlines.every(part => part.text.length <= 30));
+    assert.equal(descriptions.length, 4);
+    assert.ok(descriptions.every(part => part.text.length <= 90));
+    assert.equal(descriptions[0].pinnedField, 'DESCRIPTION_1');
+    assert.match(descriptions[0].text, refurbished ? /renovovan/i : /kompatibiln/i);
+    if (brand === 'Lexmark') assert.ok(first.every(part => part.text.includes('100XL')));
+  }
+});
