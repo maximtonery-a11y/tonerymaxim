@@ -97,7 +97,7 @@ export function bestseller(product) {
 
 export function bestsellerAd(product, group, offer) {
   const updatedCopy = reviewedCatalogCopy[product.id];
-  if (updatedCopy) return assemble(product, group, {...updatedCopy, pinnedHeadlines: 3, pinDescription: true});
+  if (updatedCopy) return assemble(product, group, {pinnedHeadlines: 3, pinDescription: true, ...updatedCopy});
   if (offer.compare || offer.drum || offer.cf217) return assemble(product, group, reviewedCopy(offer));
   if (offer.series) return assemble(product, group, inkCopy(offer));
   const {code, models, set, pages} = offer;
