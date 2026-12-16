@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { activateLabels } from './shopping-label-groups.mjs';
+import { activateLabels, shoppingSummary } from './shopping-label-groups.mjs';
 
 const customer = 'customers/6100997864';
 const campaign = customer + '/campaigns/24552695450';
@@ -86,6 +86,25 @@ test('approved partial budget split is atomic and neither campaign is started', 
   assert.deepEqual(paths(true)[0],['2:ads-set','1:ink','4:paid-shipping',true]);
   const invalid = {campaign:{status:'ENABLED'},campaignBudget:{}};
   assert.throws(()=>verifySettings([invalid],true));
+});
+
+test('Shopping report distinguishes missing offers from changed and invalid labels', () => {
+  const expected = { active: 'ads-set', changed: 'ads-premium', missing: 'ads-standard' };
+  const offer = (itemId, customAttribute1, customAttribute4) => ({
+    shoppingProduct: { itemId, customAttribute1, customAttribute2: 'ads-set', customAttribute4 },
+  });
+  const products = [
+    offer('active', 'ink', 'paid-shipping'),
+    offer('changed', 'toner', 'free-shipping'),
+    offer('stale', undefined, 'invalid'),
+  ];
+  const { catalogDigest, ...summary } = shoppingSummary(expected, products);
+  assert.deepEqual(summary, {
+    fromXml: 3, fromAds: 3, onlyInAds: 1, onlyInXml: 1,
+    changedLabel2: 1, invalidLabel1: 1, invalidLabel4: 1,
+  });
+  assert.equal(catalogDigest, shoppingSummary(expected, [...products].reverse()).catalogDigest);
+  assert.notEqual(catalogDigest, shoppingSummary(expected, products.slice(1)).catalogDigest);
 });
 
 test('feed matches paid sets with shipping, does not drop single inks or count duplicates', () => {
