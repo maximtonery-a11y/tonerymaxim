@@ -106,9 +106,22 @@ const inks = ['Čierna','Azúrová','Purpurová','Žltá'].map((color,i) => {
 });
 const bundle = {id:'52639',brand:'HP',isSet:true,kind:'ink',color:'CMYK',refurbished:false,
   terms:['sada hp 940xl','cmyk sada hp 940xl'],url:'https://www.tonerymaxim.sk/produkt/hp-940xl-cmyk-kompatibilna-sada-atramentovych-naplni'};
+function checkReviewedInkSet(product, series) {
+  const ad = searchAd(product, groupName(product)).ad;
+  const { headlines, descriptions } = ad.responsiveSearchAd;
+  assert.equal(headlines.length, 15);
+  assert.equal(descriptions.length, 4);
+  const pinned = headlines.filter(part => part.pinnedField === 'HEADLINE_1');
+  assert.equal(pinned.length, 2);
+  assert.ok(pinned.every(part => part.text.toLowerCase().includes(series)));
+  assert.ok(descriptions.every(part => !part.pinnedField));
+  assert.deepEqual(ad.finalUrls, [product.url]);
+}
+
 test('940XL routes codes, colours, sets and the family to distinct destinations', () => {
   const premium = {...bundle,id:'52706',refurbished:true,terms:[...bundle.terms,'renovovaná sada hp 940xl cmyk'],
     url:'https://www.tonerymaxim.sk/produkt/hp-940xl-cmyk-renovovana-sada-atramentovych-naplni-premium'};
+  checkReviewedInkSet(bundle, '940xl');
   const products = [...inks,bundle,premium];
   const selection = selectKeywords(products);
   assert.equal(selection.get('sada hp 940xl'),bundle);
@@ -162,6 +175,7 @@ test('364XL and T1285 multipacks keep the previously assigned set keywords while
     assert.equal(route(p.terms[0],p),old);
     assert.equal(selection.get(base+' multipack'),p);
     assert.equal(selection.has(base),brand==='Epson');
+    checkReviewedInkSet(p, series);
     assert.equal(searchAd(p,groupName(p)).ad.finalUrls[0],p.url);
   }
 });
