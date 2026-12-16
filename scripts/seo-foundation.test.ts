@@ -8,6 +8,27 @@ import { canonRegionalPrinterAlias, canonRegionalPrinterGuides, canonRegionalPri
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
+test("Farba kompatibilnej sady náplní vychádza z celého balenia", () => {
+  const product = {
+    id: 51872,
+    slug: "brother-lc-123xl-cmyk-sada",
+    categories: [{ name: "Kompatibilné Brother atramentové náplne" }],
+    product_type_key: "compatible",
+    color: "Čierna",
+    price: 18,
+    stock_status: "instock",
+  };
+  for (const [name, expected] of [
+    ["Brother LC-123XL CMYK kompatibilná sada atramentových náplní (4 ks)", "CMYK"],
+    ["HP 363/363XL – kompatibilná sada 6-farebná (6 ks)", "6-farebná"],
+    ["Brother LC-123XL kompatibilná sada čiernych náplní (2 ks)", "Čierna"],
+  ]) {
+    const item = toMerchantProduct({ ...product, name }, "https://www.tonerymaxim.sk");
+    assert.equal(item?.color, expected);
+    if (expected !== "Čierna") assert.doesNotMatch(item!.description, /Čierna farba/);
+  }
+});
+
 test("SEO katalóg vyžaduje slug, názov a kladnú cenu", () => {
   const source = read("src/lib/seo-catalog.ts");
   assert.match(source, /String\(product\.slug/);

@@ -16,11 +16,11 @@ BRANDS = re.compile(r'\b(Brother|Canon|Epson|HP|Konica Minolta|Dell|Kyocera|Lexm
 PRODUCT = re.compile(r'https://www\.tonerymaxim\.sk/produkt/[a-zA-Z0-9%-]+/?$')
 
 
-def candidates(item, brand, title, kind, is_set, refurbished):
+def candidates(item, brand, title, kind, is_set, refurbished, color):
     def clean(value):
         return ' '.join(re.findall(r'[^\W_]+', value.lower(), re.UNICODE))
 
-    color = clean(item.findtext(G + 'color', ''))
+    color = clean(color)
     part = next((d.findtext(G + 'attribute_value', '') for d in item.findall(G + 'product_detail')
                  if d.findtext(G + 'attribute_name') == 'OEM kód náplne'), '')
     # The number in parentheses is often the cartridge part number for OKI or Xerox.
@@ -111,9 +111,15 @@ def catalog(xml):
             continue
         is_set = paid[identifier] == 'ads-set'
         refurbished = item.findtext(G + 'custom_label_0') == 'renovated'
-        terms = candidates(item, brand, title, kind, is_set, refurbished)
+        color = item.findtext(G + 'color', '')
+        # A cached feed may still label a whole pack with the black cartridge's colour.
+        if is_set and kind == 'ink' and not refurbished and color.strip().lower() == 'čierna':
+            pack_color = re.search(r'(?<!\S)(CMYK|[2-9]-farebná)(?!\S)', title)
+            if pack_color:
+                color = pack_color.group(1)
+        terms = candidates(item, brand, title, kind, is_set, refurbished, color)
         rows.append(dict(id=identifier, url=url, brand=brand, kind=kind, isSet=is_set,
-                         refurbished=refurbished, color=item.findtext(G + 'color', ''), terms=terms))
+                         refurbished=refurbished, color=color, terms=terms))
         if identifier in ('37635', '37650'):
             description = item.findtext(G + 'description', '')
             pages = re.search(r'Kapacita (1 600|5 000) strán', description)

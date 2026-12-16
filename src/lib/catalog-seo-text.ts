@@ -438,7 +438,17 @@ function productTitle(product: TmProduct, allProducts?: TmProduct[]): string {
   return normalizeSeoTitle(core + suffix);
 }
 
+// Niektoré sady zdedia farbu prvej kazety. Použi len výslovný údaj o celom balení.
+export function compatibleInkPackColor(product: TmProduct): string | undefined {
+  if (product.product_type_key !== "compatible" || clean(product.color || product.farba).toLocaleLowerCase("sk") !== "čierna") return;
+  const name = productName(product);
+  if (!/\bsada\b/iu.test(name) || productKind(product) !== "ink") return;
+  return name.match(/(?:^|\s)(CMYK|[2-9]-farebná)(?=\s|$)/u)?.[1];
+}
+
 export function buildProductSeo(product: TmProduct, allProducts?: TmProduct[]): { title: string; description: string } {
+  const packColor = compatibleInkPackColor(product);
+  if (packColor) product = { ...product, color: packColor };
   const name = productName(product);
   const title = productTitle(product, allProducts);
   const preparedDescription = product.seo_description ? clean(product.seo_description) : "";

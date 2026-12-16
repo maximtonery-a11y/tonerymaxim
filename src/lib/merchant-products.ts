@@ -2,7 +2,7 @@ import type { TmProduct } from "./tm-products-cache.ts";
 import { compactKey, stripHtml } from "./tm-products-cache.ts";
 import { cleanGtin, cleanMpn, cleanProductBrand } from "./product-identifiers.ts";
 import { cartridgeIdentifiers, isAlternativeCartridge, publicationEligibleProduct, verifiedFeedBrand } from "./product-publication-policy.ts";
-import { buildProductSeo } from "./catalog-seo-text.ts";
+import { buildProductSeo, compatibleInkPackColor } from "./catalog-seo-text.ts";
 import { isSearchPack } from "./catalog-query.ts";
 import { isAvailableNow } from "./product-availability.ts";
 import { okiModelIdentity } from "./oki-printer-model.ts";
@@ -211,7 +211,7 @@ function merchantColor(product: TmProduct): string {
     if (listedColors) return listedColors;
     if (/\b[2-9]-farebn/iu.test(name)) return "Viacfarebná";
   }
-  return cleanText(product.color || product.farba, 100);
+  return compatibleInkPackColor(product) ?? cleanText(product.color || product.farba, 100);
 }
 
 function printerCompatibility(product: TmProduct): string {
