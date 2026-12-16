@@ -39,7 +39,7 @@ test('ranges and series are not individual matches and suggestions are bounded',
   assert.equal(findPrinterModel([], 'HP LaserJet P1005').state, 'unknown');
 });
 
-import { pageEstimate, duration } from '../src/scripts/product-space.js';
+import { pageEstimate, duration, monthlyOptions } from '../src/scripts/product-space.js';
 
 test('desktop duration follows explicit page counts, including colour and per-cartridge kits', () => {
   const toner = { name: 'Brother TN-2421 čierny toner', color: 'Čierna', page_yield: '3 000 strán' };
@@ -57,8 +57,24 @@ test('desktop duration follows explicit page counts, including colour and per-ca
     assert.equal(pageEstimate('toner', { ...toner, name }), null);
   }
   assert.equal(pageEstimate('toner', { ...toner, color: 'Žltá' })?.pages, 3000);
-  assert.deepEqual([100, 250, 500, 1000].map(n => duration(3000, n)),
-    ['30 mesiacov', '12 mesiacov', '6 mesiacov', '3 mesiace']);
+  assert.deepEqual(monthlyOptions('toner', {pages:3000}), []);
+  assert.deepEqual(monthlyOptions('toner', {pages:1000}).map(n => duration(1000, n)),
+    ['10 mesiacov', '4 mesiace', '2 mesiace', '1 mesiac']);
   assert.equal(duration(900, 1000), 'Menej ako mesiac');
   assert.equal(duration(1100, 250), '4,4 mesiaca');
+});
+
+test('Duration is never capped to a misleading value or shown beyond a year', () => {
+  assert.equal(duration(1200, 100), '12 mesiacov');
+  assert.equal(duration(1201, 100), null);
+  assert.equal(duration(3001, 250), null);
+  assert.deepEqual(monthlyOptions('ink', {pages:1200}), [100, 250, 500, 1000]);
+  assert.deepEqual(monthlyOptions('toner', {pages:1201}), []);
+  assert.deepEqual(monthlyOptions('drum', {pages:1200}), []);
+  assert.deepEqual(monthlyOptions('ink', null), []);
+  for (const pages of [3001, 20000, 86000, 145000, 850000, 6000000]) {
+    assert.deepEqual(monthlyOptions('toner', {pages}), []);
+    assert.deepEqual(monthlyOptions('ink', {pages}), []);
+    assert.equal(duration(pages, 250), null);
+  }
 });

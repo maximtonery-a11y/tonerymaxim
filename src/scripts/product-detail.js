@@ -873,8 +873,8 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
             <strong data-check-summary>${esc(compatibilitySummary(product))}</strong>
             <div class="printer-check" id="overenie-tlaciarne" data-printer-check>
               <div class="printer-check-actions">
-                <button type="button" data-check-toggle aria-expanded="false" aria-controls="printer-check-panel">Overiť moju tlačiareň</button>
-                ${printers.length ? `<button type="button" data-show-compatible>Všetky modely (${printers.length})</button>` : ""}
+                <button type="button" data-check-toggle aria-expanded="false" aria-controls="printer-check-panel" aria-label="Overiť moju tlačiareň">Overiť <span class="check-long">moju </span>tlačiareň</button>
+                ${printers.length ? `<button type="button" data-show-compatible aria-label="Všetky modely (${printers.length})"><span class="check-long">Všetky </span>modely (${printers.length})</button>` : ""}
               </div>
               <div id="printer-check-panel" data-check-panel hidden>
                 <form>

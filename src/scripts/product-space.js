@@ -1,7 +1,15 @@
 import { indexPrinterModels } from "./product-printer-check.js";
 
 const format = new Intl.NumberFormat("sk-SK", { maximumFractionDigits: 1 });
-const volumes = [100, 250, 500, 1000];
+const printVolumes = [100, 250, 500, 1000];
+const maxMonths = 12;
+
+// Only offer print volumes that yield a meaningful estimate. For larger
+// supplies and service parts the customer gets purchase help instead.
+export function monthlyOptions(material, estimate) {
+  if (!estimate || material === "drum" || estimate.pages > printVolumes[0] * maxMonths) return [];
+  return printVolumes;
+}
 
 // Never add colour yields, interpret ml as pages or divide a pack total.
 export function pageEstimate(material, product) {
@@ -17,14 +25,15 @@ export function pageEstimate(material, product) {
 }
 
 export function duration(pages, monthly) {
+  if (monthly <= 0 || pages > monthly * maxMonths) return null;
   if (pages < monthly) return "Menej ako mesiac";
   const months = Math.round(pages / monthly * 10) / 10;
   const unit = !Number.isInteger(months) ? "mesiaca" : months === 1 ? "mesiac" : months < 5 ? "mesiace" : "mesiacov";
   return format.format(months) + " " + unit;
 }
 
-function calculator({pages, per}, material) {
-  const item = per ? "jedna kazeta" : material === "ink" ? "náplň" : material === "drum" ? "valec" : "toner";
+function calculator({pages, per}, material, volumes) {
+  const item = per ? "jedna kazeta" : material === "ink" ? "náplň" : "toner";
   const box = document.createElement("section");
   box.className = "pc-duration";
   box.innerHTML = `<h3><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>Ako dlho vám vydrží ${item}?</h3>
@@ -34,8 +43,7 @@ function calculator({pages, per}, material) {
   const group = box.querySelector('[role="group"]');
   const output = box.querySelector("output");
   box.querySelector("small").textContent = format.format(pages) +
-    (per ? " strán na kazetu. Spotreba závisí od použitia farby." : material === "drum"
-      ? " strán. Výdrž závisí od dĺžky tlačových úloh." : " strán. Výdrž závisí od pokrytia tlače.");
+    (per ? " strán na kazetu. Spotreba závisí od použitia farby." : " strán. Výdrž závisí od pokrytia tlače.");
   function choose(n) {
     volumes.forEach((v, i) => group.children[i].setAttribute("aria-pressed", String(v === n)));
     output.textContent = duration(pages, n);
@@ -47,7 +55,20 @@ function calculator({pages, per}, material) {
     button.addEventListener("click", () => choose(n));
     group.append(button);
   }
-  choose(250);
+  choose(volumes[0]);
+  return box;
+}
+
+function benefits() {
+  const box = document.createElement("section");
+  box.className = "pc-benefits";
+  box.innerHTML = `<h3>Výhody nákupu u nás</h3>
+    <ul>
+      <li>Na e-mail odpovieme do 24 hodín.</li>
+      <li>V účte môžete zopakovať objednávku a využiť vernostné body.</li>
+      <li>Reklamáciu podáte online aj bez registrácie.</li>
+    </ul>
+    <a href="#sluzby-pri-nakupe">Viac o nákupe a podpore ↓</a>`;
   return box;
 }
 
@@ -84,10 +105,11 @@ export function useDetailSpace(root, product, getNames, signal) {
   const field = panel?.querySelector("input");
   const summary = check?.querySelector("[data-check-summary]");
   const estimate = pageEstimate(root.dataset.productMaterial, product);
+  const volumes = monthlyOptions(root.dataset.productMaterial, estimate);
   const placeholder = field?.placeholder;
   const guide = root.querySelector(".decision-guide:not(.upgrade)");
   const originalParent = guide?.parentElement;
-  let calc, samples, models, direct = false, interacted = false;
+  let calc, perks, samples, models, direct = false, interacted = false;
 
   function restoreGuide() {
     if (guide?.parentElement === info) {
@@ -97,6 +119,7 @@ export function useDetailSpace(root, product, getNames, signal) {
   }
   function reset() {
     if (calc?.isConnected) calc.remove();
+    if (perks?.isConnected) perks.remove();
     restoreGuide();
     if (!direct) return;
     direct = false;
@@ -120,14 +143,35 @@ export function useDetailSpace(root, product, getNames, signal) {
     const free = remaining();
     if (free < 120 || !before.width) return;
     const fits = el => rect().height <= before.height + 0.5 && el.scrollWidth <= el.clientWidth + 1;
+    function fitBenefits() {
+      if (remaining() < 114) return false;
+      perks ??= benefits();
+      info.append(perks);
+      for (const size of ["full", "compact", "short"]) {
+        perks.dataset.size = size;
+        if (fits(perks) && perks.getBoundingClientRect().bottom <= bottom + 1) return true;
+      }
+      perks.remove();
+      return false;
+    }
     function fitGuide() {
+      // When both specifications and models are sparse, keep the product
+      // advice as well, but only if both blocks fit without growing the row.
+      if (guide && !check && remaining() >= 300) {
+        guide.classList.add("pc-help");
+        info.append(guide);
+        if (fits(guide) && fitBenefits()) return;
+        restoreGuide();
+      }
+      if (fitBenefits()) return;
       if (!guide || remaining() < 145) return;
       guide.classList.add("pc-help");
       info.append(guide);
       if (!fits(guide) || guide.getBoundingClientRect().bottom > bottom + 1) restoreGuide();
     }
-    if (estimate && free >= 145) {
-      calc ??= calculator(estimate, root.dataset.productMaterial);
+    if (estimate && !volumes.length) return fitGuide();
+    if (volumes.length && free >= 145) {
+      calc ??= calculator(estimate, root.dataset.productMaterial, volumes);
       calc.classList.remove("pc-compact");
       info.append(calc);
       const within = () => fits(calc) && calc.getBoundingClientRect().bottom <= bottom + 1;
@@ -137,7 +181,7 @@ export function useDetailSpace(root, product, getNames, signal) {
       calc.remove();
     }
     // With no reliable page count, reuse the existing model check or buying advice.
-    if (!check || !panel.hidden || field.value || summary.hasAttribute("data-model-confirmed")
+    if (!check || !field || !panel || !toggle || !summary || !panel.hidden || field.value || summary.hasAttribute("data-model-confirmed")
         || check.clientWidth < 270) return fitGuide();
     models ??= indexPrinterModels(getNames(), product);
     if (!models.length) return fitGuide();
@@ -157,7 +201,7 @@ export function useDetailSpace(root, product, getNames, signal) {
       }
     }
     if (!fits(check)) reset();
-    fitGuide();
+    if (!direct || remaining() >= 145) fitGuide();
   }
 
   // Never collapse or reopen a form the customer has taken control of.

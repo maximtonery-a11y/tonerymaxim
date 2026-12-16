@@ -426,3 +426,31 @@
     background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a35b05' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3Z M12 9v4m0 4h.01'/%3E%3C/svg%3E");
   }
 }
+
+/* Keep both printer actions in one row on small phones and let large text wrap. */
+@media (max-width: 380px) {
+  .product-detail-body .tm-detail .detail-hero-card .product-info > .compat-preview {
+    padding: 3px 8px;
+  }
+  .tm-detail .printer-check-actions .check-long {display:none}
+  .tm-detail .printer-check-actions [data-show-compatible]::first-letter {text-transform:uppercase}
+  .product-detail-body .tm-detail .compat-preview .printer-check-actions button {
+    font-size:13px;
+  }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .product-detail-body .tm-detail [data-product-head] > .detail-hero-card {row-gap:6px}
+  .product-detail-body .tm-detail .detail-hero-card .purchase-panel > .purchase-status {
+    padding:8px 10px;gap:4px;
+  }
+  .product-detail-body .tm-detail .purchase-status [data-tm-dispatch-message] b {font-size:17px}
+  .product-detail-body .tm-detail .purchase-status [data-eta] {padding-top:5px}
+  .product-detail-body .tm-detail .purchase-status [data-eta]::before {top:5px}
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .product-detail-body .tm-detail [data-product-head] > .detail-hero-card {row-gap:5px}
+  .product-detail-body .tm-detail .detail-hero-card .product-info > .tm-rate,
+  .product-detail-body .tm-detail .detail-hero-card .product-gallery .thumbs {order:-3}
+  .product-detail-body .tm-detail .detail-hero-card .product-info > .compat-preview {padding-block:1px}
+  .product-detail-body .tm-detail .detail-hero-card .product-info > .tm-chip-limit {padding:7px 9px;font-size:13px;gap:6px}
+}
