@@ -165,6 +165,7 @@ export function setupDesktopDetail(root, product, options) {
       controller.abort();
       for (const fn of tasks.reverse()) fn();
       delete root.dataset.pcDetail;
+      options.refreshDelivery();
       refresh = null;
     };
     const title = create(element("div", "pc-title"));
@@ -218,13 +219,10 @@ export function setupDesktopDetail(root, product, options) {
     move(q(".no-vat"), q(".price-row"));
     const services = create(element("div", "pc-services"));
     hero.after(services);
-    move(q(".delivery-box > small:first-of-type"), services);
-    const shippingLink = q(".delivery-box small a");
-    if (shippingLink) {
-      const label = shippingLink.textContent;
-      shippingLink.textContent = "DPD, GLS a dostupné AlzaBoxy";
-      tasks.push(() => { shippingLink.textContent = label; });
-    }
+    move(q("[data-delivery-gap]"), q(".delivery-method"));
+    const actions = create(element("div", "pc-actions"));
+    q(".delivery-box").after(actions);
+    for (const selector of [".qty-row", ".add-main", ".buy-now"]) move(q(selector), actions);
     for (const link of panel.querySelectorAll(".tm-help-link")) move(link, services);
     const info = q(".pd-info");
     const compat = q("#compatible-printers");
@@ -379,6 +377,7 @@ export function setupDesktopDetail(root, product, options) {
       check?.classList.remove("pc-verified");
     });
     root.dataset.pcDetail = "";
+    options.refreshDelivery();
     refresh();
   }
   function sync() {
