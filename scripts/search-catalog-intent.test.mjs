@@ -311,3 +311,23 @@ test('Kyocera and Lexmark set ads preserve the offer type and filter out single 
     if (brand === 'Lexmark') assert.ok(first.every(part => part.text.includes('100XL')));
   }
 });
+
+test('Single refurbished toners keep their brand, category and product headlines without a set filter', () => {
+  for (const brand of ['Kyocera', 'Lexmark', 'Konica Minolta']) {
+    const product = {...hp, id: 'standard', brand, refurbished: true, terms: []};
+    const ad = searchAd(product, groupName(product)).ad;
+    const url = new URL(ad.finalUrls[0]);
+    assert.equal(url.searchParams.get('brand'), brand);
+    assert.equal(url.searchParams.get('type'), 'renovated');
+    assert.equal(url.searchParams.get('category'), 'tonery');
+    assert.equal(url.searchParams.has('s'), false);
+    const {headlines, descriptions} = ad.responsiveSearchAd;
+    assert.equal(new Set(headlines.map(h => h.text)).size, 15);
+    const first = headlines.filter(h => h.pinnedField === 'HEADLINE_1');
+    assert.equal(first.length, 2);
+    assert.ok(first.every(h => h.text.includes(brand) && /toner/i.test(h.text)));
+    assert.equal(descriptions.length, 4);
+    assert.equal(descriptions[0].pinnedField, 'DESCRIPTION_1');
+    assert.match(descriptions[0].text, /renovovan/i);
+  }
+});

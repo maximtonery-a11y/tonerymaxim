@@ -117,7 +117,7 @@ export function searchAd(product, group) {
   catalog.searchParams.set('type', refurbished ? 'renovated' : 'compatible');
   catalog.searchParams.set('category', ink ? 'atramentove-naplne' : 'tonery');
   if (copy) {
-    catalog.searchParams.set('s', 'sada');
+    if (isSet) catalog.searchParams.set('s', 'sada');
     return assemble({...product, url:catalog.href}, group, {...copy, pinDescription:true});
   }
   const brandHeadline = (headline + ' pre ' + brand).length <= 30
