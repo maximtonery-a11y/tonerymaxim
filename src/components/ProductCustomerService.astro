@@ -76,7 +76,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
           <div class="actions"><a class="action" href="/registracia">Vytvoriť účet</a><a href="/vernostny-program">Vernostný program</a></div>
         </div>
       </details>
-      <details>
+      <details id="pomoc-s-naplnou">
         <summary><Icon name={printer ? "printer" : "box"}/><span><b>{issue}</b><small>{printer ? "Čo skontrolovať po výmene" : "Ako kontaktovať podporu"}</small></span><Icon name="chevron"/></summary>
         <div class="answer">
           {drum && <p>Skontrolujte, či hlásenie označuje valec (Drum) alebo toner. Po výmene valca overte v návode k vášmu modelu, či treba vynulovať počítadlo valca. Reset vykonajte len po výmene a podľa návodu výrobcu.</p>}
@@ -89,6 +89,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
             {drum && <a class="action" href="/poradna/toner-alebo-opticky-valec">Rozlíšiť valec a toner</a>}
             {printer && <a href="/poradna/kategoria/riesenie-problemov">Odborná poradňa</a>}
             <a href="mailto:info@tonerymaxim.sk">Napísať podpore</a>
+            <a href="/reklamacia-online">Podať reklamáciu online</a>
           </div>
         </div>
       </details>
@@ -147,7 +148,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
   .support-layout { display: grid; grid-template-columns: minmax(0, 1.96fr) minmax(310px, 1fr); gap: 4%; align-items: start; }
   .questions { border-top: 1px solid var(--support-line); }
   details { border-bottom: 1px solid var(--support-line); }
-  summary, a { scroll-margin-block: var(--product-anchor-offset, 11rem) 155px; }
+  details[id], summary, a { scroll-margin-block: var(--product-anchor-offset, 11rem) 155px; }
   summary { display: flex; align-items: center; gap: 16px; cursor: pointer; min-height: 70px; padding: 11px 8px 11px 5px; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary b { display: block; font-size: 1.04rem; letter-spacing: -.01em; }

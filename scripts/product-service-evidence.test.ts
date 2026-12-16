@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { chipEvidence, deriveChipEvidence, displayChip, hpPlusRestriction } from '../src/lib/product-chip.ts';
+import { offerFacts, packContents } from '../src/lib/catalog-offer-facts.ts';
+import { productSpecifications } from '../src/lib/product-information.ts';
+import { shippingWindow } from '../src/scripts/dispatch-message.js';
+import { productDelivery } from '../src/lib/product-delivery.ts';
+import { buildAiProductFeed } from '../src/lib/ai-product-feed.ts';
+import { buildGptCatalog } from '../src/lib/gpt-catalog.ts';
+import { buildChatGptProductFeed } from '../src/lib/chatgpt-product-feed.ts';
+import { productJsonLd } from '../src/lib/seo.ts';
+
+const origin = 'https://www.tonerymaxim.sk';
+const stamp = '2026-12-23T12:00:00Z';
+const w = shippingWindow(new Date(stamp));
+const hp = {
+  id: 101, sku: 'FIXTURE-219X', slug: 'fixture-219x-cmyk',
+  name: 'HP 219X CMYK kompatibilná sada tonerov (4 ks)', product_type_key: 'compatible',
+  product_brand: 'HP', color: 'CMYK', price: 99, stock_status: 'instock', stock_quantity: null,
+  image: origin + '/images/example.jpg', images: [origin + '/images/example.jpg'],
+  oem_codes: 'W2190X W2191X W2192X W2193X',
+  capacity: 'Čierna: 3200 strán; Azúrová: 2500 strán; Purpurová: 2500 strán; Žltá: 2500 strán',
+  description: 'Sada pre vybrané tlačiarne HP.', description_html: '<p>Vyhotovenie: s čipom.</p>',
+} as any;
+
+test('chip: full description evidence survives a compact cache; unknown, conflicts, alternative FAQ and invisible attributes do not assert inclusion', () => {
+  assert.equal(deriveChipEvidence(hp).value, 'S čipom');
+  const compact = { ...hp, description_html: undefined, catalog_chip_evidence: deriveChipEvidence(hp) };
+  assert.equal(displayChip(compact)?.label, 'S ČIPOM');
+  assert.equal(chipEvidence(compact).value, 'S čipom');
+  assert.equal(deriveChipEvidence({...hp, description_html:'<p>Kompatibilná sada.</p><p>S čipom.</p>'}).value,'S čipom');
+  assert.equal(deriveChipEvidence({...hp, description_html: 'Niektoré tonery môžu byť s čipom alebo bez čipu.'}).value, '');
+  assert.equal(deriveChipEvidence({...hp, catalog_chip:'Bez čipu'}).value, '');
+  assert.equal(deriveChipEvidence({...hp, description_html: 'Bez čipu.'}).value, 'Bez čipu');
+  assert.equal(deriveChipEvidence({...hp, description_html: '', attributes: [{name:'Čip', visible:false, options:['S čipom']}]}).value, '');
+  assert.equal(deriveChipEvidence({...hp, description_html: '', attributes: [{name:'Čip', options:['S OEM čipom']}]}).value,'S OEM čipom');
+  assert.equal(deriveChipEvidence({...hp, name:'HP 219X CMYK kompatibilná sada optických valcov (4 ks)'}).value,'');
+  assert.match(hpPlusRestriction(hp), /HP\+/);
+  assert.equal(hpPlusRestriction({...hp, product_type_key:'original'}), '');
+});
+
+test('each exact HP, Canon and Brother CMYK component is mapped to its correct capacity, never invent a missing component', () => {
+  const canon = {...hp, name:'Canon CRG-075H CMYK kompatibilná sada tonerov (4 ks)', oem_codes:'CRG-075HBK, CRG-075HC, CRG-075HY, CRG-075HM'};
+  const brother = {...hp, name:'Brother TN-627 CMYK kompatibilná sada tonerov (4 ks)', oem_codes:'TN-627BK, TN-627C, TN-627Y, TN-627M', capacity:'BK: 7 600 strán; C/M/Y: 5 900 strán'};
+  assert.deepEqual(productSpecifications(hp).yields.map(y=>y.code), ['W2190X','W2191X','W2193X','W2192X']);
+  assert.deepEqual(productSpecifications(canon).yields.map(y=>y.code), ['CRG-075HBK','CRG-075HC','CRG-075HM','CRG-075HY']);
+  assert.deepEqual(productSpecifications(brother).yields.map(y=>[y.code,y.pages.replace(/\s/g,'')]), [['TN-627BK','7600'],['TN-627C','5900'],['TN-627M','5900'],['TN-627Y','5900']]);
+  assert.match(packContents(brother), /Purpurová TN-627M/);
+  assert.equal(packContents({...brother,oem_codes:'TN-627BK, TN-627C, TN-627Y'}), '');
+  assert.equal(packContents({...brother,name:'Brother TN-627 CMYK kompatibilná sada valcov (4 ks)'}), '');
+  assert.equal(packContents({...hp,oem_codes:'W2190X W2191A W2192X W2193X'}), '');
+});
+
+test('SK cut-off and Christmas / Easter: actual working dates, no invented dates for other stock states', () => {
+  assert.equal(w.dispatchDate, '2026-12-23');
+  assert.equal(w.arrivalFrom, '2026-12-28');
+  assert.equal(w.arrivalTo, '2026-12-29');
+  const after = shippingWindow(new Date('2026-12-23T14:01:00Z'));
+  assert.deepEqual([after.dispatchDate,after.arrivalFrom,after.arrivalTo],['2026-12-28','2026-12-29','2026-12-30']);
+  assert.equal(shippingWindow(new Date('2026-04-02T14:00:00Z')).dispatchDate,'2026-04-07');
+  assert.equal(productDelivery(hp,w).dispatchDate,w.dispatchDate);
+  assert.equal(productDelivery({...hp, stock_quantity:0},w).dispatchDate,'');
+  assert.match(productDelivery({...hp, stock_status:'outofstock'},w).deliveryEstimate,/3–10/);
+  for (const stock_status of ['preorder','']) assert.equal(productDelivery({...hp,stock_status},w).deliveryEstimate,'');
+});
+
+test('feeds share verified chip, exact components, stock estimates, support; date changes while stable price and SKU remain', async () => {
+  const json = productJsonLd(origin,hp);
+  const props = json.additionalProperty as any[];
+  assert.ok(props.some(x=>x.name==='Čip'&&x.value==='S čipom'));
+  assert.ok(offerFacts(hp).some(x=>x.name==='Obsah sady'&&x.value.includes('W2193X')));
+  const xml = buildAiProductFeed([hp],stamp,w);
+  const full = await buildGptCatalog([hp],stamp,w);
+  const merchant = buildChatGptProductFeed([hp],w);
+  assert.match(xml, /<tm:chip>S čipom<\/tm:chip>/);
+  assert.match(xml, /<tm:estimated_dispatch_date>2026-12-23<\/tm:estimated_dispatch_date>/);
+  assert.match(xml, /W2193X/);
+  assert.match(full.body, /estimated_dispatch_date/);
+  for (const data of [full.body,merchant.body]) {
+    assert.match(data,/S čipom/);
+    assert.match(data,/2026-12-23/);
+    assert.match(data,/W2193X/);
+    assert.match(data,/FIXTURE-219X/);
+    assert.match(data,/99\.00/);
+  }
+  const after = shippingWindow(new Date('2026-12-23T14:01:00Z'));
+  assert.notEqual(buildChatGptProductFeed([hp],after).body, merchant.body);
+  const off = buildAiProductFeed([{...hp,stock_quantity:0}],stamp,w);
+  assert.doesNotMatch(off, /<tm:estimated_dispatch_date>/);
+  assert.match(off, /3–10/);
+});

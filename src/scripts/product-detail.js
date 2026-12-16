@@ -7,7 +7,7 @@ import { setupDesktopDetail } from "./product-desktop.js";
 import { bindComparisons } from "./product-comparisons.js";
 import { saveShoppingCart } from './submitted-order.js';
 import { storefrontImage, illustration, knownSpec } from "../lib/product-presentation.ts";
-import { displayChip } from "../lib/product-chip.ts";
+import { displayChip, hpPlusRestriction } from "../lib/product-chip.ts";
 import { bindPrinterCheck } from "./product-printer-check.js";
 import { shippingWindow, getDispatchMessage, refreshDispatchMessages } from "./dispatch-message.js";
 import { lineEstimate } from "./product-estimate.js";
@@ -263,10 +263,11 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         // This estimate has its own refresh so the generic timer cannot overwrite split deliveries.
         stock.setAttribute("data-tm-dispatch-static", "");
         const schedule = shippingWindow();
-        stock.textContent = split ? orderFulfilmentText(product, qty) : schedule.title + " " + schedule.detail;
+        stock.textContent = split ? orderFulfilmentText(product, qty) :
+          schedule.title + " (" + schedule.dispatchLabel + ")" + (schedule.title.includes("dnes") ? " · pri objednávke do 15:00" : "");
         const eta = root.querySelector("[data-eta]");
         eta.hidden = split;
-        eta.textContent = eta.hidden ? "" : schedule.eta + " · DPD alebo GLS";
+        eta.textContent = eta.hidden ? "" : schedule.eta + (method.value === "290" ? " · do boxu / na výdajné miesto" : " · kuriérom");
       }
     }
     window.setInterval(refresh,60000);
@@ -806,6 +807,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           </div>` : ""}
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
+          ${hpPlusRestriction(product) ? '<p class="tm-chip-limit">' + esc(hpPlusRestriction(product)) + ' <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></p>' : ""}
 
           ${printerRelated && printers.length ? `<div class="compat-preview">
             <span data-check-heading>Kompatibilné s</span>
@@ -891,6 +893,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           <button type="button" class="buy-now" data-buy-now>Kúpiť ihneď</button>
 
           <a class="tm-help-link" href="/kontakt">Napíšte nám · odpovieme do 24 hodín</a>
+          <a class="tm-help-link tm-product-problem-link" href="#pomoc-s-naplnou">${material === "toner" || material === "ink" ? "Tlačiareň náplň nerozpoznala? Pomôžeme vám." : "Pomoc po nákupe"}</a>
           <div data-purchase-rating></div>
           <div class="purchase-note">
             <a href="#sluzby-pri-nakupe">Doprava, zľavy a pomoc s nákupom</a>
@@ -906,8 +909,18 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       shopRating.removeAttribute("data-service-rating");
       shopRating.className = "heureka-mini purchase-heureka";
       shopRating.setAttribute("aria-label", "Recenzie obchodu ToneryMAXIM na Heureke");
-      root.querySelector("[data-purchase-rating]").append(shopRating);
+      const shopRatingBox = root.querySelector("[data-purchase-rating]");
+      const label = document.createElement("small");
+      label.textContent = "Hodnotenie obchodu";
+      label.className = "tm-store-rating-label";
+      shopRatingBox.append(label, shopRating);
     }
+
+    const problemDetails = root.querySelector("#pomoc-s-naplnou");
+    root.querySelector(".tm-product-problem-link")?.addEventListener("click", () => {
+      if (problemDetails) problemDetails.open = true;
+    });
+    if (location.hash === "#pomoc-s-naplnou" && problemDetails) problemDetails.open = true;
 
     root.querySelector("[data-product-tail]").innerHTML = `
       ${productSafetyHtml(product)}

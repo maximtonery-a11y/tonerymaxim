@@ -94,7 +94,7 @@ test("orderable stock transitions match the product page and preserve price and 
     assert.ok(csv.includes('"50949"') && csv.includes(`"${expected}","42.45 EUR"`));
     assert.ok(xml.includes(`<g:availability>${expected}</g:availability>`));
     assert.equal(csv.includes("Predpokladané dodanie 3–10 pracovných dní"), expected === "backorder");
-    assert.equal(xml.includes("<tm:delivery_estimate>"), expected === "backorder");
+    assert.equal(xml.includes("<tm:delivery_estimate>"), expected === "backorder" || expected === "in_stock");
     const offer = productJsonLd(ORIGIN, item).offers as { availability?: string };
     assert.equal(offer.availability, schema && `https://schema.org/${schema}`);
   }

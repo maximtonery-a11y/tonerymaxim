@@ -1,0 +1,15 @@
+# Produktové služby a AI katalóg – overenie 16. 12. 2026
+
+## Rozsah a návrat
+- Pôvodný kontrolovaný main: `75f4be092a58ec868cec245a2d1b0fbb3d4c9110`. Vetva `fix/product-service-evidence-20261216` preložená bez konfliktu na `71e5401b49eb813e267e090355faf328da0d234d` (PR #150, nezávislé zmeny reportov reklám; 5/5 testov shopping-label-groups po rebase).
+- Astro 7.3.2, Node 24, adapter 11.1.5. Bez úprav Woo, cien, zásob, obchodných podmienok, dopravy, kupónov, platieb či kampaní.
+- Čip: iba výslovný údaj o danej kazete, rozpor/chýbajúci údaj nepublikovať; HP+ a obmedzenie čipu oddelene. Presné kapacity a OEM pre štvoricu len pri jednoznačnom mapovaní, nie iné kapacity alebo vymyslené kódy. Hľadaním sa naďalej používajú existujúce varianty, nejde o dôkaz existencie čipu.
+- Jednotný pracovný kalendár SK, hranica 15:00, box/výdajné miesto/kuriér, odhad pre celú objednávku skladom; pri prevode po úhrade. Sklad bez počtu: žiadne nové upozornenie pri viacerých kusoch. Backorder 3–10 pracovných dní bez konkrétneho dátumu. Cena dopravy a výpočty nákupu bezo zmeny.
+- Pomoc s nerozpoznanou náplňou vedľa nákupu, rozbalenie už existujúcej sekcie, podpora a reklamácia; označenie hodnotenia obchodu.
+- Product JSON-LD, AI XML, úplný GPT CSV a merchant CSV; dátum odhadu sa mení pri zmene expedičného dňa; pôvodné ceny, ID a formát povinných merchant stĺpcov ostávajú. Katalógový čas je oddelený od odhadu. Nové dôkazy z úplného Woo popisu vstúpia do kompaktnej cache pri najbližšom úspešnom syncu. Zatiaľ stará cache nepublikuje nedoložené údaje.
+- Rollback: revert jedného PR v novej vetve, povinné kontroly, merge a Coolify redeploy. Nové polia v cache sú spätne kompatibilné, produkčné dáta nemeníme.
+
+## Merania a testy
+Pôvodný stav: 756 skontrolovaných súborov, 0 chýb a varovaní; release guard 604 úspešných, 10 preskočených, 0 chýb; build OK. Bez katalógovej cache `npm test` zlyhal na dvoch testoch reklám (vyžadujú katalóg). Pre izolované porovnanie použitý uložený verejný snapshot z 17. 11. 2026, 7750 položiek; čas súboru nastavený ako testovacia generácia, nie aktuálny stav predaja; externé HTTP blokované, lokálne simulácie povolené.
+Nová verzia: `npm run check` 758 súborov, 0 chýb, 0 varovaní, 30 existujúcich hints. Release guard 608 úspešných, 10 preskočených, 0 chýb; `npm run build` OK. Cielené katalóg/produkt/SEO/konverzia 70/70 + 4/4 nové testy vrátane čipu, štvorice HP/Canon/Brother, sviatkov a konzistencie feedov. Woo izolované testy 17/17 na oboch verziách, SEO, search, ads, DPD, security, performance a price history prešli. Pri prvom offline behu boli zámerne blokované aj lokálne fixture HTTP; následný beh povoľuje loopback, ostatné HTTP blokované.
+Kompletný npm test a kontrola prehliadača: stav dohodnotený v PR. CI musí byť úspešné na aktuálnom head pred merge. Živé doručenie, výkon na fyzickom zariadení, reálne objednávky a odporúčania externých AI: NEOVERENÉ. Po nasadení overiť HP 219A/X, CRG-075/064/069, TN-627, cenu, termín, link, feedy; žiadne skutočné platby.

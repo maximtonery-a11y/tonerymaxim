@@ -10,7 +10,8 @@ import "../../styles/product-desktop.css";
 import "../../styles/product-mobile.css";
 import { smallProductPhoto } from "../../lib/catalog-thumbnail";
 import { storefrontImage } from "../../lib/product-presentation";
-import { displayChip } from "../../lib/product-chip";
+import { displayChip, chipEvidence, hpPlusRestriction } from "../../lib/product-chip";
+import { shippingWindow } from "../../scripts/dispatch-message.js";
 import ProductCustomerService from "../../components/ProductCustomerService.astro";
 import { productMaterial } from "../../lib/product-alternatives";
 import { productSpecifications } from "../../lib/product-information";
@@ -99,6 +100,7 @@ const productStructuredData = noindex
       ]),
     ];
 const inStock = isAvailableNow(product);
+const deliveryWindow = shippingWindow();
 const price = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' }).format(Number(product.price || 0));
 const lowestPrice30d = product.lowest_price_30d_valid === true && Number(product.lowest_price_30d || 0) > 0
   ? new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' }).format(Number(product.lowest_price_30d))
@@ -163,6 +165,8 @@ const { description_html: _full, short_description_html: _short, search_text: _s
 // Older cache entries can carry distinct aliases. Omit only identical arrays.
 if (interactiveProduct.attributes_all === interactiveProduct.attributes) delete interactiveProduct.attributes_all;
 if (interactiveProduct.printers === interactiveProduct.compatible_printers) delete interactiveProduct.printers;
+// Carry the same verified chip information into the interactive detail without its HTML.
+interactiveProduct.catalog_chip_evidence = chipEvidence(product);
 const initialProductJson = JSON.stringify(interactiveProduct)
   .replace(/</g, "\\u003c")
   .replace(/>/g, "\\u003e")
@@ -226,6 +230,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                   <div class="badge-row"><span class="type-badge">{product.product_type_label}</span>{detailChipVariant && <span class={`chip-variant chip-variant--${detailChipVariant.key}`}>{detailChipVariant.label}<small>{detailChipVariant.note}</small></span>}</div>
                   <h1>{product.name}</h1>
                   <p class="summary-subtitle">{description}</p>
+                  {hpPlusRestriction(product) && <p class="tm-chip-limit">{hpPlusRestriction(product)} <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></p>}
                   {printerLinks.length > 0 && (
                     <details class="product-printer-links">
                       <summary>Kompatibilné tlačiarne ({printerLinks.length})</summary>
@@ -236,7 +241,11 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                   )}
                   <div class:list={["stock-line", inStock ? "is-available" : "is-unavailable"]}><strong>{inStock ? 'Skladom' : 'Na objednávku – dodanie 3–10 pracovných dní'}</strong></div>
                 </div>
-                <aside class="purchase-panel"><span class="vat-label">Cena s DPH</span><div class="price-row"><strong>{price}</strong><span>s DPH</span></div>{fallbackCostPerPage && <div class="cost-per-page"><strong>{fallbackCostPerPage} € / strana</strong><small>Orientačne podľa ceny s DPH a deklarovanej výťažnosti v stranách.</small></div>}{lowestPrice30d && <small class="tm-lowest-price-detail">Najnižšia cena za posledných 30 dní: <b>{lowestPrice30d}</b></small>}</aside>
+                <aside class="purchase-panel"><span class="vat-label">Cena s DPH</span><div class="price-row"><strong>{price}</strong><span>s DPH</span></div>{fallbackCostPerPage && <div class="cost-per-page"><strong>{fallbackCostPerPage} € / strana</strong><small>Orientačne podľa ceny s DPH a deklarovanej výťažnosti v stranách.</small></div>}{lowestPrice30d && <small class="tm-lowest-price-detail">Najnižšia cena za posledných 30 dní: <b>{lowestPrice30d}</b></small>}
+                  {inStock ? <p class="tm-fallback-delivery">Odhad odoslania <time datetime={deliveryWindow.dispatchDate}>{deliveryWindow.dispatchLabel}</time> · {deliveryWindow.eta}. Platí pre celú objednávku skladom. Pri prevode po pripísaní úhrady.</p> : <p>Predpokladané dodanie 3–10 pracovných dní.</p>}
+                  <a href="#pomoc-s-naplnou">{material === 'toner' || material === 'ink' ? 'Pomoc, ak tlačiareň náplň nerozpozná' : 'Pomoc po nákupe'}</a>
+                  <small>Na e-mail odpovieme najneskôr do 24 hodín.</small>
+                </aside>
               </section>
               </div>
             </div>

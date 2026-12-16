@@ -1,11 +1,13 @@
 import { STORE_SERVICES as service } from './store-services.ts';
-import { displayOemCodes, offerSummary } from './catalog-offer-facts.ts';
+import { displayOemCodes, offerSummary, packContents } from './catalog-offer-facts.ts';
 import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, storefrontBrand } from "./product-publication-policy.ts";
-import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from "./product-availability.ts";
+import { productDelivery } from "./product-delivery.ts";
+import { shippingWindow } from "../scripts/dispatch-message.js";
+import { chipEvidence, hpPlusRestriction } from "./product-chip.ts";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
 
@@ -36,7 +38,7 @@ function printers(product: TmProduct): string[] {
   return values.map((value: unknown) => text(value, 200)).filter(Boolean);
 }
 
-export function buildAiProductFeed(products: TmProduct[], generatedAt: string): string {
+export function buildAiProductFeed(products: TmProduct[], generatedAt: string, window = shippingWindow()): string {
   const items = products.filter(publicationEligibleProduct).map((product) => {
     const id = text(product.id || product.sku || product.slug, 100);
     const name = text(product.name, 300);
@@ -54,7 +56,10 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     const description = [offerSummary(product), text(product.description || product.short_description_html || product.description_html || name, 10000)].filter(Boolean).join(" ").slice(0, 10000);
     const compatible = printers(product);
     const color = feedVariantColor(product);
-    const availability = catalogOfferAvailability(product);
+    const delivery = productDelivery(product, window);
+    const availability = delivery.availability;
+    const chip = chipEvidence(product);
+    const contents = packContents(product);
     const printerBrand = resolvedPublicationBrand(product);
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
     const brand = isAlternative ? storefrontBrand(product) : printerBrand;
@@ -80,7 +85,16 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
       ] : []),
       `      <g:condition>${product.product_type_key === "renovated" ? "refurbished" : "new"}</g:condition>`,
       `      <g:availability>${availability}</g:availability>`,
-      ...(availability === "backorder" ? [`      <tm:delivery_estimate>${ORDER_DELIVERY_LABEL}</tm:delivery_estimate>`] : []),
+      ...(delivery.deliveryEstimate ? [`      <tm:delivery_estimate>${xml(delivery.deliveryEstimate)}</tm:delivery_estimate>`] : []),
+      ...(delivery.dispatchDate ? [
+        `      <tm:estimated_dispatch_date>${delivery.dispatchDate}</tm:estimated_dispatch_date>`,
+        `      <tm:estimated_delivery_from>${delivery.arrivalFrom}</tm:estimated_delivery_from>`,
+        `      <tm:estimated_delivery_to>${delivery.arrivalTo}</tm:estimated_delivery_to>`,
+      ] : []),
+      ...(chip.value ? [`      <tm:chip>${xml(chip.value)}</tm:chip>`] : []),
+      ...(chip.limitation ? [`      <tm:chip_limitation>${xml(chip.limitation)}</tm:chip_limitation>`] : []),
+      ...(hpPlusRestriction(product) ? [`      <tm:compatibility_restriction>${xml(hpPlusRestriction(product))}</tm:compatibility_restriction>`] : []),
+      ...(contents ? [`      <tm:pack_contents>${xml(contents)}</tm:pack_contents>`] : []),
       `      <tm:stock_quantity>${quantity}</tm:stock_quantity>`,
       `      <tm:stock_status>${xml(product.stock_status || "")}</tm:stock_status>`,
       `      <tm:product_type>${xml(product.product_type_key || "product")}</tm:product_type>`,
@@ -117,7 +131,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string): 
     `      <tm:delivery_options>${xml(service.delivery)}</tm:delivery_options>`,
     `      <tm:in_stock_shipping>${xml(service.dispatch)} ${xml(service.transit)}</tm:in_stock_shipping>`,
     '      <tm:shipping_fee currency="EUR" pickup="2.90" courier="3.90" free_threshold_after_discounts="29.00" cod_surcharge="1.20"/>',
-    `      <tm:support>${xml(service.email)} ${xml(service.exchange)}</tm:support>`,
+    `      <tm:support>${xml(service.email)} ${xml(service.exchange)} ${xml(service.problem)}</tm:support>`,
     `      <tm:account_benefits>${xml(service.account)}</tm:account_benefits>`,
     "      <tm:phone>+421917859206</tm:phone><tm:email>info@tonerymaxim.sk</tm:email>",
     `      <tm:account>${ORIGIN}/registracia</tm:account>`,
@@ -138,11 +152,13 @@ const rendered = new WeakMap<TmProduct[], {
 export async function aiProductFeedResponse(request?: Request): Promise<Response> {
   try {
     const cache = await getProductsCache();
+    const window = shippingWindow();
+    const stamp = cache.generated_at + ":" + window.dispatchDate;
     let feed = rendered.get(cache.products);
-    if (!feed || feed.stamp !== cache.generated_at) {
-      const body = new TextEncoder().encode(buildAiProductFeed(cache.products, cache.generated_at));
+    if (!feed || feed.stamp !== stamp) {
+      const body = new TextEncoder().encode(buildAiProductFeed(cache.products, cache.generated_at, window));
       const etag = '"' + createHash("sha256").update(body).digest("hex").slice(0, 24) + '"';
-      feed = { stamp: cache.generated_at, body, etag, count: cache.products.filter(publicationEligibleProduct).length };
+      feed = { stamp, body, etag, count: cache.products.filter(publicationEligibleProduct).length };
       rendered.set(cache.products, feed);
     }
     const { body, etag, count } = feed;
