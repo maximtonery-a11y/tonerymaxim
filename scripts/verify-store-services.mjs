@@ -52,7 +52,13 @@ export async function verifyStoreServices(request, origin, responsive) {
     assert.ok(html.includes('W2193X') && html.includes('S čipom'));
   }
   const csv = (await get('/chatgpt-product-feed-full.csv')).trim().split(/\r?\n/);
-  assert.match(csv[0], /as_of,seller_url,email_response_hours,delivery_options$/);
+  assert.match(csv[0], /as_of,seller_url,email_response_hours,delivery_options,chip,chip_limitation,compatibility_restriction,pack_contents,estimated_dispatch_date,estimated_delivery_from,estimated_delivery_to,support_help,store_reviews$/);
+  for (const id of [1, 2, 3]) {
+    const item = xml.text.split('<item>').find(item => item.includes('<tm:sku>SAMPLE' + id + '</tm:sku>'));
+    assert.ok(item?.includes('<tm:chip>S čipom</tm:chip>') && item.includes('<tm:pack_contents>'));
+    assert.equal(item.includes('<tm:estimated_dispatch_date>'), id !== 2);
+    assert.ok(item.includes('W2193X'));
+  }
   for (const id of [1, 2]) {
     const row = csv.find(line => line.includes('"SAMPLE' + id + '"'));
     assert.ok(row?.includes('/o-nas","24","DPD, GLS') && row.includes('AlzaBox'));
@@ -85,6 +91,13 @@ export async function verifyStoreServices(request, origin, responsive) {
       await page.goto(origin + '/produkt/hp-1', { waitUntil: 'domcontentloaded' });
       await visible('.tm-help-link[href="/kontakt"]', '24 hodín');
       await visible('.delivery-box a[href="/doprava-a-platba"]', 'AlzaBox');
+      await visible('.tm-product-problem-link', 'Pomôžeme');
+      await page.locator('.tm-product-problem-link').click();
+      assert.equal(await page.locator('#pomoc-s-naplnou').evaluate(el => el.open), true);
+      await page.locator('.delivery-method select').selectOption('390');
+      assert.match(await page.locator('[data-eta]').first().textContent(), /kuriérom/);
+      await page.locator('.delivery-method select').selectOption('290');
+      assert.match(await page.locator('[data-eta]').first().textContent(), /do boxu/);
       if (mobile) await page.locator('[data-decision] .mobile-facts').evaluate(el => { el.open = true; });
       await visible('[data-decision] dl:last-of-type', 'W2193X');
       await visible('[data-decision] dl:last-of-type', 'Záruka');
@@ -104,7 +117,7 @@ export async function verifyStoreServices(request, origin, responsive) {
           el.dispatchEvent(new Event('input', { bubbles: true }));
         }, n);
         assert.equal(await eta.evaluate(el => el.hidden), false);
-        assert.match(await eta.textContent(), /Odhad doručenia .+DPD alebo GLS/);
+        assert.match(await eta.textContent(), /Odhad doručenia .+do boxu \/ na výdajné miesto/);
         const status = await page.locator('.purchase-status').textContent();
         assert.match(status, /Odošleme/i);
         assert.doesNotMatch(status, /overte dostupnosť/i);
