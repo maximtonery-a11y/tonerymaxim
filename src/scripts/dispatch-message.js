@@ -167,6 +167,7 @@ export function shippingWindow(date = new Date()) {
   advance();
   const arrivalTo = key();
   const eta = "Odhad doručenia " + from + " – " + short();
+  const productEta = eta + " · do boxu / na výdajné miesto / kuriérom na adresu";
   scheduleKey = minute;
-  return schedule = { title, detail, readyDate, dispatchDate, dispatchLabel, arrivalFrom, arrivalTo, eta, seasonal };
+  return schedule = { title, detail, readyDate, dispatchDate, dispatchLabel, arrivalFrom, arrivalTo, eta, productEta, seasonal };
 }

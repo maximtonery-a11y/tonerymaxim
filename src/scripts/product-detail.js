@@ -267,7 +267,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           schedule.title + " (" + schedule.dispatchLabel + ")" + (schedule.title.includes("dnes") ? " · pri objednávke do 15:00" : "");
         const eta = root.querySelector("[data-eta]");
         eta.hidden = split;
-        eta.textContent = eta.hidden ? "" : schedule.eta + (method.value === "290" ? " · do boxu / na výdajné miesto" : " · kuriérom");
+        eta.textContent = eta.hidden ? "" : schedule.productEta;
       }
     }
     window.setInterval(refresh,60000);

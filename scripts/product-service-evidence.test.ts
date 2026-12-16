@@ -53,6 +53,7 @@ test('each exact HP, Canon and Brother CMYK component is mapped to its correct c
 
 test('SK cut-off and Christmas / Easter: actual working dates, no invented dates for other stock states', () => {
   assert.equal(w.dispatchDate, '2026-12-23');
+  assert.equal(w.productEta, 'Odhad doručenia 28. 12. – 29. 12. · do boxu / na výdajné miesto / kuriérom na adresu');
   assert.equal(w.arrivalFrom, '2026-12-28');
   assert.equal(w.arrivalTo, '2026-12-29');
   const after = shippingWindow(new Date('2026-12-23T14:01:00Z'));
