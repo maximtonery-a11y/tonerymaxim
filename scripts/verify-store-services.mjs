@@ -124,6 +124,39 @@ export async function verifyStoreServices(request, origin, responsive) {
         assert.match(status, /Odošleme/i);
         assert.doesNotMatch(status, /overte dostupnosť/i);
       }
+      if (!mobile) {
+        // Use the real product controls. A smaller window must preserve quantity,
+        // VAT, discounts and the cart button without scrolling to find it.
+        await page.evaluate(() => document.fonts.ready);
+        for (const [w,h] of [[1918,920], [1366,650], [1280,600]]) {
+          await page.setViewportSize({ width:w, height:h });
+          await page.evaluate(() => window.scrollTo(0,0));
+          const bounds = await page.locator('.detail-hero-card').evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            return [rect.bottom + scrollY, el.scrollWidth - el.clientWidth];
+          });
+          assert.ok(bounds[0] <= h + 1 && bounds[1] <= 1, 'Product above fold ' + w + ' ' + bounds);
+          for (const selector of ['.add-main', '.buy-now', '.pc-presets', '.delivery-box', '.by-tone']) {
+            const rect = await page.locator('.detail-hero-card ' + selector).first().boundingBox();
+            assert.ok(rect && rect.y >= 0 && rect.y + rect.height <= h + 1, selector + ' at ' + w);
+          }
+        }
+        const total = () => page.locator('[data-delivery-total]').evaluate(el => el.textContent.replace(/\s/g,''));
+        await page.locator('.pc-presets [data-count="2"]').evaluate(el => el.click());
+        assert.equal(await total(), '241,06€');
+        await page.locator('[data-qty-plus]').evaluate(el => el.click());
+        assert.equal(await total(), '361,58€');
+        await page.locator('.pc-presets [data-count="4"]').evaluate(el => el.click());
+        assert.equal(await total(), '401,76€');
+        await page.setViewportSize({width:390,height:844});
+        await page.locator('.pc-title').waitFor({state:'detached'});
+        assert.equal(await page.locator('.purchase-panel [data-qty]').inputValue(), '4');
+        assert.equal(await page.locator('.purchase-panel .tm-help-link').count(), 2);
+        await page.setViewportSize({width:1440,height:900});
+        await page.locator('.pc-title').waitFor();
+        assert.equal(await page.locator('.pc-presets').count(), 1);
+        assert.equal(await total(), '401,76€');
+      }
       console.log('OK: storefront and quantity-dependent ETA at ' + width + 'px');
       await context.close();
     }

@@ -23,7 +23,7 @@ function quantityControls(panel, product, { qtyInput, bulk }, signal) {
     pack ? (n === 1 ? "sada" : n < 5 ? "sady" : "sád") : "ks";
   if (bulk) {
     group.append(
-      element("strong", "", pack ? "Vyberte počet sád" : "Vyberte množstvo"),
+      element("strong", "", pack ? "Počet sád" : "Množstvo"),
       presets,
     );
     for (const n of [1, 2, 4]) {
@@ -169,8 +169,11 @@ export function setupDesktopDetail(root, product, options) {
     };
     const title = create(element("div", "pc-title"));
     hero.prepend(title);
+    move(root.closest(".detail-wrap")?.querySelector(".back-link"), title);
+    move(q(".tm-rate"), title);
     move(q("#product-heading"), title);
-    move(q(".badge-row"), title);
+    const gallery = q(".product-gallery");
+    move(q(".badge-row"), gallery);
     const meta = create(element("div", "pc-meta"));
     q(".product-gallery").prepend(meta);
     if (options.productColor !== "Neuvedené") {
@@ -190,7 +193,19 @@ export function setupDesktopDetail(root, product, options) {
     const galleryInfo = create(element("div","gallery-info"));
     galleryInfo.append(element("b","",brand || product.product_type_label),element("span","",q("[data-pack][data-brand]")?.dataset.pack || (product.sku ? "Kód " + product.sku : "")));
     q(".product-gallery").prepend(galleryInfo);
-    move(q(".tm-rate"), title);
+    // A printer change can replace the offer link. Restore the current pair on mobile.
+    const jump = q(".jump-to-alternatives");
+    if (jump) {
+      const offer = create(element("div", "pc-offer"));
+      const slot = document.createComment("");
+      jump.before(slot);
+      gallery.append(offer);
+      offer.append(jump);
+      const detail = q(".offer-detail");
+      if (detail) offer.append(detail);
+      tasks.push(() => slot.replaceWith(...offer.childNodes));
+    }
+    move(q(".bundle-value"), gallery);
     const hint = create(element("strong", "pc-fit"));
     q(".compat-preview")?.prepend(hint);
     const check = q(".compat-preview");
@@ -200,6 +215,17 @@ export function setupDesktopDetail(root, product, options) {
     );
     q(".qty-row").before(quantity);
     move(q(".delivery-box"), panel, q(".qty-row"));
+    move(q(".no-vat"), q(".price-row"));
+    const services = create(element("div", "pc-services"));
+    hero.after(services);
+    move(q(".delivery-box > small:first-of-type"), services);
+    const shippingLink = q(".delivery-box small a");
+    if (shippingLink) {
+      const label = shippingLink.textContent;
+      shippingLink.textContent = "DPD, GLS a dostupné AlzaBoxy";
+      tasks.push(() => { shippingLink.textContent = label; });
+    }
+    for (const link of panel.querySelectorAll(".tm-help-link")) move(link, services);
     const info = q(".pd-info");
     const compat = q("#compatible-printers");
     const notes = create(element("div", "pc-notes"));
@@ -225,6 +251,7 @@ export function setupDesktopDetail(root, product, options) {
       }
       move(q('[data-group="special"]'), right);
       left.append(notes);
+      move(q(".decision-guide:not(.upgrade)"), notes);
       const details = element("details", "pc-explain");
       details.append(
         element("summary", "", "Cena, doprava a informácie o variante"),
@@ -245,6 +272,7 @@ export function setupDesktopDetail(root, product, options) {
     );
     if (table && grid) {
       grid.before(toggle);
+      move(q(".print-costs"), table);
       toggle.setAttribute("aria-controls", grid.id);
       toggle.setAttribute("aria-expanded", "false");
       toggle.addEventListener("click", () => {
