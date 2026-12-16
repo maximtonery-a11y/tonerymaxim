@@ -285,11 +285,12 @@ test('924e bundle keeps the HP+ restriction visible with every headline', () => 
   assert.ok(headlines.slice(0, 3).every(part => part.text.includes('HP 924e')));
 });
 
-test('Kyocera and Lexmark set ads preserve the offer type and filter out single cartridges', () => {
+test('Kyocera, Canon and Lexmark set ads preserve the offer type and filter out single cartridges', () => {
   for (const [brand, kind, refurbished] of [
     ['Kyocera', 'toner', true],
     ['Kyocera', 'toner', false],
     ['Lexmark', 'ink', false],
+    ['Canon', 'ink', false],
   ]) {
     const product = {...bundle, id: 'standard', brand, kind, refurbished, terms: []};
     const ad = searchAd(product, groupName(product)).ad;
@@ -308,12 +309,16 @@ test('Kyocera and Lexmark set ads preserve the offer type and filter out single 
     assert.ok(descriptions.every(part => part.text.length <= 90));
     assert.equal(descriptions[0].pinnedField, 'DESCRIPTION_1');
     assert.match(descriptions[0].text, refurbished ? /renovovan/i : /kompatibiln/i);
+    if (brand === 'Canon') {
+      assert.ok(headlines.some(h => h.text.includes('GI-41')));
+      assert.ok(descriptions.some(d => d.text.includes('PGI-1500XL')));
+    }
     if (brand === 'Lexmark') assert.ok(first.every(part => part.text.includes('100XL')));
   }
 });
 
 test('Single refurbished toners keep their brand, category and product headlines without a set filter', () => {
-  for (const brand of ['Kyocera', 'Lexmark', 'Konica Minolta']) {
+  for (const brand of ['Kyocera', 'Lexmark', 'Konica Minolta', 'Canon', 'OKI']) {
     const product = {...hp, id: 'standard', brand, refurbished: true, terms: []};
     const ad = searchAd(product, groupName(product)).ad;
     const url = new URL(ad.finalUrls[0]);
