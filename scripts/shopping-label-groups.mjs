@@ -124,6 +124,40 @@ export function treePlan(criteria, group, excluded, expected) {
   return operations;
 }
 
+// Only aggregate catalog data leaves the job. The two campaign reports use
+// campaign-scoped eligibility, independent of the account-wide feed check.
+export function shoppingSummary(expected, products) {
+  const ids = new Set();
+  const summary = {
+    fromXml: Object.keys(expected).length, fromAds: products.length,
+    onlyInAds: 0, changedLabel2: 0, invalidLabel1: 0, invalidLabel4: 0,
+  };
+  for (const { shoppingProduct: product } of products) {
+    ids.add(product.itemId);
+    if (!Object.hasOwn(expected, product.itemId)) summary.onlyInAds++;
+    else if (expected[product.itemId] !== product.customAttribute2) summary.changedLabel2++;
+    if (!['ink', 'toner'].includes(product.customAttribute1)) summary.invalidLabel1++;
+    if (!['paid-shipping', 'free-shipping'].includes(product.customAttribute4)) summary.invalidLabel4++;
+  }
+  summary.onlyInXml = Object.keys(expected).filter(id => !ids.has(id)).length;
+  summary.catalogDigest = hash([...ids].sort().join('\n'));
+  return summary;
+}
+
+async function reportEligibility(customer, campaign, search, segment) {
+  const rows = await search(customer, `SELECT shopping_product.item_id, shopping_product.status
+    FROM shopping_product WHERE shopping_product.campaign = '${campaign}'
+    AND shopping_product.feed_label = 'SK' AND shopping_product.language_code = 'sk'
+    AND shopping_product.channel = 'ONLINE'
+    AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
+  const statusCounts = {};
+  for (const { shoppingProduct } of rows) {
+    const status = shoppingProduct.status || 'UNKNOWN';
+    statusCounts[status] = (statusCounts[status] || 0) + 1;
+  }
+  console.log(JSON.stringify({ segment, offers: rows.length, statusCounts }));
+}
+
 export async function activateLabels({ customer, campaign, search, request, mode, selectionFile }) {
   const groups = await search(customer, `SELECT ad_group.resource_name, ad_group.status, campaign.status,
     campaign.bidding_strategy_type, campaign.shopping_setting.feed_label, campaign.shopping_setting.merchant_id
@@ -159,6 +193,11 @@ export async function activateLabels({ customer, campaign, search, request, mode
   const before = await readCriteria();
   if (mode === 'split-paused' ||
       before.some(row => row.listingGroup.caseValue?.productCustomAttribute?.index === 'INDEX4')) {
+    if (mode === 'activate') {
+      console.log(JSON.stringify({ shopping: shoppingSummary(expected, products) }));
+      await reportEligibility(customer, campaign, search, 'main');
+      await reportEligibility(customer, customer + '/campaigns/24624068792', search, 'ink');
+    }
     return splitShopping({search,request,mode,expected,products,before,treeQuery,planFor});
   }
   const plan = planFor(before);
