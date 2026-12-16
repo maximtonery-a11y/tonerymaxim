@@ -446,7 +446,7 @@
 }
 @media (max-width: 760px) and (max-height: 740px) {
   /* Put long regional checks and photo help between availability and delivery. */
-  .product-detail-body .tm-detail .detail-hero-card .product-info > :is(.region-check, .fit-help) {order:-4}
+  .product-detail-body .tm-detail .detail-hero-card .product-info > :is(.region-check[data-region], .fit-help) {order:-4}
   .product-detail-body .tm-detail [data-product-head] > .detail-hero-card {row-gap:6px}
   .product-detail-body .tm-detail .detail-hero-card .purchase-panel > .purchase-status {
     order:-5;padding:8px 10px;gap:4px;
