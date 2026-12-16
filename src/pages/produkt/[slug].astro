@@ -242,7 +242,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                   <div class:list={["stock-line", inStock ? "is-available" : "is-unavailable"]}><strong>{inStock ? 'Skladom' : 'Na objednávku – dodanie 3–10 pracovných dní'}</strong></div>
                 </div>
                 <aside class="purchase-panel"><span class="vat-label">Cena s DPH</span><div class="price-row"><strong>{price}</strong><span>s DPH</span></div>{fallbackCostPerPage && <div class="cost-per-page"><strong>{fallbackCostPerPage} € / strana</strong><small>Orientačne podľa ceny s DPH a deklarovanej výťažnosti v stranách.</small></div>}{lowestPrice30d && <small class="tm-lowest-price-detail">Najnižšia cena za posledných 30 dní: <b>{lowestPrice30d}</b></small>}
-                  {inStock ? <p class="tm-fallback-delivery">Odhad odoslania <time datetime={deliveryWindow.dispatchDate}>{deliveryWindow.dispatchLabel}</time> · {deliveryWindow.eta}. Platí pre celú objednávku skladom. Pri prevode po pripísaní úhrady.</p> : <p>Predpokladané dodanie 3–10 pracovných dní.</p>}
+                  {inStock ? <p class="tm-fallback-delivery">Odhad odoslania <time datetime={deliveryWindow.dispatchDate}>{deliveryWindow.dispatchLabel}</time> · {deliveryWindow.productEta}. Platí pre celú objednávku skladom. Pri prevode po pripísaní úhrady.</p> : <p>Predpokladané dodanie 3–10 pracovných dní.</p>}
                   <a href="#pomoc-s-naplnou">{material === 'toner' || material === 'ink' ? 'Pomoc, ak tlačiareň náplň nerozpozná' : 'Pomoc po nákupe'}</a>
                   <small>Na e-mail odpovieme najneskôr do 24 hodín.</small>
                 </aside>
