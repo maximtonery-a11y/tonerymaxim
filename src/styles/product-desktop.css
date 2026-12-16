@@ -1126,3 +1126,35 @@
   .tm-detail[data-pc-detail] .delivery-box small {line-height:1.24}
   .tm-detail[data-pc-detail] .delivery-box small a {min-height:2.48em}
 }
+
+[data-pc-detail] .pc-duration {
+  flex:none;display:grid;min-width:0;gap:12px;padding:clamp(13px,1vw,19px);
+  background:#f4f9fd;border:1px solid #c8ddeb;border-radius:14px;
+  color:#142e4b;font-size:clamp(14px,.89vw,16px);line-height:1.35;
+}
+.pc-duration h3 {display:flex;align-items:center;gap:10px;margin:0;font:inherit;font-weight:740;font-size:1.17em;letter-spacing:-.3px}
+.pc-duration svg {color:#0b6486;flex:none}
+.pc-duration [role="group"] {display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:7px}
+.pc-duration button, .compat-preview .pc-samples button {
+  width:100%;padding:4px;min-height:37px;border:1px solid #c4d6e4;border-radius:8px;
+  font:inherit;font-weight:650;color:#1b3a57;background:white;cursor:pointer;text-align:center;
+}
+.pc-duration button[aria-pressed=true] {background:#123756;border-color:#123756;color:white}
+.pc-duration button:hover, .compat-preview .pc-samples button:hover {border-color:#08724b}
+.pc-estimate {display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid #d5e3ef;font-weight:600}
+.pc-estimate output {font-size:1.33em;font-weight:750;color:#006c4e;letter-spacing:-.5px}
+.pc-duration small {font-size:.87em;color:#435b70;margin-top:-5px}
+@media (max-height:820px),(max-width:1450px) {
+  [data-pc-detail] .pc-duration {gap:9px;padding:13px}
+  .pc-duration button {min-height:34px}
+}
+.tm-detail[data-pc-detail] .product-info .compat-preview.pc-direct [data-check-summary],
+.pc-direct [data-check-toggle], .pc-direct .printer-check [role=status]:empty {display:none}
+.pc-direct .printer-check {display:flex;flex-direction:column;gap:6px}
+.pc-direct .printer-check-actions {order:1}
+.pc-direct .printer-check [data-check-panel] {padding:4px 0 0;border:0}
+.pc-direct label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pc-samples {margin-top:10px;font-size:14px;color:#486078;line-height:1.35}
+.pc-samples > div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.compat-preview .pc-samples button {font-weight:550;color:#135175;overflow-wrap:anywhere}
+.pc-samples.pc-short button:nth-child(n+4) {display:none}

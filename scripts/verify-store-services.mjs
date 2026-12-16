@@ -91,6 +91,15 @@ export async function verifyStoreServices(request, origin, responsive) {
       await page.goto(origin + '/produkt/hp-1', { waitUntil: 'domcontentloaded' });
       await visible('.tm-help-link[href="/kontakt"]', '24 hodín');
       await visible('.delivery-box a[href="/doprava-a-platba"]', 'AlzaBox');
+      await visible('.tm-chip-limit', mobile ? 'Máte aktívnu službu HP+?' : 'Pri aktívnej službe HP+');
+      assert.equal(await page.locator('.pc-duration,.pc-direct').count(), 0, 'CMYK set keeps its layout');
+      if (mobile) {
+        const warning = await page.locator('.tm-chip-limit').boundingBox();
+        const price = await page.locator('.purchase-panel .price-row').boundingBox();
+        const check = await page.locator('.compat-preview').boundingBox();
+        const dock = await page.locator('[data-mobile-sticky-cart]').boundingBox();
+        assert.ok(warning.y >= price.y + price.height && warning.y + warning.height <= Math.min(check.y, dock.y));
+      }
       await visible('.tm-product-problem-link', 'Pomôžeme');
       await page.locator('.tm-product-problem-link').click();
       assert.equal(await page.locator('#pomoc-s-naplnou').evaluate(el => el.open), true);

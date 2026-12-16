@@ -1,3 +1,4 @@
+import { useDetailSpace } from "./product-space.js";
 import { lineEstimate } from "./product-estimate.js";
 // Keep the existing purchase controls, cart handlers and model verification as the source of truth.
 const currency = new Intl.NumberFormat("sk-SK", {
@@ -379,6 +380,7 @@ export function setupDesktopDetail(root, product, options) {
     root.dataset.pcDetail = "";
     options.refreshDelivery();
     refresh();
+    useDetailSpace(root, product, options.getModelNames, controller.signal);
   }
   function sync() {
     if (media.matches) {

@@ -862,7 +862,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           </div>` : ""}
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
-          ${hpPlusRestriction(product) ? '<p class="tm-chip-limit">' + esc(hpPlusRestriction(product)) + ' <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></p>' : ""}
+          ${hpPlusRestriction(product) ? '<p class="tm-chip-limit"><span><span class="hp-compact"><b>Máte aktívnu službu HP+?</b>V tom prípade použite originálnu náplň HP.</span><span class="hp-standard">' + esc(hpPlusRestriction(product)) + '</span> <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></span></p>' : ""}
 
           ${printerRelated && printers.length ? `<div class="compat-preview">
             <span data-check-heading>Kompatibilné s</span>
@@ -1210,15 +1210,17 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const regional = root.querySelector("#tm-region")?.content.firstElementChild;
     if (regional) root.querySelector(".compat-preview,.fit-help")?.after(regional.cloneNode(true));
     const resetRegion = regional ? bindRegion(root) : undefined;
+    const getModelNames = () => {
+      const labels = product.compatible_printers?.length ? product.compatible_printers : product.printers;
+      return getPrinters({ compatible_printers: labels });
+    };
     const desktop = setupDesktopDetail(root, product, {
+      getModelNames,
       printers, printerProductsUrl, productYield, productColor, productWarrantyValue, refreshDelivery,
       bulk: hasCompatibleBulkDiscount(product), qtyInput,
     });
 
-    bindPrinterCheck(root, () => {
-      const labels = product.compatible_printers?.length ? product.compatible_printers : product.printers;
-      return getPrinters({ compatible_printers: labels });
-    }, product, chip, printerProductsUrl, (key, unconfirmed) => {
+    bindPrinterCheck(root, getModelNames, product, chip, printerProductsUrl, (key, unconfirmed) => {
       resetRegion?.();
       updateComparisons(key, unconfirmed);
       decision?.querySelector(".upgrade")?.toggleAttribute("hidden", !!unconfirmed);
