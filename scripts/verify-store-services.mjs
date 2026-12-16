@@ -99,7 +99,9 @@ export async function verifyStoreServices(request, origin, responsive) {
       await page.locator('.delivery-method select').selectOption('290');
       assert.match(await page.locator('[data-eta]').first().textContent(), /do boxu/);
       if (mobile) await page.locator('[data-decision] .mobile-facts').evaluate(el => { el.open = true; });
-      await visible('[data-decision] dl:last-of-type', 'W2193X');
+      await visible('[data-decision] dl.by-tone', 'W2193X');
+      for (const code of ['W2190X', 'W2191X', 'W2193X', 'W2192X']) await visible('[data-decision] dl.by-tone', code);
+      assert.equal(await page.locator('[data-decision] dl.by-tone > div').count(), 4);
       await visible('[data-decision] dl:last-of-type', 'Záruka');
       const eta = page.locator('.purchase-panel [data-eta]').first();
       for (const quantity of [1, 4, 2]) {
