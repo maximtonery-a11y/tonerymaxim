@@ -169,8 +169,14 @@ async function checkPrinterFit(page, origin) {
   await page.locator('[data-accessories-section] [data-related-id="91"]').waitFor();
   page.on('request', listen);
   try {
-    assert.equal(await panel.isVisible(), false);
-    await toggle.click();
+    if (await page.locator('.pc-direct').count()) {
+      assert.equal(await panel.isVisible(), true);
+      assert.equal(await page.locator('[data-check-toggle]').getAttribute('aria-expanded'), 'true');
+      assert.equal(await page.locator('[data-pc-detail]').count(), 1);
+    } else {
+      assert.equal(await panel.isVisible(), false);
+      await toggle.click();
+    }
     await field.fill('L2512');
     assert.equal(await status.getAttribute('data-state'), 'choose');
     await panel.getByRole('button', { name: model, exact: true }).click();
@@ -439,7 +445,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
       assert.equal(await page.locator('.comparison-card [data-best]').innerText(), '');
       assert.equal(await page.locator('a.comparison-button').getAttribute('href'), productPath + '22#compatible-printers');
       assert.equal(await page.locator('[data-alternative-cart]').count(), 0);
-      await page.locator('[data-check-toggle]').click();
+      if (!await page.locator('.pc-direct').count()) await page.locator('[data-check-toggle]').click();
       const modelField = page.locator('#printer-check-model');
       await modelField.fill('Brother HL-L2352DW');
       assert.equal(await page.locator('#alternativy').isVisible(), false);

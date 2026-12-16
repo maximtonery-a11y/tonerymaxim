@@ -38,3 +38,22 @@ test('ranges and series are not individual matches and suggestions are bounded',
   assert.equal(findPrinterModel(entries, 'HL-L23').choices.length, 5);
   assert.equal(findPrinterModel([], 'HP LaserJet P1005').state, 'unknown');
 });
+
+import { singleYield, duration } from '../src/scripts/product-space.js';
+
+test('desktop duration uses a single black toner with explicit page yield only', () => {
+  const toner = { name: 'Brother TN-2421 čierny toner', color: 'Čierna', page_yield: '3 000 strán' };
+  assert.equal(singleYield('toner', toner), 3000);
+  for (const material of ['ink', 'drum', 'waste']) assert.equal(singleYield(material, toner), 0);
+  for (const page_yield of ['2 × 3 000 strán', '30 ml', '1 200 až 1 500 strán', '']) {
+    assert.equal(singleYield('toner', { ...toner, page_yield }), 0);
+  }
+  for (const name of ['Sada čiernych tonerov', 'TN twin pack', 'toner 2 ks']) {
+    assert.equal(singleYield('toner', { ...toner, name }), 0);
+  }
+  assert.equal(singleYield('toner', { ...toner, color: 'Žltá' }), 0);
+  assert.deepEqual([100, 250, 500, 1000].map(n => duration(3000, n)),
+    ['30 mesiacov', '12 mesiacov', '6 mesiacov', '3 mesiace']);
+  assert.equal(duration(900, 1000), 'Menej ako mesiac');
+  assert.equal(duration(1100, 250), '4,4 mesiaca');
+});

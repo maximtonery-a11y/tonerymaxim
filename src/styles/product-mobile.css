@@ -404,3 +404,23 @@
     font-size: clamp(14px, 4.1vw, 17px);
   }
 }
+
+.tm-chip-limit .hp-compact {display:none}
+@media (max-width:760px) {
+  /* Keep the shipping benefit first instead of promising unconditional compatibility. */
+  body.product-detail-body:has(.tm-detail .tm-chip-limit) .tm-trust-bar-inner > span:first-child,
+  .tm-chip-limit .hp-standard {display:none}
+  body.product-detail-body:has(.tm-detail .tm-chip-limit) .tm-trust-bar-inner > span:nth-child(3) {order:-1}
+  .product-detail-body .tm-detail .detail-hero-card .product-info > .tm-chip-limit {
+    order:-6;display:flex;align-items:flex-start;gap:9px;padding:10px 11px;
+    background:#fff7e7;color:#68400a;border:1px solid #f3d599;border-radius:11px;
+    font-size:14px;line-height:1.35;text-align:left;
+  }
+  .tm-chip-limit .hp-compact {display:inline}
+  .tm-chip-limit .hp-compact b {display:block;color:#713d00;font-size:15px;font-weight:750;margin-bottom:2px}
+  .tm-chip-limit a {white-space:nowrap;font-weight:650}
+  .tm-detail .tm-chip-limit::before {
+    content:"";width:19px;height:19px;flex:none;
+    background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a35b05' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3Z M12 9v4m0 4h.01'/%3E%3C/svg%3E");
+  }
+}
