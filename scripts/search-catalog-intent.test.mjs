@@ -230,3 +230,24 @@ test('DR-2300 goes to a single compatible drum, never a toner or a set', () => {
     assert.ok(!selectKeywords([{...drum,...change}]).has('dr2300'));
   }
 });
+
+test('CF217 comparison keeps the printer in headline one and both capacities available', () => {
+  const models = ['M102a', 'M102w', 'M130a'];
+  const pair = [cfA, cfXXL].map(p => ({...p, reviewedModels:models}));
+  const selection = selectKeywords(pair);
+  for (const model of models) {
+    const pick = selection.get('toner hp ' + model.toLowerCase());
+    const ad = searchAd(pick, groupName(pick)).ad;
+    assert.deepEqual(ad.finalUrls, ['https://www.tonerymaxim.sk/produkty?s=CF217&type=compatible']);
+    const {headlines, descriptions} = ad.responsiveSearchAd;
+    assert.equal(headlines.length, 15);
+    const first = headlines.filter(h => h.pinnedField === 'HEADLINE_1');
+    assert.equal(first.length, 2);
+    assert.ok(first.every(h => h.text.includes(model)));
+    assert.equal(descriptions.length, 4);
+    assert.ok(descriptions.every(d => !d.pinnedField));
+    const text = descriptions.map(d => d.text).join(' ');
+    assert.match(text, /CF217A.*1 600/);
+    assert.match(text, /CF217XXL.*5 000/);
+  }
+});
