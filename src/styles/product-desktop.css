@@ -1171,3 +1171,18 @@
   border:1px solid #c8ddeb;border-radius:14px;line-height:1.45;
 }
 .pc-samples button[hidden] {display:none}
+
+[data-pc-detail] .product-info .pc-benefits {
+  flex:none;display:grid;align-content:center;gap:12px;padding:18px;
+  color:#163956;background:#f4f9fd;border:1px solid #c8ddeb;border-radius:14px;
+  font-size:clamp(14px,.89vw,16px);line-height:1.35;
+}
+.pc-benefits h3 {margin:0;font:inherit;font-weight:750;font-size:1.16em}
+.pc-benefits ul {display:grid;gap:9px;list-style:none;padding:0;margin:0}
+.pc-benefits li {padding-left:1.55em;position:relative}
+.pc-benefits li::before {content:"✓";position:absolute;left:0;color:#00734d;font-weight:750}
+.pc-benefits a {width:fit-content;color:#075787;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+[data-pc-detail] .product-info .pc-benefits:not([data-size="full"]) {padding:10px 12px;gap:6px;font-size:14px}
+.pc-benefits:not([data-size="full"]) ul {gap:4px}
+.pc-benefits[data-size="compact"] li:nth-child(2),
+.pc-benefits[data-size="short"] li:not(:first-child) {display:none}

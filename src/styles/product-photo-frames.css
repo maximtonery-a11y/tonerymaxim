@@ -1,0 +1,97 @@
+/* Frame only the reviewed supplier photos. Keep the product itself and its
+   printed labels intact in the main view, zoom and comparison thumbnails.
+   A replacement file with a different name automatically uses the full view. */
+.product-detail-body img:is(
+  [src*="/13313-v7-97090ae3808c57b566fc17cba0f372fe"],
+  [src*="/13277-v7-4035768f9ff6a0c7d44a13199198f51b"]
+) {
+  clip-path: inset(45.5% 0 0) content-box;
+  translate: 0 -9%;
+  --frame-size:auto;
+  --frame-margin:auto;
+}
+.product-detail-body img:is(
+  [src*="/13312-v7-a734df859b843ef6c582a6957b7dacd1"],
+  [src*="/13273-v7-da4b33d4d6daed0bc13166f7d519ea07"]
+) {
+  clip-path: inset(47% 0 0) content-box;
+  translate: 0 -10%;
+  --frame-size:auto;
+  --frame-margin:auto;
+}
+.product-detail-body img:is(
+  [src*="/13271-v7-625e3d8a67624bb12eccc8f4e148ba39"],
+  [src*="/13272-v7-78016369a2d061125ac51eb2e334ac0e"]
+) {
+  clip-path: polygon(0 41.6%, 13% 41.6%, 13% 43.1%, 84% 43.1%, 84% 41.6%, 100% 41.6%, 100% 100%, 0 100%) content-box;
+  translate: 0 -9%;
+  --frame-size:auto;
+  --frame-margin:auto;
+}
+.product-detail-body img:is(
+  [src*="/13276-v7-fec38ca03ef757c2a0fccd816b2027d4"],
+  [src*="/13289-v7-8d4deeb55aed0688d14a51614729725e"],
+  [src*="/13293-v7-c857293906cdfcde4ce718b46ade8eee"],
+  [src*="/13290-v7-2bb35c2ee4472459163d1e4a9b3cb851"],
+  [src*="/13294-v7-ee389bd90996ac06d3b98f5d782dc6a3"],
+  [src*="/13291-v7-4c0e5ae33d86e2203bbe43c742aeeac9"],
+  [src*="/13295-v7-2b6d8c7cf99b97212e53ef15d85a19a1"],
+  [src*="/13292-v7-0f46625ad872dba27b04e000af60088e"],
+  [src*="/13296-v7-5ec4b5de86abf87eff64c0c256307152"]
+) {
+  clip-path: inset(48.8% 0 0) content-box;
+  translate: 0 -10%;
+  --frame-size:auto;
+  --frame-margin:auto;
+}
+.product-detail-body img:is(
+  [src*="/13319-v7-cbe588701175722a31093ca15667f84f"],
+  [src*="/13320-v7-f4ebfabaadc6569a634c8fff144f2e92"],
+  [src*="/13321-v7-5061d536db15f568c2cd63778e1c5a13"],
+  [src*="/13322-v7-6b8c20a97ea09d187797da6c2174353c"],
+  [src*="/13314-v7-364c1fa11a89e5d0a32a11f5cc21d095"]
+) {
+  clip-path: inset(42% 0 0) content-box;
+  translate: 0 -10%;
+  --frame-size:auto;
+  --frame-margin:auto;
+}
+.product-detail-body img:is(
+  [src$="/10000191214.jpg"],
+  [src$="/10000191218.jpg"],
+  [src$="/10000191219.jpg"],
+  [src$="/10000191220.jpg"],
+  [src$="/10000191221.jpg"]
+) {
+  clip-path: inset(var(--ink-crop,22%) 0 0) content-box;
+  translate: 0 -7%;
+  --frame-size:auto;
+  --frame-margin:auto;
+}
+.product-detail-body img:is(
+  [src$="/hp-sada-52658.jpg"],
+  [src$="/hp-sada-52660.jpg"]
+) {
+  clip-path: inset(0 0 6.5%) content-box;
+  translate: 0 3%;
+  --frame-size:auto;
+  --frame-margin:auto;
+}
+.product-detail-body img:is(
+  [src$="/hp-sada-52782.jpg"],
+  [src$="/hp-sada-52783.jpg"]
+) {
+  clip-path: inset(0 0 12%) content-box;
+  translate: 0 4%;
+  --frame-size:auto;
+  --frame-margin:auto;
+}
+/* The landscape ink photos have white space in square previews. */
+.product-detail-body :is(.thumbs, .comparison-head) {--ink-crop:31.5%}
+.product-detail-body [data-pc-detail] #alternativy:not(.pc-expanded) .comparison-head {--ink-crop:22%}
+
+.product-detail-body .tm-detail :is(.main-image, .image-zoom-card) img {
+  width:var(--frame-size,100%) !important;
+  height:var(--frame-size,100%) !important;
+  margin:var(--frame-margin,0);
+}

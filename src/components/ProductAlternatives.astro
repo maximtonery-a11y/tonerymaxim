@@ -1,5 +1,6 @@
 ---
 import ProductDecision from "./ProductDecision.astro";
+import { hpDetailCopy } from "../lib/hp-plus";
 import type { productSpecifications } from "../lib/product-information";
 import { selectProductAlternatives, savingsAgainstOriginal, modelRestriction } from '../lib/product-alternatives';
 import { chipVariant, displayChip } from '../lib/product-chip';
@@ -15,7 +16,10 @@ for (const link of printerLinks) {
   const brand = printerBrandForName(link.label);
   if (brand) for (const item of findPrinterEntity(catalog, brand.slug, link.label)?.products || []) candidates.add(item);
 }
-const { baseline, alternatives, related } = selectProductAlternatives(product, candidates);
+const detailCandidates = Array.from(candidates, item =>
+  item.name.includes("HP+") ? hpDetailCopy(item) as TmProduct : item
+);
+const { baseline, alternatives, related } = selectProductAlternatives(product, detailCandidates);
 const euro = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
 const number = new Intl.NumberFormat('sk-SK');
 const typeNames: Record<string, string> = { original: 'Originál', compatible: 'Kompatibilný', renovated: 'Renovovaný' };
