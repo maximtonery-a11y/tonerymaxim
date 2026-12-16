@@ -254,3 +254,33 @@ test('CF217 comparison keeps the printer in headline one and both capacities ava
     assert.match(text, /CF217XXL.*5 000/);
   }
 });
+
+test('Canon and Brother ink bundles keep the set filter and product headlines', () => {
+  for (const brand of ['Canon', 'Brother']) {
+    const product = {...bundle, brand, id: 'standard', terms: []};
+    const ad = searchAd(product, groupName(product)).ad;
+    const url = new URL(ad.finalUrls[0]);
+    assert.equal(url.searchParams.get('s'), 'sada');
+    assert.equal(url.searchParams.get('brand'), brand);
+    const {headlines, descriptions} = ad.responsiveSearchAd;
+    assert.equal(headlines.length, 15);
+    const first = headlines.filter(part => part.pinnedField === 'HEADLINE_1');
+    assert.equal(first.length, 2);
+    assert.ok(first.every(part => part.text.includes(brand) && /sady/i.test(part.text)));
+    assert.equal(descriptions[0].pinnedField, 'DESCRIPTION_1');
+    assert.match(descriptions[0].text, /kompatibilnú sadu/);
+  }
+});
+
+test('924e bundle keeps the HP+ restriction visible with every headline', () => {
+  const product = {...bundle, id: '52783', terms: ['sada hp 924e'],
+    url: 'https://www.tonerymaxim.sk/produkt/hp-924e-cmyk-kompatibilna-sada-atramentovych-naplni-nefunguje-v-hp'};
+  const ad = searchAd(product, groupName(product)).ad;
+  const {headlines, descriptions} = ad.responsiveSearchAd;
+  assert.deepEqual(ad.finalUrls, [product.url]);
+  assert.equal(headlines.length, 15);
+  assert.equal(headlines.filter(part => part.pinnedField === 'HEADLINE_1').length, 3);
+  assert.equal(descriptions[0].pinnedField, 'DESCRIPTION_1');
+  assert.match(descriptions[0].text, /Nefunguje v HP\+/);
+  assert.ok(headlines.slice(0, 3).every(part => part.text.includes('HP 924e')));
+});
