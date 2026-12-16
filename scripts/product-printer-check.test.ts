@@ -39,19 +39,24 @@ test('ranges and series are not individual matches and suggestions are bounded',
   assert.equal(findPrinterModel([], 'HP LaserJet P1005').state, 'unknown');
 });
 
-import { singleYield, duration } from '../src/scripts/product-space.js';
+import { pageEstimate, duration } from '../src/scripts/product-space.js';
 
-test('desktop duration uses a single black toner with explicit page yield only', () => {
+test('desktop duration follows explicit page counts, including colour and per-cartridge kits', () => {
   const toner = { name: 'Brother TN-2421 čierny toner', color: 'Čierna', page_yield: '3 000 strán' };
-  assert.equal(singleYield('toner', toner), 3000);
-  for (const material of ['ink', 'drum', 'waste']) assert.equal(singleYield(material, toner), 0);
+  for (const kind of ['toner', 'ink', 'drum']) assert.equal(pageEstimate(kind, toner)?.pages, 3000);
+  assert.equal(pageEstimate('waste',toner), null);
+  assert.equal(pageEstimate('toner', {...toner, name:'HP W2211X azúrový toner'})?.pages, 3000);
+  const kit = { name: 'Brother TN-243 CMYK kompatibilná sada tonerov', page_yield: 'BK/C/M/Y: 1 000 strán na kazetu' };
+  assert.deepEqual(pageEstimate('toner', kit), {pages:1000, per:true});
+  assert.equal(duration(pageEstimate('toner', kit)!.pages, 250), '4 mesiace');
+  assert.equal(pageEstimate('toner', {...kit, page_yield:'BK: 3000 strán; C: 2000 strán'}), null);
   for (const page_yield of ['2 × 3 000 strán', '30 ml', '1 200 až 1 500 strán', '']) {
-    assert.equal(singleYield('toner', { ...toner, page_yield }), 0);
+    assert.equal(pageEstimate('toner', { ...toner, page_yield }), null);
   }
   for (const name of ['Sada čiernych tonerov', 'TN twin pack', 'toner 2 ks']) {
-    assert.equal(singleYield('toner', { ...toner, name }), 0);
+    assert.equal(pageEstimate('toner', { ...toner, name }), null);
   }
-  assert.equal(singleYield('toner', { ...toner, color: 'Žltá' }), 0);
+  assert.equal(pageEstimate('toner', { ...toner, color: 'Žltá' })?.pages, 3000);
   assert.deepEqual([100, 250, 500, 1000].map(n => duration(3000, n)),
     ['30 mesiacov', '12 mesiacov', '6 mesiacov', '3 mesiace']);
   assert.equal(duration(900, 1000), 'Menej ako mesiac');

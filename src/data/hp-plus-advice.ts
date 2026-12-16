@@ -24,6 +24,7 @@ export const hpPlusAdviceArticle: AdviceArticle = {
       heading: '2. Najskôr overte celý model a aktiváciu HP+',
       paragraphs: [
         'Model odpíšte zo štítku vrátane všetkých písmen. Napríklad M110w a M110we nie sú rovnaké označenia. Koncovka e pri podporovaných zariadeniach súvisí s ponukou HP+; možnosti aktivácie závisia od konkrétneho modelu. Ak si stavom nie ste istí, overte ho v účte HP alebo s podporou HP.',
+        'Pri náplniach W1350A a W1350X rozlišujte napríklad LaserJet M209dw a M209dwe. Upozornenie HP+ sa týka verzií M209dwe, M234dwe, M234sdne a M234sdwe. Pri M207dw alebo M209dw sa toto obmedzenie neuplatňuje. Pri atramentových tlačiarňach s voliteľným HP+ overte aj to, či ste službu aktivovali. Samotné písmeno e v kóde náplne nestačí.',
         'Pri výbere sa riaďte celým modelom, OEM kódom pôvodnej kazety a obmedzeniami uvedenými pri konkrétnom toneri. Samotný podobný názov tlačiarne nestačí.',
       ],
     },
@@ -108,6 +109,7 @@ export const hpPlusAdviceArticle: AdviceArticle = {
     { href: '/kontakt', label: 'Pomoc s tonerom a nastavením' },
   ],
   sources: [
+    { href: 'https://support.hp.com/my-en/document/ish_2405837-1980674-16', label: 'HP – modely tlačiarní a regióny kaziet' },
     { href: 'https://support.hp.com/my-en/document/ish_2405837-1980674-16', label: 'HP: regionálna kompatibilita tonerov HP 207A a 207X' },
     { href: 'https://h10032.www1.hp.com/ctg/Manual/c06434360.pdf#page=81', label: 'HP: príručka M255 – aktualizácie firmvéru' },
     { href: 'https://h10032.www1.hp.com/ctg/Manual/c06434335.pdf#page=112', label: 'HP: slovenská príručka M282–M285 – aktualizácie firmvéru' },

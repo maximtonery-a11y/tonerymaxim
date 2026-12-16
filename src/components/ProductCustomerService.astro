@@ -3,6 +3,7 @@ import { STORE_SERVICES as service } from '../lib/store-services.ts';
 import HeurekaSummary from "./HeurekaSummary.astro";
 import Icon from "./ProductInfoIcon.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
+import { hpPlusRestriction } from "../lib/product-chip";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help";
 import { isAvailableNow, ORDER_DELIVERY_LABEL } from "../lib/product-availability";
 import type { productMaterial } from "../lib/product-alternatives";
@@ -19,7 +20,7 @@ const printer = Boolean(kind || product.compatible_printers?.length);
 const pack = isSearchPack(product) || /\b(?:[2-9]|\d{2})\s*ks\b/i.test(product.name);
 const compatible = product.product_type_key === 'compatible';
 const renovated = product.product_type_key === 'renovated';
-const hpAlternative = toner && (compatible || renovated) && /^HP\b/i.test(product.name);
+const hpAlternative = hpPlusRestriction(product);
 const title = !printer ? "Čo si overiť pred nákupom?" : pack ? "Čo obsahuje sada?" :
   drum ? "Je to správny optický valec?" : ink ? "Bude táto náplň pasovať?" :
   toner ? "Bude tento toner pasovať?" : "Je diel vhodný pre moju tlačiareň?";
@@ -47,12 +48,12 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
             {pack && <> Pri porovnaní ceny sady so samostatnými položkami zohľadnite počet kusov aj kapacitu každej farby.</>}
           </p> : <p>Skontrolujte názov, parametre a počet kusov v balení. Pri otázkach nám pošlite názov produktu{product.sku && <> alebo kód {product.sku}</>}.</p>}
           {renovated && (toner || ink) && <p>Renovovaná kazeta využíva pôvodné telo kazety, ktoré sa po kontrole opätovne naplní. Tým sa znižuje spotreba nových materiálov.</p>}
-          {hpAlternative && <p>Pri aktívnej službe HP+ vyberte originálnu kazetu HP. Rozpoznanie inej kazety môže ovplyvniť aj firmvér tlačiarne.</p>}
+          {hpAlternative && <p data-model-restriction>{hpAlternative} Rozpoznanie inej kazety môže ovplyvniť aj firmvér tlačiarne.</p>}
           {printer && <p>{service.advice}</p>}
           <div class="actions">
             {printer && showPhotoSearch(Astro.url) && <a class="action" href={PHOTO_SEARCH_PATH}>Vyhľadať podľa fotky</a>}
             {printer ? <a href="/ako-overujeme-kompatibilitu">Ako overujeme kompatibilitu</a> : <a href="/kontakt">Kontaktovať podporu</a>}
-            {hpAlternative && <a href={HP_TONER_HELP_PATH}>HP+ a kompatibilné tonery</a>}
+            {hpAlternative && <a data-model-restriction href={HP_TONER_HELP_PATH}>HP+ a kompatibilné tonery</a>}
             {renovated && toner && <a href="/poradna/renovovany-toner-vyhody-a-obmedzenia">Výhody a obmedzenia renovácie</a>}
           </div>
         </div>

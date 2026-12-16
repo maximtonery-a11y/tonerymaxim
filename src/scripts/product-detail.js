@@ -271,6 +271,9 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       const amount = cents => moneyPlain(cents / 100) + " €";
       root.querySelector("[data-dock-count]").textContent = String(qty);
       root.querySelector("[data-dock-total]").textContent = amount(total);
+      root.querySelector("[data-dock-shipped]").textContent = amount(total + shipping);
+      root.querySelector("[data-dock-method]").textContent = shipping
+        ? (method.selectedIndex === 0 ? "S dopravou od" : "S kuriérom") : "Doprava zdarma";
       root.querySelector("[data-dock-label]").textContent = "Tovar s DPH" + (discount ? " · zľava " + amount(discount) : "");
       root.querySelector("[data-dock-minus]").disabled = qty <= 1;
       root.querySelector("[data-dock-plus]").disabled = qty >= 99;
@@ -808,6 +811,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const images = Array.from(new Set((rawImages.length ? rawImages : [TM_PRODUCT_PLACEHOLDER_IMAGE]) .map((image) => storefrontImage(productImageSrc(image, product), product.product_type_key, product.name)).filter(Boolean)));
     const theme = productTheme(product);
     const material = root.dataset.productMaterial;
+    const restriction = hpPlusRestriction(product);
     const chip = material === "toner" || material === "ink" ? displayChip(product) : null;
     const productColor = product.color || "Neuvedené";
     const productYield = normalizeYield(product);
@@ -862,7 +866,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           </div>` : ""}
 
           <p class="summary-subtitle">${esc(product.product_type_detail_label || product.description || "Spotrebný materiál pre vašu tlačiareň.")}</p>
-          ${hpPlusRestriction(product) ? '<p class="tm-chip-limit"><span><span class="hp-compact"><b>Máte aktívnu službu HP+?</b>V tom prípade použite originálnu náplň HP.</span><span class="hp-standard">' + esc(hpPlusRestriction(product)) + '</span> <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></span></p>' : ""}
+          ${restriction ? '<p class="tm-chip-limit"><span>' + esc(restriction) + ' <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></span></p>' : ""}
 
           ${printerRelated && printers.length ? `<div class="compat-preview">
             <span data-check-heading>Kompatibilné s</span>
@@ -1019,6 +1023,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         </a>
         <div class="dock-total" aria-live="polite" aria-atomic="true">
           <span data-dock-label></span><strong data-dock-total></strong>
+          <span data-dock-method></span><strong data-dock-shipped></strong>
         </div>
         <div class="dock-step" role="group" aria-label="Množstvo">
           <button type="button" data-dock-minus aria-label="Odobrať jeden kus">−</button>

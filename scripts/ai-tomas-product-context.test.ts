@@ -183,9 +183,14 @@ test('ambiguous variants ask for a precise product instead of combining unrelate
   assert.equal(result.action.kind, 'CLARIFY_PRODUCT');
 });
 
-test('product restrictions from the real HP 220A title are included in the compatibility answer', async () => {
+test('stale HP 220A restrictions are removed, W1420A still explains HP+ and links to the guide', async () => {
   install([product(52658, 'HP 220A / W2200-1-2-3A CMYK – kompatibilná sada nefunguje v HP+ (4 ks)', hpPage.split('/').at(-1)!, hpPrinters, { sku: 'SET-HP-220A-KOM-CIP' })]);
-  const result = await ask();
+  const standard = await ask();
+  assert.match(text(standard), /4302dw/);
+  assert.doesNotMatch(text(standard), /HP\+/);
+  assert.ok(!standard.advisor.sources.some((source: any) => source.url === HP_TONER_HELP_PATH));
+  installW1420();
+  const result = await ask(question, w1420Page);
   assert.match(text(result), /nefunguje v tlačiarni s aktivovaným HP\+/);
   assert.match(text(result), /politiku kaziet.*ochranu kaziet.*aktualizácie firmvéru/);
   assert.equal(result.advisor.sources.filter((source: any) => source.url === HP_TONER_HELP_PATH).length, 1);

@@ -1,3 +1,5 @@
+import { hpPlusModels, hpPlusSelection } from "../lib/hp-plus.ts";
+
 // Keep meaningful suffixes, plus signs and generations when comparing printer labels.
 const modelKey = value => value.trim().toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").replace(/[\s_\u2010\u2011-]+/g, "");
@@ -51,6 +53,16 @@ export function bindPrinterCheck(root, getNames, product, chip, modelUrl, onMode
   let index;
   const models = () => index ??= indexPrinterModels(getNames(), product);
   const reported = new Set();
+  const warning = root.querySelector(".tm-chip-limit");
+  const help = root.querySelectorAll("[data-model-restriction]");
+  const affected = warning ? hpPlusModels(product) : [];
+  function refreshWarning(text) {
+    if (!warning) return "";
+    const match = hpPlusSelection(affected, models().map(m => m.name), text);
+    warning.hidden = match === "standard";
+    for (const element of help) element.hidden = warning.hidden;
+    return warning.hidden ? "" : match;
+  }
 
   function selectModel(name) {
     heading.textContent = name ? "Vybraná tlačiareň v zozname kompatibility" : defaultHeading;
@@ -69,6 +81,7 @@ export function bindPrinterCheck(root, getNames, product, chip, modelUrl, onMode
   function showResult() {
     const query = field.value.trim();
     const { state, name, choices } = findPrinterModel(models(), query);
+    const restricted = refreshWarning(name || query);
     selectModel(name);
     options.replaceChildren();
     status.dataset.state = state;
@@ -76,7 +89,9 @@ export function bindPrinterCheck(root, getNames, product, chip, modelUrl, onMode
     if (search.hidden) search.removeAttribute("href");
     else search.href = "/produkty?" + new URLSearchParams({ s: query });
 
-    if (state === "listed") {
+    if (restricted) {
+      status.textContent = restricted + " je model s podporou HP+. Pri aktívnej službe použite originálnu náplň HP.";
+    } else if (state === "listed") {
       status.textContent = name + " je v zozname kompatibilných modelov." +
         (chip?.key === "no-chip" ? " Táto náplň vyžaduje pôvodný čip." : "");
     } else if (state === "choose") {
@@ -156,6 +171,7 @@ export function bindPrinterCheck(root, getNames, product, chip, modelUrl, onMode
   const matches = models().filter(model => modelUrl(model.name) === path);
   if (matches.length === 1 && !matches[0].name.includes("+")) {
     field.value = matches[0].name;
+    refreshWarning(matches[0].name);
     selectModel(matches[0].name);
   }
 }

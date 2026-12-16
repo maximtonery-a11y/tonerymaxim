@@ -4,7 +4,7 @@
 }
 
 @media (max-width: 760px) {
-  body.product-detail-body .tm-trust-bar {
+  body.product-detail-body:not(.home-page) .tm-trust-bar {
     display: none;
   }
   body.product-detail-body:not(.home-page) {
@@ -16,7 +16,7 @@
   body.product-detail-body .product-detail-page {
     background: white;
     padding-top: 0;
-    padding-bottom: calc(118px + env(safe-area-inset-bottom));
+    padding-bottom: calc(140px + env(safe-area-inset-bottom));
   }
   body.product-detail-body .detail-wrap .back-link {
     display: inline-flex;
@@ -366,7 +366,9 @@
     display: none;
   }
   .product-detail-body .tm-detail .is-visible .dock-total {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    text-align: left;
     grid-column: 1/-1;
     align-items: baseline;
     justify-content: space-between;
@@ -375,8 +377,14 @@
     line-height: 1.2;
   }
   .product-detail-body .tm-detail .dock-total strong {
-    font-size: 19px;
+    font-size: 17px;
+    text-align: right;
     white-space: nowrap;
+  }
+  .product-detail-body .tm-detail .dock-total :is([data-dock-method],[data-dock-shipped]) {
+    font-size: 14px;
+    color: #056444;
+    font-weight: 650;
   }
   .product-detail-body .tm-detail .is-visible .dock-step {
     display: flex;
@@ -405,19 +413,13 @@
   }
 }
 
-.tm-chip-limit .hp-compact {display:none}
+.tm-detail :is(.tm-chip-limit,[data-model-restriction])[hidden] {display:none !important}
 @media (max-width:760px) {
-  /* Keep the shipping benefit first instead of promising unconditional compatibility. */
-  body.product-detail-body:has(.tm-detail .tm-chip-limit) .tm-trust-bar-inner > span:first-child,
-  .tm-chip-limit .hp-standard {display:none}
-  body.product-detail-body:has(.tm-detail .tm-chip-limit) .tm-trust-bar-inner > span:nth-child(3) {order:-1}
   .product-detail-body .tm-detail .detail-hero-card .product-info > .tm-chip-limit {
     order:-6;display:flex;align-items:flex-start;gap:9px;padding:10px 11px;
     background:#fff7e7;color:#68400a;border:1px solid #f3d599;border-radius:11px;
     font-size:14px;line-height:1.35;text-align:left;
   }
-  .tm-chip-limit .hp-compact {display:inline}
-  .tm-chip-limit .hp-compact b {display:block;color:#713d00;font-size:15px;font-weight:750;margin-bottom:2px}
   .tm-chip-limit a {white-space:nowrap;font-weight:650}
   .tm-detail .tm-chip-limit::before {
     content:"";width:19px;height:19px;flex:none;

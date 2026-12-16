@@ -17,6 +17,8 @@ export async function seedStoreProducts(directory) {
     oem_codes: 'W2190X W2191X W2192X W2193X', image, images: [image],
     description: 'Sada tonerov pre HP s čipom.', compatible_printers: ['HP LaserJet Pro 3202dw'], categories: []
   }));
+  products.push({...products[0], id:4, sku:'SAMPLE4', slug:'hp-4', name:'HP W1350A čierny kompatibilný toner',
+    price:12.39, color:'Čierna', oem_codes:'W1350A', capacity:'1 100 strán', compatible_printers:['HP LaserJet M207dw','HP LaserJet M209dw']});
   await writeFile(join(cache, 'products.json'), JSON.stringify({
     ok: true, version: 4, total: products.length, generated_at: new Date().toISOString(), products
   }));
@@ -36,7 +38,7 @@ export async function verifyStoreServices(request, origin, responsive) {
   }
   const xml = await request('/ai-product-feed.xml', null, 'GET', { guest: true });
   assert.equal(xml.status, 200);
-  assert.equal(xml.headers['x-ai-product-feed-items'], '3');
+  assert.equal(xml.headers['x-ai-product-feed-items'], '4');
   assert.ok(xml.headers.etag);
   for (const tag of [xml.headers.etag, 'W/' + xml.headers.etag, '*', '"stale"']) {
     const next = await request('/ai-product-feed.xml', null, 'GET', { guest: true, headers: { 'If-None-Match': tag } });
@@ -88,18 +90,11 @@ export async function verifyStoreServices(request, origin, responsive) {
       };
       await page.goto(origin + '/?shop=1', { waitUntil: 'domcontentloaded' });
       await visible(mobile ? '.service-card' : '.benefit-row', 'AlzaBox');
+      if (await page.locator('#tm-cookie-reject').isVisible()) await page.locator('#tm-cookie-reject').click();
       await page.goto(origin + '/produkt/hp-1', { waitUntil: 'domcontentloaded' });
       await visible('.tm-help-link[href="/kontakt"]', '24 hodín');
       await visible('.delivery-box a[href="/doprava-a-platba"]', 'AlzaBox');
-      await visible('.tm-chip-limit', mobile ? 'Máte aktívnu službu HP+?' : 'Pri aktívnej službe HP+');
-      assert.equal(await page.locator('.pc-duration,.pc-direct').count(), 0, 'CMYK set keeps its layout');
-      if (mobile) {
-        const warning = await page.locator('.tm-chip-limit').boundingBox();
-        const price = await page.locator('.purchase-panel .price-row').boundingBox();
-        const check = await page.locator('.compat-preview').boundingBox();
-        const dock = await page.locator('[data-mobile-sticky-cart]').boundingBox();
-        assert.ok(warning.y >= price.y + price.height && warning.y + warning.height <= Math.min(check.y, dock.y));
-      }
+      assert.equal(await page.locator('.tm-chip-limit').count(), 0, '219X is not HP+');
       await visible('.tm-product-problem-link', 'Pomôžeme');
       await page.locator('.tm-product-problem-link').click();
       assert.equal(await page.locator('#pomoc-s-naplnou').evaluate(el => el.open), true);
@@ -185,6 +180,33 @@ export async function verifyStoreServices(request, origin, responsive) {
         assert.equal(await page.locator('.delivery-choices button[aria-pressed=true]').innerText(), 'Kuriér na adresu');
         assert.equal(await total(), '401,76€');
       }
+      await page.goto(origin + '/produkt/hp-4', { waitUntil: 'domcontentloaded' });
+      await visible('.tm-chip-limit', 'M209dwe');
+      await visible('.delivery-choices button', 'Výdajné');
+      if (mobile) {
+        const back = page.locator('.back-link');
+        assert.ok(await back.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        }), 'Back link must not be obscured by the trust bar');
+        await visible('[data-dock-shipped]', '15,29');
+        await page.locator('.delivery-choices button').last().click();
+        await visible('[data-dock-shipped]', '16,29');
+        await page.evaluate(() => window.scrollTo({top:0, behavior:'instant'}));
+        const warning = await page.locator('.tm-chip-limit').boundingBox();
+        const price = await page.locator('.purchase-panel .price-row').boundingBox();
+        const check = await page.locator('.compat-preview').boundingBox();
+        const dock = await page.locator('[data-mobile-sticky-cart]').boundingBox();
+        assert.ok(warning.y >= price.y + price.height && warning.y + warning.height <= Math.min(check.y, dock.y));
+      }
+      const input = page.locator('#printer-check-model');
+      if (!await input.isVisible()) await page.locator('[data-check-toggle]').click();
+      await input.fill('HP LaserJet M209dw');
+      assert.ok(await page.locator('.tm-chip-limit').isHidden());
+      await input.fill('M209dwe');
+      await visible('[data-check-panel] [role=status]', 'HP+');
+      await input.fill('');
+      await visible('.tm-chip-limit', 'M209dwe');
       console.log('OK: storefront and quantity-dependent ETA at ' + width + 'px');
       await context.close();
     }

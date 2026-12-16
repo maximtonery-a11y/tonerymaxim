@@ -1157,4 +1157,17 @@
 .pc-samples {margin-top:10px;font-size:14px;color:#486078;line-height:1.35}
 .pc-samples > div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
 .compat-preview .pc-samples button {font-weight:550;color:#135175;overflow-wrap:anywhere}
-.pc-samples.pc-short button:nth-child(n+4) {display:none}
+[data-pc-detail] .pc-duration.pc-compact {
+  padding:10px 12px;gap:6px;font-size:14px;
+}
+.pc-duration.pc-compact h3 {display:none}
+.pc-duration.pc-compact .pc-estimate {padding:0;border:none}
+.pc-duration.pc-compact .pc-estimate output {font-size:1.16em}
+.pc-duration.pc-compact small {margin:0;font-size:13px}
+.pc-duration.pc-compact button {min-height:32px}
+.pc-duration.pc-compact [role="group"] {margin-top:5px}
+[data-pc-detail] .product-info .decision-guide.pc-help {
+  display:grid;gap:8px;flex:none;color:#163956;background:#f4f9fd;
+  border:1px solid #c8ddeb;border-radius:14px;line-height:1.45;
+}
+.pc-samples button[hidden] {display:none}
