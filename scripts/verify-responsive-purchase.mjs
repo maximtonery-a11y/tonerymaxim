@@ -293,7 +293,9 @@ async function checkDescription(page) {
 
 async function checkProductSupport(page) {
   const panel = page.locator('#sluzby-pri-nakupe');
-  const claims = panel.locator('details').filter({ has: page.locator('a[href="/reklamacia-online"]') });
+  const claims = panel.locator('details').filter({ has: page.locator('summary b').getByText('Ako reklamovať tovar?', { exact: true }) });
+  assert.equal(await panel.locator('#pomoc-s-naplnou a[href="/reklamacia-online"]').count(), 1);
+  assert.equal(await claims.count(), 1);
   assert.equal(await panel.locator('details > summary').count(), 6);
   assert.equal(await panel.locator('details[open]').count(), 0);
   assert.match(await claims.textContent(), /odpoveďou na potvrdzovací e-mail/);

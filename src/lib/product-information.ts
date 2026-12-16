@@ -1,3 +1,4 @@
+import { chipEvidence } from './product-chip.ts';
 import { isAlternativeCartridge, storefrontBrand } from './product-publication-policy.ts';
 import sanitizeHtml from 'sanitize-html';
 import { parsePageYieldValue } from './ai-page-yield.ts';
@@ -78,12 +79,39 @@ export function productDescription(product: Product) {
 }
 
 const colours = [
-  { name: 'Čierna', key: 'black', labels: ['cierna','black','bk','k'], suffix: /(?:\d|[-_])BK$/i },
-  { name: 'Azúrová', key: 'cyan', labels: ['azurova','cyan','c'], suffix: /(?:\d|[-_])C$/i },
-  { name: 'Purpurová', key: 'magenta', labels: ['purpurova','magenta','m'], suffix: /(?:\d|[-_])M$/i },
-  { name: 'Žltá', key: 'yellow', labels: ['zlta','yellow','y'], suffix: /(?:\d|[-_])Y$/i },
+  { name: 'Čierna', key: 'black', labels: ['cierna','black','bk','k'], suffix: /(?:\d[HX]?|[-_])BK$/i },
+  { name: 'Azúrová', key: 'cyan', labels: ['azurova','cyan','c'], suffix: /(?:\d[HX]?|[-_])C$/i },
+  { name: 'Purpurová', key: 'magenta', labels: ['purpurova','magenta','m'], suffix: /(?:\d[HX]?|[-_])M$/i },
+  { name: 'Žltá', key: 'yellow', labels: ['zlta','yellow','y'], suffix: /(?:\d[HX]?|[-_])Y$/i },
 ];
-export function colourYields(capacity: string, codes: string[]) {
+export function colourYields(capacity: string, codes: string[], product?: Product) {
+  // A true four-colour set can use a common capacity or the compact BK/C/M/Y
+  // notation. Require explicit CMYK set identity and four unambiguous colour
+  // references before expanding a shared capacity.
+  const uniqueCodes = codes.filter((code, i, all) => all.findIndex(other => keyOf(other) === keyOf(code)) === i);
+  const hp = uniqueCodes.filter(code => /^W\d{3}[0-3][AX]$/i.test(code));
+  const hpGroups = new Set(hp.map(code => code.slice(0, 4).toUpperCase() + code.at(-1)?.toUpperCase()));
+  const colourCode = (colour: typeof colours[number]) => {
+    const suffixIndex = colours.indexOf(colour);
+    const matching = hp.length === 4 && hpGroups.size === 1
+      ? hp.filter(code => Number(code[4]) === [0, 1, 3, 2][suffixIndex])
+      : uniqueCodes.filter(code => colour.suffix.test(code));
+    return matching.length === 1 ? matching[0] : undefined;
+  };
+  const fullSet = product && /\bCMYK\b/i.test(String(product.color || product.name || '')) &&
+    /\b(?:sada|set|multipack)\b/i.test(String(product.name || '')) &&
+    !/valec|valcov|drum|odpadov|paska/i.test(normalize(String(product.name || ''))) &&
+    uniqueCodes.length === 4 && colours.every(colour => colourCode(colour));
+  if (fullSet) {
+    const raw = normalize(capacity).trim();
+    const shared = raw.match(/^(?:bk\/c\/m\/y\s*:\s*)?(\d[\d .,]*)\s*stran(?:y|a)?\s+na\s+(?:kazetu|kazdu farbu)$/);
+    const grouped = raw.match(/^(?:bk|cierna)\s*:?\s*(\d[\d .,]*)\s*(?:stran(?:y|a)?)?\s*[;,]\s*c\/m\/y\s*:?\s*(\d[\d .,]*)\s*stran(?:y|a)?$/);
+    const black = parsePageYieldValue(shared?.[1] || grouped?.[1] || '');
+    const others = parsePageYieldValue(shared?.[1] || grouped?.[2] || '');
+    if (black && others) return colours.map((c, i) => ({
+      name: c.name, key: c.key, code: colourCode(c), pages: numberFormat.format(i ? others : black),
+    }));
+  }
   const result: { name: string; key: string; pages: string; code?: string }[] = [];
   for (const part of capacity.split(/\s*[;,]\s*/)) {
     const match = normalize(part).trim().match(/^([a-z]+)\s*:\s*(\d[\d .,]*)\s*(?:stran(?:y|a)?|pages?)$/);
@@ -92,9 +120,7 @@ export function colourYields(capacity: string, codes: string[]) {
     // If a value or colour is ambiguous, keep the entire original specification.
     if (!colour || !pages || result.some(item => item.key === colour.key)) return [];
     // Woo may supply both CRG-067BK and CRG067BK for the same colour.
-    const matchingCodes = codes.filter(code => colour.suffix.test(code)).filter((code,i,all) =>
-      all.findIndex(other => keyOf(other) === keyOf(code)) === i);
-    result.push({ name: colour.name, key: colour.key, pages: numberFormat.format(pages), code: matchingCodes.length === 1 ? matchingCodes[0] : undefined });
+    result.push({ name: colour.name, key: colour.key, pages: numberFormat.format(pages), code: colourCode(colour) });
   }
   return result.length > 1 ? result : [];
 }
@@ -130,7 +156,7 @@ export function productSpecifications(product: Product) {
   const codeSource = displayCodes || present(product.mpn) || fallback;
   const codes = [...new Set(codeSource.split(displayCodes || /[,;|]/.test(codeSource) ? /\s*[,;|]\s*/ : /\s+/).map(c => c.trim()).filter(Boolean))];
   const capacity = present(product.capacity) || present(product.yield) || present(product.page_yield) || present(product.kapacita) || field(yieldKeys);
-  const yields = colourYields(capacity, codes);
+  const yields = colourYields(capacity, codes.length === 1 && /^(?:[A-Z0-9-]+\s+){3}[A-Z0-9-]+$/i.test(codes[0]) ? codes[0].split(/\s+/) : codes, product);
   const rawType = field(typeKeys);
   const kind = keyOf(rawType);
   const name = normalize(String(product.name || ''));
@@ -155,8 +181,10 @@ export function productSpecifications(product: Product) {
     const pages = /^\d[\d .,]*\s*(?:stran(?:a|y)?|pages?)$/.test(normalize(capacity)) && parsePageYieldValue(capacity);
     add(/\b(?:ml|cl|dl|l|g|kg)\b/i.test(capacity) ? 'Kapacita' : 'Výťažnosť', pages ? numberFormat.format(pages) + ' strán' : capacity, 'pages');
   }
-  const chip = field(chipKeys) || present(product.catalog_chip);
+  const evidence = chipEvidence({ ...product, catalog_chip: field(chipKeys) || product.catalog_chip });
+  const chip = evidence.value || (!['compatible','renovated','original'].includes(product.product_type_key) ? field(chipKeys) || present(product.catalog_chip) : '');
   add('Čip', toner && normalize(chip) === 's cipom' ? 'Súčasť kazety' : chip, 'chip');
+  add('Obmedzenie čipu', evidence.limitation, 'chip');
   add('Záruka', present(product.warranty) || present(product.zaruka) || field(warrantyKeys), 'shield');
   if (codes.length === 1) add(alternative ? 'Nahrádza OEM kód' : 'Kód výrobcu (OEM)', codes[0], 'tag');
   add('Kód produktu', present(product.sku) || field(skuKeys), 'barcode');

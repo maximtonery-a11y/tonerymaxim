@@ -1,12 +1,14 @@
-import { STOCK_ESTIMATE } from './store-services.ts';
-import { offerSummary } from './catalog-offer-facts.ts';
+import { STORE_SERVICES } from './store-services.ts';
+import { productDelivery } from './product-delivery.ts';
+import { shippingWindow } from '../scripts/dispatch-message.js';
+import { chipEvidence, hpPlusRestriction } from './product-chip.ts';
+import { offerSummary, packContents } from './catalog-offer-facts.ts';
 import { setImmediate as yieldToRequests } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { getProductsCache, stripHtml, type TmProduct } from './tm-products-cache.ts';
 import { cartridgeIdentifiers, publicationEligibleProduct, resolvedPublicationBrand, storefrontBrand } from './product-publication-policy.ts';
 import { cleanGtin, cleanMpn } from './product-identifiers.ts';
 import { feedSearchCodes, feedVariantColor } from './feed-product-fields.ts';
-import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from './product-availability.ts';
 
 const origin = 'https://www.tonerymaxim.sk';
 const columns = [
@@ -15,6 +17,7 @@ const columns = [
   'delivery_estimate', 'compatible_printers', 'printer_count', 'url', 'image_url',
   'image_is_placeholder', 'description', 'warranty', 'seller_name', 'store_country',
   'gtin', 'mpn', 'return_policy', 'shipping', 'claims', 'as_of', 'seller_url', 'email_response_hours', 'delivery_options',
+  'chip', 'chip_limitation', 'compatibility_restriction', 'pack_contents', 'estimated_dispatch_date', 'estimated_delivery_from', 'estimated_delivery_to', 'support_help', 'store_reviews',
 ];
 
 function clean(value: unknown) {
@@ -37,7 +40,7 @@ function imageUrl(product: TmProduct) {
 
 // Reference data for assistants. This is intentionally separate from the
 // OpenAI merchant upload, which requires a verified brand and product image.
-export async function buildGptCatalog(products: TmProduct[], generatedAt: string) {
+export async function buildGptCatalog(products: TmProduct[], generatedAt: string, window = shippingWindow()) {
   const rows = [columns.join(',')];
   const ids = new Set<string>();
   let processed = 0;
@@ -58,14 +61,15 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
     }
     const raw = product.stock_quantity;
     const stock = raw != null && clean(raw) && Number.isFinite(Number(raw)) ? Math.max(0, Math.trunc(Number(raw))) : '';
-    const availability = catalogOfferAvailability(product);
+    const delivery = productDelivery(product, window);
+    const chip = chipEvidence(product);
     const img = imageUrl(product);
     const own = cartridgeIdentifiers(product);
     rows.push([
       id, product.sku, stripHtml(product.name), type, brand,
       type === 'product' ? '' : resolvedPublicationBrand(product), feedSearchCodes(product).join(' '),
       feedVariantColor(product), product.capacity, type === 'renovated' ? 'refurbished' : 'new',
-      price.toFixed(2), availability, stock, availability === 'backorder' ? ORDER_DELIVERY_LABEL : availability === 'in_stock' ? STOCK_ESTIMATE : '',
+      price.toFixed(2), delivery.availability, stock, delivery.deliveryEstimate,
       Array.from(names.values()).join(' | '), names.size, origin + '/produkt/' + encodeURIComponent(clean(product.slug)),
       img, /placeholder|no-image|image-coming-soon/i.test(img),
       [offerSummary(product), stripHtml(product.description || product.short_description_html || product.description_html || product.name)].filter(Boolean).join(' ').slice(0, 10000),
@@ -74,6 +78,10 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
       original ? cleanMpn(product.mpn) : own.mpn, origin + '/odstupenie-od-zmluvy',
       origin + '/doprava-a-platba', origin + '/reklamacia-online', generatedAt,
       origin + '/o-nas', 24, 'DPD, GLS – kuriér, výdajné miesta a boxy vrátane vybraných AlzaBoxov',
+      chip.value, chip.limitation, hpPlusRestriction(product), packContents(product),
+      delivery.dispatchDate, delivery.arrivalFrom, delivery.arrivalTo,
+      STORE_SERVICES.problem + ' ' + origin + '/poradna/kategoria/riesenie-problemov',
+      'https://obchody.heureka.sk/tonerymaxim-sk/recenze/',
     ].map(cell).join(','));
   }
   return { body: '\uFEFF' + rows.join('\r\n') + '\r\n', count: ids.size };
@@ -82,8 +90,8 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
 type Catalog = { body: string; count: number; etag: string; stamp: string };
 const rendered = new WeakMap<TmProduct[], { stamp: string; pending: Promise<Catalog> }>();
 
-async function render(products: TmProduct[], stamp: string): Promise<Catalog> {
-  const data = await buildGptCatalog(products, stamp);
+async function render(products: TmProduct[], stamp: string, window: ReturnType<typeof shippingWindow>): Promise<Catalog> {
+  const data = await buildGptCatalog(products, stamp, window);
   if (!data.count) throw new Error('Empty catalog');
   const etag = '"' + createHash('sha256').update(data.body).digest('hex') + '"';
   return { ...data, etag, stamp };
@@ -92,10 +100,12 @@ async function render(products: TmProduct[], stamp: string): Promise<Catalog> {
 export async function gptCatalogResponse(request: Request) {
   try {
     const cache = await getProductsCache();
+    const window = shippingWindow();
+    const key = cache.generated_at + ':' + window.dispatchDate;
     let entry = rendered.get(cache.products);
-    if (!entry || entry.stamp !== cache.generated_at) {
-      const pending = render(cache.products, cache.generated_at);
-      entry = { pending, stamp: cache.generated_at };
+    if (!entry || entry.stamp !== key) {
+      const pending = render(cache.products, cache.generated_at, window);
+      entry = { pending, stamp: key };
       rendered.set(cache.products, entry);
       pending.catch(() => {
         if (rendered.get(cache.products)?.pending === pending) rendered.delete(cache.products);

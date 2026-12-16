@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { offerSummary } from './catalog-offer-facts.ts';
 import { cartridgeIdentifiers, storefrontBrand } from "./product-publication-policy.ts";
-import { catalogOfferAvailability, ORDER_DELIVERY_LABEL } from "./product-availability.ts";
+import { productDelivery } from "./product-delivery.ts";
+import { shippingWindow } from "../scripts/dispatch-message.js";
 
 const ORIGIN = "https://www.tonerymaxim.sk";
 const columns = [
@@ -33,7 +34,7 @@ function csvCell(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
-export function buildChatGptProductFeed(products: TmProduct[]) {
+export function buildChatGptProductFeed(products: TmProduct[], window = shippingWindow()) {
   const rows = [columns.join(",")];
   const ids = new Set<string>();
   for (const product of products) {
@@ -51,9 +52,10 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
     const regularPrice = Number.isFinite(regular) && regular > price ? regular.toFixed(2) : currentPrice;
     const hasSale = Number(regularPrice) > Number(currentPrice);
     const color = feedVariantColor(product);
-    const availability = catalogOfferAvailability(product);
+    const delivery = productDelivery(product, window);
+    const availability = delivery.availability;
     const facts = [
-      availability === "backorder" && `Na objednávku. ${ORDER_DELIVERY_LABEL}.`,
+      availability === "backorder" && `Na objednávku. ${delivery.deliveryEstimate}.`,
       product.sku && `Interný kód obchodu (SKU): ${plainText(product.sku, 120)}.`,
       product.product_type_key === "renovated" && "Stav: renovovaný produkt.",
       color && `Variant: ${plainText(color, 100)}.`,
@@ -64,6 +66,7 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
       if (original) facts.push(offer);
       else facts.unshift(offer);
     }
+    if (availability === "in_stock") facts.push(delivery.deliveryEstimate);
     const models = (Array.isArray(product.compatible_printers) ? product.compatible_printers : []).slice(0, 12).map((model: unknown) => plainText(model, 90)).filter(Boolean);
     if (models.length) facts.push(`Medzi uvedené modely patria: ${models.join(", ")}.`);
     const details = facts.join(" ");
@@ -84,16 +87,18 @@ export function buildChatGptProductFeed(products: TmProduct[]) {
   return { body: `${rows.join("\r\n")}\r\n`, count: ids.size };
 }
 
-const rendered = new WeakMap<TmProduct[], { body: string; count: number; etag: string }>();
+const rendered = new WeakMap<TmProduct[], { body: string; count: number; etag: string; stamp: string }>();
 
 export async function chatGptProductFeedResponse(request: Request): Promise<Response> {
   try {
     const cache = await getProductsCache();
+    const window = shippingWindow();
+    const stamp = cache.generated_at + ":" + window.dispatchDate;
     let feed = rendered.get(cache.products);
-    if (!feed) {
-      const result = buildChatGptProductFeed(cache.products);
+    if (!feed || feed.stamp !== stamp) {
+      const result = buildChatGptProductFeed(cache.products, window);
       if (!result.count) throw new Error("No products have complete discovery data");
-      feed = { ...result, etag: `"${createHash("sha256").update(result.body).digest("hex")}"` };
+      feed = { ...result, stamp, etag: `"${createHash("sha256").update(result.body).digest("hex")}"` };
       rendered.set(cache.products, feed);
     }
     const headers = {

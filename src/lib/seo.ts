@@ -1,3 +1,4 @@
+import { productDelivery } from './product-delivery.ts';
 import { STORE_SERVICES as service } from './store-services.ts';
 import { offerFacts } from './catalog-offer-facts.ts';
 import { productRating } from './product-presentation.ts';
@@ -159,6 +160,7 @@ export function productJsonLd(origin: string, product: TmProduct) {
   const mpn = ownIds ? ownIds.mpn : cleanMpn(product.mpn);
   const rating = productRating(product);
   const facts = offerFacts(product);
+  const delivery = productDelivery(product);
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -182,6 +184,7 @@ export function productJsonLd(origin: string, product: TmProduct) {
       priceCurrency: 'EUR',
       price: price.toFixed(2),
       availability,
+      ...(delivery.deliveryEstimate ? { description: delivery.deliveryEstimate } : {}),
       itemCondition: product.product_type_key === 'renovated'
         ? 'https://schema.org/RefurbishedCondition'
         : 'https://schema.org/NewCondition',
@@ -190,12 +193,12 @@ export function productJsonLd(origin: string, product: TmProduct) {
         '@type': 'OfferShippingDetails',
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'SK' },
         shippingRate: { '@type': 'MonetaryAmount', currency: 'EUR', value: availableOptions('SK', price, 'dpd_courier').selectedShipping?.price },
-        deliveryTime: {
+        ...((stock === 'in_stock' || stock === 'backorder') ? { deliveryTime: {
           '@type': 'ShippingDeliveryTime',
           // The product page's 3–10 days for non-stock orders already include 1–2 days in transit.
           handlingTime: stock === 'in_stock' ? shippingDays(0, 1) : shippingDays(2, 8),
           transitTime: shippingDays(1, 2),
-        },
+        } } : {}),
         shippingSettingsLink: origin + '/doprava-a-platba',
       },
       hasMerchantReturnPolicy: {

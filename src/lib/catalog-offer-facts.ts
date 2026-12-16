@@ -1,3 +1,5 @@
+import { chipEvidence, hpPlusRestriction } from './product-chip.ts';
+import { colourYields } from './product-information.ts';
 import { productOemIdentityValue } from './catalog-query.ts';
 import { stripHtml, type TmProduct } from './tm-products-cache.ts';
 
@@ -25,6 +27,16 @@ export function displayOemCodes(product: TmProduct) {
   return raw;
 }
 
+export function packContents(product: TmProduct) {
+  const capacity = field(product.capacity, 300);
+  if (!capacity || !/\b(?:CMYK)\b/i.test(String(product.color || product.name || '')) ||
+      !/\b(?:sada|set|multipack)\b/i.test(String(product.name || '')) || /valec|valcov|drum|odpadov|p[aá]ska/i.test(String(product.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''))) return '';
+  const codes = displayOemCodes(product).split(/[,;|\s]+/).filter(Boolean);
+  const rows = colourYields(capacity, codes, product);
+  if (rows.length !== 4 || rows.some(row => !row.code) || new Set(rows.map(row => row.code)).size !== 4) return '';
+  return rows.map(row => row.name + ' ' + row.code + ' (' + row.pages + ' strán)').join('; ');
+}
+
 // Reference codes describe compatibility. Never use them as the alternative's MPN.
 export function offerFacts(product: TmProduct) {
   const facts: { name: string; value: string }[] = [];
@@ -33,7 +45,11 @@ export function offerFacts(product: TmProduct) {
   const oem = field(displayOemCodes(product), 400);
   add(product.product_type_key === 'original' ? 'Označenie kazety alebo dielu' : 'Nahrádza OEM', oem);
   add('Kapacita', field(product.capacity, 300));
-  add('Čip', field(product.catalog_chip, 100));
+  const chip = chipEvidence(product);
+  add('Čip', field(chip.value, 100));
+  add('Obmedzenie čipu', field(chip.limitation, 100));
+  add('HP+', hpPlusRestriction(product));
+  add('Obsah sady', packContents(product));
   add('Záruka', field(product.warranty, 100));
   return facts;
 }

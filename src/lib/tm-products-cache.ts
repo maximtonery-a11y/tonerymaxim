@@ -1,3 +1,4 @@
+import { deriveChipEvidence } from './product-chip.ts';
 import { trackOfferChanges } from './catalog-freshness.ts';
 import { isOkiModel, okiModelIdentity } from "./oki-printer-model.ts";
 import { applyDrumColorRule, isStandaloneDrum } from "./drum-color.ts";
@@ -936,6 +937,12 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     product_type_note: type.note,
     product_type_icon: type.icon,
     catalog_chip: getExactWooAttributeValue(wooAttributes.filter(a => a.visible !== false), ['Čip', 'Chip']),
+    catalog_chip_evidence: deriveChipEvidence({
+      name: product.name, product_type_key: type.key,
+      catalog_chip: getExactWooAttributeValue(wooAttributes.filter(a => a.visible !== false), ['Čip', 'Chip']),
+      description: stripHtml(shortDescription || description || ""),
+      short_description_html: shortDescription, description_html: description,
+    }),
     oem_codes: productOemIdentityValue({ attributes: wooAttributes }),
     attributes: wooAttributes,
     attributes_all: wooAttributes,

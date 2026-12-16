@@ -146,9 +146,13 @@ export function shippingWindow(date = new Date()) {
   if (!today) advance();
   const title = today ? 'Odošleme dnes' : 'Odošleme ' + ['v nedeľu','v pondelok','v utorok','v stredu','vo štvrtok','v piatok','v sobotu'][ship.getUTCDay()];
   const detail = today ? 'pri objednávke do 15:00' : short();
+  const dispatchDate = dateKeyFromUtcDate(ship);
+  const dispatchLabel = short();
   advance();
   const from = short();
+  const arrivalFrom = dateKeyFromUtcDate(ship);
   advance();
+  const arrivalTo = dateKeyFromUtcDate(ship);
   scheduleKey = key;
-  return schedule = { title, detail, eta: 'Odhad doručenia '+from+' – '+short() };
+  return schedule = { title, detail, dispatchDate, dispatchLabel, arrivalFrom, arrivalTo, eta: 'Odhad doručenia '+from+' – '+short() };
 }
