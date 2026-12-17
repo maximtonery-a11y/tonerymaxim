@@ -141,3 +141,48 @@ test("produkčná cesta /app sa na Windows localhoste nepoužije", async () => {
   assert.equal(portableStoragePath("C:\\Users\\roman\\tonerymaxim\\.tm-cache", "win32"), "C:\\Users\\roman\\tonerymaxim\\.tm-cache");
   assert.equal(portableStoragePath("/app/data/product-cache", "linux"), "/app/data/product-cache");
 });
+
+test("DEVELOP keeps exact ineo models instead of inherited bizhub metadata", async () => {
+  const { mapProduct } = await import("../src/lib/tm-products-cache.ts");
+  const { printerBrandForName, findPrinterEntity } = await import("../src/lib/seo-catalog.ts");
+  const p = mapProduct({ ...mockProduct(40819), name: "DEVELOP TN-118 čierny originálny toner (2 ks)",
+    attributes: [
+      { name: "Výrobca tlačiarne", options: ["DEVELOP"] },
+      { name: "Model tlačiarne", options: ["DEVELOP ineo 215", "DEVELOP ineo 225i", "DEVELOP ineo 226"] },
+      { name: "Výťažnosť", options: ["2 × 12 000 strán"] },
+    ],
+    meta_data: [ { key: "_ciq_printer_models", value: ["Konica Minolta Bizhub 195", "Konica Minolta Bizhub 215", "Konica Minolta Bizhub 235"] } ],
+  });
+  assert.deepEqual(p.compatible_printers, ["DEVELOP ineo 215", "DEVELOP ineo 225i", "DEVELOP ineo 226"]);
+  assert.equal(printerBrandForName("DEVELOP ineo 225i")?.slug, "develop");
+  assert.equal(p.page_yield, "2 × 12 000 strán");
+  assert.equal(findPrinterEntity([p], "develop", "develop-ineo-225i")?.products[0]?.id, 40819);
+  assert.equal(findPrinterEntity([p], "konica-minolta", "konica-minolta-bizhub-195"), null);
+  const old = mapProduct({ ...mockProduct(51267), name: "DEVELOP TNP-78 originálny toner",
+    attributes: [{ name: "Model tlačiarne", options: ["DEVELOP ineo 4000i", "DEVELOP ineo 4020i"] }] });
+  assert.deepEqual(old.compatible_printers, ["DEVELOP ineo 4000i", "DEVELOP ineo 4020i"]);
+  const plus = mapProduct({ ...mockProduct(41172), name: "DEVELOP TN-321Y originálny toner",
+    attributes: [{ name: "Model tlačiarne", options: ["DEVELOP ineo+ 224", "DEVELOP ineo+ 224e"] }] });
+  assert.deepEqual(plus.compatible_printers, ["DEVELOP ineo+ 224", "DEVELOP ineo+ 224e"]);
+});
+
+test("Konica catalogue avoids ghost aliases and uses explicit per-card yield", async () => {
+  const { mapProduct } = await import("../src/lib/tm-products-cache.ts");
+  const card = mapProduct({ ...mockProduct(40978), name: "Konica Minolta IU-313Y žltá originálna zobrazovacia jednotka",
+    attributes: [{ name: "Model tlačiarne", options: ["Konica Minolta bizhub C353", "Konica Minolta bizhub C353P"] },
+      { name: "Výťažnosť", options: ["90 000 strán"] }],
+    meta_data: [{ key: "_ciq_yield_pages", value: "1200" }, { key: "metaprinter_models_text", value: [
+      "Optický valec je kompatibilný s tlačiarňami Konica Minolta bizhub C353",
+      "Konica Minolta bizhub C353 / Konica Minolta bizhub C353P"
+    ] }]
+  });
+  assert.deepEqual(card.compatible_printers, ["Konica Minolta bizhub C353", "Konica Minolta bizhub C353P"]);
+  assert.equal(card.yield_pages, "90 000 strán");
+  assert.equal(card.stock_quantity, 10);
+  assert.equal(card.price, 12.9);
+  const fallback = mapProduct({ ...mockProduct(123), name: "Konica Minolta 1710400002 originálny optický valec",
+    attributes: [{ name: "Model tlačiarne", options: ["Konica Minolta PagePro 1350E"] }],
+    meta_data: [{ key: "_ciq_yield_pages", value: "20000" }] });
+  assert.equal(fallback.yield_pages, "20000 strán");
+  assert.deepEqual(fallback.compatible_printers, ["Konica Minolta PagePro 1350E"]);
+});

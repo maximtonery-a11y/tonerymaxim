@@ -60,6 +60,7 @@ export const SEO_BRANDS: BrandDefinition[] = [
   { slug: "oki", name: "OKI", aliases: ["oki"] },
   { slug: "ricoh", name: "Ricoh", aliases: ["ricoh"] },
   { slug: "konica-minolta", name: "Konica Minolta", aliases: ["konica minolta", "konica-minolta"] },
+  { slug: "develop", name: "DEVELOP", aliases: ["develop"] },
   { slug: "utax", name: "Utax", aliases: ["utax"] },
   { slug: "panasonic", name: "Panasonic", aliases: ["panasonic"] },
   { slug: "toshiba", name: "Toshiba", aliases: ["toshiba"] },
