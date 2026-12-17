@@ -496,11 +496,32 @@ function extractKnownPrinterModels(value: unknown) {
     .filter(looksLikePrinterModel);
 }
 
+function isDevelopProductName(value: unknown) {
+  return /^develop\b/i.test(String(value || "").trim());
+}
+
+function cleanupKonicaPrinterLabels(values: string[]) {
+  // A list of verified printer labels must not index a full explanatory sentence
+  // or a slash-joined pair as a third, synthetic printer.
+  return uniqueStrings(values.flatMap(value => {
+    const text = normalize(value);
+    if (/\b(?:je|su)\s+(?:kompatibiln\w+|vhodn\w+)\s+(?:s|pre)\b/.test(text) && /\bkonica\s+minolta\b/.test(text)) return [];
+    return value.split(/\s+\/\s+(?=Konica\s+Minolta\b)/i);
+  })).slice(0, 80);
+}
+
 function extractPrinters(product: any, wooAttributes: ReturnType<typeof extractWooAttributes>) {
   // Free-text extraction would also add truncated aliases from the duplicated
   // metadata (e.g. ES5162 LP → ES5162). Prefer Woo's individual model labels.
   const models = getExactWooAttributeValue(wooAttributes, ["Model tlačiarne"])
     || getWooMetaValue(product, ["_ciq_printer_models"]);
+  if (isDevelopProductName(product.name)) {
+    const terms = getExactWooAttributeValue(wooAttributes, ["Model tlačiarne"]);
+    // Only the exact DEVELOP terms in Woo, not legacy Konica-equivalent
+    // metadata sharing an OEM family. In particular retain the i/e suffix.
+    return uniqueStrings(normalizeAttributeValues(terms)
+      .filter(value => /^DEVELOP\s+ineo(?:\s*\+)?\s+[a-z]*\d+[a-z0-9-]*$/i.test(value))).slice(0, 80);
+  }
   if (/^OKI\s/i.test(models)) {
     const labels = normalizeAttributeValues(models);
     if (labels.length && labels.every(isOkiModel)) return labels;
@@ -529,7 +550,7 @@ function extractPrinters(product: any, wooAttributes: ReturnType<typeof extractW
       });
     } else pushFrom(item?.value);
   });
-  return uniqueStrings(values).slice(0, 80);
+  return cleanupKonicaPrinterLabels(values);
 }
 
 function detectType(product: any) {
@@ -645,7 +666,7 @@ function selectRelatedProducts(product: TmProduct, byOem: Map<string, TmProduct[
   const related = new Map<string, TmProduct>();
   productOemKeys(product).forEach((key) => {
     (byOem.get(key) || []).forEach((item) => {
-      if (item.id !== product.id) related.set(String(item.id || item.slug || item.name), item);
+      if (item.id !== product.id && isDevelopProductName(item.name) === isDevelopProductName(product.name)) related.set(String(item.id || item.slug || item.name), item);
     });
   });
   return [...related.values()];
@@ -738,7 +759,7 @@ function enrichProductsFromRelated(products: TmProduct[], buildSearchText = true
     }
 
     const currentPrinters = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
-    if (!currentPrinters.length) {
+    if (!currentPrinters.length && !isDevelopProductName(product.name)) {
       const printers = bestRelatedPrinters(product, related);
       if (printers.length) {
         product.compatible_printers = printers;
@@ -803,6 +824,10 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
   const attributePageYield = normalizeWooPageYield(getWooAttributeValue(wooAttributes, ["Výťažnosť", "Vytaznost", "Počet strán", "Pocet stran", "Page yield", "Yield", "Pages"]), true)
     || normalizeWooPageYield(getWooAttributeValue(wooAttributes, ["Kapacita"]));
   const metaPageYield = normalizeWooPageYield(getWooMetaValue(product, ["_ciq_yield_pages", "ciq_yield_pages", "yield_pages"]), true);
+  // For Konica Minolta the explicitly maintained per-card yield is authoritative
+  // over older import metadata (e.g. 8,000 => 6,000 in the shopping panel).
+  const canonicalPageYield = /^konica\s+minolta\b/i.test(String(product.name || "").trim()) && attributePageYield
+    ? attributePageYield : metaPageYield || attributePageYield;
   const titlePageYield = !attributePageYield && !metaPageYield ? pageYieldFromTitle(product.name) : '';
   const categories = Array.isArray(product.categories) ? product.categories.map((cat: any) => ({ id: cat.id, name: cat.name, slug: cat.slug })) : [];
   const tagText = Array.isArray(product.tags) ? product.tags.map((tag: any) => `${tag.name || ""} ${tag.slug || ""}`).join(" ") : "";
@@ -953,7 +978,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     kapacita: attributeCapacity || metaPageYield || titlePageYield,
     yield: attributePageYield || metaPageYield || attributeCapacity || titlePageYield,
     page_yield: attributePageYield || metaPageYield || titlePageYield,
-    yield_pages: metaPageYield || attributePageYield || titlePageYield,
+    yield_pages: canonicalPageYield || titlePageYield,
     warranty: warrantyValue,
     zaruka: warrantyValue,
     compatible_printers: compatiblePrinters,
