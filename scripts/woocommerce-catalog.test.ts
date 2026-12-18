@@ -186,3 +186,59 @@ test("Konica catalogue avoids ghost aliases and uses explicit per-card yield", a
   assert.equal(fallback.yield_pages, "20000 strán");
   assert.deepEqual(fallback.compatible_printers, ["Konica Minolta PagePro 1350E"]);
 });
+
+test("confirmed Konica cards use their own Woo model terms, without stale aliases", async () => {
+  const { mapProduct } = await import("../src/lib/tm-products-cache.ts");
+  const { findPrinterEntity } = await import("../src/lib/seo-catalog.ts");
+  const cases = [
+    { id: 38333, sku: "027987", name: "Konica Minolta IU-P18 čierna originálna zobrazovacia jednotka",
+      models: ["Konica Minolta Bizhub 3320", "Konica Minolta Bizhub 4020"], stale: "Konica Minolta Bizhub C3100P", slug: "konica-minolta-bizhub-c3100p" },
+    { id: 40813, sku: "026004", name: "Konica Minolta TN-712 čierny originálny toner",
+      models: ["Konica Minolta bizhub 654", "Konica Minolta bizhub 654e", "Konica Minolta bizhub 754", "Konica Minolta bizhub 754e", "Konica Minolta Bizhub Pro 754", "Konica Minolta bizhub PRO 754e"],
+      stale: "Konica Minolta Bizhub Pro 654", slug: "konica-minolta-bizhub-pro-654" },
+    { id: 40865, sku: "008987", name: "Konica Minolta DR210 originálny optický valec",
+      models: ["Konica Minolta Bizhub C10", "Konica Minolta Bizhub C10P"],
+      stale: "Optický valec je kompatibilný s tlačiarňami Konica Minolta Bizhub C10", slug: "opticky-valec-je-kompatibilny-s-tlaciarnami-konica-minolta-bizhub-c10" },
+  ];
+  for (const { id, sku, name, models, stale, slug } of cases) {
+    const input = {
+      ...mockProduct(id), sku, name,
+      attributes: [
+        { name: "Model tlačiarne", options: models },
+        { name: "Kompatibilné tlačiarne", options: [stale] },
+      ],
+      meta_data: [{ key: "_ciq_printer_models", value: [stale] }],
+    };
+    const mapped = mapProduct(input);
+    assert.deepEqual(mapped.compatible_printers, models, sku);
+    assert.deepEqual(mapped.printers, models, sku);
+    assert.equal(findPrinterEntity([mapped], "konica-minolta", slug), null, sku);
+    assert.equal(mapped.price, 12.9);
+    assert.equal(mapped.stock_quantity, 10);
+    assert.equal(mapped.slug, input.slug);
+    const unrelated = mapProduct({ ...input, id: 98765, sku: "unrelated",
+      meta_data: [{ key: "_ciq_printer_models", value: ["Konica Minolta Bizhub 287"] }] });
+    assert(unrelated.compatible_printers.includes("Konica Minolta Bizhub 287"));
+  }
+});
+
+test("first batch uses whole-pack or explicit yield and does not inherit Brother models for DEVELOP", async () => {
+  const { mapProduct } = await import("../src/lib/tm-products-cache.ts");
+  const examples = [
+    ["TN-318K", "8 000", "6000"], ["TN-318C", "8 000", "6000"],
+    ["TN-318M", "8 000", "6000"], ["TN-318Y", "8 000", "6000"],
+    ["TN-116 (2 ks)", "22 000", "11000"], ["TN-118 (2 ks)", "24 000", "12000"],
+    ["TN-614K", "37 400", "1200"], ["TN-614C", "25 000", "1200"], ["TN-612M", "26 000", "1200"],
+  ];
+  for (const [family, exact, stale] of examples) {
+    const p = mapProduct({ ...mockProduct(9), name: "Konica Minolta " + family + " originálny toner",
+      attributes: [{ name: "Výťažnosť", options: [exact + " strán"] }],
+      meta_data: [{ key: "_ciq_yield_pages", value: stale }] });
+    for (const field of [p.capacity, p.page_yield, p.yield_pages]) assert.equal(field, exact + " strán", family);
+  }
+  for (const color of ["K", "C", "M", "Y"]) {
+    const p = mapProduct({ ...mockProduct(9), name: "Develop ineo +250/+251 Konica Minolta TN-210" + color,
+      attributes: [], meta_data: [{ key: "_ciq_printer_models", value: ["Brother HL-3040CN"] }] });
+    assert.deepEqual(p.compatible_printers, [], color);
+  }
+});

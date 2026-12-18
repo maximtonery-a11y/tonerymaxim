@@ -510,7 +510,22 @@ function cleanupKonicaPrinterLabels(values: string[]) {
   })).slice(0, 80);
 }
 
+// Only these verified Woo cards must ignore the conflicting legacy aliases.
+const EXACT_KONICA_MODEL_CARDS = new Map<number, string>([
+  [38333, "027987"], // IU-P18
+  [40813, "026004"], // TN-712
+  [40865, "008987"], // DR210
+]);
+
 function extractPrinters(product: any, wooAttributes: ReturnType<typeof extractWooAttributes>) {
+  if (EXACT_KONICA_MODEL_CARDS.get(Number(product.id)) === String(product.sku || "").trim()
+    && /^Konica\s+Minolta\b/i.test(String(product.name || "").trim())) {
+    const authoritative = getExactWooAttributeValue(wooAttributes, ["Model tlačiarne"]);
+    const labels = normalizeAttributeValues(authoritative);
+    if (labels.length && labels.every(label => /^Konica\s+Minolta\s+bizhub\s+(?:PRO\s+)?C?\d{2,5}[A-Z0-9]*$/i.test(label))) {
+      return labels.slice(0, 80);
+    }
+  }
   // Free-text extraction would also add truncated aliases from the duplicated
   // metadata (e.g. ES5162 LP → ES5162). Prefer Woo's individual model labels.
   const models = getExactWooAttributeValue(wooAttributes, ["Model tlačiarne"])
