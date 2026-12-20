@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, describeAllocationDrift, allocatePilot, buildPilot, verifyPilotSettings, verifyRouting} from './shopping-oem-pilot.mjs';
+import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, describeAllocationDrift, allocatePilot, buildPilot, verifyPilotSettings, verifyRouting, verifyAllLabels, verifyBudgetSnapshot, readOemPreflight, activateOemPilot} from './shopping-oem-pilot.mjs';
+import {readFile,mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {sharedExactExclusions} from './shopping-label-shared-exclusions.mjs';
 import {paths,checkTree,verifySettings} from './shopping-split.mjs';
 const main='customers/6100997864/adGroups/203891792393';
 const rows=ops=>ops.map(op=>op.adGroupCriterionOperation.create);
@@ -175,4 +179,105 @@ test('diagnose missing or stale OEM labels before all offers fall into the defau
     return true;
   });
   assert.throws(() => allocatePilot(products.slice(1), expected, routing), /"missing":1/);
+});
+
+function readbackFixture() {
+ const labels={
+  52854:['compatible','toner','ads-set','oem-crg075h','free-shipping'],
+  52862:['renovated','toner','ads-premium','oem-crg729','free-shipping'],
+  55129:['compatible','toner','ads-set','oem-crg731','free-shipping'],
+  100:['compatible','toner','ads-standard','oem-other','paid-shipping'],
+  101:['compatible','ink','ads-set','oem-other','paid-shipping']
+ };
+ const expected=Object.fromEntries(Object.entries(labels).map(([id,l])=>[id,l[2]]));
+ const routing=Object.fromEntries(Object.entries(labels).map(([id,l])=>[id,l.slice(1)]));
+ const products=Object.entries(labels).map(([itemId,l])=>({shoppingProduct:{itemId,status:'ELIGIBLE',
+  languageCode:'sk',channel:'ONLINE',...Object.fromEntries(l.map((v,i)=>['customAttribute'+i,v]))}}));
+ const customer='customers/6100997864';
+ const mainCampaign=customer+'/campaigns/24552695450', inkCampaign=customer+'/campaigns/24624068792';
+ const ink=customer+'/adGroups/201137457285';
+ const budgets=[
+  ...[mainCampaign,inkCampaign].map((resourceName,i)=>({campaign:{resourceName,name:i?'TM SK | Atramentové sady s platenou dopravou':'Main',status:'ENABLED',biddingStrategyType:'TARGET_SPEND',
+   targetSpend:{cpcBidCeilingMicros:i?'500000':'400000'},shoppingSetting:{feedLabel:'SK',merchantId:'9068319'},
+   geoTargetTypeSetting:{positiveGeoTargetType:'PRESENCE'},containsEuPoliticalAdvertising:'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING'},
+   campaignBudget:{resourceName:customer+'/campaignBudgets/'+(i?'2':'16121417941'),amountMicros:i?2000000:8000000,referenceCount:1}})),
+  {campaign:{resourceName:customer+'/campaigns/24546801525',status:'ENABLED',biddingStrategyType:'MAXIMIZE_CONVERSIONS'},campaignBudget:{resourceName:customer+'/campaignBudgets/3',amountMicros:20000000,referenceCount:1}}
+ ];
+ const targeting=[{campaignCriterion:{type:'LOCATION',location:{geoTargetConstant:'geoTargetConstants/2703'}}},
+  ...['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'].map(dayOfWeek=>({campaignCriterion:{type:'AD_SCHEDULE',adSchedule:{dayOfWeek,startHour:1,endHour:24,startMinute:'ZERO',endMinute:'ZERO'}}}))];
+ const calls=[];
+ const search=async (_,q)=>{
+  calls.push(q);
+  if(q.includes('FROM campaign WHERE'))return q.includes('advertising_channel_type')?budgets.slice(0,2):budgets;
+  if(q.includes('FROM shopping_product')) {
+   if(q.includes('shopping_product.campaign')) return products.filter(({shoppingProduct:p})=>q.includes(inkCampaign)?p.itemId==='101':p.itemId!=='101');
+   assert.match(q,/shopping_product.custom_attribute0/);
+   return products;
+  }
+  if(q.includes('FROM campaign_criterion'))return targeting;
+  if(q.includes('FROM ad_group_ad')) return [{adGroupAd:{status:'ENABLED'}}];
+  if(q.includes('FROM ad_group_criterion')) {
+   if(q.includes('LISTING_GROUP'))return tree(q.includes(ink)?ink:main,paths(q.includes(ink))).map(adGroupCriterion=>({adGroupCriterion}));
+   if(q.includes('KEYWORD'))return sharedExactExclusions.map(text=>({adGroupCriterion:{keyword:{text,matchType:'EXACT'}}}));
+  }
+  if(q.includes('FROM ad_group WHERE'))return [{adGroup:{resourceName:q.includes(inkCampaign)?ink:main,status:'ENABLED',type:'SHOPPING_PRODUCT_ADS',name:'Existing'}}];
+  throw Error('Unexpected mocked query '+q);
+ };
+ return {labels,expected,routing,products,budgets,calls,search};
+}
+
+test('all five exact labels are checked, including label0 on unchanged IDs; family counts diagnose drift',()=>{
+ const f=readbackFixture();
+ const good=verifyAllLabels(f.products,f.labels,f.expected,f.routing);
+ assert.deepEqual(good.mismatches,[0,0,0,0,0]);
+ assert.deepEqual(good.familyCounts,{expected:[1,1,1],ads:[1,1,1]});
+ for(let i=0;i<5;i++){
+  const bad=structuredClone(f.products);delete bad[0].shoppingProduct['customAttribute'+i];
+  assert.throws(()=>verifyAllLabels(bad,f.labels,f.expected,f.routing),error=>{
+   const d=JSON.parse(error.message.split('no write: ')[1]);
+   assert.equal(d.adsSyncVerified,false);assert.equal(d.mismatches[i],1);assert.equal(d.examples[0].field,'customAttribute'+i);return true;
+  });
+ }
+ assert.throws(()=>verifyAllLabels([...f.products,f.products[0]],f.labels,f.expected,f.routing),/"duplicateCount":1/);
+ const stale=structuredClone(f.products);stale[0].shoppingProduct.itemId='51906';
+ assert.throws(()=>verifyAllLabels(stale,f.labels,f.expected,f.routing),/"missingCount":1,"extraCount":1/);
+ assert.throws(()=>verifyAllLabels(f.products,{...f.labels,52854:['compatible','toner','ads-set','oem-other','free-shipping']},f.expected,f.routing),/Inconsistent/);
+});
+
+test('budget preflight refuses a changed, paused, duplicate, shared or fourth campaign',()=>{
+ const f=readbackFixture();assert.deepEqual(verifyBudgetSnapshot(f.budgets).map(r=>r.budgetEUR),[8,2,20]);
+ for(const mutate of [
+  b=>b[2].campaignBudget.amountMicros=21000000,
+  b=>b[0].campaign.status='PAUSED',
+  b=>b[0].campaignBudget.referenceCount=2,
+  b=>b[1].campaignBudget.resourceName=b[0].campaignBudget.resourceName,
+  b=>b.push(b[0]),b=>b.pop()
+ ]) {const bad=structuredClone(f.budgets);mutate(bad);assert.throws(()=>verifyBudgetSnapshot(bad),/no write/);}
+});
+
+test('read-only OEM workflow actually checks both trees, 20+8+2, repeats inventory read, and cannot mutate',async()=>{
+ const f=readbackFixture(),dir=await mkdtemp(join(tmpdir(),'oem-readback-'));
+ const selectionFile=join(dir,'paid.json');
+ try {
+  await writeFile(selectionFile,JSON.stringify(f.expected));
+  await writeFile(selectionFile+'.routing.json',JSON.stringify(f.routing));
+  await writeFile(selectionFile+'.all-labels.json',JSON.stringify(f.labels));
+  await readOemPreflight({search:f.search,selectionFile});
+  assert.equal(f.calls.filter(q=>q.includes('shopping_product.custom_attribute0')).length,2);
+  assert.ok(f.calls.every(q=>q.trim().startsWith('SELECT ')));
+  assert.ok(f.calls.some(q=>q.includes('201137457285')&&q.includes('LISTING_GROUP')));
+  let requests=0;
+  f.products[0].shoppingProduct.customAttribute0='wrong';
+  await assert.rejects(activateOemPilot({mode:'oem-activate',selectionFile,search:f.search,
+   request:async()=>{requests++;throw Error('must not call mutate');}}),/all-five-label mismatch/);
+  assert.equal(requests,0);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('OEM preflight dispatch does not fall through to activation or Search/demand modes',async()=>{
+ const workflow=await readFile(new URL('../.github/workflows/google-ads.yml',import.meta.url),'utf8');
+ assert.match(workflow,/OEM_PREFLIGHT:.*Shopping OEM preflight:/);
+ assert.match(workflow,/if \[\[ "\$OEM_PREFLIGHT" == "true" \]\]; then\s+gh workflow run google-ads.yml --repo "\$GITHUB_REPOSITORY" --ref main -f mode=oem-preflight\s+exit 0/);
+ const entry=await readFile(new URL('./verify-google-ads-connection.mjs',import.meta.url),'utf8');
+ assert.match(entry,/if \(mode === 'oem-preflight'\) \{\s+await readOemPreflight\(/);
 });

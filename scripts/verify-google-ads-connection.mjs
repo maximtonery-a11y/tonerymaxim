@@ -1,6 +1,7 @@
 import { request, search } from './ads-request.mjs';
 import { createHash } from 'node:crypto';
 import { activateLabels } from './shopping-label-groups.mjs';
+import { readOemPreflight } from './shopping-oem-pilot.mjs';
 
 // Match the intended customer and campaign without publishing account identifiers.
 const customerDigest = '3319f88a3d311d8e1aeff895187b9b23edc0e558ce2518c38920e1310b113ca5';
@@ -22,7 +23,9 @@ if (!campaign) throw new Error('The expected Shopping campaign was not found.');
 console.log('Verified access to the expected Shopping campaign.');
 
 const mode = process.env.SHOPPING_MODE || 'verify';
-if (mode !== 'verify') {
+if (mode === 'oem-preflight') {
+  await readOemPreflight({search, selectionFile: process.env.RUNNER_TEMP + '/paid-selection.json'});
+} else if (mode !== 'verify') {
   await activateLabels({
     customer, campaign: campaign.resourceName, mode, search, request,
     selectionFile: process.env.RUNNER_TEMP + '/paid-selection.json',
