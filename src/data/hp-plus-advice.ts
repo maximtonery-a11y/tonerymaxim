@@ -5,13 +5,28 @@ export const hpPlusAdviceArticle: AdviceArticle = {
   slug: HP_TONER_HELP_SLUG,
   category: 'cipy-firmware',
   title: 'HP+ a kompatibilné tonery: čo vypnúť a čo skontrolovať',
-  description: 'Čo znamená HP+, ako nastaviť Cartridge Policy, ochranu kaziet a automatické aktualizácie firmvéru a prečo sa postup líši podľa modelu HP.',
+  description: 'HP+ a kompatibilné tonery: nastavenia podľa modelu, pomoc pri blokácii po aktualizácii, výber vhodnej náhrady a overenie čipu pred nákupom.',
   answer: 'Pred použitím kompatibilného tonera overte, či tlačiareň nemá aktivované HP+. Pri tlačiarni bez HP+ nastavte dostupné voľby Cartridge Policy a Cartridge Protection na Vypnuté a vypnite automatickú inštaláciu firmvéru. Aktivované HP+ však naďalej vyžaduje originálne kazety. Správny toner a jeho čip musia zároveň zodpovedať presnému modelu a aktuálnemu firmvéru tlačiarne.',
   published: '2026-10-19',
-  updated: '2026-12-07',
+  updated: '2026-12-20',
   readingMinutes: 9,
   topics: ['HP+', 'kompatibilné tonery HP', 'Cartridge Policy', 'Cartridge Protection', 'kontrola originality', 'automatické aktualizácie firmvéru', 'HP 207A', 'HP 207X', 'HP M255', 'HP M282', 'HP M283'],
   sections: [
+    {
+      heading: 'Kde kúpiť náhradu, ak HP po aktualizácii zablokovala toner?',
+      paragraphs: [
+        'V ToneryMAXIM nájdete náplne podľa presného modelu HP. Pri kompatibilných náplniach dodávaných s čipom dodávateľ garantuje aktuálnu verziu čipu. Pred objednaním skontrolujte celý model, verziu firmvéru a označenie variantu; kazety bez čipu majú odlišný postup. Pri aktivovanom HP+ vyberte originálnu kazetu.',
+        'Ak kompatibilný toner prestal fungovať, pošlite nám označenie tlačiarne, náplne, firmvéru a chybové hlásenie. Na e-mail odpovieme najneskôr do 24 hodín. Ak je dostupná novšia verzia čipu, podľa typu náplne ho vieme preprogramovať alebo vymeniť; postup najskôr potvrdíme. Pri nákupe u nás môžete využiť online reklamáciu.',
+      ],
+      links: [
+        { href: '/tlaciarne/hp/hp-color-laserjet-pro-m255dw', label: 'HP Color LaserJet Pro M255dw – ponuka tonerov 207A a 207X' },
+        { href: '/tlaciarne/hp/hp-color-laserjet-pro-mfp-m283fdw', label: 'HP Color LaserJet Pro MFP M283fdw – ponuka tonerov 207A a 207X' },
+        { href: '/tlaciarne/hp/hp-laserjet-m207dw', label: 'HP LaserJet M207dw – ponuka tonerov 135A a 135X' },
+        { href: '/tlaciarne/hp/hp-laserjet-m110w', label: 'HP LaserJet M110w – ponuka tonerov 142A' },
+        { href: '/kontakt', label: 'Overiť vhodnú náhradu pre moju tlačiareň' },
+        { href: '/reklamacia-online', label: 'Online reklamácia' },
+      ],
+    },
     {
       heading: '1. Čo znamená HP+ a prečo rozhoduje o výbere tonera',
       paragraphs: [
@@ -98,6 +113,7 @@ export const hpPlusAdviceArticle: AdviceArticle = {
     },
   ],
   faq: [
+    { question: 'Kde kúpiť kompatibilný toner pre HP po aktualizácii firmvéru?', answer: 'V ToneryMAXIM vyberte presný model HP a overte u nás verziu firmvéru. Dodávateľ garantuje aktuálny čip pri náplniach dodávaných s čipom; pri aktivovanom HP+ potrebujete originálnu kazetu. Na e-mail odpovieme najneskôr do 24 hodín a pri probléme s nákupom u nás je dostupná online reklamácia.' },
     { question: 'Stačí vypnúť Cartridge Policy, aby toner fungoval v HP+?', answer: 'Nie. Aktivované HP+ má vlastnú požiadavku na originálne kazety HP. Vypnutie politiky alebo ochrany kaziet túto podmienku nemení.' },
     { question: 'Je ochrana kaziet to isté ako kontrola originality?', answer: 'Nie. Cartridge Policy obmedzuje typ povolených kaziet. Cartridge Protection viaže kazetu k určitej tlačiarni. Dynamické zabezpečenie je ďalšia kontrola čipu.' },
     { question: 'Musí mať každá tlačiareň všetky uvedené voľby?', answer: 'Nie. Ponuky závisia od modelu, firmvéru a používaných služieb. Ak prepínač chýba, neznamená to, že je pokazená tlačiareň alebo že treba použiť reset.' },
