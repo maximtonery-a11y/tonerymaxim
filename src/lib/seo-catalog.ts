@@ -98,6 +98,27 @@ export function entitySlug(value: unknown): string {
     .replace(/^-+|-+$/g, "");
 }
 
+// Only these verified pairs describe the exact same device. Keep the existing
+// stronger indexed URL; never merge different suffixes or HP+ variants. Source:
+// HP support model 3974278, 7458651, 7458655 and 445195; GSC 21.11.–17.12.2026.
+const HP_MFP_CANONICAL_PAIRS = [
+  { slug: "hp-laserjet-pro-m1536dnf", name: "HP LaserJet Pro M1536dnf", alias: "hp-laserjet-pro-mfp-m1536dnf", alternateName: "HP LaserJet Pro MFP M1536dnf" },
+  { slug: "hp-laserjet-pro-m426dw", name: "HP LaserJet Pro M426dw", alias: "hp-laserjet-pro-mfp-m426dw", alternateName: "HP LaserJet Pro MFP M426dw" },
+  { slug: "hp-laserjet-pro-mfp-m426fdn", name: "HP LaserJet Pro MFP M426fdn", alias: "hp-laserjet-pro-m426fdn", alternateName: "HP LaserJet Pro M426fdn" },
+  { slug: "hp-color-laserjet-mfp-2820", name: "HP Color LaserJet MFP 2820", alias: "hp-color-laserjet-2820", alternateName: "HP Color LaserJet 2820" },
+] as const;
+const hpMfpCanonicalLookup = new Map<string, typeof HP_MFP_CANONICAL_PAIRS[number]>(HP_MFP_CANONICAL_PAIRS.flatMap(pair =>
+  [[pair.slug, pair], [pair.alias, pair]] as const));
+
+export function printerCanonicalPair(value: unknown) {
+  return hpMfpCanonicalLookup.get(entitySlug(value));
+}
+
+export function canonicalPrinterEntitySlug(value: unknown): string {
+  const slug = entitySlug(value);
+  return hpMfpCanonicalLookup.get(slug)?.slug || slug;
+}
+
 export function productSearchText(product: TmProduct): string {
   const cached = productSearchTextCache.get(product);
   if (cached !== undefined) return cached;
@@ -232,11 +253,13 @@ export function printerEntities(products: TmProduct[]): PrinterEntity[] {
     printers.forEach((printerName: unknown) => {
       const name = String(printerName || "").replace(/\s+/g, " ").trim();
       const brand = printerBrandForName(name);
-      const slug = entitySlug(name);
+      const rawSlug = entitySlug(name);
+      const pair = brand?.slug === "hp" ? hpMfpCanonicalLookup.get(rawSlug) : undefined;
+      const slug = pair?.slug || rawSlug;
       if (!brand || !slug || !/\d/.test(name)) return;
 
       const key = `${brand.slug}/${slug}`;
-      const current = entities.get(key) || { brand, name, slug, products: [] };
+      const current = entities.get(key) || { brand, name: pair?.name || name, slug, products: [] };
       const productId = String(product.id || product.slug || product.sku || "");
       const productIds = productIdsByEntity.get(key) || new Set<string>();
       if (productId && !productIds.has(productId)) {
@@ -285,7 +308,9 @@ export function legacyOkiPrinterPath(products: TmProduct[], model: unknown): str
 
 export function findPrinterEntity(products: TmProduct[], brandSlug: unknown, modelSlug: unknown): PrinterEntity | null {
   const brand = findBrand(brandSlug);
-  const wantedModel = entitySlug(modelSlug);
+  const rawSlug = entitySlug(modelSlug);
+  const pair = brand?.slug === "hp" ? hpMfpCanonicalLookup.get(rawSlug) : undefined;
+  const wantedModel = pair?.slug || rawSlug;
   if (!brand || !wantedModel) return null;
   const lookupKey = `${brand.slug}/${wantedModel}`;
   let lookup = printerEntityLookupCache.get(products);
@@ -316,7 +341,7 @@ export function findPrinterEntity(products: TmProduct[], brandSlug: unknown, mod
     for (const rawName of names) {
       const name = String(rawName || "").replace(/\s+/g, " ").trim();
       if (printerBrandForName(name)?.slug !== brand.slug) continue;
-      const exactSlug = entitySlug(name) === wantedModel;
+      const exactSlug = (pair ? canonicalPrinterEntitySlug(name) : entitySlug(name)) === wantedModel;
       if (!exactSlug && !(hpIdentity && hpLaserJetPrinterIdentityKey(name) === hpIdentity)) continue;
       if (exactSlug) exactName = name;
       else exactName ||= name;
@@ -331,7 +356,7 @@ export function findPrinterEntity(products: TmProduct[], brandSlug: unknown, mod
   }
 
   if (!["xerox", "samsung"].includes(brand.slug)) {
-    const result = { brand, name: exactName, slug: wantedModel, products: sortProducts([...exactProducts.values()]) };
+    const result = { brand, name: pair?.name || exactName, slug: wantedModel, products: sortProducts([...exactProducts.values()]) };
     lookup.set(lookupKey, result);
     return result;
   }
@@ -501,7 +526,7 @@ export function topOemLinks(products: TmProduct[], limit = 12): EntityLink[] {
 }
 
 export function printerLinksFromNames(allProducts: TmProduct[], names: string[], limit = 16): EntityLink[] {
-  const wanted = new Set(names.map((name) => entitySlug(name)).filter(Boolean));
+  const wanted = new Set(names.map(canonicalPrinterEntitySlug).filter(Boolean));
   if (!wanted.size) return [];
   // The full index populates the lookup. Resolve an OKI card by its own
   // models instead of scanning every printer for each product detail.
