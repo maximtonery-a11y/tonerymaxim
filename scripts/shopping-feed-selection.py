@@ -1,5 +1,6 @@
 """Read the paid selection from the same public RSS feed that Merchant Center imports."""
 
+import hashlib
 import json
 import sys
 import xml.etree.ElementTree as ET
@@ -7,7 +8,7 @@ from decimal import Decimal
 from urllib.request import urlopen
 
 
-def selection(xml_data, routing=None):
+def selection(xml_data, routing=None, all_labels=None):
     namespace = '{http://base.google.com/ns/1.0}'
     root = ET.fromstring(xml_data)
     products = {}
@@ -34,6 +35,11 @@ def selection(xml_data, routing=None):
         products[item_id] = label
         if routing is not None:
             routing[item_id] = [field(f'custom_label_{i}') for i in range(1, 5)]
+        if all_labels is not None:
+            labels = [field(f'custom_label_{i}') for i in range(5)]
+            if not all(labels):
+                raise ValueError(f'Missing paid custom label: {item_id}')
+            all_labels[item_id] = labels
     if len(set(products.values())) != 3:
         raise ValueError('The feed does not contain all three paid product groups.')
     return products
@@ -41,10 +47,16 @@ def selection(xml_data, routing=None):
 
 if __name__ == '__main__':
     routing = {}
+    all_labels = {}
     with urlopen('https://www.tonerymaxim.sk/merchant-feed.xml', timeout=30) as response:
-        products = selection(response.read(), routing)
+        xml_data = response.read()
+    products = selection(xml_data, routing, all_labels)
+    print(json.dumps({'feedSHA256': hashlib.sha256(xml_data).hexdigest(), 'paidOffers': len(products)}))
     with open(sys.argv[1], 'x', encoding='utf-8') as output:
         json.dump(products, output)
 
     with open(sys.argv[1] + '.routing.json', 'x', encoding='utf-8') as output:
         json.dump(routing, output)
+
+    with open(sys.argv[1] + '.all-labels.json', 'x', encoding='utf-8') as output:
+        json.dump(all_labels, output)
