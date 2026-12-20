@@ -4,46 +4,15 @@ import type { APIRoute } from "astro";
 import { compactKey, getProductsCache, jsonResponse, normalize } from "../../lib/tm-products-cache.ts";
 import { productPrinterValues } from "../../lib/catalog-query.ts";
 import { consumablePrinterFamilyKey } from "../../lib/printer-model-family.ts";
-import { entitySlug, printerBrandForName, validIndexableProduct } from "../../lib/seo-catalog.ts";
+import { entitySlug, printerBrandForName, SEO_BRANDS, validIndexableProduct } from "../../lib/seo-catalog.ts";
 import { matchingPrinterName } from "../../lib/printer-name-search.ts";
+import { printerBrandDirectory } from "../../lib/printer-brand-directory.ts";
 
 export const prerender = false;
 
-const BRANDS = [
-  "HP",
-  "Canon",
-  "Brother",
-  "Epson",
-  "Xerox",
-  "Samsung",
-  "Lexmark",
-  "Kyocera",
-  "OKI",
-  "Ricoh",
-  "Konica Minolta",
-  "Utax",
-  "Panasonic",
-  "Toshiba",
-  "Dell",
-];
-
-const BRAND_SLUGS: Record<string, string> = {
-  hp: "HP",
-  canon: "Canon",
-  brother: "Brother",
-  epson: "Epson",
-  xerox: "Xerox",
-  samsung: "Samsung",
-  lexmark: "Lexmark",
-  kyocera: "Kyocera",
-  oki: "OKI",
-  ricoh: "Ricoh",
-  "konica-minolta": "Konica Minolta",
-  utax: "Utax",
-  panasonic: "Panasonic",
-  toshiba: "Toshiba",
-  dell: "Dell",
-};
+// Use the same supported printer identities as the canonical brand pages.
+const BRANDS = SEO_BRANDS.map(brand => brand.name);
+const BRAND_SLUGS: Record<string, string> = Object.fromEntries(SEO_BRANDS.map(brand => [brand.slug, brand.name]));
 
 type PrinterNames = { title: string; aliases?: string[] };
 type PrinterItem = PrinterNames & { brand: string; product_count: number; url: string };
@@ -191,7 +160,7 @@ export const GET: APIRoute = async ({ url }) => {
       brand_slug: brand ? brandSlug(brand) : "",
       query: q,
       total: printers.length,
-      brands: BRANDS.map((item) => ({ title: item, slug: brandSlug(item), url: `/tlaciarne/${brandSlug(item)}` })),
+      brands: printerBrandDirectory(cache.products),
       printers,
     }, 200, "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
   } catch (error: any) {

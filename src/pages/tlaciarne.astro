@@ -10,24 +10,14 @@ import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import mobileLogo from "../assets/tonerymaxim-logo-840.webp";
 import SeoHead from "../components/SeoHead.astro";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
+import { getProductsCache } from "../lib/tm-products-cache";
+import { fallbackPrinterBrands, printerBrandDirectory } from "../lib/printer-brand-directory";
 
 const title = "Vybrať podľa tlačiarne | ToneryMaxim.sk";
 const description = "Vyberte značku a presný model tlačiarne. Zobrazíme vhodné originálne, kompatibilné a renovované tonery, atramenty a optické valce.";
 const SEO_ORIGIN = "https://www.tonerymaxim.sk";
-const brands = [
-  { slug: "hp", name: "HP", logo: "hp" },
-  { slug: "brother", name: "Brother", logo: "brother" },
-  { slug: "canon", name: "Canon", logo: "Canon" },
-  { slug: "epson", name: "Epson", logo: "EPSON" },
-  { slug: "samsung", name: "Samsung", logo: "SAMSUNG" },
-  { slug: "xerox", name: "Xerox", logo: "Xerox" },
-  { slug: "lexmark", name: "Lexmark", logo: "Lexmark" },
-  { slug: "kyocera", name: "Kyocera", logo: "Kyocera" },
-  { slug: "oki", name: "OKI", logo: "OKI" },
-  { slug: "ricoh", name: "Ricoh", logo: "Ricoh" },
-  { slug: "toshiba", name: "Toshiba", logo: "Toshiba" },
-  { slug: "dell", name: "Dell", logo: "Dell" },
-];
+const cache = await getProductsCache().catch(() => null);
+const brands = cache?.products.length ? printerBrandDirectory(cache.products) : fallbackPrinterBrands();
 const jsonLd = [
   organizationJsonLd(SEO_ORIGIN),
   websiteJsonLd(SEO_ORIGIN),
@@ -51,8 +41,8 @@ const jsonLd = [
       itemListElement: brands.map((brand, index) => ({
         "@type": "ListItem",
         position: index + 1,
-        name: brand.name,
-        url: `${SEO_ORIGIN}/tlaciarne/${brand.slug}`,
+        name: brand.title,
+        url: `${SEO_ORIGIN}${brand.url}`,
       })),
     },
   },
@@ -93,8 +83,8 @@ const jsonLd = [
           <h2>Značka tlačiarne</h2>
           <div class="tm-printer-brand-logo-grid" aria-label="Značky tlačiarní">
             {brands.map((brand) => (
-              <a href={`/tlaciarne/${brand.slug}`} class={`tm-printer-brand-logo tm-printer-brand-logo--${brand.slug}`} aria-label={`Vybrať značku ${brand.name}`}>
-                <span>{brand.logo}</span>
+              <a href={brand.url} class={`tm-printer-brand-logo tm-printer-brand-logo--${brand.slug}`} aria-label={brand.hasModels ? `Vybrať značku ${brand.title}` : `Zobraziť náplne pre ${brand.title}`}>
+                <span>{brand.title}</span>
               </a>
             ))}
           </div>
@@ -110,7 +100,7 @@ const jsonLd = [
           <h1>Vybrať podľa tlačiarne</h1>
           <p>Vyberte značku tlačiarne.</p>
           <div class="printer-brand-grid printer-brand-grid--desktop">
-            {brands.map((brand) => <a href={`/tlaciarne/${brand.slug}`}>{brand.name}</a>)}
+            {brands.map((brand) => <a href={brand.url}>{brand.title}</a>)}
           </div>
         </section>
       </main>

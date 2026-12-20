@@ -17,29 +17,8 @@ import { findBrand, printerEntities } from "../../lib/seo-catalog";
 import { canonRegionalPrinterGuides, canonRegionalPrinterPath } from "../../data/canon-regional-printer-guides";
 
 const brandParam = String(Astro.params.brand || "");
-const brandMap: Record<string, string> = {
-  hp: "HP",
-  canon: "Canon",
-  brother: "Brother",
-  epson: "Epson",
-  xerox: "Xerox",
-  samsung: "Samsung",
-  lexmark: "Lexmark",
-  kyocera: "Kyocera",
-  oki: "OKI",
-  ricoh: "Ricoh",
-  "konica-minolta": "Konica Minolta",
-  utax: "Utax",
-  panasonic: "Panasonic",
-  toshiba: "Toshiba",
-  dell: "Dell",
-  philips: "Philips",
-  ibm: "IBM",
-  sharp: "Sharp",
-  pantum: "Pantum",
-};
-const selectedBrand = brandMap[brandParam.toLowerCase()] || brandParam;
 const brand = findBrand(brandParam);
+const selectedBrand = brand?.name || brandParam;
 const notFound = !brand;
 if (notFound) {
   Astro.response.status = 404;
