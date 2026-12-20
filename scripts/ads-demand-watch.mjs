@@ -1,4 +1,5 @@
 import {pathToFileURL} from 'node:url';
+import {pilotFamilies} from './shopping-oem-pilot.mjs';
 
 const account = 'customers/6100997864';
 const channels = new Map([['24546801525', 'SEARCH'], ['24552695450', 'SHOPPING']]);
@@ -23,7 +24,7 @@ export async function reviewDemand(search, request) {
   const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Bratislava'}).format(new Date());
   const previous = new Date(Date.parse(day + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
   const termsQuery = period => `SELECT campaign.id, campaign.advertising_channel_type,
-    ad_group.resource_name, search_term_view.search_term, metrics.impressions, metrics.conversions
+    ad_group.resource_name, ad_group.name, search_term_view.search_term, metrics.impressions, metrics.conversions
     FROM search_term_view WHERE campaign.id IN (${campaignIds})
     AND campaign.status = 'ENABLED' AND ad_group.status = 'ENABLED'
     AND segments.date ${period} AND metrics.impressions > 0`;
@@ -35,7 +36,7 @@ export async function reviewDemand(search, request) {
     const term = row.searchTermView?.searchTerm;
     if (!channel || row.campaign?.advertisingChannelType !== channel || !term ||
         !/^customers\/6100997864\/adGroups\/\d+$/.test(group) ||
-        (channel === 'SHOPPING' && group !== shoppingGroup)) continue;
+        (channel === 'SHOPPING' && group !== shoppingGroup && !pilotFamilies.some(f=>f.name===row.adGroup?.name))) continue;
     const norm = normalize(term);
     if (!hardwareOnly(norm)) continue;
     if (Number(row.metrics?.conversions) > 0) converted.add(norm);

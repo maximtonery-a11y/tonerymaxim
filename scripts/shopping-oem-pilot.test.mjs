@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, allocatePilot, buildPilot} from './shopping-oem-pilot.mjs';
+import {paths,checkTree} from './shopping-split.mjs';
+const main='customers/6100997864/adGroups/203891792393';
+const rows=ops=>ops.map(op=>op.adGroupCriterionOperation.create);
+function tree(group, path){let n=-1;return rows(treeOps(group,path,()=>n--))}
+function matches(path,labels,leaves){
+ for(let i=0;i<path.length-1;i++){
+  const [dimension,value]=path[i].split(':');
+  if(value){if(labels[dimension]!==value)return false;}
+  else {
+   const alternatives=leaves.filter(p=>p.slice(0,i).join('|')===path.slice(0,i).join('|')&&typeof p[i]==='string')
+    .map(p=>p[i].split(':')).filter(([dim,val])=>dim===dimension&&val).map(([,val])=>val);
+   if(alternatives.includes(labels[dimension]))return false;
+  }
+ }
+ return true;
+}
+test('four disjoint OEM groups preserve the original eligible selection, excluding ink split and organic-only',()=>{
+ for(const index of [-1,0,1,2])verifyPilotTree(tree(main,pilotPaths(index)),index);
+ for(const label of [...pilotFamilies.flatMap(f=>f.labels),'oem-crg064','']){
+  for(const kind of ['toner','ink'])for(const segment of ['ads-set','ads-premium','ads-standard','organic-only','']){
+   for(const shipping of ['paid-shipping','free-shipping']){
+    const labels={1:kind,2:segment,3:label,4:shipping};
+    const old=paths(false).filter(p=>matches(p,labels,paths(false)));
+    assert.equal(old.length,1);
+    const groups=[-1,0,1,2].filter(i=>{
+     const leaves=pilotPaths(i), found=leaves.filter(p=>matches(p,labels,leaves));
+     assert.equal(found.length,1);
+     return found[0].at(-1);
+    });
+    const target=pilotFamilies.findIndex(f=>f.labels.includes(label));
+    assert.deepEqual(groups,old[0].at(-1)?[target]:[],JSON.stringify(labels));
+   }
+  }
+ }
+});
+test('explicit CRG queries are excluded in all other groups, not own; bare numbers are exact only',()=>{
+ for(let i=0;i<pilotFamilies.length;i++)for(const c of pilotFamilies[i].codes){
+  for(const j of [-1,0,1,2]){
+   const negatives=routingNegatives(j);
+   for(const text of ['crg'+c,'crg '+c])assert.equal(negatives.some(k=>k.text===text&&k.matchType==='PHRASE'),i!==j);
+   assert.equal(negatives.some(k=>k.text==='canon '+c&&k.matchType==='EXACT'),i!==j);
+   assert.ok(negatives.every(k=>k.matchType!=='PHRASE'||k.text.startsWith('crg')));
+  }
+ }
+});
+test('allocation includes every selected offer once and rejects drift',()=>{
+ const products=[
+  ['other','toner','ads-standard','oem-tn2421','paid-shipping'],
+  ['075','toner','ads-set','oem-crg075','free-shipping'],
+  ['075h','toner','ads-premium','oem-crg075h','free-shipping'],
+  ['729','toner','ads-set','oem-crg729','free-shipping'],
+  ['731','toner','ads-set','oem-crg731','free-shipping'],
+  ['ink','ink','ads-set','oem-pgi580','paid-shipping'],
+ ].map(([itemId,customAttribute1,customAttribute2,customAttribute3,customAttribute4])=>({shoppingProduct:{itemId,customAttribute1,customAttribute2,customAttribute3,customAttribute4}}));
+ const expected=Object.fromEntries(products.map(({shoppingProduct:p})=>[p.itemId,p.customAttribute2]));
+ assert.deepEqual(allocatePilot(products,expected),{main:5,ink:1,other:1,pilot:[2,1,1]});
+ assert.throws(()=>allocatePilot([...products,products[0]],expected));
+ assert.throws(()=>allocatePilot(products.slice(0,-1),expected));
+});
+test('atomic plan only modifies approved main ad groups, copies exclusions and replaces original tree',()=>{
+ const before=tree(main,paths(false)),keywords=[{text:'kupit tlaciaren',matchType:'EXACT'}];
+ checkTree(before,false);
+ const ops=buildPilot(before,keywords);
+ assert.equal(ops.filter(op=>op.adGroupOperation).length,3);
+ assert.equal(ops.filter(op=>op.adGroupAdOperation).length,3);
+ assert.ok(ops.every(op=>['adGroupOperation','adGroupAdOperation','adGroupCriterionOperation'].includes(Object.keys(op)[0])));
+ assert.deepEqual(ops.filter(op=>op.adGroupCriterionOperation?.remove).map(op=>op.adGroupCriterionOperation.remove),[before[0].resourceName]);
+ const groupIds=ops.filter(op=>op.adGroupOperation).map(op=>op.adGroupOperation.create);
+ for(const [index,g] of groupIds.entries()){
+  assert.equal(g.campaign,'customers/6100997864/campaigns/24552695450');
+  assert.equal(g.cpcBidMicros,'300000');
+  const criteria=ops.flatMap(op=>op.adGroupCriterionOperation?.create?[op.adGroupCriterionOperation.create]:[]).filter(c=>c.adGroup===g.resourceName);
+  verifyPilotTree(criteria.filter(c=>c.listingGroup),index);
+  assert.ok(criteria.some(c=>c.keyword?.text===keywords[0].text&&c.negative));
+ }
+ const root=ops.flatMap(op=>op.adGroupCriterionOperation?.create?[op.adGroupCriterionOperation.create]:[]).filter(c=>c.adGroup===main&&c.listingGroup);
+ verifyPilotTree(root,-1);
+ assert.throws(()=>buildPilot(before,routingNegatives(-1)));
+ assert.throws(()=>verifyPilotTree(root.slice(0,-1),-1));
+});

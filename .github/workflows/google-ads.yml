@@ -3,7 +3,7 @@ name: Google Ads connection
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/google-ads.yml', 'scripts/shopping-label-groups.mjs', 'scripts/*search*catalog*.mjs', 'scripts/search-feed-keywords.py', 'scripts/ads-demand-watch.mjs']
+    paths: ['.github/workflows/google-ads.yml', 'scripts/shopping-label-groups.mjs', 'scripts/shopping-oem-pilot.mjs', 'scripts/*search*catalog*.mjs', 'scripts/search-feed-keywords.py', 'scripts/ads-demand-watch.mjs']
   workflow_dispatch:
     inputs:
       mode:
@@ -11,7 +11,7 @@ on:
         required: true
         default: verify
         type: choice
-        options: [verify, preview, activate, split-paused, search-preview, search-activate, search-pause, demand-activate]
+        options: [verify, preview, activate, split-paused, oem-activate, oem-rollback, search-preview, search-activate, search-pause, demand-activate]
   schedule:
     - cron: '17,47 * * * *'
     - cron: '7,37 * * * *'
@@ -32,10 +32,15 @@ jobs:
     permissions:
       actions: write
     env:
+      OEM_PILOT: ${{ startsWith(github.event.head_commit.message, 'Shopping OEM pilot:') }}
       SPLIT: ${{ startsWith(github.event.head_commit.message, 'Rozdeliť pozastavené Nákupy SK 8+2') }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - run: |
+          if [[ "$OEM_PILOT" == "true" ]]; then
+            gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=oem-activate
+            exit 0
+          fi
           if [[ "$SPLIT" == "true" ]]; then
             gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=split-paused
             exit 0
@@ -59,6 +64,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Test Shopping automation before making changes
+        if: env.DEMAND_WATCH != 'true' && env.SEARCH_MODE == '' && env.SHOPPING_MODE != 'verify'
+        run: node --test scripts/shopping-label-groups.test.mjs scripts/shopping-oem-pilot.test.mjs
       - name: Read current public Shopping selection
         if: env.DEMAND_WATCH != 'true' && env.SEARCH_MODE == '' && env.SHOPPING_MODE != 'verify'
         run: python3 scripts/shopping-feed-selection.py "$RUNNER_TEMP/paid-selection.json"
