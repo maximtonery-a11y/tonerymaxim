@@ -16,6 +16,7 @@ export type AdviceArticle = {
     paragraphs: string[];
     bullets?: string[];
     steps?: string[];
+    links?: Array<{ href: string; label: string }>;
     note?: string;
   }>;
   faq: Array<{ question: string; answer: string }>;
