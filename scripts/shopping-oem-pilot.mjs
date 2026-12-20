@@ -80,7 +80,28 @@ export function verifyPilotTree(rows,index){
  }
  require(stable(leaves)===stable(pilotPaths(index)),'Wrong OEM allocation');
 }
+export function describeAllocationDrift(products,expected){
+ const observed=new Set(),counts={duplicate:0,extra:0,label2:0,material:0,shipping:0,missing:0},examples=[];
+ const record=(reason,id,actual,wanted)=>{
+  counts[reason]++;
+  if(examples.length<24)examples.push({reason,id,actual,expected:wanted});
+ };
+ for(const {shoppingProduct:p} of products){
+  const id=p.itemId;
+  if(observed.has(id)) record('duplicate',id);
+  observed.add(id);
+  if(!Object.hasOwn(expected,id)) record('extra',id,p.customAttribute2);
+  else if(expected[id]!==p.customAttribute2)record('label2',id,p.customAttribute2,expected[id]);
+  if(!['ink','toner'].includes(p.customAttribute1))record('material',id,p.customAttribute1);
+  if(!['paid-shipping','free-shipping'].includes(p.customAttribute4))record('shipping',id,p.customAttribute4);
+ }
+ for(const id of Object.keys(expected))if(!observed.has(id))record('missing',id,undefined,expected[id]);
+ return {expectedOffers:Object.keys(expected).length,adsRows:products.length,adsUnique:observed.size,counts,examples};
+}
 export function allocatePilot(products,expected){
+ // The same strict safety invariant as the original allocation, now with actionable product-ID diagnostics.
+ const drift=describeAllocationDrift(products,expected);
+ require(Object.values(drift.counts).every(n=>n===0),'Shopping XML/Ads attribute mismatch; no write: '+JSON.stringify(drift));
  const base=allocation(products,expected),counts=[0,0,0,0];
  for(const {shoppingProduct:p} of products){
   if(p.customAttribute2==='ads-set'&&p.customAttribute1==='ink'&&p.customAttribute4==='paid-shipping')continue;
