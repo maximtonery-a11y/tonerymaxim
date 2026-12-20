@@ -2,7 +2,7 @@
 export const prerender = false;
 
 import { compatibleCatalogService, modelServiceSummary } from "../../../lib/catalog-service-evidence";
-import { webModelDescription } from "../../../lib/web-discovery-snippet";
+import { webModelDescription, webModelTitle } from "../../../lib/web-discovery-snippet";
 import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
 import { printerCapacityAdvice } from "../../../lib/printer-capacity-advice";
 import { parsePageYieldValue } from "../../../lib/ai-page-yield";
@@ -210,8 +210,6 @@ const baseOems = printer ? uniqueText(baseProducts.flatMap((product) => brandOem
 const oemText = naturalList(baseOems.length ? baseOems : tonerOems);
 const metaOems = (baseOems.length ? baseOems : tonerOems).slice(0, 4);
 const metaOemText = naturalList(metaOems);
-const printerTitleBase = metaOemText ? `${pageHeading} – ${brandName} ${metaOemText}` : pageHeading;
-const printerTitle = `${printerTitleBase.length > 68 ? pageHeading : printerTitleBase} | ToneryMaxim.sk`;
 modelDescription = inkBased
   ? `Atramentové náplne pre ${printerName}${metaOemText ? `: ${brandName} ${metaOemText}` : ""}. ${typeSummary.charAt(0).toUpperCase()}${typeSummary.slice(1)} varianty, aktuálne ceny a dostupnosť.`
   : laserBased
@@ -563,6 +561,9 @@ const compatibleSnippetKind = compatibleForSnippet.some(product => snippetProduc
   : compatibleForSnippet.some(product => snippetProductKind(product) === "ink") ? "ink" : "other";
 const snippetCodes = oemsFor(compatibleForSnippet.filter(product => compatibleSnippetKind === "other"
   || snippetProductKind(product) === compatibleSnippetKind), 4);
+const titleCompatibleCodes = (laserBased && compatibleSnippetKind === "toner") || (inkBased && compatibleSnippetKind === "ink")
+  ? snippetCodes : [];
+const printerTitle = webModelTitle(pageHeading, titleCompatibleCodes.length ? titleCompatibleCodes : metaOems, metaOems);
 const discoveryDescription = notFound ? modelDescription
   : webModelDescription(modelDescription, printerName, compatibleSnippetKind, snippetCodes, compatibleForSnippet.length > 0);
 const lowerLinkGroups = [
