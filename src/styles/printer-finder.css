@@ -677,6 +677,7 @@
   .tm-printer-brand-logo {
     display:grid; place-items:center; min-height:68px; color:#073454; text-decoration:none;
     font-weight:800; letter-spacing:-.5px; font-size:clamp(14px,4vw,18px);
+    text-align:center; padding:8px; overflow-wrap:anywhere;
   }
   .tm-printer-brand-logo--samsung { color:#164193; }
   .tm-printer-brand-logo--lexmark { color:#00794d; }

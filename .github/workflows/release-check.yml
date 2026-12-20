@@ -85,6 +85,9 @@ jobs:
         timeout-minutes: 2
         run: |
           node --input-type=module -e 'import {access} from "node:fs/promises"; const p=await import(process.env.RUNNER_TEMP+"/tm-browser/node_modules/playwright/index.mjs"); for(const name of ["chromium","webkit","firefox"]) {const executable=p[name].executablePath(); await access(executable); console.log(name, executable);}'
+      - name: Complete responsive printer brand directory
+        timeout-minutes: 4
+        run: HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 210s node scripts/printer-brand-directory-browser-smoke.mjs
       - name: Responsive toner-care shopping journey
         timeout-minutes: 4
         run: |
