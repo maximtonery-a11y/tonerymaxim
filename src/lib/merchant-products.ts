@@ -1,3 +1,4 @@
+import { requiresExactCanonPackageMpn } from "./verified-catalog-corrections.ts";
 import type { TmProduct } from "./tm-products-cache.ts";
 import { compactKey, stripHtml } from "./tm-products-cache.ts";
 import { cleanGtin, cleanMpn, cleanProductBrand } from "./product-identifiers.ts";
@@ -329,6 +330,7 @@ function catalogPackTitle(product: TmProduct): string {
 
 function merchantColor(product: TmProduct): string {
   const name = String(product.name || "");
+  if (product.product_type_key === "compatible" && /\bfoto\s+čierna\b/iu.test(name)) return "foto čierna";
   if (product.product_type_key === "renovated" && isSearchPack(product)) {
     const listedColors = name.split(/\s+/).find((token) => token === "CMYK" ||
       (token.includes("+") && token.split("+").every((color) => /^(?:\d+[×x])?(?:BK|MBK|PBK|PB|GY|CMYK|CMY|[CMYK])$/u.test(color))));
@@ -401,12 +403,13 @@ function identifiers(product: TmProduct, type: MerchantProductType) {
   const gtin = cleanGtin(product.gtin || product.global_unique_id);
   // Katalóg má výrobné označenie originálu v názve produktu aj v prípadoch,
   // keď WooCommerce samostatné pole MPN neposlal.
-  const mpn = cleanMpn(product.mpn) || originalMpnFromName(product, rawBrand);
+  const unresolvedPack = requiresExactCanonPackageMpn(product);
+  const mpn = cleanMpn(product.mpn) || (unresolvedPack ? "" : originalMpnFromName(product, rawBrand));
   return {
     brand,
     gtin,
     mpn,
-    identifierExists: Boolean(gtin || (brand && mpn)),
+    identifierExists: Boolean(gtin || (brand && mpn) || unresolvedPack),
   };
 }
 

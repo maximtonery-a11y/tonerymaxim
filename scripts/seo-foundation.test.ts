@@ -506,3 +506,23 @@ test("živá AI rešpektuje produkčný timeout a má bezpečný horný limit", 
   const ai = read("src/lib/openai-sales-assistant.ts");
   assert.match(ai, /OPENAI_TIMEOUT_MS", 12_000, 1_500, 15_000/);
 });
+
+// Audited historical URLs must resolve only to the same catalogue entity.
+import { findPrinterEntity, verifiedHistoricalPrinterPath, VERIFIED_HISTORICAL_PRINTER_ALIASES } from "../src/lib/seo-catalog.ts";
+test("26 verified historical printer aliases preserve the exact target and are not blanket variant redirects", () => {
+  assert.equal(Object.keys(VERIFIED_HISTORICAL_PRINTER_ALIASES).length, 26);
+  for (const [path, target] of Object.entries(VERIFIED_HISTORICAL_PRINTER_ALIASES)) {
+    const [brand, model] = path.split("/");
+    const name = target.replace(/-/g," ");
+    const items = [{ id: 1, slug: "verified-test-toner", name: `${brand} AB123 kompatibilný toner`, product_brand: brand, price: 20, compatible_printers: [name], product_type_key: "compatible" }] as any[];
+    const source = findPrinterEntity(items,brand,model);
+    assert.equal(verifiedHistoricalPrinterPath(items,brand,model,source),`/tlaciarne/${brand}/${target}`,path);
+    assert.equal(verifiedHistoricalPrinterPath([],brand,model,null),null,path);
+    assert.equal(verifiedHistoricalPrinterPath(items,brand,model+"e",null),null,path);
+    assert.equal(verifiedHistoricalPrinterPath(items,brand,target,null),null,path);
+    const differing = { ...findPrinterEntity(items,brand,target)!, products:[{ ...items[0], id:2 }] };
+    assert.equal(verifiedHistoricalPrinterPath(items,brand,model,differing),null,path);
+  }
+  const route=read("src/pages/tlaciarne/[brand]/[model].astro");
+  assert.match(route,/Astro\.redirect\(recoveredPath \+ Astro\.url\.search, 301\)/);
+});

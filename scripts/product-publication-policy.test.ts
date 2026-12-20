@@ -69,3 +69,53 @@ test("Merchant uses confirmed canonical Konica Minolta brand without altering or
   assert.equal(offer.brand,"Konica Minolta");
   assert.equal(offer.mpn,"A7970Y1");
 });
+
+import { applyVerifiedCatalogCorrections, VERIFIED_CANON_PACKAGE_MPNS, VERIFIED_OKI_PHOTOS } from "../src/lib/verified-catalog-corrections.ts";
+import { buildMerchantFeed } from "../src/lib/merchant-feed.ts";
+import { productJsonLd } from "../src/lib/seo.ts";
+import { existsSync } from "node:fs";
+const auditedConfig = {origin:"https://www.tonerymaxim.sk",minimumProducts:1,shippingPrice:3.9,freeShippingFrom:29,minHandlingTime:0,maxHandlingTime:1,minTransitTime:1,maxTransitTime:2};
+test("verified Canon retail MPN is identical in Product JSON-LD, AI XML and Merchant and never overwrites a different supplier variant", () => {
+  assert.equal(Object.keys(VERIFIED_CANON_PACKAGE_MPNS).length,36);
+  for(const [id,rec] of Object.entries(VERIFIED_CANON_PACKAGE_MPNS)) {
+    const item=product({id:Number(id),sku:rec.sku,name:rec.name,slug:`original-${id}`,product_brand:"Canon",product_type_key:"original",mpn:undefined});
+    const fixed=applyVerifiedCatalogCorrections(item);
+    assert.equal(fixed.mpn,rec.mpn,rec.name);
+    assert.equal(fixed.price,item.price);
+    assert.equal(fixed.stock_quantity,item.stock_quantity);
+    assert.equal(productJsonLd(auditedConfig.origin,fixed).mpn,rec.mpn);
+    assert.match(buildAiProductFeed([fixed],"2026-12-20"),new RegExp(`<g:mpn>${rec.mpn}</g:mpn>`));
+    assert.match(buildMerchantFeed([fixed],"2026-12-20",auditedConfig).xml,new RegExp(`<g:mpn>${rec.mpn}</g:mpn>`));
+    for (const changed of [{sku:"other"},{name:rec.name+" (2 ks)"},{product_type_key:"compatible"},{product_brand:"ORINK"}]) {
+      const other={...item,...changed}; assert.strictEqual(applyVerifiedCatalogCorrections(other),other);
+    }
+    const authoritative={...item,mpn:"NEW-EXACT-MPN"};assert.strictEqual(applyVerifiedCatalogCorrections(authoritative),authoritative);
+  }
+});
+test("original Merchant titles retain Canon cartridge sizes and package quantities, and compatible photo black retains exact name",()=>{
+  const rows=[36908,36909,37088,37104,37119,54551].map(id=>{
+    const rec=VERIFIED_CANON_PACKAGE_MPNS[String(id)];return applyVerifiedCatalogCorrections(product({id,sku:rec.sku,name:rec.name,slug:`canon-${id}`,product_brand:"Canon",product_type_key:"original"}));
+  });
+  const xml=buildMerchantFeed(rows,"2026-12-20",auditedConfig).xml;
+  for(const row of rows) assert.ok(xml.includes(`<g:title>${row.name}</g:title>`),row.name);
+  const epson=product({id:36604,sku:"547",name:"Epson 26XL (T2631, C13T26314010) foto čierna kompatibilná atramentová náplň",slug:"epson-photo-black",product_brand:"Epson",color:"Čierna",price:2.6});
+  const e=buildMerchantFeed([epson],"2026-12-20",auditedConfig).xml;assert.match(e,/<g:title>[^<]*T2631[^<]*C13T26314010[^<]*foto čierna[^<]*<\/g:title>/i);assert.match(e,/<g:color>foto čierna<\/g:color>/);
+});
+test("four supplier photos replace only the known obsolete exact OKI originals, with safe fallback for a new Woo image",()=>{
+  for(const [id,rec] of Object.entries(VERIFIED_OKI_PHOTOS)){
+    const row=product({id:Number(id),sku:rec.sku,name:rec.name,slug:`oki-${id}`,product_brand:"OKI",product_type_key:"original",image:rec.old,images:[rec.old]});
+    const fixed=applyVerifiedCatalogCorrections(row);assert.equal(fixed.image,rec.image);assert.deepEqual(fixed.images,[rec.image]);assert.equal(fixed.price,row.price);
+    assert.ok(existsSync(`public${new URL(rec.image).pathname}`));
+    assert.ok(buildAiProductFeed([fixed],"2026-12-20").includes(rec.image));assert.ok(buildMerchantFeed([fixed],"2026-12-20",auditedConfig).xml.includes(rec.image));
+    const next={...row,image:"https://example.com/new.jpg"};assert.strictEqual(applyVerifiedCatalogCorrections(next),next);
+    const other={...row,sku:"different"};assert.strictEqual(applyVerifiedCatalogCorrections(other),other);
+  }
+});
+
+test("unverified Canon pack reference is not replaced with the single cartridge MPN",()=> {
+  const row=product({id:37181,sku:"055275",name:"Canon PGI-2500XLBK čierne originálne atramentové náplne (2 ks)",slug:"canon-pack",product_brand:"Canon",product_type_key:"original",mpn:undefined});
+  const [offer]=buildMerchantProducts([applyVerifiedCatalogCorrections(row)],auditedConfig.origin);
+  assert.equal(offer.mpn,""); assert.equal(offer.identifierExists,true);
+  assert.equal(buildMerchantProducts([{...row,mpn:"9254B011"}],auditedConfig.origin)[0].mpn,"9254B011");
+  assert.ok(buildMerchantFeed([row],"2026-12-20",auditedConfig).xml.includes(row.name));
+});
