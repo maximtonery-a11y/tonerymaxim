@@ -62,3 +62,42 @@ export function shoppingDescription(description: string, primary: string): strin
   return primary && !text.toUpperCase().includes(primary.toUpperCase())
     ? `Kód náplne: ${primary}. ${text}` : text;
 }
+
+/**
+ * Final Shopping presentation only, after both the standard formatter and
+ * the reviewed creative override. Retain the non-OEM qualifier required by
+ * Google, then move the actual reference ahead of generic product words.
+ * Never invent a reference, quantity, manufacturer or variant.
+ */
+export function frontloadShoppingTitle(title: string, verifiedManufacturer = ""): string {
+  const match = title.match(/^(Kompatibiln[ýáé]|Renovovan[ýáé])\s+(?:(.+?)\s+)?pre\s+(.+)$/u);
+  if (!match) return title;
+  const [, qualifier, kind = "", right] = match;
+  const brandMatch = right.match(/^(Konica Minolta|Hewlett Packard|HP|Canon|Brother|Epson|Xerox|Samsung|Lexmark|Kyocera|OKI|Ricoh|Dell|Utax|Toshiba|Panasonic|Sharp|Pantum|Dymo|IBM|Develop|Minolta|Philips|STAR|Seikosha|Selex|Olivetti|Citizen|Fujitsu|Casio)\s+(.+)$/iu);
+  if (!brandMatch) return title;
+  const [, brand, body] = brandMatch;
+  // Match a leading catalogue reference, including combined codes, spaces
+  // around slashes, Canon C-EXV numbers and the displayed numerical alias.
+  // Non-reference names (e.g. Universal Ink) are intentionally left alone.
+  const referenceMatch = body.match(/^((?:(?:C[- ]?EXV|No\.?|Phaser|WorkCentre|AcuLaser|magicolor)\s+)?(?=[A-Z0-9._/+×–-]*\d)[A-Z0-9][A-Z0-9._/+×–-]*(?:\s*\/\s*(?:(?:Phaser|WorkCentre)\s+)?(?=[A-Z0-9._/+×–-]*\d)[A-Z0-9][A-Z0-9._/+×–-]*)*(?:\s+\((?=[A-Z0-9._/+×–-]*\d)[A-Z0-9][A-Z0-9._/+×–-]*\))?)(?=\s|$|,)(.*)$/iu);
+  if (!referenceMatch) return title;
+  const [, reference, remainder] = referenceMatch;
+  const tail = remainder.trim().replace(/^(?:[–—-]|,)\s*/, "");
+  const lead = `${qualifier} ${reference} pre ${brand}`;
+  // A curated "sada pre ... – 4 tonery" already contains the number and
+  // the specific contents. Keep both; do not infer a count from CMYK.
+  const joiner = kind === "sada" && /^\d+\s/u.test(tail) ? ", " : " ";
+  const details = kind && tail ? kind + joiner + tail : kind || tail;
+  const candidate = details ? `${lead} – ${details}` : lead;
+  // Use a compact separator instead of cutting off the last variant.
+  const compact = [lead, kind, tail].filter(Boolean).join(" ");
+  const formatted = candidate.length <= 150 ? candidate : compact.length <= 150 ? compact : title;
+  // Only a genuinely verified third-party maker supplied by the existing
+  // publication policy may be named. Never use the printer brand as the maker.
+  const maker = verifiedManufacturer.replace(/\s+/g, " ").trim();
+  if (maker && !formatted.toLocaleLowerCase("sk").includes(maker.toLocaleLowerCase("sk"))) {
+    const branded = `${formatted} – ${maker}`;
+    if (branded.length <= 150) return branded;
+  }
+  return formatted;
+}
