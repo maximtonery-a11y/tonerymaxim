@@ -1,0 +1,107 @@
+import { SEARCH_MODEL_PRIORITY } from '../data/search-model-priority.ts';
+import { hpPlusModels } from './hp-plus.ts';
+import { supplierCurrentChipGuarantee } from './product-chip.ts';
+import { SEO_SITE_SUFFIX } from './seo-snippet.ts';
+import { printerBrandForName } from './seo-catalog.ts';
+import type { TmProduct } from './tm-products-cache.ts';
+
+const LIMIT = 158;
+const key = (value: string) => value.toLocaleLowerCase('sk').normalize('NFD').replace(/[^a-z0-9]/g, '');
+const clean = (value: unknown) => String(value ?? '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const sentence = (value: string) => value ? value.replace(/[.,;:]+$/, '') + '.' : '';
+const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
+const fits = (value: string) => value.length <= LIMIT;
+
+// The two directly reproduced AI discovery failures are prioritized for their
+// existing compatible products, then the observed model-demand ordering.
+// Neither list can add a model to a product.
+const benchmark = ['brotherdcpl2532dw', 'canonisensysmf667cdw'];
+const rank = new Map<string, number>();
+for (const model of [...benchmark, ...SEARCH_MODEL_PRIORITY]) {
+  if (!rank.has(model)) rank.set(model, rank.size);
+}
+
+export function discoveryPrinterNames(product: TmProduct): string[] {
+  const excluded = new Set(hpPlusModels(product).map(key));
+  const names = new Map<string, string>();
+  for (const raw of Array.isArray(product.compatible_printers) ? product.compatible_printers : []) {
+    const model = clean(raw);
+    if (!/\d/.test(model) || !printerBrandForName(model) || excluded.has(key(model.split(' ').at(-1) || ''))) continue;
+    if (!names.has(key(model))) names.set(key(model), model);
+  }
+  return [...names.values()].sort((a, b) => {
+    const series = (x: string) => /\b(?:series|séria|rad)\b/i.test(x) ? 1 : 0;
+    return series(a) - series(b) || (rank.get(key(a)) ?? rank.size) - (rank.get(key(b)) ?? rank.size);
+  });
+}
+
+// Keep exact assigned model labels; only omit a repeated printer brand or
+// series prefix already present in the same sentence, never change a code.
+function modelClause(core: string, names: string[]) {
+  if (!names.length) return '';
+  const firstBrand = printerBrandForName(names[0]);
+  const omitBrand = firstBrand && core.toLocaleLowerCase('sk').startsWith(firstBrand.name.toLocaleLowerCase('sk') + ' ');
+  const firstPrefix = names[0].slice(0, names[0].lastIndexOf(' ') + 1);
+  const sharedPrefix = firstPrefix && names.every(name => name.slice(0, name.lastIndexOf(' ') + 1) === firstPrefix);
+  const labels = names.map((name, i) => {
+    if (i > 0 && sharedPrefix) return name.slice(firstPrefix.length);
+    return omitBrand && name.toLocaleLowerCase('sk').startsWith(firstBrand!.name.toLocaleLowerCase('sk') + ' ')
+      ? name.slice(firstBrand!.name.length + 1) : name;
+  });
+  return sentence('Pre ' + labels.join(', '));
+}
+
+function simpleCapacity(product: TmProduct): string {
+  // Avoid a total/single-cartridge yield claim on multipacks and mixed sets.
+  if (/\b(?:sada|sady|multipack|dualpack|[2-9]\s*[x×])\b|\b[2-9]\s*ks\b|CMYK/i.test(clean(product.name))) return '';
+  const raw = clean(product.page_yield || product.capacity);
+  return /^\d[\d\s.,]*(?:strán|strany|ml)\.?$/iu.test(raw) ? sentence(raw) : '';
+}
+
+/** Web head only. Preserve existing catalogue SEO used by Merchant and Product JSON-LD. */
+export function webProductDescription(product: TmProduct, base: { title: string; description: string }): string {
+  if (product.product_type_key !== 'compatible') return base.description;
+  const rawName = clean(product.name);
+  const identity = rawName.length <= 65 && /kompatibiln/i.test(rawName) ? rawName : clean(base.title).replace(SEO_SITE_SUFFIX, '');
+  const core = sentence(identity);
+  if (!core || !/kompatibiln/i.test(core)) return base.description;
+  const chip = supplierCurrentChipGuarantee(product) ? 'Dodávateľ garantuje aktuálny čip.' : '';
+  const support = chip ? 'Pomoc aj po nákupe.' : 'Pomoc aj po nákupe, online reklamácia.';
+  const reply = 'Odpoveď e-mailom do 24 h.';
+  const names = discoveryPrinterNames(product);
+  let selected: string[] = [];
+  for (const name of names) {
+    if (selected.length >= 2) break;
+    const candidate = [...selected, name];
+    if (fits(join(core, modelClause(core, candidate), chip, support))) selected = candidate;
+  }
+  let description = join(core, modelClause(core, selected), chip, support);
+  if (!fits(description)) return base.description;
+  for (const fact of [reply, simpleCapacity(product), chip ? 'Online reklamácia.' : '']) {
+    const candidate = join(description, fact);
+    if (fact && fits(candidate)) description = candidate;
+  }
+  return description;
+}
+
+type ModelKind = 'toner' | 'ink' | 'other';
+/** The caller provides compatible-only, kind-specific codes actually on this model page. */
+export function webModelDescription(fallback: string, printer: string, kind: ModelKind, compatibleCodes: string[], hasCompatible: boolean): string {
+  if (!hasCompatible || !clean(printer)) return fallback;
+  const prefix = kind === 'toner' ? 'Kompatibilné tonery' : kind === 'ink' ? 'Kompatibilné atramentové náplne' : 'Kompatibilný spotrebný materiál';
+  const base = prefix + ' pre ' + clean(printer);
+  const service = kind === 'toner' ? 'Pomoc pri nerozpoznaní tonera, online reklamácia.' : 'Odborná pomoc aj po nákupe, online reklamácia.';
+  const reply = 'Odpoveď e-mailom do 24 h.';
+  const codes: string[] = [];
+  for (const value of compatibleCodes.slice(0, 4)) {
+    const code = clean(value);
+    if (!code || codes.includes(code)) continue;
+    const candidate = [...codes, code];
+    if (fits(join(sentence(base + ': ' + candidate.join(', ')), service, reply))) codes.push(code);
+  }
+  const identity = sentence(base + (codes.length ? ': ' + codes.join(', ') : ''));
+  const complete = join(identity, service, reply);
+  if (fits(complete)) return complete;
+  const short = join(identity, 'Odborná pomoc, online reklamácia.');
+  return fits(short) ? short : fallback;
+}

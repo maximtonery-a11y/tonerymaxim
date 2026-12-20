@@ -12,7 +12,9 @@ const serviceEvidence = compatibleCatalogService(products, "toner");
 
 <SeoCatalogPage
   title="Kompatibilné tonery do tlačiarní | ToneryMaxim.sk"
-  description="Kompatibilné tonery pre HP, Brother, Canon, Epson, Xerox a ďalšie tlačiarne. Aktuálne ceny, skladová dostupnosť a overené modely tlačiarní."
+  description={serviceEvidence
+    ? "Kompatibilné tonery pre firmy aj domácnosti. Pomoc pri výbere aj po nákupe, online reklamácia, odpoveď e-mailom do 24 h. DPD a GLS boxy."
+    : "Kompatibilné tonery pre HP, Brother, Canon, Epson, Xerox a ďalšie tlačiarne. Aktuálne ceny, skladová dostupnosť a overené modely tlačiarní."}
   canonicalPath="/kompatibilne-tonery"
   eyebrow="Cenovo výhodná alternatíva"
   heading="Kompatibilné tonery"

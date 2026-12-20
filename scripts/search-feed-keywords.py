@@ -16,6 +16,37 @@ BRANDS = re.compile(r'\b(Brother|Canon|Epson|HP|Konica Minolta|Dell|Kyocera|Lexm
 PRODUCT = re.compile(r'https://www\.tonerymaxim\.sk/produkt/[a-zA-Z0-9%-]+/?$')
 
 
+def leading_reference(item, brand, title):
+    """Recover the former Search reference when the title puts it before the brand."""
+    formats = {
+        'OKI': r'\d{8}',
+        'Ricoh': r'\d{6}',
+        'Konica Minolta': r'\d{7}',
+        'Canon': r'C-EXV \d+',
+        'Lexmark': r'\d{3}',
+        'Xerox': r'(?:Phaser|WorkCentre) \d{4}(?: / (?:WorkCentre )?\d{4})*',
+    }
+    if brand not in formats:
+        return None
+    match = re.match(r'^(?:Kompatibiln[ýáé]|Renovovan[ýáé]) (' + formats[brand] +
+                     r') pre ' + re.escape(brand) + r' – ', title)
+    if not match:
+        return None
+
+    reference = match[1]
+    description = item.findtext(G + 'description', '')
+    if brand == 'Xerox':
+        # Preserve the first model used by the legacy brand-first titles.
+        model = reference.split()[1]
+        if re.search(r'\bXerox (?:Phaser|WorkCentre) ' + model + r'(?:[A-Z]+)?\b', description):
+            return model
+    elif re.search(r'\b' + re.escape(brand + ' ' + reference) + r'\b', description):
+        return reference
+    elif brand == 'OKI' and re.search(r'\btoner ' + reference + r' pre OKI\b', description):
+        return reference
+    return None
+
+
 def candidates(item, brand, title, kind, is_set, refurbished, color):
     def clean(value):
         return ' '.join(re.findall(r'[^\W_]+', value.lower(), re.UNICODE))
@@ -30,6 +61,10 @@ def candidates(item, brand, title, kind, is_set, refurbished, color):
     if not codes:
         tail = BRANDS.split(title, maxsplit=1)[-1]
         codes += re.findall(r'\b(?:C-EXV\s+\d+|[\w-]*\d[\w-]*)\b', tail, re.I)[:1]
+        if kind == 'toner' and (not codes or re.fullmatch(r'\d{1,2}', codes[0])):
+            reference = leading_reference(item, brand, title)
+            if reference:
+                codes.append(reference)
     if 'universal ink' in title.lower():
         codes = ['universal ink']
     noun = 'sada' if is_set else ('toner' if kind == 'toner' else 'náplň')
@@ -75,11 +110,19 @@ def search_only_drum(item):
 
     expected = {
         'id': '37507', 'custom_label_0': 'compatible', 'custom_label_1': 'drum',
-        'custom_label_2': 'organic-only', 'custom_label_3': 'oem-dr2300',
+        'custom_label_2': 'organic-only',
         'availability': 'in_stock', 'condition': 'new', 'color': 'Čierna',
         'link': 'https://www.tonerymaxim.sk/produkt/brother-dr-2300-cierny-kompatibilny-opticky-valec',
     }
     if any(field(k) != v for k, v in expected.items()):
+        return
+    label = field('custom_label_3')
+    if label == 'oem-organic':
+        references = [d.findtext(G + 'attribute_value') for d in item.findall(G + 'product_detail')
+                      if d.findtext(G + 'attribute_name') == 'OEM kód náplne']
+        if references != ['DR-2300'] or not field('title').startswith('Brother DR-2300 '):
+            return
+    elif label != 'oem-dr2300':
         return
     if not re.fullmatch(r'\d+(?:\.\d{1,2})? EUR', field('price')) or Decimal(field('price')[:-4]) <= 10:
         return
