@@ -90,7 +90,7 @@ export function describeAllocationDrift(products,expected){
   const id=p.itemId;
   if(observed.has(id)) record('duplicate',id);
   observed.add(id);
-  if(!Object.hasOwn(expected,id)) record('extra',id,p.customAttribute2);
+  if(!Object.hasOwn(expected,id)) record('extra',id,{label:p.customAttribute2,status:p.status});
   else if(expected[id]!==p.customAttribute2)record('label2',id,p.customAttribute2,expected[id]);
   if(!['ink','toner'].includes(p.customAttribute1))record('material',id,p.customAttribute1);
   if(!['paid-shipping','free-shipping'].includes(p.customAttribute4))record('shipping',id,p.customAttribute4);
@@ -137,17 +137,74 @@ const readGroups=(search,resource)=>search(customer,`SELECT ad_group.resource_na
 const readTree=async(search,group)=>(await search(customer,`SELECT ad_group_criterion.resource_name, ad_group_criterion.negative, ad_group_criterion.status, ad_group_criterion.cpc_bid_micros, ad_group_criterion.listing_group.type, ad_group_criterion.listing_group.parent_ad_group_criterion, ad_group_criterion.listing_group.case_value.product_custom_attribute.index, ad_group_criterion.listing_group.case_value.product_custom_attribute.value FROM ad_group_criterion WHERE ad_group.resource_name = '${group}' AND ad_group_criterion.type = 'LISTING_GROUP' AND ad_group_criterion.status != 'REMOVED'`)).map(r=>r.adGroupCriterion);
 const readNegatives=async(search,group)=>(await search(customer,`SELECT ad_group_criterion.resource_name, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type FROM ad_group_criterion WHERE ad_group.resource_name = '${group}' AND ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = TRUE AND ad_group_criterion.status = 'ENABLED'`)).map(r=>r.adGroupCriterion);
 const assertAds=async(search,group)=>require((await search(customer,`SELECT ad_group_ad.status FROM ad_group_ad WHERE ad_group.resource_name = '${group}' AND ad_group_ad.ad.type = 'SHOPPING_PRODUCT_AD' AND ad_group_ad.status = 'ENABLED'`)).length===1,'Missing or duplicate Shopping product ad');
-export async function activateOemPilot({search,request,mode,selectionFile,copiedKeywords}){
+// The pilot only mutates group resources. Protect both known campaign snapshots
+// independently of the 0.30 EUR bids on the existing listing group units.
+export function verifyPilotSettings(rows, baseline) {
+  require(rows.length === 2 && rows[0].campaign.resourceName === campaign &&
+    rows[1].campaign.resourceName === inkCampaign &&
+    rows.every(r => ['ENABLED', 'PAUSED'].includes(r.campaign.status)), 'Unexpected campaign state');
+  const ceilings = rows.map(r => r.campaign.targetSpend?.cpcBidCeilingMicros);
+  const observed = ceilings[0] === '400000' && ceilings[1] === '500000';
+  verifySettings(rows, false, observed ? ['400000', '500000'] : [cap, cap]);
+  if (baseline) require(stable(rows) === stable(baseline), 'Campaign settings changed during OEM operation');
+  return ceilings;
+}
+
+export function verifyRouting(products, routing) {
+  const ids = new Set(products.map(row => row.shoppingProduct.itemId));
+  require(ids.size === products.length && ids.size === Object.keys(routing).length,
+    'Incomplete or duplicate XML routing snapshot');
+  for (const {shoppingProduct: p} of products) {
+    const labels = routing[p.itemId];
+    require(Array.isArray(labels) && labels.length === 4, 'Missing routing for ' + p.itemId);
+    labels.forEach((value, i) => {
+      const field = 'customAttribute' + (i + 1);
+      require(value && value === p[field],
+        'Shopping product ' + p.itemId + ' differs from XML in ' + field);
+    });
+  }
+}
+
+async function reportCampaignOffers(search, resource, routing) {
+  const rows = await search(customer, `SELECT shopping_product.item_id, shopping_product.status
+    FROM shopping_product WHERE shopping_product.campaign = '${resource}'
+    AND shopping_product.feed_label = 'SK' AND shopping_product.language_code = 'sk'
+    AND shopping_product.channel = 'ONLINE'
+    AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
+  const statusCounts = {};
+  let unexpected = 0;
+  for (const {shoppingProduct: p} of rows) {
+    const status = p.status || 'UNKNOWN';
+    statusCounts[status] = (statusCounts[status] || 0) + 1;
+    if (status !== 'ELIGIBLE' && status !== 'ELIGIBLE_LIMITED') continue;
+    const labels = routing[p.itemId];
+    const ink = labels && labels[0] === 'ink' && labels[1] === 'ads-set' && labels[3] === 'paid-shipping';
+    if (!labels || ink !== (resource === inkCampaign)) unexpected++;
+  }
+  console.log(JSON.stringify({segment: resource === campaign ? 'main' : 'ink', statusCounts, unexpected}));
+  require(!unexpected, 'Unexpected eligible Shopping offers for campaign');
+}
+
+export async function activateOemPilot({search,request,mode,selectionFile,copiedKeywords,baseline}){
  const expected=JSON.parse(await readFile(selectionFile,'utf8'));
- const products=await search(customer,`SELECT shopping_product.item_id, shopping_product.custom_attribute1, shopping_product.custom_attribute2, shopping_product.custom_attribute3, shopping_product.custom_attribute4, shopping_product.language_code, shopping_product.channel FROM shopping_product WHERE shopping_product.merchant_center_id = 9068319 AND shopping_product.feed_label = 'SK' AND shopping_product.language_code = 'sk' AND shopping_product.channel = 'ONLINE' AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
+ const readProducts=()=>search(customer,`SELECT shopping_product.item_id, shopping_product.status, shopping_product.custom_attribute1, shopping_product.custom_attribute2, shopping_product.custom_attribute3, shopping_product.custom_attribute4, shopping_product.language_code, shopping_product.channel FROM shopping_product WHERE shopping_product.merchant_center_id = 9068319 AND shopping_product.feed_label = 'SK' AND shopping_product.language_code = 'sk' AND shopping_product.channel = 'ONLINE' AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
+ const routing = JSON.parse(await readFile(selectionFile + '.routing.json', 'utf8'));
+ const products = await readProducts();
  const counts=allocatePilot(products,expected);
+ verifyRouting(products, routing);
  if(mode==='oem-activate')for(const [id,label] of Object.entries(expectedExamples)){
   require(products.some(({shoppingProduct:p})=>p.itemId===id&&p.customAttribute3===label),'Expected screenshot offer missing or wrongly mapped: '+id);
  }
- const current=await settings(search);verifySettings(current,false);
- require(current.length===2&&current[0].campaign.resourceName===campaign&&current[1].campaign.resourceName===inkCampaign&&current.every(r=>['ENABLED','PAUSED'].includes(r.campaign.status)),'Unexpected campaign state');
- const inkGroups=await readGroups(search,inkCampaign);require(inkGroups.length===1&&inkGroups[0].adGroup.status==='ENABLED','Unexpected ink campaign');
- checkTree(await readTree(search,inkGroups[0].adGroup.resourceName),true);
+ const current = await settings(search);
+ const campaignCeilings = verifyPilotSettings(current, baseline);
+ if (mode === 'oem-activate' || mode === 'oem-verify') {
+   await reportCampaignOffers(search, campaign, routing);
+   await reportCampaignOffers(search, inkCampaign, routing);
+ }
+ const inkGroups=await readGroups(search,inkCampaign);require(inkGroups.length===1&&inkGroups[0].adGroup.resourceName===customer+'/adGroups/201137457285'&&inkGroups[0].adGroup.status==='ENABLED','Unexpected ink campaign');
+ const inkGroup = inkGroups[0].adGroup.resourceName;
+ const inkTree = await readTree(search, inkGroup);
+ checkTree(inkTree, true);
  await assertAds(search,inkGroups[0].adGroup.resourceName);
  const inkNeg=await safeguards(search,inkCampaign,inkGroups[0].adGroup.resourceName);
  require(sharedExactExclusions.every(text=>inkNeg.some(k=>k.text===text&&k.matchType==='EXACT')),'Missing ink exclusions');
@@ -156,6 +213,18 @@ export async function activateOemPilot({search,request,mode,selectionFile,copied
  const before=await readTree(search,original),originalKeywords=await safeguards(search,campaign,original);
  require(sharedExactExclusions.every(text=>originalKeywords.some(k=>k.text===text&&k.matchType==='EXACT')),'Missing main exclusions');
  await assertAds(search,original);
+ async function recheckBeforeWrite() {
+   const latest = await readProducts();
+   allocatePilot(latest, expected);
+   verifyRouting(latest, routing);
+   require(stable(inkGroups) === stable(await readGroups(search, inkCampaign)) &&
+     stable(inkTree) === stable(await readTree(search, inkGroup)) &&
+     stable(inkNeg) === stable(await safeguards(search, inkCampaign, inkGroup)),
+     'Ink settings changed during validation');
+   await assertAds(search, inkGroup);
+   await assertAds(search, original);
+   verifyPilotSettings(await settings(search), current);
+ }
  if(groups.length===4){
   const active=pilotFamilies.map(f=>groups.find(g=>g.name===f.name));require(active.every(g=>g&&g.type==='SHOPPING_PRODUCT_ADS'),'Unexpected OEM pilot groups');
   if(active.every(g=>g.status==='PAUSED')){
@@ -186,12 +255,13 @@ export async function activateOemPilot({search,request,mode,selectionFile,copied
    const endpoint=customer+'/googleAds:mutate';
    await request(endpoint,{...data,validateOnly:true});
    require(stable(groups)===stable((await readGroups(search,campaign)).map(r=>r.adGroup))&&stable(before)===stable(await readTree(search,original))&&stable(old)===stable(await readNegatives(search,original)),'Live Shopping settings changed during rollback validation');
+   await recheckBeforeWrite();
    await request(endpoint,data);
-   await activateOemPilot({search,request,mode:'rollback-verify',selectionFile});return;
+   await activateOemPilot({search,request,mode:'rollback-verify',selectionFile,baseline:current});return;
   }
   require(mode!=='rollback-verify','Rollback failed to pause pilot groups');
   if(copiedKeywords)require(copiedKeywords.every(k=>set.has(key(k))),'Missing original exclusions after activation');
-  console.log(JSON.stringify({oemPilot:'verified',...counts,groups:active.map(g=>({name:g.name,id:g.resourceName.split('/').at(-1)})),budgets:[8,2],strategy:'TARGET_SPEND',cap}));return;
+  console.log(JSON.stringify({oemPilot:'verified',...counts,groups:active.map(g=>({name:g.name,id:g.resourceName.split('/').at(-1)})),budgets:[8,2],strategy:'TARGET_SPEND',campaignCeilings,unitBid:cap}));return;
  }
  require(groups.length===1&&mode!=='oem-verify'&&mode!=='rollback-verify'&&mode!=='oem-rollback','Unexpected group count; no mutation');
  checkTree(before,false);
@@ -201,8 +271,9 @@ export async function activateOemPilot({search,request,mode,selectionFile,copied
  const data={mutateOperations:buildPilot(before,originalKeywords),partialFailure:false};
  const endpoint=customer+'/googleAds:mutate';
  await request(endpoint,{...data,validateOnly:true});
- require(stable(current)===stable(await settings(search))&&stable(groups)===stable((await readGroups(search,campaign)).map(r=>r.adGroup))&&stable(before)===stable(await readTree(search,original))&&stable(originalKeywords)===stable(await safeguards(search,campaign,original)),'Live Shopping settings changed during validation');
+ require(stable(groups)===stable((await readGroups(search,campaign)).map(r=>r.adGroup))&&stable(before)===stable(await readTree(search,original))&&stable(originalKeywords)===stable(await safeguards(search,campaign,original)),'Live Shopping settings changed during validation');
+ await recheckBeforeWrite();
  await request(endpoint,data);
  console.log('OEM pilot committed atomically. Verifying live allocation.');
- await activateOemPilot({search,request,mode:'oem-verify',selectionFile,copiedKeywords:originalKeywords});
+ await activateOemPilot({search,request,mode:'oem-verify',selectionFile,copiedKeywords:originalKeywords,baseline:current});
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, describeAllocationDrift, allocatePilot, buildPilot} from './shopping-oem-pilot.mjs';
-import {paths,checkTree} from './shopping-split.mjs';
+import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, describeAllocationDrift, allocatePilot, buildPilot, verifyPilotSettings, verifyRouting} from './shopping-oem-pilot.mjs';
+import {paths,checkTree,verifySettings} from './shopping-split.mjs';
 const main='customers/6100997864/adGroups/203891792393';
 const rows=ops=>ops.map(op=>op.adGroupCriterionOperation.create);
 function tree(group, path){let n=-1;return rows(treeOps(group,path,()=>n--))}
@@ -94,4 +94,60 @@ test('feed mismatch identifies the actual Ads product IDs and keeps the prefligh
  assert.deepEqual(drift.counts,{duplicate:1,extra:1,label2:1,material:1,shipping:1,missing:1});
  assert.deepEqual(drift.examples.map(x=>[x.reason,x.id]),[['duplicate','A'],['label2','B'],['material','B'],['shipping','B'],['extra','C'],['missing','D']]);
  assert.throws(()=>allocatePilot(products,expected),/attribute mismatch; no write.*"missing":1/);
+});
+
+test('OEM pilot pins both campaign ceilings before and after without changing split policy', () => {
+  const snapshot = (caps) => caps.map((ceiling, i) => ({
+    campaign: {
+      resourceName: 'customers/6100997864/campaigns/' + ['24552695450', '24624068792'][i],
+      status: 'ENABLED', biddingStrategyType: 'TARGET_SPEND',
+      targetSpend: {cpcBidCeilingMicros: ceiling},
+      shoppingSetting: {feedLabel: 'SK', merchantId: '9068319'},
+      geoTargetTypeSetting: {positiveGeoTargetType: 'PRESENCE'},
+      containsEuPoliticalAdvertising: 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING'
+    },
+    campaignBudget: {referenceCount: 1, amountMicros: i ? 2000000 : 8000000,
+      resourceName: 'customers/6100997864/campaignBudgets/16121417941'}
+  }));
+  const observed = snapshot(['400000', '500000']);
+  const standard = snapshot(['300000', '300000']);
+  verifyPilotSettings(observed, observed);
+  verifyPilotSettings(standard);
+  assert.throws(() => verifySettings(observed, false));
+  assert.throws(() => verifyPilotSettings(standard, observed));
+  assert.throws(() => verifyPilotSettings(snapshot(['500000', '400000'])));
+  assert.throws(() => verifyPilotSettings(snapshot(['400000', '300000'])));
+  assert.throws(() => verifyPilotSettings(observed.slice().reverse()));
+  const paused = structuredClone(observed);
+  paused[0].campaign.status = 'PAUSED';
+  assert.throws(() => verifyPilotSettings(paused, observed));
+  observed[1].campaignBudget.amountMicros = 3000000;
+  assert.throws(() => verifyPilotSettings(observed));
+});
+
+test('same offer count cannot mask a change in family, selection, type or shipping', () => {
+  const labels = ['toner', 'ads-set', 'oem-crg075h', 'free-shipping'];
+  const products = [{shoppingProduct: {itemId: '52854', customAttribute1: labels[0],
+    customAttribute2: labels[1], customAttribute3: labels[2], customAttribute4: labels[3]}}];
+  verifyRouting(products, {52854: labels});
+  for (const i of labels.keys()) {
+    const changed = [...labels];
+    changed[i] = 'other';
+    assert.throws(() => verifyRouting(products, {52854: changed}));
+  }
+  assert.throws(() => verifyRouting(products, {52862: labels}));
+});
+
+test('no exception for ineligible or stale IDs outside the XML', () => {
+  const xml = {52854: ['toner', 'ads-set', 'oem-crg075h', 'free-shipping']};
+  const item = {shoppingProduct: {itemId: '52854', customAttribute1: 'toner',
+    customAttribute2: 'ads-set', customAttribute3: 'oem-crg075h', customAttribute4: 'free-shipping'}};
+  const expected = {52854: 'ads-set'};
+  for (const status of ['NOT_ELIGIBLE', 'ELIGIBLE', 'ELIGIBLE_LIMITED', 'UNKNOWN', undefined]) {
+    const extra = {shoppingProduct: {...item.shoppingProduct, itemId: '51906', status}};
+    assert.throws(() => verifyRouting([item, extra], xml));
+    assert.throws(() => verifyRouting([extra], xml));
+    assert.throws(() => allocatePilot([item, extra], expected), /"extra":1/);
+  }
+  assert.throws(() => verifyRouting([item, item], {...xml, other: xml[52854]}));
 });

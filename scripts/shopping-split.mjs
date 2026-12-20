@@ -99,10 +99,10 @@ export async function settings(search) {
   return relevant.sort((a,b) => Number(b.campaign.resourceName===source)-Number(a.campaign.resourceName===source));
 }
 
-export function verifySettings(rows, paused) {
+export function verifySettings(rows, paused, expectedCeilings = [cap, cap]) {
   for (const [i,{campaign:c,campaignBudget:b}] of rows.entries()) {
     insist((!paused || c.status==='PAUSED') && c.biddingStrategyType==='TARGET_SPEND' &&
-      c.targetSpend?.cpcBidCeilingMicros===cap && c.shoppingSetting?.feedLabel==='SK' &&
+      c.targetSpend?.cpcBidCeilingMicros===expectedCeilings[i] && c.shoppingSetting?.feedLabel==='SK' &&
       String(c.shoppingSetting.merchantId)==='9068319' && !Number(c.shoppingSetting.campaignPriority || 0) &&
       !c.networkSettings?.targetSearchNetwork && !c.networkSettings?.targetContentNetwork &&
       c.geoTargetTypeSetting?.positiveGeoTargetType==='PRESENCE' &&

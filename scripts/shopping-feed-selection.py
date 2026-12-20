@@ -7,7 +7,7 @@ from decimal import Decimal
 from urllib.request import urlopen
 
 
-def selection(xml_data):
+def selection(xml_data, routing=None):
     namespace = '{http://base.google.com/ns/1.0}'
     root = ET.fromstring(xml_data)
     products = {}
@@ -32,13 +32,19 @@ def selection(xml_data):
                 or 'Shopping_ads' in excluded):
             raise ValueError('Paid feed item is outside the agreed selection.')
         products[item_id] = label
+        if routing is not None:
+            routing[item_id] = [field(f'custom_label_{i}') for i in range(1, 5)]
     if len(set(products.values())) != 3:
         raise ValueError('The feed does not contain all three paid product groups.')
     return products
 
 
 if __name__ == '__main__':
+    routing = {}
     with urlopen('https://www.tonerymaxim.sk/merchant-feed.xml', timeout=30) as response:
-        products = selection(response.read())
+        products = selection(response.read(), routing)
     with open(sys.argv[1], 'x', encoding='utf-8') as output:
         json.dump(products, output)
+
+    with open(sys.argv[1] + '.routing.json', 'x', encoding='utf-8') as output:
+        json.dump(routing, output)
