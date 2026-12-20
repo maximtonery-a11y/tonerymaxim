@@ -59,10 +59,14 @@ test('allocation includes every selected offer once and rejects drift',()=>{
   ['ink','ink','ads-set','oem-pgi580','paid-shipping'],
  ].map(([itemId,customAttribute1,customAttribute2,customAttribute3,customAttribute4])=>({shoppingProduct:{itemId,customAttribute1,customAttribute2,customAttribute3,customAttribute4}}));
  const expected=Object.fromEntries(products.map(({shoppingProduct:p})=>[p.itemId,p.customAttribute2]));
- assert.deepEqual(allocatePilot(products,expected),{main:6,ink:1,other:1,pilot:[3,1,1]});
- assert.throws(()=>allocatePilot([...products,products[0]],expected));
- assert.throws(()=>allocatePilot(products.map(r=>r.shoppingProduct.itemId==='075hc'?{shoppingProduct:{...r.shoppingProduct,customAttribute3:'oem-crg075hc-unknown'}}:r),expected),/Unrecognized OEM label/);
- assert.throws(()=>allocatePilot(products.slice(0,-1),expected));
+ const routing = Object.fromEntries(products.map(({shoppingProduct: p}) => [
+   p.itemId, [p.customAttribute1, p.customAttribute2, p.customAttribute3, p.customAttribute4],
+ ]));
+ assert.throws(() => allocatePilot(products, expected, null));
+ assert.deepEqual(allocatePilot(products,expected,routing),{main:6,ink:1,other:1,pilot:[3,1,1]});
+ assert.throws(()=>allocatePilot([...products,products[0]],expected,routing));
+ assert.throws(()=>allocatePilot(products.map(r=>r.shoppingProduct.itemId==='075hc'?{shoppingProduct:{...r.shoppingProduct,customAttribute3:'oem-crg075hc-unknown'}}:r),expected,{...routing,'075hc':['toner','ads-premium','oem-crg075hc-unknown','free-shipping']}),/Unrecognized OEM label/);
+ assert.throws(()=>allocatePilot(products.slice(0,-1),expected,routing));
 });
 test('atomic plan only modifies approved main ad groups, copies exclusions and replaces original tree',()=>{
  const before=tree(main,paths(false)),keywords=[{text:'kupit tlaciaren',matchType:'EXACT'}];
@@ -147,7 +151,28 @@ test('no exception for ineligible or stale IDs outside the XML', () => {
     const extra = {shoppingProduct: {...item.shoppingProduct, itemId: '51906', status}};
     assert.throws(() => verifyRouting([item, extra], xml));
     assert.throws(() => verifyRouting([extra], xml));
-    assert.throws(() => allocatePilot([item, extra], expected), /"extra":1/);
+    assert.throws(() => allocatePilot([item, extra], expected, xml), /"extra":1/);
   }
   assert.throws(() => verifyRouting([item, item], {...xml, other: xml[52854]}));
+});
+
+test('diagnose missing or stale OEM labels before all offers fall into the default group', () => {
+  const expected = {52854: 'ads-set', 52862: 'ads-set'};
+  const routing = {
+    52854: ['toner', 'ads-set', 'oem-crg075h', 'free-shipping'],
+    52862: ['toner', 'ads-set', 'oem-crg729', 'free-shipping'],
+  };
+  const products = Object.keys(expected).map(itemId => ({shoppingProduct: {
+    itemId, customAttribute1: 'toner', customAttribute2: 'ads-set', customAttribute4: 'free-shipping',
+  }}));
+  products[1].shoppingProduct.customAttribute3 = 'old';
+  assert.throws(() => allocatePilot(products, expected, routing), error => {
+    const details = JSON.parse(error.message.split('differs from XML: ')[1]);
+    assert.deepEqual(details.mismatches, [0, 0, 2, 0]);
+    assert.equal(details.affected, 2);
+    assert.equal(details.missingOem, 1);
+    assert.deepEqual(details.examples.map(x => x.actual), [null, 'old']);
+    return true;
+  });
+  assert.throws(() => allocatePilot(products.slice(1), expected, routing), /"missing":1/);
 });
