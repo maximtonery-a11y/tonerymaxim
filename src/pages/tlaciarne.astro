@@ -1,5 +1,6 @@
 ---
 import Icon from "../components/MobileIcon.astro";
+import PrinterBrandPicker from "../components/PrinterBrandPicker.astro";
 import MobileActions from "../components/MobileActions.astro";
 import "../styles/global.css";
 import "../styles/printer-finder.css";
@@ -81,13 +82,7 @@ const jsonLd = [
           </form>
         </div>
           <h2>Značka tlačiarne</h2>
-          <div class="tm-printer-brand-logo-grid" aria-label="Značky tlačiarní">
-            {brands.map((brand) => (
-              <a href={brand.url} class={`tm-printer-brand-logo tm-printer-brand-logo--${brand.slug}`} aria-label={brand.hasModels ? `Vybrať značku ${brand.title}` : `Zobraziť náplne pre ${brand.title}`}>
-                <span>{brand.title}</span>
-              </a>
-            ))}
-          </div>
+          <PrinterBrandPicker brands={brands} instance="printer-index-mobile" />
 
           <a class="finder-photo" href="/hladat-fotkou#skenovat"><Icon name="camera" />Odfotiť štítok tlačiarne<Icon name="next" /></a>
         </main>
@@ -98,10 +93,7 @@ const jsonLd = [
       <main class="printer-desktop-fallback">
         <section class="wrap printer-index-desktop">
           <h1>Vybrať podľa tlačiarne</h1>
-          <p>Vyberte značku tlačiarne.</p>
-          <div class="printer-brand-grid printer-brand-grid--desktop">
-            {brands.map((brand) => <a href={brand.url}>{brand.title}</a>)}
-          </div>
+          <PrinterBrandPicker brands={brands} instance="printer-index-desktop" />
         </section>
       </main>
 

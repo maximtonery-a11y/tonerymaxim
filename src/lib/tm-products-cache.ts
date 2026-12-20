@@ -1568,9 +1568,15 @@ function publicCatalogCache(cache: CacheFile): CacheFile {
   return result;
 }
 
-export async function getProductsCache() {
+// The homepage must never trigger a synchronous Woo import just to show navigation.
+export async function getCachedPublicProductsCache() {
   const current = await readProductsCache();
-  if (current) return publicCatalogCache(current);
+  return current ? publicCatalogCache(current) : null;
+}
+
+export async function getProductsCache() {
+  const current = await getCachedPublicProductsCache();
+  if (current) return current;
   return publicCatalogCache((await syncProductsCache({ force: true })).cache);
 }
 

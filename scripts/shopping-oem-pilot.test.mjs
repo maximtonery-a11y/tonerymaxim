@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, allocatePilot, buildPilot, verifyPilotSettings, verifyRouting, currentOffers} from './shopping-oem-pilot.mjs';
+import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, describeAllocationDrift, allocatePilot, buildPilot, verifyPilotSettings, verifyRouting, currentOffers} from './shopping-oem-pilot.mjs';
 import {paths,checkTree,verifySettings} from './shopping-split.mjs';
 const main='customers/6100997864/adGroups/203891792393';
 const rows=ops=>ops.map(op=>op.adGroupCriterionOperation.create);
@@ -86,6 +86,16 @@ test('atomic plan only modifies approved main ad groups, copies exclusions and r
  assert.throws(()=>verifyPilotTree(root.slice(0,-1),-1));
 });
 
+test('feed mismatch identifies the actual Ads product IDs and keeps the preflight closed',()=>{
+ const row=(itemId,customAttribute1='toner',customAttribute2='ads-set',customAttribute4='free-shipping')=>({shoppingProduct:{itemId,customAttribute1,customAttribute2,customAttribute4}});
+ const products=[row('A'),row('A'),row('B','drum','ads-standard',''),row('C')];
+ const expected={A:'ads-set',B:'ads-premium',D:'ads-set'};
+ const drift=describeAllocationDrift(products,expected);
+ assert.deepEqual(drift.counts,{duplicate:1,extra:1,label2:1,material:1,shipping:1,missing:1});
+ assert.deepEqual(drift.examples.map(x=>[x.reason,x.id]),[['duplicate','A'],['label2','B'],['material','B'],['shipping','B'],['extra','C'],['missing','D']]);
+ assert.throws(()=>allocatePilot(products,expected),/attribute mismatch; no write.*"missing":1/);
+});
+
 test('OEM pilot pins both campaign ceilings before and after without changing split policy', () => {
   const snapshot = (caps) => caps.map((ceiling, i) => ({
     campaign: {
@@ -128,15 +138,17 @@ test('same offer count cannot mask a change in family, selection, type or shippi
   assert.throws(() => verifyRouting(products, {52862: labels}));
 });
 
-test('only ineligible historical rows outside XML are tolerated', () => {
+test('only the verified removed offer may remain in Ads with NOT_ELIGIBLE status', () => {
   const xml = {52854: ['toner', 'ads-set', 'oem-crg075h', 'free-shipping']};
   const item = {shoppingProduct: {itemId: '52854', customAttribute1: 'toner',
     customAttribute2: 'ads-set', customAttribute3: 'oem-crg075h', customAttribute4: 'free-shipping'}};
-  const old = {shoppingProduct: {itemId: 'old', status: 'NOT_ELIGIBLE'}};
+  const old = {shoppingProduct: {itemId: '51906', status: 'NOT_ELIGIBLE'}};
   assert.deepEqual(currentOffers([item, old], xml), [item]);
   assert.throws(() => currentOffers([old], xml));
+  const unknown = {shoppingProduct: {itemId: 'other', status: 'NOT_ELIGIBLE'}};
+  assert.throws(() => currentOffers([item, unknown], xml));
   assert.throws(() => currentOffers([item, item], xml));
   for (const status of ['ELIGIBLE', 'ELIGIBLE_LIMITED', 'UNKNOWN', undefined]) {
-    assert.throws(() => currentOffers([item, {shoppingProduct: {itemId: 'extra', status}}], xml));
+    assert.throws(() => currentOffers([item, {shoppingProduct: {itemId: '51906', status}}], xml));
   }
 });

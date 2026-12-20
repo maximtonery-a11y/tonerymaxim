@@ -8,6 +8,7 @@ export type PrinterBrandDirectoryEntry = { slug: string; title: string; url: str
 // Keep the familiar order of the popular tiles, not a limit on the assortment.
 const preferred = ["hp", "brother", "canon", "epson", "samsung", "xerox", "lexmark", "kyocera", "oki", "ricoh", "toshiba", "dell"];
 const rank = new Map(preferred.map((slug, index) => [slug, index]));
+export const isPreferredPrinterBrand = (slug: string) => rank.has(slug);
 const directories = new WeakMap<TmProduct[], PrinterBrandDirectoryEntry[]>();
 
 // Both responsive grids, their ItemList and the model-selector API use the same

@@ -1,0 +1,51 @@
+---
+import { isPreferredPrinterBrand, type PrinterBrandDirectoryEntry } from "../lib/printer-brand-directory";
+import "../styles/printer-brand-picker.css";
+
+interface Props {
+  brands: PrinterBrandDirectoryEntry[];
+  modal?: boolean;
+  instance: string;
+}
+const { brands, modal = false, instance } = Astro.props;
+const groups = [
+  { title: "Hlavné značky", brands: brands.filter(brand => isPreferredPrinterBrand(brand.slug)), featured: true },
+  { title: "Ďalšie značky – A až Z", brands: brands.filter(brand => !isPreferredPrinterBrand(brand.slug)), featured: false },
+].filter(group => group.brands.length);
+// Asset coverage must not be a catalogue allowlist: new brands still get a
+// readable, clickable name even when an approved mark has not been supplied.
+const logos = new Set([
+  "hp", "brother", "canon", "epson", "samsung", "xerox", "lexmark", "kyocera", "oki", "ricoh", "toshiba", "dell",
+  "casio", "citizen", "develop", "dymo", "fujitsu", "ibm", "konica-minolta", "olivetti", "panasonic", "pantum",
+  "philips", "seikosha", "sharp", "star", "utax",
+]);
+---
+<div class="tm-brand-picker" data-printer-brand-picker={instance}>
+  <div class="tm-brand-picker-search" data-brand-search-container hidden>
+    <input type="search" data-brand-search autocomplete="off" placeholder="Vyhľadať značku…" aria-label="Vyhľadať značku tlačiarne" />
+  </div>
+  {groups.map(group => (
+    <section class="tm-brand-picker-group" data-brand-group aria-labelledby={`${instance}-${group.featured ? "main" : "other"}`}>
+      <div class="tm-brand-picker-heading">
+        <h3 id={`${instance}-${group.featured ? "main" : "other"}`}>{group.title}</h3>
+        <span data-brand-group-count>{group.brands.length}</span>
+      </div>
+      <div class:list={["tm-brand-picker-grid", { "tm-brand-picker-grid--main": group.featured, "tm-brand-picker-grid--other": !group.featured }]}>
+        {group.brands.map(brand => (
+          <a class:list={["tm-brand-picker-tile", { "tm-brand-picker-text-only": !logos.has(brand.slug) }]}
+             data-brand-tile={brand.slug} data-brand-name={brand.title} href={brand.url}
+             aria-label={brand.hasModels ? `Vybrať značku ${brand.title}` : `Zobraziť náplne pre ${brand.title}`}>
+            {logos.has(brand.slug) && <img src={`/images/printer-brands/${brand.slug}.webp`} alt="" width="160" height="60"
+              loading={modal || !group.featured ? "lazy" : "eager"} decoding="async" />}
+            <span>{brand.title}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+  <p class="tm-brand-picker-status" data-brand-search-status role="status" hidden></p>
+</div>
+
+<script>
+  import "../scripts/printer-brand-picker.js";
+</script>
