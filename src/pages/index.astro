@@ -15,7 +15,6 @@ import HeroSearch from "../components/HeroSearch.astro";
 import PhotoSearchPromo from "../components/PhotoSearchPromo.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 import ProductFinder from "../components/ProductFinder.astro";
-import PrinterBrandPicker from "../components/PrinterBrandPicker.astro";
 import PrinterBrandDialog from "../components/PrinterBrandDialog.astro";
 import { fallbackPrinterBrands, printerBrandDirectory } from "../lib/printer-brand-directory";
 import { getCachedPublicProductsCache } from "../lib/tm-products-cache";
@@ -141,13 +140,19 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
               <span data-shop-detail>{reviews.detail}</span>
               <span aria-hidden="true">›</span>
             </a>
-            <section class="tm-home-brands" aria-label="Výber značky tlačiarne">
-              <div class="tm-brand-picker-title-row">
-                <h2>Vyberte značku vašej tlačiarne</h2>
-                <a class="tm-brand-picker-open" href="/tlaciarne" data-open-brand-modal aria-haspopup="dialog" aria-controls="printer-brand-dialog">Všetky značky ({brands.length})</a>
-              </div>
-              <PrinterBrandPicker brands={brands} instance="home-mobile" />
-            </section>
+            <nav class="tm-home-brands" aria-label="Výber značky tlačiarne">
+              <h2>Vyberte značku vašej tlačiarne</h2>
+              {['HP', 'Canon', 'Brother', 'Epson'].map(brand => (
+                <a href={'/tlaciarne/' + brand.toLowerCase()}>
+                  <span class={'tm-logo-' + brand.toLowerCase()} aria-hidden="true"></span>{brand}
+                </a>
+              ))}
+              <a href="/tlaciarne">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  {[2,13].map(x => [2,13].map(y => <rect x={x} y={y} width="9" height="9" rx="2" />))}
+                </svg>Ďalšie<br/>značky
+              </a>
+            </nav>
 
             <MobileHomeCards />
           </div>
@@ -172,7 +177,7 @@ const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.
             <small data-shop-detail>{reviews.detail}</small>
           </a>
         </nav>
-        <ProductFinder brands={brands} />
+        <ProductFinder />
         <PrinterBrandDialog brands={brands} />
         <section class="business-entry" aria-labelledby="business-entry-title">
           <div class="wrap business-entry-panel">
