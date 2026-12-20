@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import { buildProductSeo } from '../src/lib/catalog-seo-text.ts';
-import { discoveryPrinterNames, webModelDescription, webProductDescription } from '../src/lib/web-discovery-snippet.ts';
+import { discoveryPrinterNames, webModelDescription, webProductDescription, webModelTitle, webProductIntro } from '../src/lib/web-discovery-snippet.ts';
 import { supplierCurrentChipGuarantee } from '../src/lib/product-chip.ts';
 import { validIndexableProduct } from '../src/lib/seo-catalog.ts';
 import { SEARCH_MODEL_PRIORITY } from '../src/data/search-model-priority.ts';
@@ -112,13 +112,62 @@ test('full shared fixture: all compatible descriptions bounded, chip claims gove
   }
 });
 
-test('only the head uses the new product snippet, and the model classification uses material evidence', () => {
+test('separate head and visible product snippet without changing shared SEO and model classification', () => {
   const product = fs.readFileSync(new URL('../src/pages/produkt/[slug].astro',import.meta.url),'utf8');
-  assert.match(product,/const description = productSeo\.description;/);
+  assert.match(product,/const description = webProductIntro\(product, productSeo\);/);
   assert.match(product,/const headDescription = webProductDescription\(product, productSeo\)/);
   assert.match(product,/<SeoHead title=\{title\} description=\{headDescription\}/);
   assert.match(product,/class="summary-subtitle">\{description\}/);
   const model = fs.readFileSync(new URL('../src/pages/tlaciarne/[brand]/[model].astro',import.meta.url),'utf8');
   assert.match(model,/productMaterial\(product\) \|\| consumableKind\(product\)/);
   assert.match(model,/const compatibleForSnippet = allProducts\.filter\(product => product\.product_type_key === "compatible"\)/);
+});
+
+test('model titles retain complete actual OEM variants within the existing SEO limit', () => {
+  const b = webModelTitle('Tonery pre Brother DCP-L2532DW', ['TN2421'], ['TN2411','TN2421']);
+  assert.match(b, /DCP-L2532DW/);
+  assert.match(b, /TN2411/);
+  assert.match(b, /TN2421/);
+  assert.ok(b.length <= 65);
+  const hp = webModelTitle('Tonery pre HP LaserJet M207dw', ['W1350A','W1350X']);
+  assert.match(hp, /W1350A, W1350X/);
+  assert.doesNotMatch(hp, / a \|/);
+  const canon = webModelTitle('Tonery pre Canon i-SENSYS MF667Cdw', ['CRG075','CRG075H'], ['6362C002','6363C002','6364C002','6365C002']);
+  assert.match(canon,/MF667Cdw/);
+  assert.ok(canon.includes('CRG075, CRG075H') || !canon.includes('CRG075'));
+  for (const title of [b,hp,canon]) assert.ok(title.length<=65,title);
+  const long = webModelTitle('Spotrebný materiál pre Konica Minolta bizhub PRESS C1070P', ['A'.repeat(50), 'B'.repeat(50)]);
+  assert.match(long,/C1070P/);
+  assert.doesNotMatch(long,/AAAA|BBBB/);
+  assert.ok(long.length<=65);
+});
+test('visible Brother intro reports the ranked actual example models and preserves factual content', () => {
+  const base=buildProductSeo(brother);
+  const intro=webProductIntro(brother,base);
+  for (const value of ['TN-2421','3 000 strán','24 mesiacov','DCP-L2532DW','DCP-L2552DN','Napr. pre']) assert.ok(intro.includes(value),intro);
+  assert.ok(intro.length<=158);
+  assert.doesNotMatch(intro,/TN-2420|HL-L9999/);
+  assert.equal(webProductIntro({...brother,product_type_key:'original'},base),base.description);
+  const authored={...brother,seo_description:base.description};
+  assert.equal(webProductIntro(authored,base),base.description);
+  assert.equal(webProductIntro({...brother,compatible_printers:['Brother DCP-L2512D']},base),base.description);
+  assert.equal(buildProductSeo(brother).description,base.description);
+});
+test('all visible summaries on the shared catalogue retain the base or use only assigned exact examples', () => {
+  const fixture = JSON.parse(fs.readFileSync(new URL('../.tm-cache/products.json',import.meta.url),'utf8'));
+  const products = (Array.isArray(fixture) ? fixture : fixture.products).filter(validIndexableProduct);
+  let changed=0;
+  for (const p of products) {
+    const base=buildProductSeo(p,products);
+    const intro=webProductIntro(p,base);
+    if (intro===base.description) continue;
+    changed++;
+    assert.equal(p.product_type_key,'compatible');
+    assert.ok(intro.length<=158,p.name);
+    const models=intro.match(/(?:Napr\. pre|Pre) ([^.]+)\.$/u)?.[1].split(', ') || [];
+    assert.ok(models.length>=1,p.name);
+    for(const model of models) assert.ok(discoveryPrinterNames(p).includes(model),model);
+    assert.ok(intro.startsWith(base.description.split(/ Pre /u)[0]),p.name);
+  }
+  assert.ok(changed>0);
 });
