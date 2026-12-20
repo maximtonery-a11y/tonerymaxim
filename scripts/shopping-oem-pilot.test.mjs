@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, allocatePilot, buildPilot} from './shopping-oem-pilot.mjs';
-import {paths,checkTree} from './shopping-split.mjs';
+import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, allocatePilot, buildPilot, verifyPilotSettings, verifyRouting, currentOffers} from './shopping-oem-pilot.mjs';
+import {paths,checkTree,verifySettings} from './shopping-split.mjs';
 const main='customers/6100997864/adGroups/203891792393';
 const rows=ops=>ops.map(op=>op.adGroupCriterionOperation.create);
 function tree(group, path){let n=-1;return rows(treeOps(group,path,()=>n--))}
@@ -84,4 +84,59 @@ test('atomic plan only modifies approved main ad groups, copies exclusions and r
  verifyPilotTree(root,-1);
  assert.throws(()=>buildPilot(before,routingNegatives(-1)));
  assert.throws(()=>verifyPilotTree(root.slice(0,-1),-1));
+});
+
+test('OEM pilot pins both campaign ceilings before and after without changing split policy', () => {
+  const snapshot = (caps) => caps.map((ceiling, i) => ({
+    campaign: {
+      resourceName: 'customers/6100997864/campaigns/' + ['24552695450', '24624068792'][i],
+      status: 'ENABLED', biddingStrategyType: 'TARGET_SPEND',
+      targetSpend: {cpcBidCeilingMicros: ceiling},
+      shoppingSetting: {feedLabel: 'SK', merchantId: '9068319'},
+      geoTargetTypeSetting: {positiveGeoTargetType: 'PRESENCE'},
+      containsEuPoliticalAdvertising: 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING'
+    },
+    campaignBudget: {referenceCount: 1, amountMicros: i ? 2000000 : 8000000,
+      resourceName: 'customers/6100997864/campaignBudgets/16121417941'}
+  }));
+  const observed = snapshot(['400000', '500000']);
+  const standard = snapshot(['300000', '300000']);
+  verifyPilotSettings(observed, observed);
+  verifyPilotSettings(standard);
+  assert.throws(() => verifySettings(observed, false));
+  assert.throws(() => verifyPilotSettings(standard, observed));
+  assert.throws(() => verifyPilotSettings(snapshot(['500000', '400000'])));
+  assert.throws(() => verifyPilotSettings(snapshot(['400000', '300000'])));
+  assert.throws(() => verifyPilotSettings(observed.slice().reverse()));
+  const paused = structuredClone(observed);
+  paused[0].campaign.status = 'PAUSED';
+  assert.throws(() => verifyPilotSettings(paused, observed));
+  observed[1].campaignBudget.amountMicros = 3000000;
+  assert.throws(() => verifyPilotSettings(observed));
+});
+
+test('same offer count cannot mask a change in family, selection, type or shipping', () => {
+  const labels = ['toner', 'ads-set', 'oem-crg075h', 'free-shipping'];
+  const products = [{shoppingProduct: {itemId: '52854', customAttribute1: labels[0],
+    customAttribute2: labels[1], customAttribute3: labels[2], customAttribute4: labels[3]}}];
+  verifyRouting(products, {52854: labels});
+  for (const i of labels.keys()) {
+    const changed = [...labels];
+    changed[i] = 'other';
+    assert.throws(() => verifyRouting(products, {52854: changed}));
+  }
+  assert.throws(() => verifyRouting(products, {52862: labels}));
+});
+
+test('only ineligible historical rows outside XML are tolerated', () => {
+  const xml = {52854: ['toner', 'ads-set', 'oem-crg075h', 'free-shipping']};
+  const item = {shoppingProduct: {itemId: '52854', customAttribute1: 'toner',
+    customAttribute2: 'ads-set', customAttribute3: 'oem-crg075h', customAttribute4: 'free-shipping'}};
+  const old = {shoppingProduct: {itemId: 'old', status: 'NOT_ELIGIBLE'}};
+  assert.deepEqual(currentOffers([item, old], xml), [item]);
+  assert.throws(() => currentOffers([old], xml));
+  assert.throws(() => currentOffers([item, item], xml));
+  for (const status of ['ELIGIBLE', 'ELIGIBLE_LIMITED', 'UNKNOWN', undefined]) {
+    assert.throws(() => currentOffers([item, {shoppingProduct: {itemId: 'extra', status}}], xml));
+  }
 });
