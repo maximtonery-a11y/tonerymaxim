@@ -1,3 +1,4 @@
+import { supplierCurrentChipGuarantee } from './product-chip.ts';
 import { catalogPrinterSentence } from './catalog-offer-facts.ts';
 import { availableOptions, PAYMENT_OPTIONS } from "./ai-commerce/options.ts";
 import { merchantMaterialType } from "./merchant-products.ts";
@@ -124,7 +125,8 @@ export function buildHeurekaFeed(products: TmProduct[]) {
 
   const items = included.map((product) => {
     const name = text(product.name, 200);
-    const description = text([name, catalogPrinterSentence(product), stripHtml(product.description_html || product.short_description_html || product.description || name)].filter(Boolean).join(" "), 10_000);
+    const chipGuarantee = supplierCurrentChipGuarantee(product);
+    const description = text([name, chipGuarantee ? chipGuarantee + "." : "", catalogPrinterSentence(product), stripHtml(product.description_html || product.short_description_html || product.description || name)].filter(Boolean).join(" "), 10_000);
     const image = imageUrl(product);
     const price = Number(product.price).toFixed(2);
     const brand = verifiedFeedBrand(product);

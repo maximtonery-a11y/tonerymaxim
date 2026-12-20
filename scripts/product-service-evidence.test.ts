@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { buildHeurekaFeed } from "../src/lib/heureka-feed.ts";
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chipEvidence, deriveChipEvidence, displayChip, hpPlusRestriction } from '../src/lib/product-chip.ts';
+import { chipEvidence, deriveChipEvidence, displayChip, hpPlusRestriction, supplierCurrentChipGuarantee } from '../src/lib/product-chip.ts';
 import { offerFacts, packContents } from '../src/lib/catalog-offer-facts.ts';
 import { productSpecifications } from '../src/lib/product-information.ts';
 import { shippingWindow } from '../src/scripts/dispatch-message.js';
@@ -158,4 +160,27 @@ test('HP+ distinguishes a European supply family from an exact printer and the a
   assert.equal(hpDetailCopy(stale).description_html,'<li>Vyhotovenie: s čipom</li>');
   assert.equal(hpDetailCopy(stale).name,'HP W2200X toner');
   assert.ok(stale.name.includes('HP+'));
+});
+
+test('merchant-confirmed current-chip guarantee is visible in all general AI product descriptions, never inferred for chipless or unknown cartridges', async () => {
+  const product = {...hp, compatible_printers:['HP Color LaserJet Pro MFP 3302fdw']};
+  const claim = /Dodávateľ garantuje aktuálnu verziu čipu/;
+  assert.match(supplierCurrentChipGuarantee(product), claim);
+  const variants = [
+    {...product, description_html:'Bez čipu.'},
+    {...product, description_html:'Niektoré tonery môžu byť s čipom alebo bez čipu.'},
+    {...product, description_html:'S OEM čipom.'},
+    {...product, product_type_key:'renovated'},
+    {...product, product_type_key:'original'},
+    {...product, name:'HP kompatibilná sada optických valcov (4 ks)'},
+  ];
+  for (const variant of variants) {
+    assert.equal(supplierCurrentChipGuarantee(variant), '');
+    assert.doesNotMatch(buildAiProductFeed([variant],stamp,w),claim);
+  }
+  for (const output of [buildAiProductFeed([product],stamp,w), (await buildGptCatalog([product],stamp,w)).body, buildChatGptProductFeed([product],w).body, buildHeurekaFeed([product]).xml, JSON.stringify(productJsonLd(origin,product))]) {
+    assert.match(output,claim);
+  }
+  const component = readFileSync(new URL('../src/components/ProductCustomerService.astro',import.meta.url), 'utf8');
+  assert.match(component,/chipGuarantee &&[\s\S]*<strong>\{chipGuarantee\}\.<\/strong>/);
 });

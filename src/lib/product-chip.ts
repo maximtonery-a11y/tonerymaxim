@@ -88,3 +88,12 @@ export function displayChip(product: Record<string, any>) {
 export function hpPlusRestriction(product: Record<string, any>) {
   return cartridge(product) ? hpPlusMessage(hpPlusModels(product)) : "";
 }
+
+// The merchant confirms its supplier guarantees the current chip version.
+// Apply the guarantee only where the catalogue positively identifies a chip
+// in a compatible cartridge, never from the generic search variant fallback.
+export function supplierCurrentChipGuarantee(product: Record<string, any>): string {
+  if (product.product_type_key !== "compatible") return "";
+  const { value } = chipEvidence(product);
+  return value === "S čipom" ? "Dodávateľ garantuje aktuálnu verziu čipu" : "";
+}

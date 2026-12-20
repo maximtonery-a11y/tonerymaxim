@@ -3,7 +3,7 @@ import { STORE_SERVICES as service } from '../lib/store-services.ts';
 import HeurekaSummary from "./HeurekaSummary.astro";
 import Icon from "./ProductInfoIcon.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
-import { hpPlusRestriction } from "../lib/product-chip";
+import { hpPlusRestriction, supplierCurrentChipGuarantee } from "../lib/product-chip";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help";
 import { isAvailableNow, ORDER_DELIVERY_LABEL } from "../lib/product-availability";
 import type { productMaterial } from "../lib/product-alternatives";
@@ -21,6 +21,7 @@ const pack = isSearchPack(product) || /\b(?:[2-9]|\d{2})\s*ks\b/i.test(product.n
 const compatible = product.product_type_key === 'compatible';
 const renovated = product.product_type_key === 'renovated';
 const hpAlternative = hpPlusRestriction(product);
+const chipGuarantee = supplierCurrentChipGuarantee(product);
 const title = !printer ? "Čo si overiť pred nákupom?" : pack ? "Čo obsahuje sada?" :
   drum ? "Je to správny optický valec?" : ink ? "Bude táto náplň pasovať?" :
   toner ? "Bude tento toner pasovať?" : "Je diel vhodný pre moju tlačiareň?";
@@ -35,6 +36,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
 <section id="sluzby-pri-nakupe" aria-labelledby="sluzby-nadpis">
   <h2 id="sluzby-nadpis">Nákup a podpora</h2>
   <p class="service-summary">
+    {chipGuarantee && <><strong>{chipGuarantee}.</strong> Pri probléme po aktualizácii firmvéru <a href="/poradna/aktualizacia-firmveru-a-kompatibilny-toner">pomôžeme s funkčnou náhradou alebo výmenou čipu</a>. </>}
     {printer && <>Ak tlačiareň náplň nerozpozná, <a href="#pomoc-s-naplnou">pomôžeme s výberom a výmenou</a>. </>}
     {service.email} <a href="/reklamacia-online">Online reklamácia</a> aj bez registrácie; po dohode o výmene odošleme náhradu obratom.
     <a href="/odstupenie-od-zmluvy">Odstúpenie do 14 dní</a> pre spotrebiteľov podľa podmienok.

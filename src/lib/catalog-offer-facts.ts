@@ -1,4 +1,4 @@
-import { chipEvidence, hpPlusRestriction } from './product-chip.ts';
+import { chipEvidence, hpPlusRestriction, supplierCurrentChipGuarantee } from './product-chip.ts';
 import { colourYields } from './product-information.ts';
 import { productOemIdentityValue } from './catalog-query.ts';
 import { stripHtml, type TmProduct } from './tm-products-cache.ts';
@@ -80,6 +80,7 @@ export function offerFacts(product: TmProduct) {
   add('Kapacita', field(product.capacity, 300));
   const chip = chipEvidence(product);
   add('Čip', field(chip.value, 100));
+  add('Verzia čipu', supplierCurrentChipGuarantee(product));
   add('Obmedzenie čipu', field(chip.limitation, 100));
   add('HP+', hpPlusRestriction(product));
   add('Obsah sady', packContents(product));
