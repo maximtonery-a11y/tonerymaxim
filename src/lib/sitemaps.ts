@@ -1,10 +1,10 @@
 import { lastProductChange } from './catalog-freshness.ts';
 import { createHash } from "node:crypto";
-import { getProductsCache, type TmProduct } from "./tm-products-cache";
-import { brandProducts, oemEntities, printerEntities, SEO_BRANDS, validIndexableProduct } from "./seo-catalog";
-import { adviceArticles } from "../data/advice";
-import { adviceCategories } from "../data/advice-categories";
-import { canonRegionalPrinterGuides, canonRegionalPrinterPath } from "../data/canon-regional-printer-guides";
+import { getProductsCache, type TmProduct } from "./tm-products-cache.ts";
+import { brandProducts, oemEntities, printerEntities, SEO_BRANDS, validIndexableProduct } from "./seo-catalog.ts";
+import { adviceArticles } from "../data/advice.ts";
+import { adviceCategories } from "../data/advice-categories.ts";
+import { canonRegionalPrinterGuides, canonRegionalPrinterPath } from "../data/canon-regional-printer-guides.ts";
 
 export const SITEMAP_ORIGIN = "https://www.tonerymaxim.sk";
 export const SITEMAP_MAX_URLS = 50_000;
@@ -240,7 +240,13 @@ export function urlSetResponse(entries: SitemapEntry[], request?: Request, lastM
 }
 
 export function pagesSitemapResponse(request?: Request): Response {
-  return urlSetResponse(INDEXABLE_STATIC_PATHS.map((path) => ({ path })), request);
+  // Only article authorship dates, never the request or deploy date.
+  const articleDates = new Map(adviceArticles.map((article) => [
+    `/poradna/${article.slug}`, sitemapDate(article.updated),
+  ]));
+  return urlSetResponse(INDEXABLE_STATIC_PATHS.map((path) => ({
+    path, lastModified: articleDates.get(path),
+  })), request);
 }
 
 export async function productsSitemapResponse(request?: Request): Promise<Response> {
