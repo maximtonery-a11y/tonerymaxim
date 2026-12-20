@@ -1,3 +1,5 @@
+import { oemCodes, toMerchantProduct, merchantOemRoutingLabel, OEM_ROUTING_LABEL_CAP, OEM_ROUTING_MAX_DISTINCT_VALUES } from "../src/lib/merchant-products.ts";
+import { buildMerchantFeed } from "../src/lib/merchant-feed.ts";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mapProduct } from '../src/lib/tm-products-cache.ts';
@@ -109,4 +111,106 @@ test('HP 59X is a product code and Brother TN-426K does not mean 426 thousand pa
   for (const name of ['HP CF259X 59X kompatibilná sada tonerov (2 ks)', 'HP CF259X 2x kompatibilný toner']) {
     assert.match(buildProductSeo({ name, product_type_key:'compatible' }).title, /2 ks/);
   }
+});
+
+test("OKI numeric OEMs require matching explicit eight-digit code and catalogue printer brand", () => {
+  const base = { id: 37799, sku: "22015", slug: "oki-43979202-kompatibilny-toner",
+    name: "OKI 43979202 čierny kompatibilný toner", product_brand: "OKI",
+    cartridge_brand: "toneryMAXIM", product_type_key: "compatible",
+    stock_status: "instock", stock_quantity: 4, price: 15.27,
+    categories: [{ name: "Tonery" }], color: "Čierna",
+    attributes_all: [{ name: "OEM", slug: "oem", values: ["43979202"] }] };
+  const make = (changes: Record<string, unknown> = {}) => toMerchantProduct({ ...base, ...changes }, "https://www.tonerymaxim.sk")!;
+  const item = make();
+  assert.deepEqual(oemCodes(base), ["43979202"]);
+  assert.equal(item.labels[3], "oem-oki-43979202");
+  assert.deepEqual(item.labels, ["compatible", "toner", "ads-standard", "oem-oki-43979202", "paid-shipping"]);
+  assert.equal(item.price, 15.27);
+  assert.equal(item.availability, "in_stock");
+  assert.notEqual(item.mpn, "43979202");
+  assert.notEqual(item.brand, "OKI");
+  assert.deepEqual(item.excludedDestinations, []);
+  const renovated = make({ product_type_key: "renovated", name: "OKI 43979202 čierny renovovaný toner", cartridge_brand: "Hatona", price: 31 });
+  assert.equal(renovated.labels[3], "oem-oki-43979202");
+  assert.equal(renovated.labels[2], "ads-premium");
+  assert.equal(renovated.labels[4], "free-shipping");
+  const organic = make({ price: 9.99 });
+  assert.equal(organic.labels[3], "oem-oki-43979202");
+  assert.equal(organic.labels[2], "organic-only");
+  assert.deepEqual(organic.excludedDestinations, ["Shopping_ads"]);
+  for (const changes of [
+    { attributes_all: [] },
+    { attributes_all: [{ name: "OEM", values: ["43979203"] }] },
+    { attributes_all: [{ name: "EAN", values: ["43979202"] }], gtin: "43979202" },
+    { name: "Xerox 43979202 čierny kompatibilný toner" },
+    { name: "OKI C301 toner 43979202" },
+    { name: "OKI 439792020 čierny kompatibilný toner" },
+    { name: "OKI 43979202 čierny kompatibilný toner", attributes_all: [{ name: "Kapacita", values: ["43979202"] }] },
+    { name: "OKI 43979202 čierny kompatibilný toner", attributes_all: [{ name: "OEM", values: ["439792020"] }] },
+  ]) assert.notEqual(make(changes).labels[3], "oem-oki-43979202", JSON.stringify(changes));
+  const hp = make({ name: "HP CF259X čierny kompatibilný toner", attributes_all: [{ name: "OEM", values: ["CF259X"] }] });
+  assert.equal(hp.labels[3], "oem-cf259");
+});
+
+test("Merchant routing registry stays below Google's account-level limit without losing exact OEM identity", () => {
+  assert.ok(OEM_ROUTING_LABEL_CAP < 1000);
+  assert.ok(OEM_ROUTING_MAX_DISTINCT_VALUES <= OEM_ROUTING_LABEL_CAP);
+  assert.equal(merchantOemRoutingLabel("oem-crg075h", "Canon CRG-075H sada", "ads-set"), "oem-crg075h");
+  assert.equal(merchantOemRoutingLabel("oem-crg729", "Canon CRG-729 renovovaná sada", "ads-set"), "oem-crg729");
+  assert.equal(merchantOemRoutingLabel("oem-crg731", "Canon CRG-731 renovovaná sada", "ads-set"), "oem-crg731");
+  assert.equal(merchantOemRoutingLabel("oem-219", "Epson 219 atrament", "ads-premium"), "oem-other");
+  assert.equal(merchantOemRoutingLabel("oem-crg075h", "Xerox CRG-075H toner", "ads-premium"), "oem-other");
+  assert.equal(merchantOemRoutingLabel("oem-unclassified", "Xerox toner", "ads-standard"), "oem-unclassified");
+  assert.equal(merchantOemRoutingLabel("oem-unknown", "Canon toner", "organic-only"), "oem-organic");
+  assert.deepEqual(new Set(Array.from({ length: 2500 }, (_, i) =>
+    merchantOemRoutingLabel("oem-madeup" + i, "HP toner", "ads-premium"))), new Set(["oem-other"]));
+  const nonEnrolled = {
+    id: 1001, sku: "CF999Z", slug: "hp-cf999z-kompatibilny-toner", name: "HP CF999Z čierny kompatibilný toner",
+    product_type_key: "compatible", stock_status: "instock", stock_quantity: 4, price: 35,
+    categories: [{ name: "Tonery" }], attributes_all: [{ name: "OEM", values: ["CF999Z"] }],
+  };
+  const item = toMerchantProduct(nonEnrolled, "https://www.tonerymaxim.sk")!;
+  assert.equal(item.labels[3], "oem-other");
+  assert.equal(item.labels[2], "ads-premium");
+  assert.deepEqual(item.oemCodes, ["CF999Z"]);
+});
+
+test("Merchant XML retains the paid OKI title, structured OEM detail and exact eligibility", () => {
+  const product = {
+    id: 37799, sku: "22015", slug: "oki-43979202-kompatibilny-toner",
+    name: "OKI 43979202 čierny kompatibilný toner", product_type_key: "compatible",
+    cartridge_brand: "toneryMAXIM", stock_status: "instock", stock_quantity: 4, price: 15.27,
+    color: "Čierna", categories: [{ name: "Tonery" }],
+    image: "https://www.tonerymaxim.sk/images/oki-43979202.webp",
+    description: "Čierny kompatibilný toner pre tlačiarne OKI, vhodný na bežnú kancelársku tlač dokumentov.",
+    attributes_all: [{ name: "OEM", slug: "oem", values: ["43979202"] }],
+  };
+  const output = buildMerchantFeed([product], "2026-12-20T05:08:58.859Z", {
+    origin: "https://www.tonerymaxim.sk", minimumProducts: 1, shippingPrice: 3.9, freeShippingFrom: 29,
+    minHandlingTime: 0, maxHandlingTime: 1, minTransitTime: 1, maxTransitTime: 2,
+  });
+  assert.equal(output.stats.includedProducts, 1);
+  assert.match(output.xml, /<g:custom_label_3>oem-oki-43979202<\/g:custom_label_3>/);
+  assert.match(output.xml, /<g:custom_label_2>ads-standard<\/g:custom_label_2>/);
+  assert.match(output.xml, /<g:attribute_value>43979202<\/g:attribute_value>/);
+  assert.match(output.xml, /<g:title>Kompatibilný 43979202 pre OKI/i);
+  assert.doesNotMatch(output.xml, /<g:mpn>43979202<\/g:mpn>/);
+  assert.doesNotMatch(output.xml, /<g:excluded_destination>Shopping_ads/);
+});
+
+test("Canon pilot uses the verified catalogue CRG reference instead of earlier order numbers", () => {
+  const part = {
+    id: 52854, sku: "SET-CRG075H", name: "Canon CRG-075H CMYK kompatibilná sada tonerov (4 ks)",
+    slug: "canon-crg075h-sada", product_type_key: "compatible", stock_status: "instock",
+    stock_quantity: 4, price: 133.92, categories: [{ name: "Tonery" }],
+    attributes_all: [{ name: "OEM", values: ["6366C002", "6367C002", "6368C002", "6369C002", "CRG-075HBK", "CRG-075HC", "CRG-075HM", "CRG-075HY"] }],
+  };
+  const make = (changes: Record<string, unknown> = {}) => toMerchantProduct({ ...part, ...changes }, "https://www.tonerymaxim.sk")!;
+  assert.equal(oemCodes(part)[0], "CRG-075H");
+  assert.equal(make().labels[3], "oem-crg075h");
+  const yellow = { name: "Canon CRG-731Y žltý renovovaný toner", product_type_key: "renovated", attributes_all: [{ name: "OEM", values: ["6269B002", "CRG-731Y"] }] };
+  assert.equal(make(yellow).labels[3], "oem-crg731");
+  const conflicting = { name: "Canon CRG-075 CMYK kompatibilná sada tonerov (4 ks)" };
+  assert.equal(make(conflicting).labels[3], "oem-other");
+  assert.notEqual(oemCodes({ ...part, ...conflicting })[0], "CRG-075");
 });
