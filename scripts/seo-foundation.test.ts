@@ -1,4 +1,4 @@
-import { toMerchantProduct } from "../src/lib/merchant-products.ts";
+import { oemCodes, toMerchantProduct } from "../src/lib/merchant-products.ts";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -252,6 +252,45 @@ test("Merchant feed odovzdáva presnú OEM rodinu ako štruktúrovaný signál",
   assert.match(products, /oemFamilyLabel/);
   assert.match(feed, /g:product_detail/);
   assert.match(feed, /OEM kód náplne/);
+});
+
+test("OKI numeric OEMs require matching explicit eight-digit code and catalogue printer brand", () => {
+  const base = { id: 37799, sku: "22015", slug: "oki-43979202-kompatibilny-toner",
+    name: "OKI 43979202 čierny kompatibilný toner", product_brand: "OKI",
+    cartridge_brand: "toneryMAXIM", product_type_key: "compatible",
+    stock_status: "instock", stock_quantity: 4, price: 15.27,
+    categories: [{ name: "Tonery" }], color: "Čierna",
+    attributes_all: [{ name: "OEM", slug: "oem", values: ["43979202"] }] };
+  const make = (changes: Record<string, unknown> = {}) => toMerchantProduct({ ...base, ...changes }, "https://www.tonerymaxim.sk")!;
+  const item = make();
+  assert.deepEqual(oemCodes(base), ["43979202"]);
+  assert.equal(item.labels[3], "oem-oki-43979202");
+  assert.deepEqual(item.labels, ["compatible", "toner", "ads-standard", "oem-oki-43979202", "paid-shipping"]);
+  assert.equal(item.price, 15.27);
+  assert.equal(item.availability, "in_stock");
+  assert.notEqual(item.mpn, "43979202");
+  assert.notEqual(item.brand, "OKI");
+  assert.deepEqual(item.excludedDestinations, []);
+  const renovated = make({ product_type_key: "renovated", name: "OKI 43979202 čierny renovovaný toner", cartridge_brand: "Hatona", price: 31 });
+  assert.equal(renovated.labels[3], "oem-oki-43979202");
+  assert.equal(renovated.labels[2], "ads-premium");
+  assert.equal(renovated.labels[4], "free-shipping");
+  const organic = make({ price: 9.99 });
+  assert.equal(organic.labels[3], "oem-oki-43979202");
+  assert.equal(organic.labels[2], "organic-only");
+  assert.deepEqual(organic.excludedDestinations, ["Shopping_ads"]);
+  for (const changes of [
+    { attributes_all: [] },
+    { attributes_all: [{ name: "OEM", values: ["43979203"] }] },
+    { attributes_all: [{ name: "EAN", values: ["43979202"] }], gtin: "43979202" },
+    { name: "Xerox 43979202 čierny kompatibilný toner" },
+    { name: "OKI C301 toner 43979202" },
+    { name: "OKI 439792020 čierny kompatibilný toner" },
+    { name: "OKI 43979202 čierny kompatibilný toner", attributes_all: [{ name: "Kapacita", values: ["43979202"] }] },
+    { name: "OKI 43979202 čierny kompatibilný toner", attributes_all: [{ name: "OEM", values: ["439792020"] }] },
+  ]) assert.notEqual(make(changes).labels[3], "oem-oki-43979202", JSON.stringify(changes));
+  const hp = make({ name: "HP CF259X čierny kompatibilný toner", attributes_all: [{ name: "OEM", values: ["CF259X"] }] });
+  assert.equal(hp.labels[3], "oem-cf259");
 });
 
 test("Merchant identifikátory nepoužívajú značku tlačiarne ako značku produktu", () => {
