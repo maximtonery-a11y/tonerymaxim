@@ -104,6 +104,9 @@ export async function verifyStoreServices(request, origin, responsive) {
       };
       await page.goto(origin + modelPath, { waitUntil: 'domcontentloaded' });
       await visible('[data-model-service-evidence]', '24 hodín');
+      const serviceBox = await page.locator('[data-model-service-evidence]').boundingBox();
+      const offersBox = await page.locator('#produkty').boundingBox();
+      assert.ok(serviceBox && offersBox && serviceBox.y + serviceBox.height <= offersBox.y + 1, 'model service evidence must visually precede offers ' + width);
       assert.equal(await page.locator('[data-model-service-evidence] a[href="/reklamacia-online"]').count(), 1);
       await page.goto(origin + '/?shop=1', { waitUntil: 'domcontentloaded' });
       await visible(mobile ? '.service-card' : '.benefit-row', 'AlzaBox');
