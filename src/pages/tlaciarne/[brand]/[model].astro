@@ -15,6 +15,7 @@ import { getProductsCache } from "../../../lib/tm-products-cache";
 import {
   catalogStats,
   printerCanonicalPair,
+  verifiedHistoricalPrinterPath,
   entitySlug,
   findPrinterEntity,
   legacyOkiPrinterPath,
@@ -104,6 +105,8 @@ if (regionalAlias) return Astro.redirect(regionalAlias + Astro.url.search, 301);
 
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
 const printer = findPrinterEntity(cache.products, Astro.params.brand, Astro.params.model);
+const recoveredPath = verifiedHistoricalPrinterPath(cache.products, Astro.params.brand, Astro.params.model, printer);
+if (recoveredPath) return Astro.redirect(recoveredPath + Astro.url.search, 301);
 const canonicalPair = Astro.params.brand === "hp" ? printerCanonicalPair(Astro.params.model) : undefined;
 if (printer && canonicalPair?.alias === entitySlug(Astro.params.model)) {
   return Astro.redirect(`/tlaciarne/hp/${canonicalPair.slug}${Astro.url.search}`, 301);

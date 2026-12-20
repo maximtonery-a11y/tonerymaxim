@@ -1,3 +1,4 @@
+import { applyVerifiedCatalogCorrections } from "./verified-catalog-corrections.ts";
 import { hpDetailCopy, legacy220 } from "./hp-plus.ts";
 import { deriveChipEvidence } from './product-chip.ts';
 import { trackOfferChanges } from './catalog-freshness.ts';
@@ -1549,6 +1550,12 @@ function isHiddenRenovationService(product: TmProduct) {
 function publicCatalogCache(cache: CacheFile): CacheFile {
   const current = globalStore.__TM_PUBLIC_PRODUCTS_CACHE__;
   if (current?.generated_at === cache.generated_at) return current;
+  // Verified exact product identity and public image corrections also apply to
+  // existing cache generations, without changing prices or availability.
+  for (const product of cache.products) {
+    const corrected = applyVerifiedCatalogCorrections(product);
+    if (corrected !== product) Object.assign(product, corrected);
+  }
   // Legacy 220A/X titles incorrectly assigned HP+ to Color LaserJet 4202/4302.
   // Correct the public view also for caches generated before this release.
   for (const product of cache.products) {

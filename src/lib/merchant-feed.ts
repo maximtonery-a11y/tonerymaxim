@@ -156,6 +156,9 @@ function optimizedMerchantTitle(product: { name: string; catalogName: string; pr
     }
     return cleanFeedText(`Renovované pre ${name}`);
   }
+  // Original catalogue identity includes XL/XXL, multi-packs, colour and
+  // accessories. Never reconstruct it from the first shared OEM token.
+  if (product.productType === "original") return cleanFeedText(product.catalogName, 150);
   const primary = cleanFeedText(product.oemCodes[0], 40);
   const printerBrand = printerBrandFromMerchantProduct(product);
   if (product.productType === "compatible" && (product.materialType === "ink" || product.materialType === "toner")) {
@@ -168,9 +171,11 @@ function optimizedMerchantTitle(product: { name: string; catalogName: string; pr
     const rest = start < 0 ? "" : product.catalogName.slice(start + primary.length);
     // Keep the customer-facing cartridge number when the catalogue supplies both codes.
     const alias = rest.match(/^\s*\(([A-Z0-9][A-Z0-9./-]{1,24})\)/i)?.[1];
-    const reference = alias && /\d/.test(alias) ? `${primary} (${alias})` : primary;
+    const references = rest.match(/^\s*\(([A-Z0-9][A-Z0-9./-]*(?:,\s*[A-Z0-9][A-Z0-9./-]*)+)\)/i)?.[1];
+    const reference = references ? `${primary} (${references})` : alias && /\d/.test(alias) ? `${primary} (${alias})` : primary;
     const color = cleanFeedText(product.color, 40).toLocaleLowerCase("sk");
-    return cleanFeedText(`${prefix} ${printerBrand} ${reference}${color ? ` – ${color}` : ""}`);
+    const explicitYield = product.catalogName.match(/\((\d[\d \u00a0]*\s+strán)\)\s*$/iu)?.[1];
+    return cleanFeedText(`${prefix} ${printerBrand} ${reference}${color ? ` – ${color}` : ""}${explicitYield ? `, ${explicitYield}` : ""}`);
   }
   if (!primary || !printerBrand) return cleanFeedText(product.name, 150);
   const type = { compatible: "kompatibilný", original: "originálny", renovated: "renovovaný", product: "" }[product.productType];

@@ -295,6 +295,54 @@ export function printerEntities(products: TmProduct[]): PrinterEntity[] {
   return result;
 }
 
+// Exact historical URL recovery, not generalized family/suffix redirects.
+// Live 20 Dec 2026: 12 missing URLs and 14 duplicate URL variants, with
+// target canonical and product identity checked. A changed catalogue must
+// not lose a distinct source assortment or redirect to a missing target.
+export const VERIFIED_HISTORICAL_PRINTER_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  "samsung/samsung-xpress-sl-c480w": "samsung-xpress-c480w",
+  "brother/brother-l8250cdn": "brother-hl-l8250cdn",
+  "samsung/samsung-m2070w": "samsung-xpress-m2070w",
+  "brother/brother-l2460dn": "brother-hl-l2460dn",
+  "hp/hp-laserjet-pro-100-mfp-m175": "hp-laserjet-pro-100-color-mfp-m175",
+  "konica-minolta/opticky-valec-je-kompatibilny-s-tlaciarnami-konica-minolta-bizhub-c227": "konica-minolta-bizhub-c227",
+  "konica-minolta/opticky-valec-je-kompatibilny-s-tlaciarnami-konica-minolta-magicolor-4650": "konica-minolta-magicolor-4650",
+  "samsung/samsung-sl-m2070w": "samsung-xpress-m2070w",
+  "samsung/samsung-xpress-sl-c430w": "samsung-xpress-c430w",
+  "samsung/samsung-xpress-sl-c482w": "samsung-xpress-c482w",
+  "hp/hp-deskjet-2720e-all-in-one": "hp-deskjet-2720e",
+  "hp/hp-deskjet-2722e-all-in-one": "hp-deskjet-2722e",
+  "hp/hp-laserjet-mfp-m234dw": "hp-laserjet-pro-mfp-m234dw",
+  "hp/hp-laserjet-m1522n-mfp": "hp-laserjet-mfp-m1522n",
+  "hp/hp-laserjet-m1522n": "hp-laserjet-mfp-m1522n",
+  "hp/hp-laserjet-pro-m1212nf-mfp": "hp-laserjet-pro-mfp-m1212nf",
+  "hp/hp-laserjet-m1212nf": "hp-laserjet-pro-mfp-m1212nf",
+  "hp/hp-laserjet-p1102w": "hp-laserjet-pro-p1102w",
+  "hp/hp-laserjet-pro-mfp-m234d": "hp-laserjet-mfp-m234d",
+  "hp/hp-laserjet-enterprise-m501": "hp-laserjet-pro-m501",
+  "hp/hp-laserjet-enterprise-m527": "hp-laserjet-enterprise-mfp-m527",
+  "hp/hp-color-laserjet-pro-m280nw": "hp-color-laserjet-pro-mfp-m280nw",
+  "hp/hp-laserjet-p3015": "hp-laserjet-enterprise-p3015",
+  "hp/hp-laserjet-enterprise-m4555-mfp": "hp-laserjet-enterprise-mfp-m4555",
+  "hp/hp-laserjet-mfp-m234sdwe": "hp-laserjet-pro-mfp-m234sdwe",
+  "hp/hp-laserjet-pro-mfp-m234sdn": "hp-laserjet-mfp-m234sdn",
+});
+
+export function verifiedHistoricalPrinterPath(products: TmProduct[], brand: unknown, model: unknown, source: PrinterEntity | null): string | null {
+  const brandSlug = String(brand || "");
+  const modelSlug = String(model || "");
+  const targetSlug = VERIFIED_HISTORICAL_PRINTER_ALIASES[`${brandSlug}/${modelSlug}`];
+  if (!targetSlug || targetSlug === modelSlug) return null;
+  const target = findPrinterEntity(products, brandSlug, targetSlug);
+  if (!target || target.slug !== targetSlug || canonicalPrinterEntitySlug(target.name) !== targetSlug || !target.products.length) return null;
+  if (source) {
+    const keys = (entity: PrinterEntity) => new Set(entity.products.map(p => String(p.id || p.slug || p.sku || "")));
+    const left = keys(source), right = keys(target);
+    if (left.size !== right.size || [...left].some(id => !right.has(id))) return null;
+  }
+  return `/tlaciarne/${brandSlug}/${targetSlug}`;
+}
+
 // Only called after an exact miss. Keep old bookmarked links usable without
 // indexing truncated aliases or picking one variant of an ambiguous model.
 export function legacyOkiPrinterPath(products: TmProduct[], model: unknown): string | null {
