@@ -64,3 +64,64 @@ test("GEO content additions do not add client-side scripts", () => {
     assert.doesNotMatch(source, /client:(load|idle|visible|only)/);
   }
 });
+
+test("high-intent troubleshooting articles provide visible paths to the catalogue and support", async () => {
+  const { adviceArticles } = await import("../src/data/advice.ts");
+  const find = (slug: string) => {
+    const article = adviceArticles.find((a) => a.slug === slug);
+    assert.ok(article, slug);
+    return article;
+  };
+  const expected: Record<string, string[]> = {
+    "hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne": [
+      "/tlaciarne/hp/hp-color-laserjet-pro-m255dw",
+      "/tlaciarne/hp/hp-color-laserjet-pro-mfp-m283fdw",
+      "/tlaciarne/hp/hp-laserjet-m207dw",
+      "/tlaciarne/hp/hp-laserjet-m110w",
+      "/kontakt", "/reklamacia-online",
+    ],
+    "hp-supply-memory-error-co-robit": ["/tlaciarne/hp", "/kontakt", "/reklamacia-online"],
+    "aktualizacia-firmveru-a-kompatibilny-toner": ["/tlaciarne/hp", "/tlaciarne", "/kontakt", "/reklamacia-online"],
+    "brother-replace-toner-po-vymene": [
+      "/tlaciarne/brother/brother-dcp-l2532dw",
+      "/produkt/brother-tn-2421-cierny-kompatibilny-toner",
+      "/produkt/brother-dr-2401-cierny-kompatibilny-opticky-valec",
+      "/reklamacia-online",
+    ],
+  };
+  for (const [slug, paths] of Object.entries(expected)) {
+    const article = find(slug);
+    assert.equal(article.updated, "2026-12-20");
+    const links = article.sections.flatMap((section) => section.links || []);
+    for (const path of paths) assert.ok(links.some((link) => link.href === path && link.label.length > 10), path);
+    assert.match(JSON.stringify(article.sections), /do 24 hodín/);
+    if (slug !== "brother-replace-toner-po-vymene") {
+      assert.match(JSON.stringify(article.sections), /HP\+.*origináln/);
+      assert.match(JSON.stringify(article.sections), /dodávateľ garantuje aktuálnu verziu čipu/);
+    }
+  }
+  const brother = find("brother-replace-toner-po-vymene");
+  assert.match(JSON.stringify(brother.sections), /TN-2411.*TN-2421.*DR-2401/);
+  assert.ok(brother.sections.flatMap((section) => section.links || []).some((link) => link.href.startsWith("https://www.brother.eu/")));
+  const renderer = fs.readFileSync(new URL("../src/components/AdviceArticlePage.astro", import.meta.url), "utf8");
+  assert.match(renderer, /section\.links\.map\(\(link\) => <li><a href=\{link\.href\}>\{link\.label\}<\/a>/);
+});
+
+test("static sitemap reports real article update dates, not today's date on unrelated pages", async () => {
+  const { adviceArticles } = await import("../src/data/advice.ts");
+  const { pagesSitemapResponse, INDEXABLE_STATIC_PATHS } = await import("../src/lib/sitemaps.ts");
+  const response = pagesSitemapResponse();
+  const xml = await response.text();
+  assert.equal(response.status, 200);
+  assert.equal((xml.match(/<loc>/g) ?? []).length, new Set(INDEXABLE_STATIC_PATHS).size);
+  for (const article of adviceArticles) {
+    const loc = `<loc>https://www.tonerymaxim.sk/poradna/${article.slug}</loc>`;
+    const entry = xml.slice(xml.indexOf(loc), xml.indexOf("</url>", xml.indexOf(loc)));
+    assert.ok(entry.includes(`<lastmod>${article.updated}</lastmod>`), article.slug);
+  }
+  for (const path of ["/", "/firemna-tlac", "/kontakt"]) {
+    const loc = `<loc>https://www.tonerymaxim.sk${path}</loc>`;
+    const entry = xml.slice(xml.indexOf(loc), xml.indexOf("</url>", xml.indexOf(loc)));
+    assert.doesNotMatch(entry, /lastmod/);
+  }
+});
