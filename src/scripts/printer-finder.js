@@ -6,10 +6,6 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
   const roots = Array.from(document.querySelectorAll("[data-printer-finder]"));
   if (!roots.length) return;
 
-  const brandModal = document.querySelector("[data-brand-modal]");
-  const brandGrid = document.querySelector("[data-brand-grid]");
-  let globalBrands = [];
-
   const popularByBrand = {
     Epson: [
       "Epson EcoTank L3251",
@@ -165,11 +161,6 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
     return source.slice(currentBrand.length).trim();
   }
 
-  function renderGlobalBrands() {
-    if (!brandGrid || !globalBrands.length) return;
-    brandGrid.innerHTML = globalBrands.map((item) => `<a href="${escapeHtml(item.url)}">${escapeHtml(item.title)}</a>`).join("");
-  }
-
   // The two responsive forms are independent, but read one catalogue per brand.
   const brandRequests = new Map();
   function printerData(brand) {
@@ -317,12 +308,10 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
           for (const [key, size] of ranked) series.add(new Option(key + " (" + size + ")", key));
           series.disabled = groups.size < 2;
         }
-        globalBrands = Array.isArray(data.brands) ? data.brands : globalBrands;
         renderPopularGrid();
         if (popularGrid?.hasAttribute("aria-busy") && !popularGrid.childElementCount) {
           popularGrid.textContent = "Pre túto značku zatiaľ nemáme žiadne modely.";
         }
-        renderGlobalBrands();
         if (status) status.textContent = printers.length ? `Našli sme ${printers.length} modelov tlačiarní ${brand}.` : `Pre značku ${brand} sme zatiaľ nenašli modely.`;
         if (count) count.textContent = printers.length ? `${printers.length} modelov v zozname` : "";
       } catch (error) {
@@ -388,20 +377,8 @@ import { exactPrinterName, matchingPrinterName } from '../lib/printer-name-searc
       window.location.href = results[0].url || printerUrl(results[0].title, brand);
     });
 
-    root.querySelector("[data-open-brand-list]")?.addEventListener("click", () => {
-      if (brandModal instanceof HTMLDialogElement) brandModal.showModal();
-    });
-
     loadPrinters();
   }
-
-  document.querySelector("[data-close-brand-modal]")?.addEventListener("click", () => {
-    if (brandModal instanceof HTMLDialogElement) brandModal.close();
-  });
-
-  brandModal?.addEventListener("click", (event) => {
-    if (event.target === brandModal && brandModal instanceof HTMLDialogElement) brandModal.close();
-  });
 
   document.addEventListener("click", (event) => {
     document.querySelectorAll("[data-printer-suggestions]").forEach((suggestions) => {
