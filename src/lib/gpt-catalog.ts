@@ -2,7 +2,7 @@ import { STORE_SERVICES } from './store-services.ts';
 import { productDelivery } from './product-delivery.ts';
 import { shippingWindow } from '../scripts/dispatch-message.js';
 import { chipEvidence, hpPlusRestriction } from './product-chip.ts';
-import { offerSummary, packContents } from './catalog-offer-facts.ts';
+import { offerSummary, packContents, catalogPrinterSentence } from './catalog-offer-facts.ts';
 import { setImmediate as yieldToRequests } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { getProductsCache, stripHtml, type TmProduct } from './tm-products-cache.ts';
@@ -72,7 +72,7 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
       price.toFixed(2), delivery.availability, stock, delivery.deliveryEstimate,
       Array.from(names.values()).join(' | '), names.size, origin + '/produkt/' + encodeURIComponent(clean(product.slug)),
       img, /placeholder|no-image|image-coming-soon/i.test(img),
-      [offerSummary(product), stripHtml(product.description || product.short_description_html || product.description_html || product.name)].filter(Boolean).join(' ').slice(0, 10000),
+      [offerSummary(product) || catalogPrinterSentence(product), stripHtml(product.description || product.short_description_html || product.description_html || product.name)].filter(Boolean).join(' ').slice(0, 10000),
       product.warranty, 'ToneryMAXIM.sk', 'SK',
       original ? cleanGtin(product.gtin || product.global_unique_id) : own.gtin,
       original ? cleanMpn(product.mpn) : own.mpn, origin + '/odstupenie-od-zmluvy',

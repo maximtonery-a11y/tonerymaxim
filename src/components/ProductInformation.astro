@@ -1,17 +1,20 @@
 ---
 import type { TmProduct } from '../lib/tm-products-cache';
 import { productDescription, type productSpecifications } from '../lib/product-information';
+import { catalogPrinterSentence } from '../lib/catalog-offer-facts.ts';
 import Icon from './ProductInfoIcon.astro';
 import '../styles/product-information.css';
 
 interface Props { product: TmProduct; specs: ReturnType<typeof productSpecifications> }
 const { product } = Astro.props;
 const copy = productDescription(product);
+const compatibility = catalogPrinterSentence(product, 320, 4);
 const { facts, yields, extraCodes } = Astro.props.specs;
 ---
 <article class="pd-info" aria-label="Informácie o produkte">
-  {(copy.html || copy.teaser) && <section class="pd-info-intro" aria-labelledby="pd-info-description">
+  {(copy.html || copy.teaser || compatibility) && <section class="pd-info-intro" aria-labelledby="pd-info-description">
     <h2 id="pd-info-description">Popis produktu</h2>
+    {compatibility && <p class="pd-info-copy">{compatibility}</p>}
     {copy.expandable ? <>
       {copy.teaser && <p class="pd-info-lead">{copy.teaser}</p>}
       <div class="pd-info-actions">
@@ -23,7 +26,7 @@ const { facts, yields, extraCodes } = Astro.props.specs;
       </div>
       <dialog id="pd-info-dialog" aria-labelledby="pd-info-dialog-title">
         <div class="pd-info-dialog-head">
-          <h2 id="pd-info-dialog-title">Popis produktu</h2>
+          <h2 id="pd-info-dialog-title">Celý popis produktu</h2>
           <form method="dialog"><button type="submit" aria-label="Zavrieť popis" autofocus><Icon name="close" /></button></form>
         </div>
         <div class="pd-info-dialog-body" tabindex="0" role="region" aria-label="Celý popis produktu"></div>

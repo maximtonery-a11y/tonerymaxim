@@ -1,5 +1,5 @@
 import { STORE_SERVICES as service } from './store-services.ts';
-import { displayOemCodes, offerSummary, packContents } from './catalog-offer-facts.ts';
+import { displayOemCodes, offerSummary, packContents, catalogPrinterSentence } from './catalog-offer-facts.ts';
 import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor, feedSearchCodes } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
@@ -53,7 +53,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string, w
     const hasQuantity = rawQuantity != null && String(rawQuantity).trim() !== "";
     const stockQuantity = Number(rawQuantity);
     const quantity = hasQuantity && Number.isFinite(stockQuantity) ? Math.max(0, Math.trunc(stockQuantity)) : "";
-    const description = [offerSummary(product), text(product.description || product.short_description_html || product.description_html || name, 10000)].filter(Boolean).join(" ").slice(0, 10000);
+    const description = [offerSummary(product) || catalogPrinterSentence(product), text(product.description || product.short_description_html || product.description_html || name, 10000)].filter(Boolean).join(" ").slice(0, 10000);
     const compatible = printers(product);
     const color = feedVariantColor(product);
     const delivery = productDelivery(product, window);

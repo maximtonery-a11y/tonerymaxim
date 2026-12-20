@@ -1,10 +1,10 @@
 import { productDelivery } from './product-delivery.ts';
 import { STORE_SERVICES as service } from './store-services.ts';
-import { offerFacts } from './catalog-offer-facts.ts';
+import { offerFacts, offerSummary, catalogPrinterSentence } from './catalog-offer-facts.ts';
 import { productRating } from './product-presentation.ts';
 import { catalogOfferAvailability } from "./product-availability.ts";
 import { availableOptions } from "./ai-commerce/options.ts";
-import { compactKey, type TmProduct } from './tm-products-cache.ts';
+import { compactKey, stripHtml, type TmProduct } from './tm-products-cache.ts';
 import { cleanGtin, cleanMpn, cleanProductBrand, gtinSchemaProperty } from './product-identifiers.ts';
 import { buildProductSeo } from './catalog-seo-text.ts';
 import { cartridgeIdentifiers, isAlternativeCartridge, storefrontBrand } from './product-publication-policy.ts';
@@ -29,7 +29,14 @@ export function absoluteUrl(origin: string, value: unknown): string {
 }
 
 export function productDescription(product: TmProduct): string {
-  return buildProductSeo(product).description;
+  const snippet = buildProductSeo(product).description;
+  const compatibility = catalogPrinterSentence(product);
+  const source = stripHtml(product.description || product.short_description_html || product.description_html);
+  // Preserve reviewed metadata even when the underlying Woo description or
+  // capacity is missing. Put declared facts before potentially long prose.
+  if (!compatibility && !source) return snippet;
+  const facts = offerSummary(product);
+  return [snippet, facts, facts ? '' : compatibility, source].filter(Boolean).join(' ').slice(0, 5000);
 }
 
 export function organizationJsonLd(origin: string) {
