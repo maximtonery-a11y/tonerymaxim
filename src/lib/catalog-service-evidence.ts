@@ -1,0 +1,41 @@
+import { STORE_SERVICES as service } from './store-services.ts';
+import { supplierCurrentChipGuarantee } from './product-chip.ts';
+
+type SupplyKind = 'toner' | 'general';
+export function compatibleCatalogService(products: Record<string, any>[], kind: SupplyKind) {
+  const compatible = products.filter(product => product.product_type_key === 'compatible');
+  if (!compatible.length) return undefined;
+  const hasCurrentChip = compatible.some(product => Boolean(supplierCurrentChipGuarantee(product)));
+  const issueLink = kind === 'toner'
+    ? { href: '/poradna/tlaciaren-po-vymene-nerozpoznala-toner', label: 'Tlačiareň nerozpoznala toner' }
+    : { href: '/poradna/kategoria/riesenie-problemov', label: 'Pomoc pri probléme s náplňou' };
+  return {
+    heading: 'Pomoc s kompatibilnou náplňou, reklamácia a doručenie',
+    intro: 'Pri výbere aj po nákupe v ToneryMAXIM vám poradíme telefonicky alebo e-mailom. ' + service.email,
+    links: [
+      { ...issueLink, description: service.problem },
+      ...(hasCurrentChip ? [{
+        href: '/poradna/aktualizacia-firmveru-a-kompatibilny-toner',
+        label: 'Aktuálne čipy a pomoc po aktualizácii firmvéru',
+        description: 'Pri kompatibilnej kazete, pri ktorej je v detaile uvedené „S čipom“ a garancia aktuálnej verzie čipu, túto verziu garantuje dodávateľ. Pri probléme po aktualizácii pomôžeme s funkčnou náhradou alebo výmenou čipu.',
+      }] : []),
+      { href: '/reklamacia-online', label: 'Online reklamácia a rýchla výmena', description: service.exchange },
+      { href: '/doprava-a-platba', label: 'DPD a GLS: kuriér, boxy aj výdajné miesta', description: service.delivery + ' ' + service.transit },
+      { href: '/odstupenie-od-zmluvy', label: 'Vrátenie tovaru do 14 dní', description: 'Spotrebiteľ môže pri splnení podmienok odstúpiť od zmluvy do 14 dní od prevzatia tovaru.' },
+      { href: 'https://obchody.heureka.sk/tonerymaxim-sk/recenze/', label: 'Nezávislé hodnotenia obchodu na Heureke', description: 'Skúsenosti zákazníkov s nákupom, doručením a komunikáciou. Ide o hodnotenia obchodu, nie konkrétnej náplne.' },
+    ],
+  };
+}
+
+export const repeatPurchaseSection = {
+  heading: 'Kompatibilné tonery pre firmy a pravidelný nákup',
+  paragraphs: [
+    'Pre malé firmy a kancelárie pomáhame s výberom podľa presného modelu tlačiarne alebo OEM kódu. Pri pravidelnom odbere nemusíte zakaždým hľadať tú istú náplň.',
+    service.account + ' V zákazníckom účte sú faktúry, história objednávok a reklamácie. Pred opakovaním objednávky zobrazíme aktuálne ceny a dostupnosť.',
+  ],
+  bullets: [
+    'Vyhľadanie správnej náplne podľa fotografie a uloženie tlačiarne.',
+    'Pripomienka výmeny tonera a opakovaný nákup z histórie.',
+    'Pri rovnakom kompatibilnom produkte 2–3 ks so zľavou 10 %, od 4 ks so zľavou 25 %. Zľava sa uplatní v košíku.',
+  ],
+};

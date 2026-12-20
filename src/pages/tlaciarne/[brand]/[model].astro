@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import { compatibleCatalogService } from "../../../lib/catalog-service-evidence";
 import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
 import { printerCapacityAdvice } from "../../../lib/printer-capacity-advice";
 import { parsePageYieldValue } from "../../../lib/ai-page-yield";
@@ -552,7 +553,11 @@ const printerFaq = !notFound ? [
   { question: "Kedy objednávku odošlete?", answer: "Skladový tovar objednaný v pracovný deň do 15:00 spravidla expedujeme v ten istý deň. Po 15:00, cez víkend alebo sviatok ho spravidla expedujeme najbližší pracovný deň." },
 ] : [];
 const exactPrinterLinks = exactRelatedPrinterLinks();
+const serviceEvidence = !notFound
+  ? compatibleCatalogService(allProducts, laserTonerProducts.some(product => product.product_type_key === "compatible") ? "toner" : "general")
+  : undefined;
 const lowerLinkGroups = [
+  ...(serviceEvidence ? [serviceEvidence] : []),
   ...(exactPrinterLinks.length ? [{
     heading: mainKind === "ink" ? "Ďalšie tlačiarne s rovnakou sadou atramentových náplní" : mainKind === "toner" ? "Ďalšie tlačiarne s rovnakou sadou tonerov" : "Ďalšie tlačiarne s rovnakým spotrebným materiálom",
     intro: "Tieto modely používajú rovnaký spotrebný materiál z aktuálnej ponuky.",
