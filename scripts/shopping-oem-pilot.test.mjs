@@ -42,7 +42,9 @@ test('explicit CRG queries are excluded in all other groups, not own; bare numbe
    const negatives=routingNegatives(j);
    for(const text of ['crg'+c,'crg '+c])assert.equal(negatives.some(k=>k.text===text&&k.matchType==='PHRASE'),i!==j);
    assert.equal(negatives.some(k=>k.text==='canon '+c&&k.matchType==='EXACT'),i!==j);
-   assert.ok(negatives.every(k=>k.matchType!=='PHRASE'||k.text.startsWith('crg')));
+   for(const suffix of ['bk','c','m','y'])assert.equal(negatives.some(k=>k.text==='crg'+c+suffix&&k.matchType==='PHRASE'),i!==j);
+   if(i===0)for(const code of pilotFamilies[0].partNumbers)assert.equal(negatives.some(k=>k.text===code&&k.matchType==='PHRASE'),i!==j);
+   assert.ok(negatives.every(k=>k.matchType!=='PHRASE'||(k.text.startsWith('crg')||/^636[2-9]c002$/.test(k.text))));
   }
  }
 });
@@ -51,13 +53,15 @@ test('allocation includes every selected offer once and rejects drift',()=>{
   ['other','toner','ads-standard','oem-tn2421','paid-shipping'],
   ['075','toner','ads-set','oem-crg075','free-shipping'],
   ['075h','toner','ads-premium','oem-crg075h','free-shipping'],
+  ['075hc','toner','ads-premium','oem-crg075hc','free-shipping'],
   ['729','toner','ads-set','oem-crg729','free-shipping'],
   ['731','toner','ads-set','oem-crg731','free-shipping'],
   ['ink','ink','ads-set','oem-pgi580','paid-shipping'],
  ].map(([itemId,customAttribute1,customAttribute2,customAttribute3,customAttribute4])=>({shoppingProduct:{itemId,customAttribute1,customAttribute2,customAttribute3,customAttribute4}}));
  const expected=Object.fromEntries(products.map(({shoppingProduct:p})=>[p.itemId,p.customAttribute2]));
- assert.deepEqual(allocatePilot(products,expected),{main:5,ink:1,other:1,pilot:[2,1,1]});
+ assert.deepEqual(allocatePilot(products,expected),{main:6,ink:1,other:1,pilot:[3,1,1]});
  assert.throws(()=>allocatePilot([...products,products[0]],expected));
+ assert.throws(()=>allocatePilot(products.map(r=>r.shoppingProduct.itemId==='075hc'?{shoppingProduct:{...r.shoppingProduct,customAttribute3:'oem-crg075hc-unknown'}}:r),expected),/Unrecognized OEM label/);
  assert.throws(()=>allocatePilot(products.slice(0,-1),expected));
 });
 test('atomic plan only modifies approved main ad groups, copies exclusions and replaces original tree',()=>{

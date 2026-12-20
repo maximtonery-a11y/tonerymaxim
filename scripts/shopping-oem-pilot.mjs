@@ -10,10 +10,13 @@ const cap='300000';
 const expectedExamples={'52854':'oem-crg075h','52862':'oem-crg729','55129':'oem-crg731'};
 const require=(ok,why)=>{if(!ok)throw Error(why)};
 const stable=rows=>rows.map(x=>JSON.stringify(x)).sort().join('\n');
+const colorSuffixes=['','bk','c','m','y'];
+const family=(name,codes,partNumbers=[])=>({name,codes,partNumbers,
+ labels:codes.flatMap(code=>colorSuffixes.map(suffix=>'oem-crg'+code+suffix))});
 export const pilotFamilies=[
- {name:'TM OEM | Canon CRG-075 a 075H',labels:['oem-crg075','oem-crg075h'],codes:['075','075h']},
- {name:'TM OEM | Canon CRG-729',labels:['oem-crg729'],codes:['729']},
- {name:'TM OEM | Canon CRG-731 a 731H',labels:['oem-crg731','oem-crg731h'],codes:['731','731h']},
+ family('TM OEM | Canon CRG-075 a 075H',['075','075h'],['6362c002','6363c002','6364c002','6365c002','6366c002','6367c002','6368c002','6369c002']),
+ family('TM OEM | Canon CRG-729',['729']),
+ family('TM OEM | Canon CRG-731 a 731H',['731','731h']),
 ];
 const allLabels=pilotFamilies.flatMap(f=>f.labels);
 export function familyNegatives(family){
@@ -21,9 +24,14 @@ export function familyNegatives(family){
  const terms=new Map();
  const add=(text,matchType)=>terms.set(matchType+'\n'+text,{text,matchType});
  for(const c of family.codes){
-   for(const text of ['crg'+c,'crg '+c])add(text,'PHRASE');
+   for(const suffix of colorSuffixes){
+    const variant=c+suffix;
+    for(const text of ['crg'+variant,'crg '+variant])add(text,'PHRASE');
+    if(suffix)for(const text of [variant,'canon '+variant,'canon '+variant+' toner'])add(text,'EXACT');
+   }
    for(const text of [c,'canon '+c,c+' canon','canon '+c+' toner','canon cartridge '+c,'canon cartridge '+c+' toner','toner canon '+c,'toner '+c+' canon','cartridge canon '+c,'toner '+c,c+' toner','canon '+c+' toner 4 pack'])add(text,'EXACT');
  }
+ for(const code of family.partNumbers) add(code,'PHRASE');
  return [...terms.values()];
 }
 const key=k=>k.matchType+'\n'+k.text.toLowerCase();
@@ -77,6 +85,7 @@ export function allocatePilot(products,expected){
  for(const {shoppingProduct:p} of products){
   if(p.customAttribute2==='ads-set'&&p.customAttribute1==='ink'&&p.customAttribute4==='paid-shipping')continue;
   const index=pilotFamilies.findIndex(f=>f.labels.includes(p.customAttribute3));
+  if(index<0)require(!pilotFamilies.some(f=>f.codes.some(c=>p.customAttribute3?.startsWith('oem-crg'+c))),'Unrecognized OEM label: '+p.customAttribute3);
   if(index>=0)require(p.customAttribute1==='toner','OEM pilot includes a non-toner offer');
   counts[index+1]++;
  }
