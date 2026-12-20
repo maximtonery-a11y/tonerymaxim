@@ -1,7 +1,7 @@
 import { SEARCH_MODEL_PRIORITY } from '../data/search-model-priority.ts';
 import { hpPlusModels } from './hp-plus.ts';
 import { supplierCurrentChipGuarantee } from './product-chip.ts';
-import { SEO_SITE_SUFFIX } from './seo-snippet.ts';
+import { normalizeSeoTitle, SEO_SITE_SUFFIX, SEO_TITLE_LIMIT } from './seo-snippet.ts';
 import { printerBrandForName } from './seo-catalog.ts';
 import type { TmProduct } from './tm-products-cache.ts';
 
@@ -104,4 +104,51 @@ export function webModelDescription(fallback: string, printer: string, kind: Mod
   if (fits(complete)) return complete;
   const short = join(identity, 'Odborná pomoc, online reklamácia.');
   return fits(short) ? short : fallback;
+}
+
+/** Model title: keep the complete model and catalogue codes when they fit.
+ * Do not hand a partial OEM list to the generic word truncator. */
+export function webModelTitle(headingValue: string, primaryCodes: string[], additionalCodes: string[] = []): string {
+  const heading = clean(headingValue);
+  const compact = heading.replace(/^(Tonery|Atramentové náplne|Spotrebný materiál) pre /, '$1 ');
+  const uniqueCodes = (values: string[]) => [...new Map(values.map(clean).filter(Boolean).map(code => [key(code), code])).values()];
+  const primary = uniqueCodes(primaryCodes);
+  const combined = uniqueCodes([...primary, ...additionalCodes]);
+  const full = (base: string, codes: string[]) => base + (codes.length ? ' – ' + codes.join(', ') : '') + SEO_SITE_SUFFIX;
+  for (const codes of [combined, primary]) {
+    if (!codes.length) continue;
+    for (const base of [heading, compact]) {
+      const candidate = full(base, codes);
+      if (candidate.length <= SEO_TITLE_LIMIT) return candidate;
+    }
+  }
+  for (const base of [heading, compact]) {
+    const candidate = full(base, []);
+    if (candidate.length <= SEO_TITLE_LIMIT) return candidate;
+  }
+  // With a very long model name, preserve it rather than spending the
+  // remaining characters on the shop suffix.
+  return normalizeSeoTitle(compact);
+}
+
+/** Visible product summary only. Replace a generated single-model tail with
+ * demand-ranked examples from the same assigned list. Preserve the existing
+ * identity, yield, warranty, price/availability and shared SEO/feeds. */
+export function webProductIntro(product: TmProduct, base: { description: string }): string {
+  const original = base.description;
+  if (product.product_type_key !== 'compatible') return original;
+  const names = discoveryPrinterNames(product);
+  if (names.length < 2) return original;
+  const match = original.match(/^(.*?\.) Pre ([^.]+)\.$/u);
+  if (!match || !names.some(name => key(name) === key(match[2]))) return original;
+  const prepared = clean(product.seo_description || '');
+  // Do not replace an explicitly authored sentence.
+  if (prepared && sentence(prepared) === original) return original;
+  const prefix = match[1];
+  for (let count = Math.min(2, names.length); count >= 1; count--) {
+    const examples = names.slice(0, count);
+    const candidate = join(prefix, sentence((names.length > examples.length ? 'Napr. pre ' : 'Pre ') + examples.join(', ')));
+    if (fits(candidate)) return candidate;
+  }
+  return original;
 }
