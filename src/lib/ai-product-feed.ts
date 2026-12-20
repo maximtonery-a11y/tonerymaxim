@@ -62,7 +62,9 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string, w
     const contents = packContents(product);
     const printerBrand = resolvedPublicationBrand(product);
     const isAlternative = ["compatible", "renovated"].includes(product.product_type_key);
-    const brand = isAlternative ? storefrontBrand(product) : printerBrand;
+    // Do not label generic supplies as the printer manufacturer. On an
+    // unclassified item, the catalogue's brand can describe compatibility.
+    const brand = storefrontBrand(product);
     const oemCodes = text(displayOemCodes(product), 1000);
     const ownIds = cartridgeIdentifiers(product);
     const gtin = product.product_type_key === "original" ? cleanGtin(product.gtin || product.global_unique_id) : ownIds.gtin;
@@ -100,7 +102,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string, w
       `      <tm:product_type>${xml(product.product_type_key || "product")}</tm:product_type>`,
       `      <tm:product_type_label>${xml(product.product_type_label || "")}</tm:product_type_label>`,
       ...(brand ? [`      <tm:brand>${xml(brand)}</tm:brand>`] : []),
-      ...(isAlternative ? [`      <tm:printer_brand>${xml(printerBrand)}</tm:printer_brand>`] : []),
+      ...((isAlternative || product.product_type_key === "product") && printerBrand ? [`      <tm:printer_brand>${xml(printerBrand)}</tm:printer_brand>`] : []),
       ...(oemCodes ? [`      <tm:oem_codes>${xml(oemCodes)}</tm:oem_codes>`] : []),
       ...(searchCodes.length ? [`      <tm:search_codes>${xml(searchCodes.join(" "))}</tm:search_codes>`] : []),
       ...(color ? [`      <tm:color>${xml(color)}</tm:color>`] : []),

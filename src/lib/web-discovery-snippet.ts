@@ -122,10 +122,25 @@ export function webModelTitle(headingValue: string, primaryCodes: string[], addi
       if (candidate.length <= SEO_TITLE_LIMIT) return candidate;
     }
   }
+  // If the complete list does not fit, retain whole verified codes in
+  // catalogue order. Never drop every OEM just because the fourth one is long.
+  let best: { title: string; codes: number } | undefined;
+  for (const base of [heading, compact]) {
+    const selected: string[] = [];
+    for (const code of combined) {
+      if (full(base, [...selected, code]).length <= SEO_TITLE_LIMIT) selected.push(code);
+    }
+    if (selected.length && (!best || selected.length > best.codes)) {
+      best = { title: full(base, selected), codes: selected.length };
+    }
+  }
+  if (best) return best.title;
   for (const base of [heading, compact]) {
     const candidate = full(base, []);
     if (candidate.length <= SEO_TITLE_LIMIT) return candidate;
   }
+  // Prefer the complete printer identity to an optional shop suffix.
+  if (compact.length <= SEO_TITLE_LIMIT) return compact;
   // With a very long model name, preserve it rather than spending the
   // remaining characters on the shop suffix.
   return normalizeSeoTitle(compact);

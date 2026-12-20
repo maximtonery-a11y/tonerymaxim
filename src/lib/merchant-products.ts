@@ -393,11 +393,15 @@ function identifiers(product: TmProduct, type: MerchantProductType) {
   }
   if (type !== "original") return { brand: "", gtin: "", mpn: "", identifierExists: false };
 
-  const brand = cleanProductBrand(product.product_brand);
+  const rawBrand = cleanProductBrand(product.product_brand);
+  // Use the canonical spelling already confirmed on the product page, but
+  // do not infer missing brands or alter the MPN/GTIN policy.
+  const brand = /^konica$/i.test(rawBrand) && verifiedFeedBrand(product) === "Konica Minolta"
+    ? "Konica Minolta" : rawBrand;
   const gtin = cleanGtin(product.gtin || product.global_unique_id);
   // Katalóg má výrobné označenie originálu v názve produktu aj v prípadoch,
   // keď WooCommerce samostatné pole MPN neposlal.
-  const mpn = cleanMpn(product.mpn) || originalMpnFromName(product, brand);
+  const mpn = cleanMpn(product.mpn) || originalMpnFromName(product, rawBrand);
   return {
     brand,
     gtin,
