@@ -146,10 +146,20 @@ function attributeValues(product: TmProduct, aliases: string[]): string[] {
   return unique(values, 10);
 }
 
+// OKI uses purely numeric, eight-digit supply references. Never accept arbitrary
+// digits, a GTIN, page yield or a printer model as an OEM. Require the exact
+// reference in the actual OEM attribute AND at the start of the catalogue name
+// with the printer brand, not the cartridge's supplier/manufacturer brand.
+function verifiedOkiNumericCode(product: TmProduct, explicit: string[]): string {
+  const code = String(product.name || "").match(/^\s*OKI\s+(\d{8})(?=\s|$)/i)?.[1];
+  return code && explicit.some(value => value.trim() === code) ? code : "";
+}
+
 export function oemCodes(product: TmProduct): string[] {
   const explicit = attributeValues(product, ["OEM"]);
   const source = explicit.length ? explicit : [product.name || ""];
-  const codes: string[] = [];
+  const numericOki = verifiedOkiNumericCode(product, explicit);
+  const codes: string[] = numericOki ? [numericOki] : [];
   for (const value of source) {
     for (const match of String(value).toUpperCase().matchAll(/\b(?=[A-Z0-9._/-]*\d)[A-Z0-9][A-Z0-9._/-]{2,24}\b/g)) {
       const code = match[0].replace(/^NO\.?$/i, "").replace(/[.,;:]+$/, "");
@@ -162,6 +172,9 @@ export function oemCodes(product: TmProduct): string[] {
 function oemFamilyLabel(codes: string[]): string {
   const primary = codes[0] || "";
   if (!primary) return "oem-unclassified";
+  // Only verifiedOkiNumericCode can emit a purely numeric OEM. Namespace it
+  // so an identical number for a different printer brand cannot collide.
+  if (/^\d{8}$/.test(primary)) return `oem-oki-${primary}`;
   // A/X/XL/Y sú kapacitné varianty tej istej OEM rodiny (W1420A -> W1420).
   const family = primary.replace(/(?:XL|XXL|[AXY])$/i, "");
   return `oem-${compactKey(family || primary)}`.slice(0, 100);
