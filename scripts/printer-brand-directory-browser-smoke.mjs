@@ -78,21 +78,40 @@ try {
       await search.fill('');
       assert.equal(await links.filter({visible:true}).count(),28);
     };
+    const start=performance.now();
     assert.equal((await page.goto(origin+'/',{waitUntil:'domcontentloaded'})).status(),200);
-    const home=picker(mobile?'home-mobile':'home-desktop');
-    await checkPicker(home,{images:true});
-    const homeUrls=await home.locator('[data-brand-tile]').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
-    const open=page.locator('[data-open-brand-modal]:visible');
-    await open.click();
-    await dialog.waitFor({state:'visible'});
-    await checkPicker(picker('brand-dialog'));
-    assert.equal(await dialog.evaluate(el=>el.getBoundingClientRect().width <= window.innerWidth && el.getBoundingClientRect().height <= window.innerHeight+1),true);
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({state:'hidden'});
-    assert.equal(await open.evaluate(el=>document.activeElement===el),true);
-    await open.click();
-    await dialog.locator('[data-brand-tile="samsung"]').click();
-    await page.waitForURL(/\/tlaciarne\/samsung$/);
+    const home=page.locator(mobile?'.tm-home-brands':'.brand-grid');
+    await home.waitFor({state:'visible'});
+    assert.equal(await page.locator('[data-printer-brand-picker="home-mobile"], [data-printer-brand-picker="home-desktop"]').count(),0);
+    const homeLinks=await home.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+    assert.deepEqual(homeLinks,mobile?['/tlaciarne/hp','/tlaciarne/canon','/tlaciarne/brother','/tlaciarne/epson','/tlaciarne']:['/tlaciarne/hp','/tlaciarne/canon','/tlaciarne/brother','/tlaciarne/epson','/tlaciarne/xerox','/tlaciarne/samsung']);
+    assert.equal(await home.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),mobile?5:7);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth+1),true);
+    console.log(`Restored homepage ${viewport.width}px: ${homeLinks.length} original links, ${Math.round(performance.now()-start)}ms to visible grid in local fixture`);
+    let homeUrls;
+    if(mobile){
+      // Original mobile shortcut navigates straight to the full printer index.
+      await home.locator('a[href="/tlaciarne"]').click();
+      await page.waitForURL(/\/tlaciarne$/);
+      await checkPicker(picker('printer-index-mobile'),{images:true});
+      homeUrls=await tiles().evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+      await tiles().filter({hasText:'Samsung'}).click();
+      await page.waitForURL(/\/tlaciarne\/samsung$/);
+    }else{
+      const open=home.locator('button[data-open-brand-modal]');
+      assert.match(await open.innerText(),/Ďalšie značky/);
+      await open.click();
+      await dialog.waitFor({state:'visible'});
+      await checkPicker(picker('brand-dialog'),{images:true});
+      homeUrls=await dialog.locator('[data-brand-tile]').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+      assert.equal(await dialog.evaluate(el=>el.getBoundingClientRect().width <= window.innerWidth && el.getBoundingClientRect().height <= window.innerHeight+1),true);
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await open.evaluate(el=>document.activeElement===el),true);
+      await open.click();
+      await dialog.locator('[data-brand-tile="samsung"]').click();
+      await page.waitForURL(/\/tlaciarne\/samsung$/);
+    }
     // The full chooser must already be rendered before model API results are available.
     const allOnBrand=page.locator('[data-open-brand-list]:visible');
     await allOnBrand.click();
@@ -131,7 +150,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('brand'),'Dymo');
     const response=await context.request.get(origin+'/api/products?refine=1&brand=Dymo');
     assert.equal(response.status(),200);assert.equal((await response.json()).total,1);
-    console.log(`Printer brand directory: ${viewport.width}px, homepage and both selectors match 28 brands, 27 decoded logo assets, search, dialog, 5 model journeys, exact Dymo fallback passed`);
+    console.log(`Printer brand directory: ${viewport.width}px, original homepage shortcut and complete selectors match 28 brands, 27 decoded logo assets, search, dialog, 5 model journeys, exact Dymo fallback passed`);
     await context.close();
   }
 }finally{
