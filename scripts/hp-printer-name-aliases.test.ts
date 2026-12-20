@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findPrinterEntity, printerEntities } from '../src/lib/seo-catalog.ts';
+import { canonicalPrinterEntitySlug, findPrinterEntity, printerEntities, printerLinksFromNames } from '../src/lib/seo-catalog.ts';
 import { GET, buildPrinterIndex } from '../src/pages/api/printers.ts';
 import { exactPrinterName, matchingPrinterName } from '../src/lib/printer-name-search.ts';
 import { filterProducts } from '../src/lib/tm-products-cache.ts';
@@ -111,3 +111,48 @@ test('HP identity keeps every model suffix, including HP+ e, and other printer r
   assert.deepEqual(ids(findPrinterEntity(products, 'hp', 'hp-laserjet-m110w')!.products), [1]);
   assert.deepEqual(ids(findPrinterEntity(products, 'hp', 'hp-laserjet-m110we')!.products), [2]);
 });
+
+const verifiedMfpPairs = [
+  ["HP LaserJet Pro M1536dnf", "HP LaserJet Pro MFP M1536dnf"],
+  ["HP LaserJet Pro M426dw", "HP LaserJet Pro MFP M426dw"],
+  ["HP LaserJet Pro MFP M426fdn", "HP LaserJet Pro M426fdn"],
+  ["HP Color LaserJet MFP 2820", "HP Color LaserJet 2820"],
+] as const;
+for (const [canonical, alias] of verifiedMfpPairs) {
+  test(`verified MFP alias consolidates exactly one SEO entity: ${canonical}`, () => {
+    const make = () => [
+      product(1, "HP CE278A kompatibilný toner", alias),
+      product(2, "HP CE278A originálny toner", canonical, "original"),
+      { ...product(3, "HP CE278A renovovaný toner", canonical, "renovated"), compatible_printers: [canonical, alias] },
+      product(4, "HP iný variant", canonical + "e"),
+      product(5, "Canon iný model", canonical.replace("HP", "Canon")),
+    ];
+    const slug = canonical.toLowerCase().replace(/ /g, "-");
+    const aliasSlug = alias.toLowerCase().replace(/ /g, "-");
+    assert.equal(canonicalPrinterEntitySlug(alias), slug);
+    assert.equal(canonicalPrinterEntitySlug(canonical), slug);
+    assert.equal(canonicalPrinterEntitySlug(canonical + "e"), slug + "e");
+    for (const warm of [false, true]) {
+      const products = make();
+      if (warm) printerEntities(products);
+      const old = findPrinterEntity(products, "hp", aliasSlug);
+      assert.ok(old);
+      const page = findPrinterEntity(products, "hp", slug);
+      assert.strictEqual(old, page);
+      assert.equal(page!.slug, slug);
+      assert.equal(page!.name, canonical);
+      assert.deepEqual(ids(page!.products), [1, 2, 3]);
+      const entities = printerEntities(products);
+      assert.equal(entities.filter(e => e.slug === slug).length, 1);
+      assert.equal(entities.filter(e => e.slug === aliasSlug).length, 0);
+      assert.deepEqual(ids(entities.find(e => e.slug === slug)!.products), [1, 2, 3]);
+      assert.deepEqual(printerLinksFromNames(products, [alias, canonical]).map(e => e.href), ["/tlaciarne/hp/" + slug]);
+      assert.deepEqual(ids(findPrinterEntity(products, "hp", slug + "e")!.products), [4]);
+      assert.equal(findPrinterEntity(products, "hp", slug + "z"), null);
+    }
+    const aliasOnly = [product(1, "HP toner", alias)];
+    assert.equal(findPrinterEntity(aliasOnly, "hp", slug)!.name, canonical);
+    assert.equal(printerEntities(aliasOnly)[0].slug, slug);
+    assert.equal(findPrinterEntity([], "hp", aliasSlug), null);
+  });
+}
