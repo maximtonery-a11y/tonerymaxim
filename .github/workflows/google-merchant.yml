@@ -1,0 +1,54 @@
+name: Google Merchant API verification
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/google-merchant.yml'
+      - 'scripts/verify-google-merchant-connection.py'
+      - 'scripts/test-google-merchant-connection.py'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tonerymaxim-merchant-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test-google-merchant-connection.py
+  read-merchant:
+    needs: offline-tests
+    if: github.event_name == 'workflow_dispatch' && github.repository_id == '1266074631' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: tonerymaxim-ads-intelligence
+          workload_identity_provider: projects/1094572604603/locations/global/workloadIdentityPools/tonerymaxim-merchant/providers/github-actions
+          service_account: tonerymaxim-merchant@tonerymaxim-ads-intelligence.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/content
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Verify live source and processed products (GET only)
+        env:
+          MERCHANT_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 scripts/verify-google-merchant-connection.py
