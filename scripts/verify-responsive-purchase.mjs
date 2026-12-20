@@ -211,7 +211,7 @@ async function checkPrinterFit(page, origin) {
 async function checkPrinterJourney(page, origin) {
   const model = 'Brother DCP-L2512D';
   await page.goto(origin + '/tlaciarne');
-  await page.locator('.tm-printer-brand-logo--brother').click();
+  await page.locator('[data-printer-brand-picker="printer-index-mobile"] [data-brand-tile="brother"]').click();
   const choice = page.locator('.tm-printer-mobile .printer-popular-card').filter({ hasText: 'DCP-L2512D' });
   await choice.waitFor();
   // Scroll past the finder to the footer. The header must still protect the advisor slot.

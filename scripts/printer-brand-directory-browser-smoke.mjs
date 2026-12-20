@@ -40,12 +40,76 @@ try {
     const context=await browser.newContext({viewport, isMobile:mobile, hasTouch:mobile, deviceScaleFactor:1});
     await context.route('**/*',route=>new URL(route.request().url()).origin===origin ? route.continue() : route.abort());
     const page=await context.newPage();
-    const tiles=()=>page.locator(mobile?'.tm-printer-brand-logo-grid a':'.printer-brand-grid--desktop a');
+    const picker = id => page.locator(`[data-printer-brand-picker="${id}"]`);
+    const tiles = () => picker(mobile ? 'printer-index-mobile' : 'printer-index-desktop').locator('[data-brand-tile]');
+    const dialog = page.locator('[data-brand-modal]');
+    const expectedMain = ['HP','Brother','Canon','Epson','Samsung','Xerox','Lexmark','Kyocera','OKI','Ricoh','Toshiba','Dell'];
+    const expectedOther = expected.filter(name=>!expectedMain.includes(name)).sort((a,b)=>a.localeCompare(b,'sk',{sensitivity:'base'}));
+    const checkPicker = async (container, {images=false}={}) => {
+      await container.waitFor({state:'visible'});
+      const links=container.locator('[data-brand-tile]');
+      assert.deepEqual((await links.allTextContents()).map(s=>s.trim()).sort(),expected);
+      const groups=container.locator('[data-brand-group]');
+      assert.equal(await groups.count(),2);
+      assert.deepEqual((await groups.nth(0).locator('[data-brand-tile]').allTextContents()).map(s=>s.trim()),expectedMain);
+      assert.deepEqual((await groups.nth(1).locator('[data-brand-tile]').allTextContents()).map(s=>s.trim()),expectedOther);
+      assert.equal(await groups.nth(0).locator('.tm-brand-picker-grid').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').length),mobile?3:6);
+      for(const tile of await links.all()){
+        assert.equal(await tile.isVisible(),true);
+        assert.equal(await tile.evaluate(a=>a.scrollWidth <= a.clientWidth+1),true,await tile.textContent());
+      }
+      assert.equal(await container.evaluate(el=>el.scrollWidth <= el.clientWidth+1),true);
+      assert.equal(await links.locator('img').count(),27);
+      if(images) {
+        for(const img of await links.locator('img').all()){
+          await img.scrollIntoViewIfNeeded();
+          await img.evaluate(im=>im.decode());
+          assert.equal(await img.evaluate(im=>im.naturalWidth>0),true);
+        }
+      }
+      const search=container.locator('[data-brand-search]');
+      await search.waitFor({state:'visible'});
+      await search.fill('konica');
+      assert.equal(await links.filter({visible:true}).count(),1);
+      assert.equal(await links.filter({visible:true}).innerText(),'Konica Minolta');
+      await search.fill('no-such-brand');
+      assert.equal(await links.filter({visible:true}).count(),0);
+      assert.match(await container.locator('[data-brand-search-status]').innerText(),/Žiadna/);
+      await search.fill('');
+      assert.equal(await links.filter({visible:true}).count(),28);
+    };
+    assert.equal((await page.goto(origin+'/',{waitUntil:'domcontentloaded'})).status(),200);
+    const home=picker(mobile?'home-mobile':'home-desktop');
+    await checkPicker(home,{images:true});
+    const homeUrls=await home.locator('[data-brand-tile]').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+    const open=page.locator('[data-open-brand-modal]:visible');
+    await open.click();
+    await dialog.waitFor({state:'visible'});
+    await checkPicker(picker('brand-dialog'));
+    assert.equal(await dialog.evaluate(el=>el.getBoundingClientRect().width <= window.innerWidth && el.getBoundingClientRect().height <= window.innerHeight+1),true);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.equal(await open.evaluate(el=>document.activeElement===el),true);
+    await open.click();
+    await dialog.locator('[data-brand-tile="samsung"]').click();
+    await page.waitForURL(/\/tlaciarne\/samsung$/);
+    // The full chooser must already be rendered before model API results are available.
+    const allOnBrand=page.locator('[data-open-brand-list]:visible');
+    await allOnBrand.click();
+    await checkPicker(picker('brand-dialog'));
+    assert.deepEqual(await dialog.locator('[data-brand-tile]').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),homeUrls);
+    await dialog.locator('[data-brand-tile="brother"]').click();
+    await page.waitForURL(/\/tlaciarne\/brother$/);
     assert.equal((await page.goto(origin+'/tlaciarne',{waitUntil:'domcontentloaded'})).status(),200);
-    await tiles().first().waitFor({state:'visible'});
-    assert.deepEqual((await tiles().allTextContents()).map(s=>s.trim()).sort(),expected);
-    for(const tile of await tiles().all())assert.equal(await tile.isVisible(),true);
+    await checkPicker(picker(mobile?'printer-index-mobile':'printer-index-desktop'));
+    assert.deepEqual(await tiles().evaluateAll(links=>links.map(a=>a.getAttribute('href'))),homeUrls);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth+1),true);
+    if(!mobile){
+      for(const href of homeUrls){
+        const response=await context.request.get(origin+href);
+        assert.equal(response.status(),200,href);
+      }
+    }
     const itemList=await page.evaluate(()=>Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(node=>JSON.parse(node.textContent)).flat().find(item=>item['@type']==='CollectionPage').mainEntity);
     assert.equal(itemList.numberOfItems,28);assert.equal(new Set(itemList.itemListElement.map(item=>item.url)).size,28);
     for(const brand of ['Konica Minolta','DEVELOP','Sharp','Pantum','Utax']){
@@ -67,7 +131,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('brand'),'Dymo');
     const response=await context.request.get(origin+'/api/products?refine=1&brand=Dymo');
     assert.equal(response.status(),200);assert.equal((await response.json()).total,1);
-    console.log(`Printer brand directory: ${viewport.width}px, 28 brands, 5 model journeys, exact Dymo fallback passed`);
+    console.log(`Printer brand directory: ${viewport.width}px, homepage and both selectors match 28 brands, 27 decoded logo assets, search, dialog, 5 model journeys, exact Dymo fallback passed`);
     await context.close();
   }
 }finally{

@@ -1,0 +1,17 @@
+---
+import PrinterBrandPicker from "./PrinterBrandPicker.astro";
+import type { PrinterBrandDirectoryEntry } from "../lib/printer-brand-directory";
+interface Props {
+  brands: PrinterBrandDirectoryEntry[];
+}
+const { brands } = Astro.props;
+---
+<dialog class="tm-brand-dialog" data-brand-modal id="printer-brand-dialog" aria-labelledby="printer-brand-dialog-title">
+  <div class="tm-brand-dialog-header">
+    <h2 id="printer-brand-dialog-title">Vyberte značku tlačiarne</h2>
+    <button class="tm-brand-dialog-close" type="button" data-close-brand-modal aria-label="Zavrieť" autofocus>×</button>
+  </div>
+  <div class="tm-brand-dialog-content">
+    <PrinterBrandPicker brands={brands} instance="brand-dialog" modal />
+  </div>
+</dialog>

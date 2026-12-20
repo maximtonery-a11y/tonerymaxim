@@ -1,6 +1,8 @@
 ---
 import { isPrinterSupply } from "../../lib/printer-offers";
 import Icon from "../../components/MobileIcon.astro";
+import PrinterBrandDialog from "../../components/PrinterBrandDialog.astro";
+import { fallbackPrinterBrands, printerBrandDirectory } from "../../lib/printer-brand-directory";
 import MobileActions from "../../components/MobileActions.astro";
 import "../../styles/global.css";
 import "../../styles/printer-finder.css";
@@ -26,6 +28,7 @@ if (notFound) {
   Astro.response.headers.set("X-Robots-Tag", "noindex, follow");
 }
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
+const brands = cache.products.length ? printerBrandDirectory(cache.products) : fallbackPrinterBrands();
 const brandPrinters = brand
   ? printerEntities(cache.products).filter((printer) => printer.brand.slug === brand.slug).map(printer => ({ ...printer, products: printer.products.filter(isPrinterSupply) })).filter(printer => printer.products.length > 0)
   : [];
@@ -117,7 +120,7 @@ const jsonLd = [
         </div>
 
         <main class="tm-printer-mobile-content tm-printer-mobile-content--brand">
-          <a class="tm-printer-back" href="/tlaciarne">
+          <a class="tm-printer-back" href="/tlaciarne" data-open-brand-list aria-haspopup="dialog" aria-controls="printer-brand-dialog">
             <strong>{selectedBrand}</strong> Zmeniť značku <Icon name="down" />
           </a>
           <label class="series-mobile">Séria
@@ -171,7 +174,7 @@ const jsonLd = [
             <div class="printer-finder-panel">
               <div class="printer-field printer-field-brand">
                 <label>Značka tlačiarne</label>
-                <button type="button" data-open-brand-list>{selectedBrand}</button>
+                <button type="button" data-open-brand-list aria-haspopup="dialog" aria-controls="printer-brand-dialog">{selectedBrand}</button>
               </div>
 
               <div class="printer-field series-field">
@@ -267,14 +270,7 @@ const jsonLd = [
         </section>
       )}
 
-      <dialog class="printer-brand-modal" data-brand-modal>
-        <div class="printer-brand-modal-card">
-          <button class="printer-brand-modal-close" type="button" data-close-brand-modal aria-label="Zavrieť">×</button>
-          <h2>Vyberte značku tlačiarne</h2>
-          <p>Po kliknutí sa otvorí stránka pre vybranú značku.</p>
-          <div class="printer-brand-grid" data-brand-grid></div>
-        </div>
-      </dialog>
+      <PrinterBrandDialog brands={brands} />
 
       <Footer showTrust={false} />
       <FloatingAdvisor />
