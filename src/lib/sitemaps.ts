@@ -54,10 +54,19 @@ export const INDEXABLE_STATIC_PATHS = [
   "/cookies",
   "/toner-bez-starosti",
   "/firemna-tlac",
+  "/vyhody-registracie",
   "/kalkulacka-ceny-tlace",
   "/spatny-odber-tonerov",
   "/vernostny-program",
 ];
+
+// Date each substantive editorial change, not the deployment or the request.
+// PR #186 (2026-12-20): updated business and compatible-supplies service content.
+const STATIC_PAGE_UPDATED: Readonly<Record<string, string>> = {
+  "/firemna-tlac": "2026-12-20",
+  "/kompatibilne-tonery": "2026-12-20",
+  "/vyhody-registracie": "2026-12-20",
+};
 
 function xml(value: unknown): string {
   return String(value ?? "").replace(/[<>&"']/g, (char) => ({
@@ -240,12 +249,12 @@ export function urlSetResponse(entries: SitemapEntry[], request?: Request, lastM
 }
 
 export function pagesSitemapResponse(request?: Request): Response {
-  // Only article authorship dates, never the request or deploy date.
+  // Only verified editorial dates, never the request or deploy date.
   const articleDates = new Map(adviceArticles.map((article) => [
     `/poradna/${article.slug}`, sitemapDate(article.updated),
   ]));
   return urlSetResponse(INDEXABLE_STATIC_PATHS.map((path) => ({
-    path, lastModified: articleDates.get(path),
+    path, lastModified: articleDates.get(path) || sitemapDate(STATIC_PAGE_UPDATED[path]),
   })), request);
 }
 
