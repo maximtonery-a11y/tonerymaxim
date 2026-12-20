@@ -14,6 +14,7 @@ import { isPrinterDevice, isPrinterSupply } from "../../../lib/printer-offers";
 import { getProductsCache } from "../../../lib/tm-products-cache";
 import {
   catalogStats,
+  printerCanonicalPair,
   entitySlug,
   findPrinterEntity,
   legacyOkiPrinterPath,
@@ -103,6 +104,10 @@ if (regionalAlias) return Astro.redirect(regionalAlias + Astro.url.search, 301);
 
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
 const printer = findPrinterEntity(cache.products, Astro.params.brand, Astro.params.model);
+const canonicalPair = Astro.params.brand === "hp" ? printerCanonicalPair(Astro.params.model) : undefined;
+if (printer && canonicalPair?.alias === entitySlug(Astro.params.model)) {
+  return Astro.redirect(`/tlaciarne/hp/${canonicalPair.slug}${Astro.url.search}`, 301);
+}
 if (!printer && Astro.params.brand === "oki") {
   const legacyPath = legacyOkiPrinterPath(cache.products, Astro.params.model);
   if (legacyPath) return Astro.redirect(legacyPath + (legacyPath.includes("?") ? "" : Astro.url.search), 302);
@@ -414,12 +419,16 @@ function exactRelatedPrinterLinks() {
   const candidates = new Map<string, { name: string; count: number }>();
   for (const product of source) {
     const names = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
+    const countedCanonicalPairs = new Set<string>();
     for (const rawName of names) {
       const name = normText(rawName);
-      const slug = entitySlug(name);
+      const pair = printer.brand.slug === "hp" ? printerCanonicalPair(name) : undefined;
+      const slug = pair?.slug || entitySlug(name);
       if (!slug || slug === printer.slug || printerBrandForName(name)?.slug !== printer.brand.slug) continue;
+      if (pair && countedCanonicalPairs.has(slug)) continue;
+      if (pair) countedCanonicalPairs.add(slug);
       const current = candidates.get(slug);
-      candidates.set(slug, { name, count: (current?.count || 0) + 1 });
+      candidates.set(slug, { name: pair?.name || name, count: (current?.count || 0) + 1 });
     }
   }
   return [...candidates.entries()]
@@ -437,6 +446,7 @@ if (!notFound && mainKind === "toner") {
       tonerOems.length
         ? `${printerName} používa ${consumableName} ${brandName} ${oemText}. ${colorSentence}`.trim()
         : `Pre ${printerName} vyberajte toner podľa presného označenia uvedeného pri produkte.`,
+      ...(canonicalPair ? [`Ten istý model tlačiarne môžete nájsť aj pod názvom ${canonicalPair.alternateName}. Obe označenia odkazujú na túto ponuku; koncovky iných modelov treba overiť samostatne.`] : []),
       ...(capacityAdvice ? [capacityAdvice] : []),
       ...(drumSentence ? [drumSentence] : []),
     ],
