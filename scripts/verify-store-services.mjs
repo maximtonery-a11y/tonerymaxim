@@ -30,6 +30,20 @@ export async function verifyStoreServices(request, origin, responsive) {
     assert.equal(response.status, 200, path);
     return response.text;
   };
+  // Actual SSR HTML (no browser JS) must provide the relevant evidence before product offers.
+  const modelPath = '/tlaciarne/hp/hp-laserjet-pro-3202dw';
+  const model = await get(modelPath);
+  const summary = model.match(/<p class="seo-model-service-summary"[^>]*>[\s\S]*?<\/p>/)?.[0];
+  assert.ok(summary, 'compatible model SSR evidence missing');
+  assert.ok(model.indexOf(summary) < model.indexOf('id="produkty"'));
+  for (const piece of ['24 hodín', '/poradna/tlaciaren-po-vymene-nerozpoznala-toner', '/reklamacia-online', 'bez registrácie', 'náhradný produkt obratom', '/doprava-a-platba', 'boxy aj výdajné miesta']) assert.ok(summary.includes(piece), piece);
+  const original = await get(modelPath+'?typ=original');
+  assert.doesNotMatch(original, /data-model-service-evidence/);
+  for (const path of ['/poradna/tlaciaren-po-vymene-nerozpoznala-toner','/poradna/aktualizacia-firmveru-a-kompatibilny-toner']) {
+    const article = await get(path);
+    assert.match(article, /href="\/tlaciarne"[^>]*>(?:Náplne podľa presného modelu tlačiarne|Vyberte presný model tlačiarne)/);
+    assert.match(article, /href="\/reklamacia-online"[^>]*>Online reklamácia v ToneryMAXIM/);
+  }
   const transit = 'už nasledujúci pracovný deň po odoslaní';
   const delay = '3–10 pracovných dní';
   for (const path of ['/?shop=1', '/o-nas', '/faq', '/llms.txt', '/ai-product-feed.xml']) {
@@ -88,6 +102,9 @@ export async function verifyStoreServices(request, origin, responsive) {
         const box = await node.boundingBox();
         assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1, selector + ' outside viewport ' + width);
       };
+      await page.goto(origin + modelPath, { waitUntil: 'domcontentloaded' });
+      await visible('[data-model-service-evidence]', '24 hodín');
+      assert.equal(await page.locator('[data-model-service-evidence] a[href="/reklamacia-online"]').count(), 1);
       await page.goto(origin + '/?shop=1', { waitUntil: 'domcontentloaded' });
       await visible(mobile ? '.service-card' : '.benefit-row', 'AlzaBox');
       if (await page.locator('#tm-cookie-reject').isVisible()) await page.locator('#tm-cookie-reject').click();

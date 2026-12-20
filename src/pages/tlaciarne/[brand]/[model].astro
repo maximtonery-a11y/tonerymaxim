@@ -1,7 +1,7 @@
 ---
 export const prerender = false;
 
-import { compatibleCatalogService } from "../../../lib/catalog-service-evidence";
+import { compatibleCatalogService, modelServiceSummary } from "../../../lib/catalog-service-evidence";
 import { webModelDescription } from "../../../lib/web-discovery-snippet";
 import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
 import { printerCapacityAdvice } from "../../../lib/printer-capacity-advice";
@@ -627,6 +627,7 @@ const typeFacts = [
     href: canonicalPath + (stockOnly ? (selectedType ? "?typ=" + selectedType : "") : "?skladom=1" + (selectedType ? "&typ=" + selectedType : "")) + "#produkty",
   } : undefined}
   commerceBenefits={commerceBenefits}
+  modelSupport={notFound ? undefined : modelServiceSummary(products, products.some(product => product.product_type_key === "compatible" && productMaterial(product) === "toner") ? "toner" : "general")}
   typeComparison={typeComparison}
   recommendationCard={recommendationCard}
 >

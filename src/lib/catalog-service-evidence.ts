@@ -27,6 +27,28 @@ export function compatibleCatalogService(products: Record<string, any>[], kind: 
   };
 }
 
+// Short, visible evidence on the model landing page, before the product list.
+// Build from the *selected* offers: never suggest a chip guarantee or compatible
+// supplies on an original-only filter, an empty listing, or a missing model.
+export function modelServiceSummary(products: Record<string, any>[], kind: SupplyKind) {
+  const evidence = compatibleCatalogService(products, kind);
+  if (!evidence) return undefined;
+  const [issue] = evidence.links;
+  const firmware = evidence.links.find(link => link.href === '/poradna/aktualizacia-firmveru-a-kompatibilny-toner');
+  return {
+    support: { href: issue.href, label: kind === 'toner' ? 'Pomoc pri nerozpoznaní tonera' : 'Pomoc pri probléme s náplňou' },
+    response: service.email,
+    claim: { href: '/reklamacia-online', label: 'Online reklamácia aj bez registrácie' },
+    exchange: 'Po dohode o výmene odošleme náhradný produkt obratom.',
+    delivery: { href: '/doprava-a-platba', label: 'DPD a GLS: kuriér, boxy aj výdajné miesta' },
+    firmware: firmware ? {
+      href: firmware.href,
+      label: 'Garancia aktuálnej verzie čipu',
+      detail: 'od dodávateľa pri kazetách s touto garanciou v detaile produktu.',
+    } : undefined,
+  };
+}
+
 export const repeatPurchaseSection = {
   heading: 'Kompatibilné tonery pre firmy a pravidelný nákup',
   paragraphs: [

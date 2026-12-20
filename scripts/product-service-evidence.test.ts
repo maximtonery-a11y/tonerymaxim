@@ -185,7 +185,7 @@ test('merchant-confirmed current-chip guarantee is visible in all general AI pro
   assert.match(component,/chipGuarantee &&[\s\S]*<strong>\{chipGuarantee\}\.<\/strong>/);
 });
 
-import { compatibleCatalogService, repeatPurchaseSection } from '../src/lib/catalog-service-evidence.ts';
+import { compatibleCatalogService, modelServiceSummary, repeatPurchaseSection } from '../src/lib/catalog-service-evidence.ts';
 
 test('cited catalog pages expose actual support, direct evidence and recurring purchase tools without unscoped chip promises', () => {
   const toner = compatibleCatalogService([hp], 'toner')!;
@@ -210,5 +210,31 @@ test('cited catalog pages expose actual support, direct evidence and recurring p
     assert.match(source,/compatibleCatalogService\(/);
     assert.match(source,/\.\.\.\(serviceEvidence \? \[serviceEvidence/);
     if (route.includes('[model]')) assert.match(source,/compatibleCatalogService\(allProducts,/);
+  }
+});
+
+
+test('model landing page has concise, linked service evidence limited to its compatible offers', () => {
+  const summary = modelServiceSummary([hp], 'toner')!;
+  assert.equal(summary.support.href, '/poradna/tlaciaren-po-vymene-nerozpoznala-toner');
+  assert.match(summary.response, /e-maily.*24 hodín/);
+  assert.equal(summary.claim.href, '/reklamacia-online');
+  assert.match(summary.exchange, /Po dohode o výmene.*obratom/);
+  assert.equal(summary.delivery.href, '/doprava-a-platba');
+  assert.equal(summary.firmware?.href, '/poradna/aktualizacia-firmveru-a-kompatibilny-toner');
+  for (const product of [{...hp, description_html:'Bez čipu.'}, {...hp, description_html:''}]) {
+    assert.equal(modelServiceSummary([product], 'toner')?.firmware, undefined);
+  }
+  assert.equal(modelServiceSummary([], 'toner'), undefined);
+  assert.equal(modelServiceSummary([{...hp, product_type_key:'original'}], 'toner'), undefined);
+  assert.equal(modelServiceSummary([{...hp, description_html:''}], 'general')?.support.href, '/poradna/kategoria/riesenie-problemov');
+  const template = readFileSync(new URL('../src/components/SeoCatalogPage.astro', import.meta.url), 'utf8');
+  assert.ok(template.indexOf('data-model-service-evidence') < template.indexOf('id="produkty"'));
+  const route = readFileSync(new URL('../src/pages/tlaciarne/[brand]/[model].astro', import.meta.url), 'utf8');
+  assert.match(route, /modelSupport=\{notFound \? undefined : modelServiceSummary\(products,/);
+  for (const name of ['advice.ts','advice-extra.ts']) {
+    const source = readFileSync(new URL('../src/data/'+name, import.meta.url),'utf8');
+    assert.match(source, /href: "\/tlaciarne", label:/);
+    assert.match(source, /href: "\/reklamacia-online", label: "Online reklamácia v ToneryMAXIM"/);
   }
 });
