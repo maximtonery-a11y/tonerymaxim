@@ -1,7 +1,7 @@
 import { readFile, mkdir, writeFile, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { portableStoragePath, TM_CACHE_ROOT } from "./runtime-paths.ts";
-import { HEUREKA_PROFILE_URL, HEUREKA_PROFILE_ALTERNATIVE, VERIFIED_PROFILE_SNAPSHOT, newestProfile, parseHeurekaProfile, validProfile, type HeurekaProfile } from "./heureka-profile.ts";
+import { HEUREKA_PROFILE_URL, HEUREKA_PROFILE_ALTERNATIVE, HEUREKA_WIDGET_URL, VERIFIED_PROFILE_SNAPSHOT, newestProfile, parseHeurekaProfile, parseHeurekaWidget, validProfile, type HeurekaProfile } from "./heureka-profile.ts";
 
 type HeurekaReview = {
   author: string;
@@ -25,6 +25,7 @@ export type HeurekaStats = {
   profileVerifiedAt: string | null;
   profileStatus: "live" | "cached" | "unavailable";
   profileDiagnostic: string;
+  profileSource?: "heureka-widget" | "heureka-profile" | null;
 };
 
 let lastResult: HeurekaStats | null = null;
@@ -59,6 +60,7 @@ function profileFields(profile: HeurekaProfile | null, status: HeurekaStats["pro
     profileVerifiedAt: profile?.verifiedAt ?? null,
     profileStatus: profile ? status : "unavailable" as const,
     profileDiagnostic: diagnostic,
+    profileSource: profile ? (profile.retrievedFrom === "widget" ? "heureka-widget" as const : "heureka-profile" as const) : null,
   };
 }
 
@@ -183,6 +185,7 @@ async function fetchText(url: string, timeoutMs = 8000) {
   try {
     const response = await fetch(url, {
       signal: controller.signal,
+      ...(url === HEUREKA_WIDGET_URL ? { redirect: "error" as const } : {}),
       headers: {
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "User-Agent": "ToneryMaxim Heureka widget/1.0",
@@ -197,15 +200,23 @@ async function fetchText(url: string, timeoutMs = 8000) {
 async function fetchPublicProfile() {
   const attempts: string[] = [];
   let html = "";
-  for (const url of [HEUREKA_PROFILE_URL, HEUREKA_PROFILE_ALTERNATIVE]) {
+  // Prefer the official shop certificate's dedicated embed endpoint over a
+  // general public review page. The export request remains independent.
+  const sources = [
+    { url: HEUREKA_WIDGET_URL, parse: parseHeurekaWidget, diagnostic: "verified-widget", timeout: 8000, prefix: "widget-" },
+    { url: HEUREKA_PROFILE_URL, parse: parseHeurekaProfile, diagnostic: "verified-primary", timeout: 4000, prefix: "" },
+    { url: HEUREKA_PROFILE_ALTERNATIVE, parse: parseHeurekaProfile, diagnostic: "verified-alternative", timeout: 4000, prefix: "" },
+  ];
+  for (const source of sources) {
     try {
-      html = await fetchText(url, 4000);
-      const profile = parseHeurekaProfile(html);
-      if (profile) return { profile, html, diagnostic: attempts.length ? "verified-alternative" : "verified-primary" };
-      attempts.push("incomplete-profile");
+      const responseHtml = await fetchText(source.url, source.timeout);
+      if (source.url !== HEUREKA_WIDGET_URL) html = responseHtml;
+      const profile = source.parse(responseHtml);
+      if (profile) return { profile, html, diagnostic: source.diagnostic };
+      attempts.push(source.prefix + "incomplete-profile");
     } catch (error) {
-      attempts.push(error instanceof HeurekaHttpError ? "http-" + error.status
-        : error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError") ? "timeout" : "network-error");
+      attempts.push(source.prefix + (error instanceof HeurekaHttpError ? "http-" + error.status
+        : error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError") ? "timeout" : "network-error"));
     }
   }
   return { profile: null, html, diagnostic: attempts.join(",") };

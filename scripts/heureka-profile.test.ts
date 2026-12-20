@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseHeurekaProfile, validProfile, newestProfile, PROFILE_MAX_AGE, HEUREKA_PROFILE_URL, VERIFIED_PROFILE_SNAPSHOT } from "../src/lib/heureka-profile.ts";
+import { parseHeurekaProfile, parseHeurekaWidget, validProfile, newestProfile, PROFILE_MAX_AGE, HEUREKA_PROFILE_URL, HEUREKA_WIDGET_URL, VERIFIED_PROFILE_SNAPSHOT } from "../src/lib/heureka-profile.ts";
 import { heurekaDisplay } from "../src/lib/heureka-display.ts";
 
 const NOW = Date.parse("2026-12-20T13:00:00Z");
@@ -17,7 +17,32 @@ test("profile parser requires labelled overall rating and count, preserves indep
   assert.equal(parseHeurekaProfile(profileHtml("0"), NOW), null);
   assert.equal(parseHeurekaProfile(profileHtml("123", "15"), NOW), null);
   assert.equal(parseHeurekaProfile(profileHtml("1&#160;400", "4,9"), NOW)?.count,1400);
-  assert.equal(parseHeurekaProfile(profileHtml("1400", "4,9").replace('class="c-shop-detail-recommendation__percentage"', ""), NOW)?.recommendation, 0);
+  assert.equal(parseHeurekaProfile(profileHtml("1400", "4,9").replace('class="c-shop-detail-recommendation__percentage"', ""), NOW), null);
+});
+
+// Minimal fixture retains the actual labelled elements of the official Slovak
+// embed response verified for Tonerymaxim on 20.12.2026. Other service ratings
+// must never be treated as the overall score.
+const widgetHtml = (count = "1327", rating = "4.8", percent = "100") => `<div id="widget">
+  <div id="reviews-logo"><a href="${HEUREKA_PROFILE_URL}?e=reviews&p=left" class="text">${count} recenzií</a></div>
+  <div id="recomend"><span class="high-rating">${percent} %</span><div class="descr">zákazníkov by odporúčalo obchod svojim známym</div></div>
+  <div id="shop-rating"><ul class="tstars"><li class="eval"><span class="first"><strong>celkové hodnotenie</strong></span>
+  <span class="rating"><span class="hidden">Hodnotenie: ${rating} hviezdičky z 5</span><span class="over" title="Hodnotenie: ${rating} hviezdičky z 5"><span></span></span></span></li>
+  <li><span class="title">dodacia lehota</span><span class="rating"><span class="hidden">Hodnotenie: 5.0 hviezdičky z 5</span></span></li></ul></div></div>`;
+
+test("official widget parser reads Tonerymaxim count, overall score and recommendations, not secondary scores", () => {
+  assert.deepEqual(parseHeurekaWidget(widgetHtml(),NOW), {...parseHeurekaProfile(profileHtml(),NOW), retrievedFrom:"widget"});
+  assert.equal(parseHeurekaWidget(widgetHtml("1&nbsp;401","4,9","98"),NOW)?.count,1401);
+  assert.equal(parseHeurekaWidget(widgetHtml("1401","4,9","0"),NOW)?.recommendation,0);
+  assert.equal(parseHeurekaWidget(widgetHtml().replace("tonerymaxim-sk/recenze/", "other-shop/recenze/"),NOW),null);
+  assert.equal(parseHeurekaWidget(widgetHtml().replace(HEUREKA_PROFILE_URL,"https://example.com/tonerymaxim-sk/recenze/"),NOW),null);
+  assert.equal(parseHeurekaWidget(widgetHtml().replace("celkové hodnotenie","dodacia lehota"),NOW),null);
+  assert.equal(parseHeurekaWidget(widgetHtml("1401","","100"),NOW),null);
+  assert.equal(parseHeurekaWidget(widgetHtml("1401","4.8",""),NOW),null);
+  assert.equal(parseHeurekaWidget(widgetHtml("1401","4.8","101"),NOW),null);
+  assert.equal(parseHeurekaWidget(widgetHtml("0","4.8","100"),NOW),null);
+  assert.equal(parseHeurekaWidget("<script>"+widgetHtml()+"</script>",NOW),null);
+  assert.equal(parseHeurekaWidget("<html>Access denied</html>",NOW),null);
 });
 
 test("only the newest valid complete profile can replace the last observation", () => {
@@ -45,15 +70,17 @@ test("display labels a dated profile, never mixes it with the export sample, and
 test("live fallback, persistence, failed refresh and expiry preserve source and do not block SSR", async () => {
   const own = await mkdtemp(join(tmpdir(),"tm-heureka-test-"));
   const oldFetch = globalThis.fetch, oldNow = Date.now, oldKey = process.env.HEUREKA_SECRET_KEY, oldRoot = process.env.TM_PERSISTENT_DATA_DIR;
-  let clock=NOW, mode="alternative", requests=0;
+  let clock=NOW, mode="widget", requests=0;
+  const urls: string[]=[];
   try {
     process.env.TM_PERSISTENT_DATA_DIR=own;
     process.env.HEUREKA_SECRET_KEY="test-key";
     Date.now=()=>clock;
     globalThis.fetch=async (input) => {
       requests++;
-      const url=String(input);
+      const url=String(input); urls.push(url);
       if (url.includes("export-review")) return new Response("<reviews><review><total_rating>4</total_rating></review></reviews>");
+      if(mode==="widget" && url===HEUREKA_WIDGET_URL) return new Response(widgetHtml("1328","4.8","99"));
       if(mode==="alternative" && url.endsWith("/overene")) return new Response(profileHtml("1 400","4,9"));
       if(mode==="partial") return new Response("<div>Recenzie 5000</div>");
       return new Response("denied",{status:403});
@@ -61,28 +88,43 @@ test("live fallback, persistence, failed refresh and expiry preserve source and 
     const first = await import(new URL("../src/lib/heureka-reviews.ts?test=1", import.meta.url).href) as typeof import("../src/lib/heureka-reviews.ts");
     const immediate=first.cachedHeureka();
     assert.equal(immediate?.profileStatus,"cached");
+    const live=await first.refreshHeureka();
+    assert.equal(live.profileStatus,"live");
+    assert.equal(live.profileDiagnostic,"verified-widget");
+    assert.equal(live.profileSource,"heureka-widget");
+    assert.equal(live.reviewCount,1328);
+    assert.equal(live.recommendationPercent,99);
+    assert.equal(live.exportSample?.count,1);
+    assert.equal(requests,2);
+    assert.ok(urls.includes(HEUREKA_WIDGET_URL));
+    assert.equal(urls.some(url=>url.startsWith(HEUREKA_PROFILE_URL)),false);
+    const storedWidget=JSON.parse(await readFile(join(own,"heureka/public-profile.json"),"utf8"));
+    assert.deepEqual(storedWidget,parseHeurekaWidget(widgetHtml("1328","4.8","99"),NOW));
+    await first.refreshHeureka(); assert.equal(requests,2);
+    clock+=31*60_000; mode="alternative";
     const a=await first.refreshHeureka();
     assert.equal(a.profileStatus,"live");
     assert.equal(a.profileDiagnostic,"verified-alternative");
     assert.equal(a.reviewCount,1400);
     assert.equal(a.exportSample?.count,1);
     const persisted=JSON.parse(await readFile(join(own,"heureka/public-profile.json"),"utf8"));
-    assert.deepEqual(persisted,parseHeurekaProfile(profileHtml("1 400","4,9"),NOW));
-    assert.equal(requests,3);
-    await first.refreshHeureka(); assert.equal(requests,3);
+    assert.deepEqual(persisted,parseHeurekaProfile(profileHtml("1 400","4,9"),clock));
+    assert.equal(a.profileSource,"heureka-profile");
+    assert.equal(requests,6);
+    await first.refreshHeureka(); assert.equal(requests,6);
     clock+=31*60_000; mode="partial";
     const b=await first.refreshHeureka();
     assert.equal(b.profileStatus,"cached");
     assert.equal(b.reviewCount,1400);
     assert.equal(b.profileVerifiedAt,a.profileVerifiedAt);
-    assert.equal(b.profileDiagnostic,"incomplete-profile,incomplete-profile");
+    assert.equal(b.profileDiagnostic,"widget-incomplete-profile,incomplete-profile,incomplete-profile");
     clock+=6*60_000; mode="blocked";
     const restarted=await import(new URL("../src/lib/heureka-reviews.ts?test=2", import.meta.url).href) as typeof import("../src/lib/heureka-reviews.ts");
     const c=await restarted.refreshHeureka();
     assert.equal(c.reviewCount,1400);
     assert.equal(c.profileVerifiedAt,a.profileVerifiedAt);
-    assert.equal(c.profileDiagnostic,"http-403,http-403");
-    clock=NOW+PROFILE_MAX_AGE+1000;
+    assert.equal(c.profileDiagnostic,"widget-http-403,http-403,http-403");
+    clock=Date.parse(a.profileVerifiedAt!)+PROFILE_MAX_AGE+1000;
     const d=await restarted.refreshHeureka();
     assert.equal(d.profileStatus,"unavailable");
     assert.equal(d.reviewCount,0);
