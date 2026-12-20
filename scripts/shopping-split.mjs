@@ -86,7 +86,7 @@ export function allocation(products, expected) {
   return {main:seen.size-ink,ink};
 }
 
-async function settings(search) {
+export async function settings(search) {
   const rows = await search(customer, `SELECT campaign.name, campaign.resource_name, campaign.status, campaign.advertising_channel_type,
     campaign.bidding_strategy_type, campaign.target_spend.cpc_bid_ceiling_micros, campaign.shopping_setting.feed_label,
     campaign.shopping_setting.merchant_id, campaign.shopping_setting.campaign_priority, campaign.network_settings.target_search_network,
@@ -112,7 +112,7 @@ export function verifySettings(rows, paused) {
   }
 }
 
-async function safeguards(search, campaign, group) {
+export async function safeguards(search, campaign, group) {
   const targeting = await search(customer, `SELECT campaign_criterion.type, campaign_criterion.negative,
     campaign_criterion.device.type, campaign_criterion.bid_modifier, campaign_criterion.location.geo_target_constant, campaign_criterion.ad_schedule.day_of_week,
     campaign_criterion.ad_schedule.start_hour, campaign_criterion.ad_schedule.end_hour,

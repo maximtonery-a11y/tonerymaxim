@@ -1,4 +1,5 @@
 import { splitShopping } from './shopping-split.mjs';
+import { activateOemPilot } from './shopping-oem-pilot.mjs';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
@@ -159,9 +160,12 @@ async function reportEligibility(customer, campaign, search, segment) {
 }
 
 export async function activateLabels({ customer, campaign, search, request, mode, selectionFile }) {
-  const groups = await search(customer, `SELECT ad_group.resource_name, ad_group.status, campaign.status,
+  const groups = await search(customer, `SELECT ad_group.resource_name, ad_group.name, ad_group.status, campaign.status,
     campaign.bidding_strategy_type, campaign.shopping_setting.feed_label, campaign.shopping_setting.merchant_id
     FROM ad_group WHERE campaign.resource_name = '${campaign}' AND ad_group.status != 'REMOVED'`);
+  if (['oem-activate','oem-rollback'].includes(mode) || groups.length > 1) {
+    return activateOemPilot({ search, request, mode, selectionFile });
+  }
   const settings = groups[0]?.campaign;
   const group = groups[0]?.adGroup;
   if (groups.length !== 1 || hash(group?.resourceName || '') !== expectedGroup ||
