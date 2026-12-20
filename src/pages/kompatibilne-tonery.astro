@@ -1,11 +1,13 @@
 ---
 import SeoCatalogPage from "../components/SeoCatalogPage.astro";
+import { compatibleCatalogService, repeatPurchaseSection } from "../lib/catalog-service-evidence";
 import { getProductsCache } from "../lib/tm-products-cache";
 import { catalogStats, landingProducts, topBrandLinks, topOemLinks, topPrinterLinks } from "../lib/seo-catalog";
 
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
 const products = landingProducts(cache.products, "compatible");
 const stats = catalogStats(products);
+const serviceEvidence = compatibleCatalogService(products, "toner");
 ---
 
 <SeoCatalogPage
@@ -31,6 +33,7 @@ const stats = catalogStats(products);
     { question: "Aké práva mám pri vadnom kompatibilnom toneri?", answer: "Na kompatibilné tonery sa vzťahujú práva zo zodpovednosti za vady podľa platných právnych predpisov. Pri spotrebiteľskom nákupe zodpovedáme za vady, ktoré sa prejavia do dvoch rokov od dodania tovaru, za zákonom stanovených podmienok. Ak toner nefunguje správne, kontaktujte nás a pomôžeme vám problém vyriešiť." },
   ]}
   contentSections={[
+    ...(serviceEvidence ? [repeatPurchaseSection] : []),
     {
       heading: "Kedy je kompatibilný toner správna voľba",
       paragraphs: ["Kompatibilný toner je určený najmä pre zákazníkov, ktorí chcú znížiť cenu tlače a súčasne zachovať presnú kompatibilitu s tlačiarňou. Rozhodujúce nie je iba podobné číslo, ale celé označenie kazety a konkrétny model zariadenia."],
@@ -42,6 +45,12 @@ const stats = catalogStats(products);
     },
   ]}
   linkGroups={[
+    ...(serviceEvidence ? [serviceEvidence, { heading: "Nástroje pre pravidelný nákup", links: [
+      { href: "/hladat-fotkou", label: "Nájsť náplň podľa fotografie" },
+      { href: "/toner-bez-starosti", label: "Pripomienka výmeny tonera" },
+      { href: "/registracia", label: "Vytvoriť zákaznícky účet" },
+      { href: "/kontakt", label: "Poradenstvo pre firmy" },
+    ] }] : []),
     { heading: "Kompatibilné produkty podľa značky", intro: "Výber podľa značky tlačiarne zúži ponuku na relevantné produktové rodiny.", links: topBrandLinks(products, 8) },
     { heading: "Modely s kompatibilnou alternatívou", intro: "Pri každom modeli zobrazujeme iba produkty, ktoré ho majú uvedený v kompatibilite.", links: topPrinterLinks(products, 8) },
     { heading: "Najčastejšie OEM kódy", intro: "Porovnajte kompatibilné kazety podľa označenia pôvodného produktu.", links: topOemLinks(products, 8) },

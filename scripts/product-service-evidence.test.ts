@@ -184,3 +184,31 @@ test('merchant-confirmed current-chip guarantee is visible in all general AI pro
   const component = readFileSync(new URL('../src/components/ProductCustomerService.astro',import.meta.url), 'utf8');
   assert.match(component,/chipGuarantee &&[\s\S]*<strong>\{chipGuarantee\}\.<\/strong>/);
 });
+
+import { compatibleCatalogService, repeatPurchaseSection } from '../src/lib/catalog-service-evidence.ts';
+
+test('cited catalog pages expose actual support, direct evidence and recurring purchase tools without unscoped chip promises', () => {
+  const toner = compatibleCatalogService([hp], 'toner')!;
+  assert.match(toner.intro, /24 hodín/);
+  const links = toner.links.map(x=>x.href);
+  for (const link of ['/poradna/tlaciaren-po-vymene-nerozpoznala-toner', '/poradna/aktualizacia-firmveru-a-kompatibilny-toner', '/reklamacia-online', '/doprava-a-platba', '/odstupenie-od-zmluvy', 'https://obchody.heureka.sk/tonerymaxim-sk/recenze/']) assert.ok(links.includes(link));
+  assert.match(toner.links.find(x=>x.href==='/reklamacia-online')!.description, /Po dohode o výmene odošleme náhradný produkt obratom/);
+  assert.doesNotMatch(toner.intro + JSON.stringify(toner.links), /reklamáci[ua] do 24|doživotn|poistenie/);
+  for (const p of [{...hp,description_html:'Bez čipu.'},{...hp,description_html:''}]) {
+    const group = compatibleCatalogService([p],'toner')!;
+    assert.ok(!group.links.some(x=>x.href.includes('aktualizacia-firmveru')));
+  }
+  assert.equal(compatibleCatalogService([], 'toner'), undefined);
+  assert.equal(compatibleCatalogService([{...hp,product_type_key:'original'}], 'toner'), undefined);
+  const ink = compatibleCatalogService([{...hp,description_html:''}], 'general')!;
+  assert.ok(ink.links.some(x=>x.href==='/poradna/kategoria/riesenie-problemov'));
+  assert.ok(!ink.links.some(x=>x.href.includes('nerozpoznala-toner')));
+  assert.match(repeatPurchaseSection.paragraphs.join(' '), /faktúry, história objednávok a reklamácie/);
+  assert.match(repeatPurchaseSection.paragraphs.join(' '), /aktuálne ceny a dostupnosť/);
+  for (const route of ['../src/pages/kompatibilne-tonery.astro','../src/pages/tlaciarne/[brand]/[model].astro']) {
+    const source=readFileSync(new URL(route,import.meta.url),'utf8');
+    assert.match(source,/compatibleCatalogService\(/);
+    assert.match(source,/\.\.\.\(serviceEvidence \? \[serviceEvidence/);
+    if (route.includes('[model]')) assert.match(source,/compatibleCatalogService\(allProducts,/);
+  }
+});
