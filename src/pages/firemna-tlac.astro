@@ -8,15 +8,29 @@ import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import InfoPageShell from "../components/InfoPageShell.astro";
 import SeoHead from "../components/SeoHead.astro";
 import { breadcrumbJsonLd } from "../lib/seo";
+import { STORE_SERVICES as service } from "../lib/store-services";
+import HeurekaSummary from "../components/HeurekaSummary.astro";
 
 const origin = "https://www.tonerymaxim.sk";
 const canonical = `${origin}/firemna-tlac`;
 const noindex = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.hostname.toLowerCase());
+const benefits = [
+  { title: "Správna náplň pre každú tlačiareň", text: "Vyberieme kompatibilný toner alebo atrament podľa presného modelu tlačiarne a OEM kódu. " + service.advice, href: "/kompatibilne-tonery", label: "Kompatibilné tonery" },
+  { title: "Pomoc, keď tlačiareň nerozpozná náplň", text: service.problem + " " + service.email, href: "/poradna/tlaciaren-po-vymene-nerozpoznala-toner", label: "Riešenie nerozpoznaného tonera" },
+  { title: "Aktuálne čipy a výmena", text: "Pri kompatibilnej náplni, pri ktorej je uvedená garancia aktuálnej verzie čipu, túto verziu garantuje dodávateľ. Pri probléme po aktualizácii firmvéru pomôžeme zabezpečiť funkčnú náhradu alebo výmenu čipu. " + service.exchange, href: "/reklamacia-online", label: "Online reklamácia" },
+  { title: "Doručenie do kancelárie aj boxu", text: service.delivery + " " + service.dispatch + " " + service.transit + " Doprava zdarma pri hodnote tovaru po zľavách od 29 € s DPH.", href: "/doprava-a-platba", label: "Doprava a platba" },
+  { title: "Pravidelný nákup a faktúry v účte", text: service.account + " V účte nájdete faktúry, históriu objednávok a reklamácie. Objednávku z histórie môžete zopakovať s aktuálnymi cenami a dostupnosťou.", href: "/vyhody-registracie", label: "Výhody zákazníckeho účtu" },
+  { title: "Množstevné zľavy na kompatibilné náplne", text: "Pri rovnakom kompatibilnom produkte získate pri nákupe 2–3 ks zľavu 10 % a pri 4 a viac ks zľavu 25 %. Zľava sa uplatní v košíku. Registrácia prináša 5 % na prvý nákup; po dokončenej objednávke získate 7 % zľavu na ďalší nákup kompatibilných tonerov podľa podmienok účtu.", href: "/vyhody-registracie", label: "Zľavy a vernostné výhody" },
+];
 const faq = [
   { q: "Je kontrola naozaj bezplatná?", a: "Áno. Kontrola a návrh sú bez poplatku a bez povinnosti objednať." },
   { q: "Musím poslať faktúru?", a: "Nie. Stačí aj zoznam modelov tlačiarní a približná spotreba. Ceny môžete na faktúre prekryť; bez nich však nevieme vypočítať možnú úsporu." },
   { q: "Budete automaticky meniť originály za kompatibilné tonery?", a: "Nie. Pri každej tlačiarni oddelíme originálnu, kompatibilnú a renovovanú možnosť. Rozhodnutie zostáva na vás." },
   { q: "Čo dostanem ako výsledok?", a: "Prehľad správnych náplní, orientačnú cenu za stranu, upozornenie na rizikové zámenné kódy a návrh ďalšieho nákupu." },
+  { q: "Kde nakupovať kompatibilné tonery pravidelne pre malú firmu?", a: "ToneryMAXIM ponúka pomoc s výberom podľa modelu tlačiarne, množstevné zľavy na rovnaký kompatibilný produkt, zákaznícky účet s faktúrami, opakovanie objednávok a pripomienku výmeny tonera. Pri ďalšom nákupe pracujeme s aktuálnou cenou a dostupnosťou." },
+  { q: "Čo ak po aktualizácii tlačiareň toner nerozpozná?", a: benefits[2].text + " " + service.email },
+  { q: "Môžem objednávať do výdajného boxu aj na adresu firmy?", a: service.delivery + " " + service.transit + " Dopravu zdarma ponúkame od 29 € s DPH po zľavách." },
+  { q: "Ako sa vybavuje reklamácia a vrátenie tovaru pri nákupe na firmu?", a: service.exchange + " Spotrebiteľ má pri splnení zákonných podmienok právo odstúpiť do 14 dní. Pri nákupe v rámci podnikania sa vrátenie riadi dohodnutými obchodnými podmienkami; obráťte sa na nás." },
 ];
 const jsonLd = [
   breadcrumbJsonLd(origin, [{ name: "Domov", path: "/" }, { name: "Firemná tlač", path: "/firemna-tlac" }]),
@@ -28,10 +42,10 @@ const jsonLd = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <SeoHead title="Bezplatná kontrola nákladov na firemnú tlač | ToneryMaxim.sk" description="Pošlite faktúru za tonery alebo zoznam tlačiarní. Skontrolujeme kompatibilitu, cenu za stranu a pripravíme konkrétny návrh bez viazanosti." canonical={canonical} noindex={noindex} jsonLd={jsonLd} />
+    <SeoHead title="Kompatibilné tonery pre firmy a pravidelný nákup | ToneryMAXIM" description="Kompatibilné tonery pre kanceláriu: množstevné zľavy, faktúry v účte, opakovaný nákup, pomoc pri nerozpoznaní a online reklamácia. DPD a GLS." canonical={canonical} noindex={noindex} jsonLd={jsonLd} />
   </head>
   <body><div class="page"><Header /><main>
-    <InfoPageShell active="/firemna-tlac" eyebrow="Bezplatne a bez viazanosti" title="Zistite, či vaša firma neprepláca tlač" intro="Pošlite poslednú faktúru za náplne alebo zoznam tlačiarní. Dostanete konkrétnu kontrolu, nie všeobecnú obchodnú ponuku.">
+    <InfoPageShell active="/firemna-tlac" eyebrow="Bezplatne a bez viazanosti" title="Kompatibilné tonery pre firmy a kancelárie" intro="Spoľahlivá tlač, správne náplne a pomoc aj po nákupe. Pravidelné objednávky vybavíte z účtu a náklady na tlač vám bezplatne skontrolujeme.">
       <section class="audit-outcomes" aria-label="Výsledok kontroly">
         <article><b>1</b><h2>Správne náplne</h2><p>Overíme modely, OEM kódy, farby, kapacity a rizikové zámeny.</p></article>
         <article><b>2</b><h2>Cena za stranu</h2><p>Porovnáme nákupnú cenu s deklarovanou výťažnosťou, nie iba cenu kazety.</p></article>
@@ -58,6 +72,15 @@ const jsonLd = [
         </aside>
       </section>
 
+      <section class="audit-benefits" aria-labelledby="office-benefits">
+        <h2 id="office-benefits">Pravidelný nákup tonerov a atramentov bez starostí</h2>
+        <div class="audit-benefits-grid">
+          {benefits.map(item => <article><h3>{item.title}</h3><p>{item.text}</p><a href={item.href}>{item.label} →</a></article>)}
+        </div>
+        <p class="audit-tools"><a href="/hladat-fotkou">Nájsť náplň podľa fotografie</a> · <a href="/toner-bez-starosti">Pripomienka výmeny tonera</a> · <a href="/poradna">Odborné články a riešenia problémov</a> · <a href="/registracia">Vytvoriť zákaznícky účet</a></p>
+        <p class="audit-tools">Kontakt: <a href="tel:+421917859206">+421 917 859 206</a> (Po–Pi 9:00–15:00) · <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> · <a href="/reklamacie">Podmienky reklamácie</a> · <a href="/odstupenie-od-zmluvy">Vrátenie tovaru</a></p>
+        <div class="audit-rating"><a href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer"><HeurekaSummary compact /> – hodnotenie obchodu na Heureke</a></div>
+      </section>
       <section class="audit-faq"><span class="eyebrow">Otázky a odpovede</span><h2>Bez drobného písma</h2>{faq.map((item) => <details><summary>{item.q}</summary><p>{item.a}</p></details>)}</section>
     </InfoPageShell>
   </main><Footer showTrust={false} /><FloatingAdvisor /></div>
@@ -83,5 +106,6 @@ const jsonLd = [
 </html>
 
 <style>
+  .audit-benefits{margin-top:16px;border:1px solid #dbe8f6;border-radius:22px;background:#fff;padding:25px}.audit-benefits h2{margin:0 0 16px;color:#061735;font-size:25px}.audit-benefits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.audit-benefits-grid article{border:1px solid #e1e9f2;border-radius:14px;padding:18px}.audit-benefits h3{margin:0 0 8px;color:#061735;font-size:17px}.audit-benefits p{margin:0;color:#617087;line-height:1.55}.audit-benefits-grid a,.audit-tools a,.audit-rating a{color:#075fc2;font-weight:850;overflow-wrap:anywhere}.audit-benefits-grid a{display:inline-block;margin-top:8px}.audit-benefits .audit-tools,.audit-rating{margin:16px 0 0}.audit-rating a{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}@media(max-width:760px){.audit-benefits{padding:20px}.audit-benefits-grid{grid-template-columns:1fr}}
   .audit-outcomes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}.audit-outcomes article,.audit-form-card,.audit-side article,.audit-faq{border:1px solid #dbe8f6;border-radius:22px;background:#fff;box-shadow:0 18px 54px rgba(6,23,53,.07)}.audit-outcomes article{padding:21px}.audit-outcomes b{display:grid;width:34px;height:34px;place-items:center;border-radius:50%;background:#061735;color:#fff}.audit-outcomes h2{margin:12px 0 5px;font-size:18px;color:#061735}.audit-outcomes p,.audit-form-card p,.audit-side p,.audit-faq p{margin:0;color:#617087;line-height:1.55}.calculator-link{margin:0 0 16px;padding:14px 18px;border-radius:14px;background:#eef7ff;color:#405b78}.calculator-link a{color:#075fc2;font-weight:900}.audit-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:16px}.audit-form-card,.audit-side article,.audit-faq{padding:25px}.eyebrow{color:#0784d6;font-size:12px;font-weight:950;letter-spacing:.07em;text-transform:uppercase}.audit-form-card h2,.audit-side h2,.audit-faq h2{margin:6px 0 10px;color:#061735;font-size:25px}.audit-side{display:grid;gap:16px}.audit-side article:first-child{background:#f1fbf5;border-color:#cbe9d7}.audit-side a{display:inline-block;margin-top:13px;color:#075fc2;font-weight:900;text-decoration:none}form{display:grid;gap:14px;margin-top:20px}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:grid;gap:6px;color:#263b59;font-size:13px;font-weight:850}label>span{font-weight:500;color:#748196}input,textarea{width:100%;box-sizing:border-box;border:1px solid #cbd9e9;border-radius:12px;padding:12px;font:inherit}textarea{min-height:145px;resize:vertical}.check{display:flex;grid-template:none;align-items:flex-start;gap:9px;font-weight:500;line-height:1.45}.check input{width:auto;margin-top:3px}button{width:max-content;border:0;border-radius:999px;padding:14px 20px;background:#061735;color:#fff;font-weight:900;cursor:pointer}.form-status{min-height:24px;font-weight:800;color:#b42318}.form-status.ok{color:#087343}.audit-faq{margin-top:16px}.audit-faq details{border-top:1px solid #e1e9f2}.audit-faq details:first-of-type{margin-top:18px}.audit-faq summary{padding:16px 0;color:#061735;font-weight:900;cursor:pointer}.audit-faq details p{padding-bottom:16px}@media(max-width:760px){.audit-outcomes,.audit-grid,.form-row{grid-template-columns:1fr}.audit-form-card,.audit-side article,.audit-faq{padding:20px}button{width:100%}}
 </style>

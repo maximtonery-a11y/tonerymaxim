@@ -1,3 +1,8 @@
+import { readFile, mkdir, writeFile, rename, unlink } from "node:fs/promises";
+import { join } from "node:path";
+import { portableStoragePath, TM_CACHE_ROOT } from "./runtime-paths.ts";
+import { HEUREKA_PROFILE_URL, HEUREKA_PROFILE_ALTERNATIVE, VERIFIED_PROFILE_SNAPSHOT, newestProfile, parseHeurekaProfile, validProfile, type HeurekaProfile } from "./heureka-profile.ts";
+
 type HeurekaReview = {
   author: string;
   summary: string;
@@ -17,14 +22,65 @@ export type HeurekaStats = {
   exportSample: { rating: number; count: number } | null;
   reviews: HeurekaReview[];
   updatedAt: string;
+  profileVerifiedAt: string | null;
+  profileStatus: "live" | "cached" | "unavailable";
+  profileDiagnostic: string;
 };
 
 let lastResult: HeurekaStats | null = null;
+let lastProfile = newestProfile([VERIFIED_PROFILE_SNAPSHOT]);
+let diskLoaded = false;
+const profileDir = join(portableStoragePath(process.env.TM_PERSISTENT_DATA_DIR) || TM_CACHE_ROOT, "heureka");
+const profileFile = join(profileDir, "public-profile.json");
+
+async function loadStoredProfile() {
+  if (diskLoaded) return;
+  diskLoaded = true;
+  try {
+    const value = JSON.parse(await readFile(profileFile, "utf8"));
+    lastProfile = newestProfile([lastProfile, value]);
+  } catch { /* Missing/unreadable aggregate-only cache is not fatal. */ }
+}
+
+async function saveProfile(profile: HeurekaProfile) {
+  const temp = profileFile + "." + process.pid + "." + Date.now() + ".tmp";
+  try {
+    await mkdir(profileDir, { recursive: true, mode: 0o700 });
+    await writeFile(temp, JSON.stringify(profile), { mode: 0o600 });
+    await rename(temp, profileFile);
+  } catch { await unlink(temp).catch(() => {}); }
+}
+
+function profileFields(profile: HeurekaProfile | null, status: HeurekaStats["profileStatus"], diagnostic: string) {
+  return {
+    recommendationPercent: profile?.recommendation ?? 0,
+    averageRating: profile?.rating ?? 0,
+    reviewCount: profile?.count ?? 0,
+    profileVerifiedAt: profile?.verifiedAt ?? null,
+    profileStatus: profile ? status : "unavailable" as const,
+    profileDiagnostic: diagnostic,
+  };
+}
+
+function cachedResult(): HeurekaStats | null {
+  const profile = validProfile(lastProfile) ? lastProfile : null;
+  if (lastResult) {
+    // Even when both remote requests fail, a dated public rating must expire.
+    if (!profile && lastResult.profileVerifiedAt) return {
+      ...lastResult, ...profileFields(null, "unavailable", "profile-expired"),
+    };
+    return lastResult;
+  }
+  return profile ? {
+    ok: true, source: "heureka", ...profileFields(profile, "cached", "awaiting-refresh"),
+    reviews: [], exportSample: null, updatedAt: profile.verifiedAt,
+  } : null;
+}
 let pending: Promise<HeurekaStats> | null = null;
 let nextRefresh = 0;
 
 function env(name: string) {
-  return String(process.env[name] || import.meta.env[name] || "").trim();
+  return String(process.env[name] || import.meta.env?.[name] || "").trim();
 }
 
 function getHeurekaKey() {
@@ -116,40 +172,14 @@ function parsePublicReviews(html: string): HeurekaReview[] {
     .slice(0, 3);
 }
 
-function parsePublicStats(html: string) {
-  const text = String(html || "")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const countMatch =
-    text.match(/Recenzie\s*\(?\s*([0-9][0-9\s]*)\s*\)?/i) ||
-    text.match(/Všetky recenzie\s*\(?\s*([0-9][0-9\s]*)\s*\)?/i) ||
-    text.match(/z\s+([0-9][0-9\s]*)\s+recenzi/i);
-
-  const recommendationMatch =
-    text.match(/([0-9]{1,3})\s*%?\s+zákazníkov\s+odpor/i) ||
-    text.match(/odporúč[a-záčďéíĺľňóôŕšťúýž\s]+([0-9]{1,3})\s*%/i);
-
-  const ratingMatch =
-    text.match(/([0-5](?:[,.][0-9])?)\s+celková\s+spokojnosť/i) ||
-    text.match(/celková\s+spokojnosť[^0-9]*([0-5](?:[,.][0-9])?)/i) ||
-    text.match(/([0-5](?:[,.][0-9])?)\s*\/\s*5/i);
-
-  return {
-    count: countMatch ? Math.max(0, Number(countMatch[1].replace(/\s/g, ""))) : 0,
-    recommendation: recommendationMatch ? Math.max(0, Math.min(100, Number(recommendationMatch[1]))) : 0,
-    rating: ratingMatch ? toNumber(ratingMatch[1]) : 0,
-  };
+class HeurekaHttpError extends Error {
+  readonly status: number;
+  constructor(status: number) { super("Heureka HTTP error"); this.status = status; }
 }
 
-async function fetchText(url: string) {
+async function fetchText(url: string, timeoutMs = 8000) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
       signal: controller.signal,
@@ -158,54 +188,65 @@ async function fetchText(url: string) {
         "User-Agent": "ToneryMaxim Heureka widget/1.0",
       },
     });
+    if (!response.ok) throw new HeurekaHttpError(response.status);
+    // Keep timeout active while the response body is downloading, too.
+    return await response.text();
+  } finally { clearTimeout(timeout); }
+}
 
-    if (!response.ok) throw new Error(`Heureka request failed: ${response.status}`);
-    return response.text();
-  } finally {
-    clearTimeout(timeout);
+async function fetchPublicProfile() {
+  const attempts: string[] = [];
+  let html = "";
+  for (const url of [HEUREKA_PROFILE_URL, HEUREKA_PROFILE_ALTERNATIVE]) {
+    try {
+      html = await fetchText(url, 4000);
+      const profile = parseHeurekaProfile(html);
+      if (profile) return { profile, html, diagnostic: attempts.length ? "verified-alternative" : "verified-primary" };
+      attempts.push("incomplete-profile");
+    } catch (error) {
+      attempts.push(error instanceof HeurekaHttpError ? "http-" + error.status
+        : error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError") ? "timeout" : "network-error");
+    }
   }
+  return { profile: null, html, diagnostic: attempts.join(",") };
 }
 
 async function loadHeureka(): Promise<HeurekaStats> {
   const key = getHeurekaKey();
-  const [xmlResult, htmlResult] = await Promise.allSettled([
+  await loadStoredProfile();
+  const [xmlResult, publicResult] = await Promise.allSettled([
     key
       ? fetchText(`https://www.heureka.sk/direct/dotaznik/export-review.php?key=${encodeURIComponent(key)}`)
       : Promise.resolve(""),
-    fetchText("https://obchody.heureka.sk/tonerymaxim-sk/recenze/"),
+    fetchPublicProfile(),
   ]);
 
   const xml = xmlResult.status === "fulfilled" ? xmlResult.value : "";
-  const html = htmlResult.status === "fulfilled" ? htmlResult.value : "";
+  const publicData = publicResult.status === "fulfilled" ? publicResult.value : { profile: null, html: "", diagnostic: "network-error" };
+  const html = publicData.html;
+  if (publicData.profile) {
+    lastProfile = publicData.profile;
+    await saveProfile(lastProfile);
+  }
+  const profile = validProfile(lastProfile) ? lastProfile : null;
 
   const xmlReviews = parseReviewsXml(xml);
   const publicReviews = parsePublicReviews(html);
   const reviews = xmlReviews.length ? xmlReviews : publicReviews;
-  const publicStats = parsePublicStats(html);
-
-  const recommendationPercent = Math.round(
-    Math.max(0, Math.min(100, publicStats.recommendation)),
-  );
-  const averageRating = Math.round(
-    Math.max(0, Math.min(5, publicStats.rating)) * 10,
-  ) / 10;
-  const reviewCount = Math.max(0, Math.round(publicStats.count));
   const ratings = [...xml.matchAll(/<review\b[^>]*>([\s\S]*?)<\/review>/gi)]
     .map(([, review]) => toNumber(tag(review, "total_rating")))
     .filter((rating) => rating >= 0.5 && rating <= 5);
   const exportSample = ratings.length
     ? { rating: ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length, count: ratings.length }
     : null;
-  if (!exportSample && !recommendationPercent && !averageRating && !reviewCount && !reviews.length) {
+  if (!exportSample && !profile && !reviews.length) {
     throw new Error("Heureka neposkytla overiteľné údaje.");
   }
 
   return {
     ok: true,
     source: "heureka",
-    recommendationPercent,
-    averageRating,
-    reviewCount,
+    ...profileFields(profile, publicData.profile ? "live" : "cached", publicData.diagnostic),
     reviews,
     exportSample,
     updatedAt: new Date().toISOString(),
@@ -216,15 +257,17 @@ async function loadHeureka(): Promise<HeurekaStats> {
 export function refreshHeureka(): Promise<HeurekaStats> {
   if (pending) return pending;
   if (Date.now() < nextRefresh) {
-    return lastResult ? Promise.resolve(lastResult) : Promise.reject(new Error("Heureka je dočasne nedostupná."));
+    const cached = cachedResult();
+    return cached ? Promise.resolve(cached) : Promise.reject(new Error("Heureka je dočasne nedostupná."));
   }
   pending = loadHeureka().then((data) => {
     lastResult = data;
-    nextRefresh = Date.now() + 30 * 60_000;
+    nextRefresh = Date.now() + (data.profileStatus === "live" ? 30 : 5) * 60_000;
     return data;
   }).catch((error) => {
     nextRefresh = Date.now() + 5 * 60_000;
-    if (lastResult) return lastResult;
+    const cached = cachedResult();
+    if (cached) return cached;
     throw error;
   }).finally(() => { pending = null; });
   return pending;
@@ -232,5 +275,5 @@ export function refreshHeureka(): Promise<HeurekaStats> {
 
 export function cachedHeureka() {
   if (!pending && Date.now() >= nextRefresh) void refreshHeureka().catch(() => {});
-  return lastResult;
+  return cachedResult();
 }
