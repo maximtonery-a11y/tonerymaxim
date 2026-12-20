@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { buildProductSeo } from '../src/lib/catalog-seo-text.ts';
 import { discoveryPrinterNames, webModelDescription, webProductDescription, webModelTitle, webProductIntro } from '../src/lib/web-discovery-snippet.ts';
 import { supplierCurrentChipGuarantee } from '../src/lib/product-chip.ts';
-import { validIndexableProduct } from '../src/lib/seo-catalog.ts';
+import { validIndexableProduct, printerEntities, productOemCodes } from '../src/lib/seo-catalog.ts';
 import { SEARCH_MODEL_PRIORITY } from '../src/data/search-model-priority.ts';
 
 const brother = {
@@ -170,4 +170,48 @@ test('all visible summaries on the shared catalogue retain the base or use only 
     assert.ok(intro.startsWith(base.description.split(/ Pre /u)[0]),p.name);
   }
   assert.ok(changed>0);
+});
+
+test('long model lists preserve full OEM codes rather than discarding every code', () => {
+  const cases = [
+    ['Tonery pre HP Color LaserJet Pro MFP 3302FDW', ['W2190', 'W2190A', 'W2190X', 'W2191A']],
+    ['Tonery pre Brother DCP-L3520CDW', ['TN248XL','TN248XLC','TN248XLM','TN248XLY']],
+    ['Tonery pre Canon i-SENSYS MF667Cdw', ['CRG075','CRG075H','6362C002','6363C002']],
+  ] as const;
+  for (const [heading,codes] of cases) {
+    const title = webModelTitle(heading,[...codes]);
+    assert.ok(title.includes(codes[0]), title);
+    assert.ok(title.length<=65, title);
+    assert.ok(title.includes(heading.split(' ').at(-1)!), title);
+    const list=title.split(' – ')[1]?.split(' | ')[0]?.split(', ') || [];
+    assert.ok(list.every(code=>(codes as readonly string[]).includes(code)),title);
+  }
+  const short = webModelTitle('Tonery pre HP LaserJet M110w',['X'.repeat(60),'W1420A','W1420X','Z'.repeat(60)]);
+  assert.match(short,/W1420A/);
+  assert.doesNotMatch(short,/XXX|ZZZ/);
+});
+
+test('entire cached model inventory retains a complete eligible OEM whenever one fits', () => {
+  const fixture = JSON.parse(fs.readFileSync(new URL('../.tm-cache/products.json',import.meta.url),'utf8'));
+  const products = (Array.isArray(fixture) ? fixture : fixture.products).filter(validIndexableProduct);
+  const models = printerEntities(products);
+  assert.ok(models.length > 7000);
+  let checked=0;
+  for(const model of models) {
+    const codes=[...new Set(model.products.flatMap(p=>productOemCodes(p)))].slice(0,8);
+    if (!codes.length) continue;
+    const heading='Tonery pre '+model.name;
+    const compact='Tonery '+model.name;
+    const title=webModelTitle(heading,codes.slice(0,4),codes.slice(4));
+    assert.ok(title.length<=65, title);
+    if(codes.some(code=>(compact+' – '+code+' | ToneryMaxim.sk').length<=65)) {
+      const shown=title.split(' – ')[1]?.split(' | ')[0]?.split(', ')||[];
+      assert.ok(shown.length>0,model.name);
+      assert.ok(shown.every(code=>codes.includes(code)),title);
+      assert.ok(title.includes(model.name),title);
+      checked++;
+    }
+  }
+  assert.ok(checked>1000);
+  console.log('OEM title inventory:',models.length,'models;',checked,'with a complete code fitting');
 });
