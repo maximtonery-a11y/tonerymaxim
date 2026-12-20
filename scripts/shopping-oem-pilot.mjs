@@ -98,10 +98,11 @@ export function describeAllocationDrift(products,expected){
  for(const id of Object.keys(expected))if(!observed.has(id))record('missing',id,undefined,expected[id]);
  return {expectedOffers:Object.keys(expected).length,adsRows:products.length,adsUnique:observed.size,counts,examples};
 }
-export function allocatePilot(products,expected){
+export function allocatePilot(products,expected,routing){
  // The same strict safety invariant as the original allocation, now with actionable product-ID diagnostics.
  const drift=describeAllocationDrift(products,expected);
  require(Object.values(drift.counts).every(n=>n===0),'Shopping XML/Ads attribute mismatch; no write: '+JSON.stringify(drift));
+ verifyRouting(products, routing);
  const base=allocation(products,expected),counts=[0,0,0,0];
  for(const {shoppingProduct:p} of products){
   if(p.customAttribute2==='ads-set'&&p.customAttribute1==='ink'&&p.customAttribute4==='paid-shipping')continue;
@@ -110,7 +111,7 @@ export function allocatePilot(products,expected){
   if(index>=0)require(p.customAttribute1==='toner','OEM pilot includes a non-toner offer');
   counts[index+1]++;
  }
- require(counts.every(count=>count>0)&&counts.reduce((a,b)=>a+b,0)===base.main,'Incomplete OEM allocation');
+ require(counts.every(count=>count>0)&&counts.reduce((a,b)=>a+b,0)===base.main,'Incomplete OEM allocation: '+JSON.stringify({main:base.main,ink:base.ink,other:counts[0],pilot:counts.slice(1)}));
  return {main:base.main,ink:base.ink,other:counts[0],pilot:counts.slice(1)};
 }
 const rootOf=rows=>rows.find(r=>!r.listingGroup.parentAdGroupCriterion).resourceName;
@@ -154,14 +155,29 @@ export function verifyRouting(products, routing) {
   const ids = new Set(products.map(row => row.shoppingProduct.itemId));
   require(ids.size === products.length && ids.size === Object.keys(routing).length,
     'Incomplete or duplicate XML routing snapshot');
+  const mismatches = [0, 0, 0, 0];
+  const examples = [];
+  let affected = 0;
+  let missingOem = 0;
   for (const {shoppingProduct: p} of products) {
     const labels = routing[p.itemId];
     require(Array.isArray(labels) && labels.length === 4, 'Missing routing for ' + p.itemId);
+    if (!p.customAttribute3) missingOem++;
+    let differs = false;
     labels.forEach((value, i) => {
       const field = 'customAttribute' + (i + 1);
-      require(value && value === p[field],
-        'Shopping product ' + p.itemId + ' differs from XML in ' + field);
+      if (value && value === p[field]) return;
+      differs = true;
+      mismatches[i]++;
+      if (examples.length < 12 || Object.hasOwn(expectedExamples, p.itemId)) {
+        examples.push({id: p.itemId, field, expected: value, actual: p[field] ?? null});
+      }
     });
+    if (differs) affected++;
+  }
+  if (affected) {
+    const details = {offers: products.length, affected, missingOem, mismatches, examples};
+    throw Error('Shopping routing differs from XML: ' + JSON.stringify(details));
   }
 }
 
@@ -190,8 +206,7 @@ export async function activateOemPilot({search,request,mode,selectionFile,copied
  const readProducts=()=>search(customer,`SELECT shopping_product.item_id, shopping_product.status, shopping_product.custom_attribute1, shopping_product.custom_attribute2, shopping_product.custom_attribute3, shopping_product.custom_attribute4, shopping_product.language_code, shopping_product.channel FROM shopping_product WHERE shopping_product.merchant_center_id = 9068319 AND shopping_product.feed_label = 'SK' AND shopping_product.language_code = 'sk' AND shopping_product.channel = 'ONLINE' AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
  const routing = JSON.parse(await readFile(selectionFile + '.routing.json', 'utf8'));
  const products = await readProducts();
- const counts=allocatePilot(products,expected);
- verifyRouting(products, routing);
+ const counts=allocatePilot(products,expected,routing);
  if(mode==='oem-activate')for(const [id,label] of Object.entries(expectedExamples)){
   require(products.some(({shoppingProduct:p})=>p.itemId===id&&p.customAttribute3===label),'Expected screenshot offer missing or wrongly mapped: '+id);
  }
@@ -215,8 +230,7 @@ export async function activateOemPilot({search,request,mode,selectionFile,copied
  await assertAds(search,original);
  async function recheckBeforeWrite() {
    const latest = await readProducts();
-   allocatePilot(latest, expected);
-   verifyRouting(latest, routing);
+   allocatePilot(latest, expected, routing);
    require(stable(inkGroups) === stable(await readGroups(search, inkCampaign)) &&
      stable(inkTree) === stable(await readTree(search, inkGroup)) &&
      stable(inkNeg) === stable(await safeguards(search, inkCampaign, inkGroup)),
