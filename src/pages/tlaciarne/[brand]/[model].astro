@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import { compatibleCatalogService } from "../../../lib/catalog-service-evidence";
+import { webModelDescription } from "../../../lib/web-discovery-snippet";
 import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
 import { printerCapacityAdvice } from "../../../lib/printer-capacity-advice";
 import { parsePageYieldValue } from "../../../lib/ai-page-yield";
@@ -556,6 +557,14 @@ const exactPrinterLinks = exactRelatedPrinterLinks();
 const serviceEvidence = !notFound
   ? compatibleCatalogService(allProducts, laserTonerProducts.some(product => product.product_type_key === "compatible") ? "toner" : "general")
   : undefined;
+const compatibleForSnippet = allProducts.filter(product => product.product_type_key === "compatible");
+const snippetProductKind = (product: any) => productMaterial(product) || consumableKind(product);
+const compatibleSnippetKind = compatibleForSnippet.some(product => snippetProductKind(product) === "toner") ? "toner"
+  : compatibleForSnippet.some(product => snippetProductKind(product) === "ink") ? "ink" : "other";
+const snippetCodes = oemsFor(compatibleForSnippet.filter(product => compatibleSnippetKind === "other"
+  || snippetProductKind(product) === compatibleSnippetKind), 4);
+const discoveryDescription = notFound ? modelDescription
+  : webModelDescription(modelDescription, printerName, compatibleSnippetKind, snippetCodes, compatibleForSnippet.length > 0);
 const lowerLinkGroups = [
   ...(serviceEvidence ? [serviceEvidence] : []),
   ...(exactPrinterLinks.length ? [{
@@ -582,7 +591,7 @@ const typeFacts = [
   title={notFound ? "Model tlačiarne sa nenašiel | ToneryMaxim.sk" : printerTitle}
   description={notFound
     ? "Požadovaný model tlačiarne sa v katalógu nenašiel."
-    : modelDescription}
+    : discoveryDescription}
   image={modelImage}
   printerPhoto={localPrinterImage(printerName)}
   canonicalPath={canonicalPath}

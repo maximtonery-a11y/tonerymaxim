@@ -27,6 +27,7 @@ import PurchaseGuide from "../../components/PurchaseGuide.astro";
 import { priorityBuyingGuide } from "../../data/priority-buying-guides";
 import { getProductFromCache } from "../../lib/tm-products-cache";
 import { buildProductSeo } from "../../lib/catalog-seo-text";
+import { webProductDescription } from "../../lib/web-discovery-snippet";
 import { breadcrumbJsonLd, organizationJsonLd, productJsonLd, absoluteUrl, websiteJsonLd } from "../../lib/seo";
 import { printerBrandForName, printerLinksFromNames, productOemCodes, validIndexableProduct } from "../../lib/seo-catalog";
 import { currentProductSlug, isLegacyProductSlug } from "../../lib/product-slug-aliases";
@@ -83,6 +84,7 @@ const specs = productSpecifications(product);
 const productSeo = buildProductSeo(product, cache?.products || []);
 const title = productSeo.title;
 const description = productSeo.description;
+const headDescription = webProductDescription(product, productSeo);
 const canonical = `${SEO_ORIGIN}/produkt/${encodeURIComponent(product.slug)}`;
 const primaryImage = product.image || product.images?.[0] || '/images/tm-product-placeholder-box.jpg';
 const galleryImage = storefrontImage(primaryImage, product.product_type_key, product.name);
@@ -200,7 +202,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
       .tm-product-hydrating [data-product-head] > .tm-product-seo-fallback { display: block !important; }
       .tm-product-hydrating { min-height: 0; }
     </style></noscript>
-    <SeoHead title={title} description={description} canonical={canonical} image={image} type="product" noindex={noindex} jsonLd={productStructuredData} />
+    <SeoHead title={title} description={headDescription} canonical={canonical} image={image} type="product" noindex={noindex} jsonLd={productStructuredData} />
   </head>
 
   <body class="product-detail-body">
