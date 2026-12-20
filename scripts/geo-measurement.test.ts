@@ -107,7 +107,7 @@ test("high-intent troubleshooting articles provide visible paths to the catalogu
   assert.match(renderer, /section\.links\.map\(\(link\) => <li><a href=\{link\.href\}>\{link\.label\}<\/a>/);
 });
 
-test("static sitemap reports real article update dates, not today's date on unrelated pages", async () => {
+test("static sitemap reports real article and edited service page dates, not today's date on unrelated pages", async () => {
   const { adviceArticles } = await import("../src/data/advice.ts");
   const { pagesSitemapResponse, INDEXABLE_STATIC_PATHS } = await import("../src/lib/sitemaps.ts");
   const response = pagesSitemapResponse();
@@ -119,9 +119,30 @@ test("static sitemap reports real article update dates, not today's date on unre
     const entry = xml.slice(xml.indexOf(loc), xml.indexOf("</url>", xml.indexOf(loc)));
     assert.ok(entry.includes(`<lastmod>${article.updated}</lastmod>`), article.slug);
   }
-  for (const path of ["/", "/firemna-tlac", "/kontakt"]) {
+  for (const path of ["/firemna-tlac", "/kompatibilne-tonery", "/vyhody-registracie"]) {
+    const loc = `<loc>https://www.tonerymaxim.sk${path}</loc>`;
+    assert.ok(xml.includes(loc), path);
+    const entry = xml.slice(xml.indexOf(loc), xml.indexOf("</url>", xml.indexOf(loc)));
+    assert.match(entry, /<lastmod>2026-12-20<\/lastmod>/);
+  }
+  for (const path of ["/", "/kontakt"]) {
     const loc = `<loc>https://www.tonerymaxim.sk${path}</loc>`;
     const entry = xml.slice(xml.indexOf(loc), xml.indexOf("</url>", xml.indexOf(loc)));
     assert.doesNotMatch(entry, /lastmod/);
   }
+  assert.ok(!xml.includes("/hladat-fotkou</loc>"));
+  assert.ok(!xml.includes("/registracia</loc>"));
+});
+
+test("public account benefits provide canonical discovery and link to confirmed public services", () => {
+  const source = fs.readFileSync(new URL("../src/pages/vyhody-registracie.astro", import.meta.url), "utf8");
+  assert.match(source, /<SeoHead/);
+  assert.match(source, /canonical=\{canonical\}/);
+  assert.match(source, /noindex=\{noindex\}/);
+  assert.match(source, /tonerymaxim\.info/);
+  for (const path of ["/firemna-tlac", "/reklamacia-online", "/toner-bez-starosti"]) {
+    assert.ok(source.includes(`href="${path}"`), path);
+  }
+  assert.match(source, /faktúry a reklamácie/);
+  assert.match(source, /aktuálnou cenou a dostupnosťou/);
 });
