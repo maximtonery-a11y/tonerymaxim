@@ -636,3 +636,9 @@
   .seo-recommendation-card.model-offer { grid-template-columns:1fr; gap:3px; }
   .seo-recommendation-card.model-offer a { justify-self:start; padding:10px 0; }
 }
+
+/* Brief, ordinary server-rendered buying support on printer models only. */
+.seo-model-service-summary{max-width:1100px;margin:.45rem 0 0;color:#40546d;font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
+.seo-model-service-summary a{color:#005790;text-decoration:underline;text-underline-offset:2px}
+.seo-model-service-summary a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:760px){.seo-model-service-summary{font-size:.82rem;line-height:1.42;margin-top:.4rem}}

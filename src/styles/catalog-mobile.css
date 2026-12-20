@@ -180,6 +180,12 @@
     order: -3;
     margin-block: 0;
   }
+  /* Model-specific buying support stays immediately before the offers in
+     visual order too; all other descriptive copy stays below on mobile. */
+  main[data-mobile-list] .seo-catalog-hero .seo-model-service-summary {
+    order: -2;
+    margin-block: 6px;
+  }
   main[data-mobile-list] .seo-catalog-products {
     order: -2;
     padding: 0 0 16px;

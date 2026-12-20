@@ -17,6 +17,7 @@ import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo"
 import { catalogStats, collectionJsonLd, type EntityLink, type TmProduct } from "../lib/seo-catalog";
 import { EXPERT_EXPERIENCE, EXPERT_NAME, EXPERT_PATH, expertPersonJsonLd } from "../lib/expert";
 import { skCount } from "../lib/catalog-seo-text";
+import type { modelServiceSummary } from "../lib/catalog-service-evidence";
 
 type Link = { href: string; label: string };
 type Faq = { question: string; answer: string };
@@ -61,6 +62,7 @@ interface Props {
   productTypeFilters?: boolean;
   availability?: { count: number; selected: boolean; href: string };
   commerceBenefits?: CommerceBenefit[];
+  modelSupport?: ReturnType<typeof modelServiceSummary>;
   typeComparison?: TypeComparison[];
   recommendationCard?: RecommendationCard;
 }
@@ -91,6 +93,7 @@ const {
   productTypeFilters = false,
   availability,
   commerceBenefits = [],
+  modelSupport,
   typeComparison = [],
   recommendationCard,
 } = Astro.props;
@@ -213,6 +216,15 @@ const jsonLd = [
             <h1>{heading}</h1>
             <p class="seo-catalog-lead">{buyingGuide?.answer || intro}</p>
             {buyingGuide && <PurchaseGuide guide={buyingGuide} answerShown />}
+            {productFirst && !notFound && modelSupport && (
+              <p class="seo-model-service-summary" data-model-service-evidence>
+                Pri nákupe v ToneryMAXIM: 
+                <a href={modelSupport.support.href}>{modelSupport.support.label}</a>. {modelSupport.response}{" "}
+                <a href={modelSupport.claim.href}>{modelSupport.claim.label}</a>. {modelSupport.exchange}{" "}
+                <a href={modelSupport.delivery.href}>{modelSupport.delivery.label}</a>.
+                {modelSupport.firmware && <> <a href={modelSupport.firmware.href}>{modelSupport.firmware.label}</a> {modelSupport.firmware.detail}</>}
+              </p>
+            )}
 
             {productFirst && commerceBenefits.length > 0 && (
               <ul class="seo-commerce-benefits" aria-label="Výhody nákupu">

@@ -341,7 +341,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   },
   {
     published: "2026-08-14",
-    updated: "2026-08-14",
+    updated: "2026-12-20",
     slug: "tlaciaren-po-vymene-nerozpoznala-toner",
     title: "Tlačiareň po výmene nerozpoznala toner: bezpečný postup kontroly",
     description: "Diagnostický postup pri hláseniach Install Cartridge, Supply Memory Error alebo Incompatible Cartridge bez náhodného skúšania nesprávnych tonerov.",
@@ -359,7 +359,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
       { question: "Mám očistiť čip alkoholom?", answer: "Bez pokynu výrobcu nie. Najprv iba vizuálne skontrolujte čistotu a poškodenie; nevhodná kvapalina alebo statická elektrina môžu čip poškodiť." },
       { question: "Môže byť príčinou aktualizácia firmvéru?", answer: "Pri niektorých zariadeniach áno, najmä pri alternatívnych čipoch alebo zapnutej politike kaziet. Najskôr však vylúčte nesprávny kód, prepravné prvky a zlé osadenie." },
     ],
-    links: [{ href: "/poradna/ako-najst-toner-podla-oem-kodu", label: "Overenie OEM kódu" }, { href: "/poradna/toner-bez-cipu-no-chip-co-to-znamena", label: "Toner bez čipu" }, { href: "/kontakt", label: "Poslať údaje na kontrolu" }],
+    links: [{ href: "/poradna/ako-najst-toner-podla-oem-kodu", label: "Overenie OEM kódu" }, { href: "/poradna/toner-bez-cipu-no-chip-co-to-znamena", label: "Toner bez čipu" }, { href: "/kontakt", label: "Poslať údaje na kontrolu" }, { href: "/tlaciarne", label: "Náplne podľa presného modelu tlačiarne" }, { href: "/reklamacia-online", label: "Online reklamácia v ToneryMAXIM" }],
   },
 ];
 
