@@ -155,6 +155,36 @@ function verifiedOkiNumericCode(product: TmProduct, explicit: string[]): string 
   return code && explicit.some(value => value.trim() === code) ? code : "";
 }
 
+// Some catalogues list the manufacturer's order number before the printer
+// family's commerce reference in OEM. The verified catalogue name must win
+// for enrolled families, without accepting a conflicting or unrelated code.
+function verifiedCatalogRoutingCode(product: TmProduct, codes: string[]): string {
+  const name = String(product.name || "").trim();
+  const match = name.match(/^(Canon|HP|Brother|Samsung|Kyocera)\s+([A-Z0-9][A-Z0-9._/-]{2,24})(?=\s|$|\()/i);
+  if (!match) return "";
+  const brand = match[1];
+  let code = match[2].toUpperCase();
+  // Dual standard/high-capacity Canon sets keep their first printed reference.
+  if (/^Canon$/i.test(brand)) {
+    const canon = name.match(/^Canon\s+(CRG[- ]?\d{3}H?(?:BK|[CMY])?)(?=\s|$|\(|\/)/i);
+    if (canon) code = canon[1].toUpperCase().replace(/ /g, "");
+  }
+  if (!/\d/.test(code) || /^\d+$/.test(code)) return "";
+  const label = oemFamilyLabel([code]);
+  if (routingBrands.get(label)?.toLowerCase() !== brand.toLowerCase()) return "";
+  const identity = compactKey(code);
+  if (codes.some(value => compactKey(value) === identity)) return code;
+  // A Canon set or colour-specific supply may have the same CRG reference with
+  // a colour suffix in OEM. A high-capacity H reference must never match a
+  // different (standard) root merely because digits match.
+  if (/^Canon$/i.test(brand)) {
+    const canonical = identity.match(/^(crg\d{3}h?)(bk|c|m|y)?$/i);
+    if (canonical && !canonical[2] && codes.some(value =>
+      new RegExp("^" + canonical[1] + "(?:bk|c|m|y)?$", "i").test(compactKey(value)))) return code;
+  }
+  return "";
+}
+
 export function oemCodes(product: TmProduct): string[] {
   const explicit = attributeValues(product, ["OEM"]);
   const source = explicit.length ? explicit : [product.name || ""];
@@ -166,7 +196,8 @@ export function oemCodes(product: TmProduct): string[] {
       if (code && !/^\d+(?:[.,]\d+)?$/.test(code)) codes.push(code);
     }
   }
-  return unique(codes, 8);
+  const displayCode = numericOki || verifiedCatalogRoutingCode(product, codes);
+  return unique(displayCode ? [displayCode, ...codes] : codes, 8);
 }
 
 function oemFamilyLabel(codes: string[]): string {
@@ -178,6 +209,76 @@ function oemFamilyLabel(codes: string[]): string {
   // A/X/XL/Y sú kapacitné varianty tej istej OEM rodiny (W1420A -> W1420).
   const family = primary.replace(/(?:XL|XXL|[AXY])$/i, "");
   return `oem-${compactKey(family || primary)}`.slice(0, 100);
+}
+
+// Google permits at most 1,000 distinct values per custom label account-wide.
+// Keep a deterministic, reviewed routing registry comfortably below the limit.
+// This is NOT a list of supported products: full OEM identity remains in
+// oemCodes / product_detail and titles even for products in the fallback group.
+// Expand only with verified, disjoint families; use item-ID grouping for
+// overflow rather than exhausting the account's custom-label namespace.
+export const OEM_ROUTING_LABEL_CAP = 800;
+const okiVerifiedReferences = [
+  "42804537", "42804538", "42804539", "42804540", "42918913", "42918915", "42918916", "43324401", "43324402", "43324403",
+  "43324404", "43324408", "43324421", "43324422", "43324423", "43324424", "43381905", "43381906", "43381907", "43459324",
+  "43459329", "43459330", "43459331", "43459332", "43459369", "43459370", "43459371", "43487709", "43487710", "43487711",
+  "43487712", "43865708", "43865721", "43865722", "43865723", "43865724", "43872305", "43872306", "43872307", "43979102",
+  "43979202", "44059105", "44059106", "44059107", "44059108", "44059125", "44059126", "44059127", "44059128", "44059165",
+  "44059166", "44059167", "44059168", "44059209", "44059210", "44059211", "44059212", "44059253", "44059254", "44059255",
+  "44059256", "44059258", "44315305", "44315306", "44315307", "44315308", "44315317", "44315318", "44315319", "44315320",
+  "44318605", "44318606", "44318607", "44318608", "44469704", "44469705", "44469706", "44469722", "44469723", "44469724",
+  "44469740", "44469741", "44469742", "44469803", "44469804", "44469814", "44574702", "44574802", "44643001", "44643002",
+  "44643003", "44643004", "44844505", "44844506", "44844507", "44844508", "44844613", "44844614", "44844615", "44844616",
+  "44917602", "44917607", "44973508", "44973509", "44973510", "44973511", "44973512", "44973533", "44973534", "44973535",
+  "44973536", "44992402", "45396301", "45396302", "45396303", "45396304", "45807106", "45807111", "45862837", "45862838",
+  "45862839", "45862840", "46443101", "46443102", "46443103", "46443104", "46471101", "46471102", "46471103", "46471104",
+  "46490605", "46490606", "46490607", "46490608", "46490621", "46490622", "46490623", "46490624", "46507505", "46507508",
+  "46507613", "46507614", "46507615", "46507616", "46508709", "46508710", "46508711", "46508712", "46861305", "46861306",
+  "46861307", "46861308", "47095702", "47095703", "47095704",
+];
+const variants = (prefix: string, codes: string[], suffixes: string[]) =>
+  codes.flatMap(code => suffixes.map(suffix => prefix + code + suffix));
+const colorVariants = ["", "bk", "c", "m", "y"];
+const canonSeries = ["040", "040h", "045", "045h", "046", "046h", "054", "054h",
+  "055", "055h", "064", "064h", "067", "067h", "069", "069h",
+  "075", "075h", "729", "731", "731h"];
+const supportedRouting: Array<[string, string[]]> = [
+  ["Canon", [...variants("oem-crg", canonSeries, colorVariants), "oem-pgi580xxlcli581"]],
+  ["HP", ["oem-219", "oem-207", "oem-508", "oem-cf217", "oem-cf259",
+    ...["w219", "w221", "cf36"].flatMap(prefix => ["0", "1", "2", "3"].map(n => "oem-" + prefix + n))]],
+  ["Brother", variants("oem-tn", ["243", "247", "248", "248xl", "423", "426"], colorVariants)],
+  ["Samsung", ["404s", "406s", "4072s", "4092s", "504s", "506l"]
+    .flatMap(code => ["", "c", "k", "m", "y"].map(color => "oem-clt" + color + code))],
+  ["Kyocera", variants("oem-tk", ["5160", "5230", "5240", "5270", "5280", "580", "590"], ["", "k", "c", "m", "y"])],
+  ["OKI", okiVerifiedReferences.map(code => "oem-oki-" + code)],
+];
+const routingBrands = new Map<string, string>();
+for (const [brand, labels] of supportedRouting) for (const label of labels) {
+  if (routingBrands.has(label)) throw new Error("Duplicate Merchant OEM routing label: " + label);
+  routingBrands.set(label, brand);
+}
+const fallbackRoutingLabels = ["oem-other", "oem-unclassified", "oem-organic"] as const;
+export const OEM_ROUTING_MAX_DISTINCT_VALUES = routingBrands.size + fallbackRoutingLabels.length;
+if (OEM_ROUTING_MAX_DISTINCT_VALUES > OEM_ROUTING_LABEL_CAP) {
+  throw new Error("Merchant OEM routing registry exceeds custom-label budget");
+}
+
+export function merchantOemRoutingLabel(rawLabel: string, catalogName: string, shoppingLabel: string): string {
+  const brand = routingBrands.get(rawLabel);
+  const canonTitle = catalogName.trim().match(/^Canon\s+(CRG[- ]?\d{3}H?(?:BK|[CMY])?)(?=\s|$|\(|\/)/i);
+  if (canonTitle) {
+    const titleLabel = oemFamilyLabel([canonTitle[1].replace(/ /g, "")]);
+    // A verified Canon catalogue reference wins; conflicting OEM attributes
+    // must not silently route a product to another named Canon family.
+    if (routingBrands.has(titleLabel) && titleLabel !== rawLabel) {
+      return shoppingLabel.startsWith("ads-") ? "oem-other" : "oem-organic";
+    }
+  }
+  // Brand is the printer reference in the name, never g:brand of the cartridge.
+  // All brands in this registry are literal alphanumeric tokens.
+  if (brand && new RegExp("(?:^|\\bpre\\s+)" + brand + "(?=\\s|$|[–-])", "i").test(catalogName.trim())) return rawLabel;
+  if (!shoppingLabel.startsWith("ads-")) return "oem-organic";
+  return rawLabel === "oem-unclassified" ? "oem-unclassified" : "oem-other";
 }
 
 function productTypeLabel(type: MerchantProductType, material: MerchantMaterialType): string {
@@ -346,7 +447,7 @@ export function toMerchantProduct(product: TmProduct, origin: string, allProduct
       productType,
       material,
       shoppingLabel,
-      oemFamilyLabel(exactOemCodes),
+      merchantOemRoutingLabel(oemFamilyLabel(exactOemCodes), String(product.name || ""), shoppingLabel),
       price >= 29 ? "free-shipping" : "paid-shipping",
     ],
   };
