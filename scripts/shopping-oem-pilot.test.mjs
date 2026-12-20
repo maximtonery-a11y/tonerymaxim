@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, describeAllocationDrift, allocatePilot, buildPilot, verifyPilotSettings, verifyRouting, currentOffers} from './shopping-oem-pilot.mjs';
+import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, describeAllocationDrift, allocatePilot, buildPilot, verifyPilotSettings, verifyRouting} from './shopping-oem-pilot.mjs';
 import {paths,checkTree,verifySettings} from './shopping-split.mjs';
 const main='customers/6100997864/adGroups/203891792393';
 const rows=ops=>ops.map(op=>op.adGroupCriterionOperation.create);
@@ -138,17 +138,16 @@ test('same offer count cannot mask a change in family, selection, type or shippi
   assert.throws(() => verifyRouting(products, {52862: labels}));
 });
 
-test('only the verified removed offer may remain in Ads with NOT_ELIGIBLE status', () => {
+test('no exception for ineligible or stale IDs outside the XML', () => {
   const xml = {52854: ['toner', 'ads-set', 'oem-crg075h', 'free-shipping']};
   const item = {shoppingProduct: {itemId: '52854', customAttribute1: 'toner',
     customAttribute2: 'ads-set', customAttribute3: 'oem-crg075h', customAttribute4: 'free-shipping'}};
-  const old = {shoppingProduct: {itemId: '51906', status: 'NOT_ELIGIBLE'}};
-  assert.deepEqual(currentOffers([item, old], xml), [item]);
-  assert.throws(() => currentOffers([old], xml));
-  const unknown = {shoppingProduct: {itemId: 'other', status: 'NOT_ELIGIBLE'}};
-  assert.throws(() => currentOffers([item, unknown], xml));
-  assert.throws(() => currentOffers([item, item], xml));
-  for (const status of ['ELIGIBLE', 'ELIGIBLE_LIMITED', 'UNKNOWN', undefined]) {
-    assert.throws(() => currentOffers([item, {shoppingProduct: {itemId: '51906', status}}], xml));
+  const expected = {52854: 'ads-set'};
+  for (const status of ['NOT_ELIGIBLE', 'ELIGIBLE', 'ELIGIBLE_LIMITED', 'UNKNOWN', undefined]) {
+    const extra = {shoppingProduct: {...item.shoppingProduct, itemId: '51906', status}};
+    assert.throws(() => verifyRouting([item, extra], xml));
+    assert.throws(() => verifyRouting([extra], xml));
+    assert.throws(() => allocatePilot([item, extra], expected), /"extra":1/);
   }
+  assert.throws(() => verifyRouting([item, item], {...xml, other: xml[52854]}));
 });

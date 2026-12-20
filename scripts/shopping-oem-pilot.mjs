@@ -90,7 +90,7 @@ export function describeAllocationDrift(products,expected){
   const id=p.itemId;
   if(observed.has(id)) record('duplicate',id);
   observed.add(id);
-  if(!Object.hasOwn(expected,id)) record('extra',id,p.customAttribute2);
+  if(!Object.hasOwn(expected,id)) record('extra',id,{label:p.customAttribute2,status:p.status});
   else if(expected[id]!==p.customAttribute2)record('label2',id,p.customAttribute2,expected[id]);
   if(!['ink','toner'].includes(p.customAttribute1))record('material',id,p.customAttribute1);
   if(!['paid-shipping','free-shipping'].includes(p.customAttribute4))record('shipping',id,p.customAttribute4);
@@ -150,33 +150,10 @@ export function verifyPilotSettings(rows, baseline) {
   return ceilings;
 }
 
-// Run 50607243288 reported 51906 after removal from both XML and Merchant.
-// Tolerate only this row and only while Ads explicitly marks it ineligible.
-export function currentOffers(rows, routing) {
-  const seen = new Set();
-  const current = [];
-  const outside = [];
-  for (const row of rows) {
-    const {itemId, status} = row.shoppingProduct;
-    require(itemId && !seen.has(itemId), 'Missing or duplicate shopping_product.item_id: ' + itemId);
-    seen.add(itemId);
-    if (Object.hasOwn(routing, itemId)) current.push(row);
-    else outside.push({itemId, status});
-  }
-  const missing = Object.keys(routing).filter(id => !seen.has(id));
-  if (missing.length || outside.length) {
-    console.log(JSON.stringify({xmlCount: Object.keys(routing).length, adsCount: rows.length,
-      outsideCount: outside.length, missingCount: missing.length,
-      outside: outside.slice(0, 20), missing: missing.slice(0, 20)}));
-  }
-  require(!missing.length && outside.every(p => p.itemId === '51906' && p.status === 'NOT_ELIGIBLE'),
-    'Unexpected shopping_product.item_id or status against XML');
-  verifyRouting(current, routing);
-  return current;
-}
-
 export function verifyRouting(products, routing) {
-  require(products.length === Object.keys(routing).length, 'Incomplete XML routing snapshot');
+  const ids = new Set(products.map(row => row.shoppingProduct.itemId));
+  require(ids.size === products.length && ids.size === Object.keys(routing).length,
+    'Incomplete or duplicate XML routing snapshot');
   for (const {shoppingProduct: p} of products) {
     const labels = routing[p.itemId];
     require(Array.isArray(labels) && labels.length === 4, 'Missing routing for ' + p.itemId);
@@ -210,10 +187,11 @@ async function reportCampaignOffers(search, resource, routing) {
 
 export async function activateOemPilot({search,request,mode,selectionFile,copiedKeywords,baseline}){
  const expected=JSON.parse(await readFile(selectionFile,'utf8'));
- const readProducts=async()=>currentOffers(await search(customer,`SELECT shopping_product.item_id, shopping_product.status, shopping_product.custom_attribute1, shopping_product.custom_attribute2, shopping_product.custom_attribute3, shopping_product.custom_attribute4, shopping_product.language_code, shopping_product.channel FROM shopping_product WHERE shopping_product.merchant_center_id = 9068319 AND shopping_product.feed_label = 'SK' AND shopping_product.language_code = 'sk' AND shopping_product.channel = 'ONLINE' AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`), routing);
+ const readProducts=()=>search(customer,`SELECT shopping_product.item_id, shopping_product.status, shopping_product.custom_attribute1, shopping_product.custom_attribute2, shopping_product.custom_attribute3, shopping_product.custom_attribute4, shopping_product.language_code, shopping_product.channel FROM shopping_product WHERE shopping_product.merchant_center_id = 9068319 AND shopping_product.feed_label = 'SK' AND shopping_product.language_code = 'sk' AND shopping_product.channel = 'ONLINE' AND shopping_product.custom_attribute2 IN ('ads-set','ads-premium','ads-standard')`);
  const routing = JSON.parse(await readFile(selectionFile + '.routing.json', 'utf8'));
  const products = await readProducts();
  const counts=allocatePilot(products,expected);
+ verifyRouting(products, routing);
  if(mode==='oem-activate')for(const [id,label] of Object.entries(expectedExamples)){
   require(products.some(({shoppingProduct:p})=>p.itemId===id&&p.customAttribute3===label),'Expected screenshot offer missing or wrongly mapped: '+id);
  }
@@ -238,6 +216,7 @@ export async function activateOemPilot({search,request,mode,selectionFile,copied
  async function recheckBeforeWrite() {
    const latest = await readProducts();
    allocatePilot(latest, expected);
+   verifyRouting(latest, routing);
    require(stable(inkGroups) === stable(await readGroups(search, inkCampaign)) &&
      stable(inkTree) === stable(await readTree(search, inkGroup)) &&
      stable(inkNeg) === stable(await safeguards(search, inkCampaign, inkGroup)),
