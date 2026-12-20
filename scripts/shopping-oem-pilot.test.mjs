@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, allocatePilot, buildPilot} from './shopping-oem-pilot.mjs';
+import {pilotFamilies, pilotPaths, routingNegatives, treeOps, verifyPilotTree, describeAllocationDrift, allocatePilot, buildPilot} from './shopping-oem-pilot.mjs';
 import {paths,checkTree} from './shopping-split.mjs';
 const main='customers/6100997864/adGroups/203891792393';
 const rows=ops=>ops.map(op=>op.adGroupCriterionOperation.create);
@@ -84,4 +84,14 @@ test('atomic plan only modifies approved main ad groups, copies exclusions and r
  verifyPilotTree(root,-1);
  assert.throws(()=>buildPilot(before,routingNegatives(-1)));
  assert.throws(()=>verifyPilotTree(root.slice(0,-1),-1));
+});
+
+test('feed mismatch identifies the actual Ads product IDs and keeps the preflight closed',()=>{
+ const row=(itemId,customAttribute1='toner',customAttribute2='ads-set',customAttribute4='free-shipping')=>({shoppingProduct:{itemId,customAttribute1,customAttribute2,customAttribute4}});
+ const products=[row('A'),row('A'),row('B','drum','ads-standard',''),row('C')];
+ const expected={A:'ads-set',B:'ads-premium',D:'ads-set'};
+ const drift=describeAllocationDrift(products,expected);
+ assert.deepEqual(drift.counts,{duplicate:1,extra:1,label2:1,material:1,shipping:1,missing:1});
+ assert.deepEqual(drift.examples.map(x=>[x.reason,x.id]),[['duplicate','A'],['label2','B'],['material','B'],['shipping','B'],['extra','C'],['missing','D']]);
+ assert.throws(()=>allocatePilot(products,expected),/attribute mismatch; no write.*"missing":1/);
 });
