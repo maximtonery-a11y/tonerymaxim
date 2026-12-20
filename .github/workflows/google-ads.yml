@@ -32,11 +32,16 @@ jobs:
     permissions:
       actions: write
     env:
+      SEARCH_PREVIEW: ${{ startsWith(github.event.head_commit.message, 'Search preview:') }}
       OEM_PILOT: ${{ startsWith(github.event.head_commit.message, 'Shopping OEM pilot:') }}
       SPLIT: ${{ startsWith(github.event.head_commit.message, 'Rozdeliť pozastavené Nákupy SK 8+2') }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - run: |
+          if [[ "$SEARCH_PREVIEW" == "true" ]]; then
+            gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=search-preview
+            exit 0
+          fi
           if [[ "$OEM_PILOT" == "true" ]]; then
             gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=oem-activate
             exit 0

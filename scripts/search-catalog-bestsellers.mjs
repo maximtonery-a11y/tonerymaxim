@@ -31,7 +31,7 @@ const offers = {
   '37662': {
     slug: 'hp-w1106a-106a-kompatibilny-toner', code: 'W1106A', name: '106A',
     models: ['Laser 107a', 'Laser 107w'], pages: '1 000',
-    queries: ['čierny toner w1106a', 'toner hp 106a pre laser 107w'],
+    queries: ['čierny toner w1106a', 'toner hp 106a pre laser 107w', 'hp laser mfp 135a toner'],
   },
   '37716': {
     slug: 'hp-w1106x-106x-kompatibilny-toner', code: 'W1106X', name: '106X',

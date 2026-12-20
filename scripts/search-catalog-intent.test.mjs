@@ -224,6 +224,7 @@ test('DR-2300 goes to a single compatible drum, never a toner or a set', () => {
   assert.ok([...selection.keys()].every(q=>!q.includes('toner')));
   const ad = searchAd(drum,groupName(drum)).ad;
   assert.equal(ad.finalUrls[0],drum.url);
+  assert.equal(ad.responsiveSearchAd.headlines.length, 15);
   assert.ok(ad.responsiveSearchAd.headlines[0].text.includes('valec DR-2300'));
   assert.ok(ad.responsiveSearchAd.descriptions[0].text.includes('Toner sa predáva samostatne'));
   for (const change of [{isSet:true},{refurbished:true},{id:'37508'},{url:drum.url+'-x'}]) {
@@ -343,5 +344,30 @@ test('Single refurbished toners keep their brand, category and product headlines
     assert.equal(descriptions.length, 4);
     assert.equal(descriptions[0].pinnedField, 'DESCRIPTION_1');
     assert.match(descriptions[0].text, /renovovan/i);
+  }
+});
+
+test('HP Laser MFP 135a is a printer for W1106A, distinct from the 135A cartridge', () => {
+  const model = 'hp laser mfp 135a toner';
+  const toner = {...hp, id:'37662', terms:['hp 106a'],
+    url:'https://www.tonerymaxim.sk/produkt/hp-w1106a-106a-kompatibilny-toner'};
+  const otherToner = {...hp, id:'37717', terms:['hp 135a'],
+    url:'https://www.tonerymaxim.sk/produkt/hp-w1350a-135a-kompatibilny-toner'};
+  const selection = selectKeywords([otherToner, toner]);
+  assert.equal(selection.get(model), toner);
+  assert.equal(selection.get('hp 135a'), otherToner);
+  assert.ok(!selectKeywords([toner], ['HP Laser MFP-135a toner']).has(model));
+  for (const change of [{refurbished:true}, {isSet:true}, {url:otherToner.url}, {brand:'Canon'}]) {
+    assert.ok(!selectKeywords([{...toner, ...change}]).has(model));
+  }
+  for (const product of [toner, otherToner]) {
+    const ad = searchAd(product, groupName(product)).ad;
+    assert.deepEqual(ad.finalUrls, [product.url]);
+    const {headlines, descriptions} = ad.responsiveSearchAd;
+    assert.equal(headlines.length, 15);
+    assert.equal(headlines.filter(h => h.pinnedField === 'HEADLINE_1').length, 1);
+    assert.equal(descriptions[0].pinnedField, 'DESCRIPTION_1');
+    assert.equal(descriptions.some(d => d.text.includes('MFP 135a')), product === toner);
+    assert.equal(descriptions[0].text.includes('HP+'), product === otherToner);
   }
 });

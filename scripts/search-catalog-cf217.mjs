@@ -50,14 +50,31 @@ export function addTonerChoices(products, selection, assigned, identity) {
 export function reviewedCopy({code, model, compare, drum, pages}) {
   const delivery = 'Pri objednávke od 29 € po zľavách máte dopravu zdarma.';
   const footer = ['Overte si model tlačiarne', 'ToneryMAXIM.sk', 'Doprava zdarma od 29 €'];
-  if (drum) return {pinDescription:true, headlines:[
-    'Kompatibilný valec DR-2300', 'Pre tlačiarne Brother', 'Približne 12 000 strán',
-    'Pre Brother DCP-L2500D', 'Objednajte si valec', ...footer,
-  ], descriptions:[
-    'Kompatibilný čierny optický valec DR-2300 pre Brother. Toner sa predáva samostatne.',
-    'Valec je vhodný aj pre tlačiarne Brother DCP-L2500D a HL-L2300D.',
-    'Pri výzve na výmenu valca skontrolujte označenie DR-2300 na pôvodnom valci.', delivery,
-  ]};
+  if (drum) return {pinDescription:true,
+    headlines: [
+      "Kompatibilný valec DR-2300",
+      "Optický valec pre Brother",
+      "Životnosť asi 12 000 strán",
+      "Pre Brother DCP-L2500D",
+      "Aj pre Brother HL-L2300D",
+      "Hlási tlačiareň výmenu valca?",
+      "Valec bez tonerovej kazety",
+      "Overte si označenie DR-2300",
+      "Zoznam vhodných tlačiarní",
+      "Poradíme s výberom dielu",
+      "Uložte si tlačiareň do účtu",
+      "Vernostné body za nákup",
+      "Doručenie aj do boxu",
+      "Objednajte si čierny valec",
+      "ToneryMAXIM.sk",
+    ],
+    descriptions: [
+      "Kompatibilný čierny optický valec DR-2300 pre Brother. Toner sa predáva samostatne.",
+      "Valec pre Brother DCP-L2500D a HL-L2300D má životnosť približne 12 000 strán.",
+      "Pri výzve na výmenu valca skontrolujte kód DR-2300 na pôvodnom valci.",
+      "Pri nákupe od 29 € po zľavách máte dopravu zdarma do boxu aj na adresu.",
+    ],
+  };
   if (compare) {
     const printer = model?.startsWith('M130') ? 'HP LaserJet Pro MFP ' + model : 'HP LaserJet Pro ' + model;
     return {
