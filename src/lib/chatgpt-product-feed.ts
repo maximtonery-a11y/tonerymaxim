@@ -2,7 +2,7 @@ import { cleanGtin, cleanMpn } from "./product-identifiers.ts";
 import { feedVariantColor } from "./feed-product-fields.ts";
 import { createHash } from "node:crypto";
 import { getProductsCache, stripHtml, type TmProduct } from "./tm-products-cache.ts";
-import { offerSummary } from './catalog-offer-facts.ts';
+import { offerSummary, catalogPrinterSentence } from './catalog-offer-facts.ts';
 import { cartridgeIdentifiers, storefrontBrand } from "./product-publication-policy.ts";
 import { productDelivery } from "./product-delivery.ts";
 import { shippingWindow } from "../scripts/dispatch-message.js";
@@ -67,9 +67,8 @@ export function buildChatGptProductFeed(products: TmProduct[], window = shipping
       else facts.unshift(offer);
     }
     if (availability === "in_stock") facts.push(delivery.deliveryEstimate);
-    const models = (Array.isArray(product.compatible_printers) ? product.compatible_printers : []).slice(0, 12).map((model: unknown) => plainText(model, 90)).filter(Boolean);
-    if (models.length) facts.push(`Medzi uvedené modely patria: ${models.join(", ")}.`);
-    const details = facts.join(" ");
+    if (!offer) facts.push(catalogPrinterSentence(product));
+    const details = facts.filter(Boolean).join(" ");
     const summary = plainText(product.description || product.short_description_html || product.description_html || title, 4999 - details.length);
     const description = (original ? [summary, details] : [details, summary]).filter(Boolean).join(" ");
 

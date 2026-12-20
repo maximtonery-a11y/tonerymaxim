@@ -675,3 +675,44 @@ test("Final Shopping OEM-first formatter applies equally to ordinary and approve
   assert.match(organic, /<g:content>Kompatibilná sada pre Canon PGI-580XXL\/CLI-581XXL – 5 atramentových náplní<\/g:content>/);
   assert.match(organic, /<g:excluded_destination>Shopping_ads<\/g:excluded_destination>/);
 });
+
+
+test('all discovery descriptions contain the same declared printer models even when Woo prose is short', async t => {
+  setEnv(t, 'HEUREKA_FEED_MIN_PRODUCTS', '1');
+  const { catalogPrinterNames, catalogPrinterSentence } = await import('../src/lib/catalog-offer-facts.ts');
+  const { productJsonLd } = await import('../src/lib/seo.ts');
+  const { buildProductSeo } = await import('../src/lib/catalog-seo-text.ts');
+  const { buildGptCatalog } = await import('../src/lib/gpt-catalog.ts');
+  const models = ['Canon i-SENSYS MF667Cdw', 'Canon i-SENSYS LBP646Cdw', 'Canon i-SENSYS LBP647Cdw'];
+  const item = product({id: 901000, name: 'Canon CRG-075 CMYK kompatibilná sada tonerov', product_brand: 'Canon',
+    compatible_printers: [...models, models[0], ' ', null], sku:'CRG075-FIXTURE', price:125.28,
+    description:'Sada obsahuje štyri tonery.', seo_description:'Canon CRG-075 kompatibilná sada tonerov.'});
+  assert.deepEqual(catalogPrinterNames(item), models);
+  assert.match(catalogPrinterSentence(item, 320, 4), /MF667Cdw/);
+  const json = productJsonLd(ORIGIN, item);
+  const ai = buildAiProductFeed([item], GENERATED_AT);
+  const csv = buildChatGptProductFeed([item]).body;
+  const full = (await buildGptCatalog([item], GENERATED_AT)).body;
+  const heureka = buildHeurekaFeed([item]).xml;
+  const google = buildMerchantFeed([item], GENERATED_AT, config).xml;
+  const descriptions = [
+    String(json.description), ai.match(/<g:description>(.*?)<\/g:description>/s)?.[1],
+    csv, full, heureka.match(/<DESCRIPTION>(.*?)<\/DESCRIPTION>/s)?.[1],
+    google.match(/<g:description>(.*?)<\/g:description>/s)?.[1],
+  ];
+  for (const desc of descriptions) {
+    for (const model of models) assert.ok(desc?.includes(model), model);
+    assert.ok(!desc?.includes('MF667Cde'));
+  }
+  assert.match(buildProductSeo(item).description, /MF667Cdw/);
+  assert.match(ai, /<g:price>125.28 EUR<\/g:price>/);
+  assert.match(heureka, /<PRICE_VAT>125.28<\/PRICE_VAT>/);
+  assert.match(csv, /"125.28 EUR"/);
+  assert.equal((json.offers as any).price,'125.28');
+  assert.equal(catalogPrinterSentence({...item, compatible_printers:[]}), '');
+  assert.equal(catalogPrinterSentence(item, 5), '');
+  const bounded = catalogPrinterSentence(item, models[0].length);
+  assert.ok(bounded.endsWith(models[0]+'.'));
+  assert.ok(!bounded.includes(models[1]));
+  assert.doesNotMatch(catalogPrinterSentence({...item, compatible_printers:['<script>bad()</script>', '0', null]}), /bad\(\)|null/);
+});

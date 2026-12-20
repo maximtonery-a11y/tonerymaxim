@@ -37,6 +37,39 @@ export function packContents(product: TmProduct) {
   return rows.map(row => row.name + ' ' + row.code + ' (' + row.pages + ' strán)').join('; ');
 }
 
+
+// Only names declared by this product, never printer names borrowed from a
+// sibling SKU, a different capacity or a search query. Keep complete suffixes.
+export function catalogPrinterNames(product: TmProduct): string[] {
+  const values = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
+  const names = new Map<string, string>();
+  for (const value of values) {
+    if (typeof value !== 'string') continue;
+    const name = field(value, 200);
+    if (name && !/^0+$/.test(name) && !names.has(name.toLocaleLowerCase('sk'))) names.set(name.toLocaleLowerCase('sk'), name);
+  }
+  return [...names.values()];
+}
+
+export function catalogPrinterList(product: TmProduct, max = 1800, count = Infinity): string {
+  const names: string[] = [];
+  let length = 0;
+  for (const name of catalogPrinterNames(product)) {
+    if (names.length >= count || length + name.length + (names.length ? 2 : 0) > max) break;
+    names.push(name);
+    length += name.length + (names.length > 1 ? 2 : 0);
+  }
+  return names.join(', ');
+}
+
+export function catalogPrinterSentence(product: TmProduct, max = 1800, count = Infinity): string {
+  const names = catalogPrinterList(product, max, count);
+  if (!names) return '';
+  // "Medzi uvedené" also makes a bounded list honest. HP+ restrictions are
+  // separate product facts, not an unconditional chip/firmware guarantee.
+  return 'Medzi uvedené modely tlačiarní patria: ' + names + '.';
+}
+
 // Reference codes describe compatibility. Never use them as the alternative's MPN.
 export function offerFacts(product: TmProduct) {
   const facts: { name: string; value: string }[] = [];
@@ -51,6 +84,7 @@ export function offerFacts(product: TmProduct) {
   add('HP+', hpPlusRestriction(product));
   add('Obsah sady', packContents(product));
   add('Záruka', field(product.warranty, 100));
+  add('Modely tlačiarní', catalogPrinterList(product));
   return facts;
 }
 

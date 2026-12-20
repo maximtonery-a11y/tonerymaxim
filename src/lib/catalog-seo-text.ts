@@ -453,6 +453,14 @@ export function buildProductSeo(product: TmProduct, allProducts?: TmProduct[]): 
   const title = productTitle(product, allProducts);
   const preparedDescription = product.seo_description ? clean(product.seo_description) : "";
   if (preparedDescription.length >= 35 && preparedDescription.length <= 158) {
+    const names = unique(Array.isArray(product.compatible_printers) ? product.compatible_printers : []);
+    if (names.length && !names.some(model => preparedDescription.toLocaleLowerCase("sk").includes(model.toLocaleLowerCase("sk")))) {
+      const prepared = /[.!?]$/.test(preparedDescription) ? preparedDescription : preparedDescription + ".";
+      for (const model of names) {
+        const candidate = prepared + " " + sentence("Pre " + model);
+        if (candidate.length <= 158) return { title, description: candidate };
+      }
+    }
     return { title, description: preparedDescription };
   }
   const kind = productKind(product);

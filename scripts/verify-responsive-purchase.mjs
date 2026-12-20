@@ -269,7 +269,7 @@ async function checkDescription(page) {
   const summary = details.locator('summary');
   const button = page.locator('.pd-info-pop');
   const copy = page.locator('.pd-info-copy');
-  const dialog = page.getByRole('dialog', { name: 'Popis produktu' });
+  const dialog = page.getByRole('dialog', { name: 'Celý popis produktu', exact: true });
   const reads = [];
   const observe = request => {
     if (/^\/api\/(?:product|products|order-create|gopay-create)(?:\?|$)/.test(new URL(request.url()).pathname)) reads.push(request.url());
@@ -278,7 +278,11 @@ async function checkDescription(page) {
   try {
     assert.equal(await page.locator('.pd-info-facts').getByText('SKU-41', { exact: true }).isVisible(), true);
     assert.equal(await page.locator('.pd-info-codes').count(), 0);
-    await fits(page.locator('.pd-info, .pd-info-facts dd, .pd-info-reading summary, .pd-info-pop'));
+    const models = page.locator('.pd-info-compatibility');
+    assert.equal(await models.count(), 1);
+    assert.ok(await models.isVisible());
+    assert.match(await models.innerText(), /Brother HL-L2352DW/);
+    await fits(page.locator('.pd-info, .pd-info-facts dd, .pd-info-reading summary, .pd-info-pop, .pd-info-compatibility'));
     await summary.click();
     assert.match(await details.innerText(), /Posledný odsek pôvodného popisu/);
     await button.click();
@@ -302,6 +306,11 @@ async function checkProductSupport(page) {
   const claims = panel.locator('details').filter({ has: page.locator('summary b').getByText('Ako reklamovať tovar?', { exact: true }) });
   assert.equal(await panel.locator('#pomoc-s-naplnou a[href="/reklamacia-online"]').count(), 1);
   assert.equal(await claims.count(), 1);
+  const serviceSummary = panel.locator('.service-summary');
+  assert.equal(await serviceSummary.count(), 1);
+  assert.ok(await serviceSummary.isVisible());
+  assert.match(await serviceSummary.innerText(), /24 hodín[\s\S]*Online reklamácia[\s\S]*14 dní[\s\S]*DPD a GLS/);
+  await fits(serviceSummary);
   assert.equal(await panel.locator('details > summary').count(), 6);
   assert.equal(await panel.locator('details[open]').count(), 0);
   assert.match(await claims.textContent(), /odpoveďou na potvrdzovací e-mail/);
