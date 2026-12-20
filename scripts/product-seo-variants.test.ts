@@ -214,3 +214,39 @@ test("Canon pilot uses the verified catalogue CRG reference instead of earlier o
   assert.equal(make(conflicting).labels[3], "oem-other");
   assert.notEqual(oemCodes({ ...part, ...conflicting })[0], "CRG-075");
 });
+
+test("Merchant production compact runtime cache preserves verified OKI numeric OEM", () => {
+  const product = {
+    id: 37799, sku: "22015", slug: "oki-43979202-kompatibilny-toner",
+    name: "OKI 43979202 čierny kompatibilný toner", product_type_key: "compatible",
+    cartridge_brand: "toneryMAXIM", stock_status: "instock", stock_quantity: 4, price: 15.27,
+    color: "Čierna", categories: [{ name: "Tonery" }],
+    image: "https://www.tonerymaxim.sk/images/oki-43979202.webp",
+    description: "Čierny kompatibilný toner vhodný na bežnú kancelársku tlač dokumentov.",
+    // Actual cached representation of the OEM attribute (value/values/options).
+    oem_codes: "43979202 43979202 43979202",
+  };
+  const make = (changes: Record<string, unknown> = {}) => toMerchantProduct({ ...product, ...changes }, "https://www.tonerymaxim.sk")!;
+  assert.deepEqual(oemCodes(product), ["43979202"]);
+  assert.deepEqual(make().labels, ["compatible", "toner", "ads-standard", "oem-oki-43979202", "paid-shipping"]);
+  assert.equal(make({ attributes: [], attributes_all: [] }).labels[3], "oem-oki-43979202");
+  for (const changes of [
+    { oem_codes: "" }, { oem_codes: "439792020" }, { oem_codes: "SKU43979202" },
+    { oem_codes: "43979203", gtin: "43979202" },
+    { name: "Xerox 43979202 čierny kompatibilný toner" },
+    { name: "OKI C301 toner 43979202" },
+    { attributes_all: [{ name: "OEM", values: ["43979203"] }] },
+    { attributes: [{ name: "OEM", values: ["43979203"] }] },
+    { attributes_all: [{ name: "EAN", values: ["43979202"] }] },
+  ]) assert.notEqual(make(changes).labels[3], "oem-oki-43979202", JSON.stringify(changes));
+  const output = buildMerchantFeed([product], "2026-12-20T05:08:58.859Z", {
+    origin: "https://www.tonerymaxim.sk", minimumProducts: 1, shippingPrice: 3.9, freeShippingFrom: 29,
+    minHandlingTime: 0, maxHandlingTime: 1, minTransitTime: 1, maxTransitTime: 2,
+  });
+  assert.equal(output.stats.includedProducts, 1);
+  assert.match(output.xml, /<g:custom_label_3>oem-oki-43979202<\/g:custom_label_3>/);
+  assert.match(output.xml, /<g:attribute_value>43979202<\/g:attribute_value>/);
+  assert.match(output.xml, /<g:title>Kompatibilný 43979202 pre OKI/i);
+  assert.doesNotMatch(output.xml, /<g:mpn>43979202<\/g:mpn>/);
+  assert.doesNotMatch(output.xml, /<g:excluded_destination>Shopping_ads/);
+});
