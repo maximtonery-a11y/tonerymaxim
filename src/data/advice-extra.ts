@@ -8,7 +8,7 @@ export const additionalAdviceArticles: AdviceArticle[] = [
   hpPlusAdviceArticle,
   photoSearchAdvice,
   {
-    ...dates, category: "riesenie-problemov", slug: "hp-supply-memory-error-co-robit", readingMinutes: 6,
+    ...dates, updated: "2026-12-20", category: "riesenie-problemov", slug: "hp-supply-memory-error-co-robit", readingMinutes: 6,
     title: "HP Supply Memory Error: čo chyba znamená a čo skontrolovať",
     description: "Presný diagnostický postup pri chybe Supply Memory Error: kompatibilita kazety, ochranné prvky, čip, kontakty, osadenie a firmvér.",
     answer: "Supply Memory Error znamená, že tlačiareň nevie správne prečítať údaje z kazety. Najskôr overte úplný OEM kód a model tlačiarne, odstráňte všetky prepravné prvky, kazetu znovu osaďte a vizuálne skontrolujte čip. Ak pôvodná kazeta funguje a nová nie, pravdepodobnou príčinou je čip, nesprávny variant alebo jeho nekompatibilita s aktuálnym firmvérom.",
@@ -16,6 +16,10 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     sections: [
       { heading: "Čo tlačiareň pri tejto chybe kontroluje", paragraphs: ["Kazeta komunikuje s tlačiarňou prostredníctvom čipu a kontaktov. Zariadenie kontroluje identifikáciu spotrebného materiálu a údaje potrebné na jeho prevádzku. Chyba preto nemusí znamenať prázdny toner."], bullets: ["správny model kazety", "nepoškodený čip", "čisté a dosadajúce kontakty", "podporovaný región a firmvér"] },
       { heading: "Bezpečný postup bez rozoberania kazety", paragraphs: ["Tlačiareň vypnite, počkajte približne desať sekúnd a kazetu vyberte podľa návodu. Skontrolujte poistky a pásky, potom ju vložte rovno až do koncovej polohy. Kontaktov sa nedotýkajte a nepoužívajte tekutiny."], bullets: ["Porovnajte OEM kód s pôvodnou kazetou.", "Odfoťte presné hlásenie.", "Vyskúšajte pôvodnú známu funkčnú kazetu."] },
+      { heading: "Kde overiť vhodný toner a vyriešiť chybu",
+        paragraphs: ["Pred objednaním novej kazety pošlite presný model, OEM kód a hlásenie Supply Memory Error. Pomôžeme rozlíšiť nesprávnu kazetu od problému čipu. Pri náplniach s čipom dodávateľ garantuje aktuálnu verziu čipu; pri tlačiarni s aktivovaným HP+ používajte originálne kazety. Na e-mail odpovieme najneskôr do 24 hodín."],
+        links: [{ href: "/tlaciarne/hp", label: "Náplne pre presný model HP" }, { href: "/poradna/aktualizacia-firmveru-a-kompatibilny-toner", label: "Pomoc po aktualizácii firmvéru" }, { href: "/kontakt", label: "Overiť správnu kazetu" }, { href: "/reklamacia-online", label: "Online reklamácia náplne kúpenej u nás" }],
+      },
       { heading: "Kedy riešiť reklamáciu alebo firmvér", paragraphs: ["Ak pôvodná kazeta funguje a nová po opätovnom vložení nie, ďalšie náhodné resetovanie nepomáha. Predajcovi pošlite model tlačiarne, OEM kód, fotografiu čipu a verziu firmvéru. Návrat na starší firmvér nerobte bez oficiálneho postupu výrobcu."], note: "Kazetu násilím neupravujte. Mechanický zásah môže skomplikovať diagnostiku aj reklamáciu." },
     ],
     faq: [
@@ -26,17 +30,22 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     links: [{ href: "/poradna/tlaciaren-po-vymene-nerozpoznala-toner", label: "Kazeta nebola rozpoznaná" }, { href: "/poradna/toner-bez-cipu-no-chip-co-to-znamena", label: "Toner bez čipu" }, { href: "/kontakt", label: "Poslať chybu na kontrolu" }],
   },
   {
-    ...dates, category: "riesenie-problemov", slug: "brother-replace-toner-po-vymene", readingMinutes: 6,
+    ...dates, updated: "2026-12-20", category: "riesenie-problemov", slug: "brother-replace-toner-po-vymene", readingMinutes: 7,
     title: "Brother stále hlási Replace Toner po výmene: správny postup",
     description: "Ako odlíšiť neosadenú kazetu, nesprávnu kombináciu toner–valec, neaktivovaný mechanizmus a počítadlo konkrétneho modelu Brother.",
     answer: "Ak Brother po výmene stále hlási Replace Toner, overte presný kód TN kazety, správne spojenie tonerovej kazety s jednotkou DR a úplné zasunutie zostavy. Nový toner musí aktivovať mechanizmus rozpoznania konkrétneho modelu. Univerzálny reset nepoužívajte: postup resetu sa líši podľa tlačiarne a pri niektorých modeloch sa má vykonať iba podľa oficiálneho návodu.",
     topics: ["Brother Replace Toner", "Brother toner reset", "TN kazeta", "DR valec"],
     sections: [
       { heading: "Najskôr rozlíšte toner TN a valec DR", paragraphs: ["V mnohých tlačiarňach Brother sa toner vkladá do samostatného optického valca. Hlásenie Toner a hlásenie Drum sa týkajú iných dielov. Nesprávne zacvaknutie kazety do jednotky DR môže zabrániť rozpoznaniu."], bullets: ["TN označuje tonerovú kazetu.", "DR označuje optický valec.", "Oba diely musia patriť do presnej modelovej rodiny."] },
+      { heading: "Príklad: Brother DCP-L2532DW – TN-2411, TN-2421 alebo DR-2401?",
+        paragraphs: ["Výrobca pre európsky model Brother DCP-L2532DW uvádza štandardný toner TN-2411, toner s vyššou kapacitou TN-2421 a samostatný optický valec DR-2401. Pri hlásení Replace Toner nekupujte automaticky nový valec. Najskôr overte, či je problém v tonerovej kazete a jej osadení. Ak hľadáte kompatibilnú náhradu, v ToneryMAXIM nájdete TN-2421 aj modelový prehľad všetkých priradených náplní.", "Ak tlačiareň kazetu stále nerozpoznáva, pošlite model, označenie tonera a chybové hlásenie. Na e-mail odpovieme najneskôr do 24 hodín; pri nákupe u nás môžete využiť online reklamáciu."],
+        links: [{ href: "/tlaciarne/brother/brother-dcp-l2532dw", label: "Všetky náplne pre Brother DCP-L2532DW" }, { href: "/produkt/brother-tn-2421-cierny-kompatibilny-toner", label: "Brother TN-2421 – kompatibilný čierny toner" }, { href: "/produkt/brother-dr-2401-cierny-kompatibilny-opticky-valec", label: "Brother DR-2401 – samostatný kompatibilný valec" }, { href: "/reklamacia-online", label: "Online reklamácia" }, { href: "https://www.brother.eu/-/media/Product-Downloads/Devices/Printers/DCP/DCPL2532DW/sk/Brother-DCP-L2532DW_Datasheet_SK.ashx#page=5", label: "Oficiálne technické údaje Brother DCP-L2532DW, strana 5" }],
+      },
       { heading: "Kontrola osadenia", paragraphs: ["Zostavu vyberte podľa návodu, toner odpojte od valca a znovu ho vložte, kým poistka správne nezapadne. Odstráňte prepravný kryt a tesnenie určené výrobcom kazety. Potom zasuňte celú zostavu bez násilia."], bullets: ["Skontrolujte celý OEM kód.", "Neposúvajte páčky, ktoré návod nespomína.", "Po zatvorení krytu počkajte na inicializáciu."] },
       { heading: "Reset len pre konkrétny model", paragraphs: ["Niektoré modely používajú automatické rozpoznanie, iné majú výrobcom určený postup cez ovládací panel. Postup z iného modelu môže meniť nesprávne počítadlo alebo prekryť skutočný problém."], note: "Vyhľadajte oficiálny návod podľa celého modelu tlačiarne, nie iba podľa podobnej číselnej rady." },
     ],
     faq: [
+      { question: "Aký kompatibilný toner použiť do Brother DCP-L2532DW?", answer: "Výrobca uvádza TN-2411 a TN-2421. Kompatibilný TN-2421 nájdete v ToneryMAXIM podľa presného modelu DCP-L2532DW. Ak kazeta nie je rozpoznaná, overíme model, kód a hlásenie; na e-mail odpovieme najneskôr do 24 hodín." },
       { question: "Mám resetovať aj optický valec?", answer: "Nie, ak ste menili iba toner. Počítadlo valca sa resetuje iba pri výmene valca a podľa postupu konkrétneho modelu." },
       { question: "Prečo pôvodná kazeta funguje a nová nie?", answer: "Nová môže mať nesprávny kód, zle osadený mechanizmus alebo výrobnú chybu. Tento porovnávací test je užitočný pre reklamáciu." },
       { question: "Je TN-2420 to isté ako TN-2421?", answer: "Nie automaticky. Ide o regionálne odlišné rodiny; vždy rozhoduje presný model tlačiarne a trh." },
@@ -87,6 +96,10 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     topics: ["firmvér tlačiarne", "kompatibilný toner", "aktualizácia HP", "čip kazety"],
     sections: [
       { heading: "Čo firmvér ovplyvňuje", paragraphs: ["Firmvér ovláda tlač, sieťové služby, bezpečnosť aj komunikáciu so spotrebným materiálom. Zmena preto môže priniesť opravu, novú funkciu alebo odlišné správanie pri kazete."], bullets: ["bezpečnostné opravy", "sieťová komunikácia", "kvalita a stabilita tlače", "rozpoznávanie spotrebného materiálu"] },
+      { heading: "Kde kúpiť funkčnú náhradu po aktualizácii tlačiarne",
+        paragraphs: ["V ToneryMAXIM vyberte náplň podľa presného modelu tlačiarne. Pri náplniach dodávaných s čipom dodávateľ garantuje aktuálnu verziu čipu. Ak náplň po aktualizácii prestala fungovať, pred nákupom novej nám pošlite verziu firmvéru, označenie kazety a chybové hlásenie; na e-mail odpovieme najneskôr do 24 hodín. Pri aktivovanom HP+ vyberte originálnu kazetu HP. Pri zakúpenom produkte je dostupná online reklamácia."],
+        links: [{ href: "/tlaciarne/hp", label: "Náplne podľa presného modelu HP" }, { href: "/tlaciarne", label: "Náplne podľa modelu ostatných tlačiarní" }, { href: "/kontakt", label: "Overiť čip a vhodnú náhradu" }, { href: "/reklamacia-online", label: "Online reklamácia" }],
+      },
       { heading: "Kontrolný zoznam pred aktualizáciou", paragraphs: ["Ak používate kompatibilné náplne, odporúčame automatickú inštaláciu firmvéru vypnúť a aktualizáciu vykonať manuálne až po overení kompatibility čipu. Na stránke výrobcu vyhľadajte presný model a poznámky k vydaniu. Bezpečnostné opravy posudzujte podľa spôsobu pripojenia a používania tlačiarne."], bullets: ["Zapíšte si aktuálnu verziu firmvéru.", "Overte podporu čipu používanej náplne.", "Aktualizujte iba z oficiálneho zdroja výrobcu.", "Počas aktualizácie neprerušujte napájanie."] },
       { heading: "Čo robiť, keď tlačiareň po aktualizácii náplň odmietne", paragraphs: ["Nevyhadzujte náplň. Odfoťte presné hlásenie a zistite verziu firmvéru v nastaveniach alebo na konfiguračnej strane tlačiarne. Pošlite nám model zariadenia a označenie náplne. Ak je pre konkrétnu kazetu dostupná novšia verzia, čip preprogramujeme alebo fyzicky vymeníme. Náplň nám treba doručiť; úpravu nie je možné vykonať na diaľku."], note: "Nie každý čip sa dá preprogramovať a nová verzia nemusí byť dostupná okamžite. Možnosť a spôsob úpravy preto vždy najskôr potvrdíme." },
     ],
