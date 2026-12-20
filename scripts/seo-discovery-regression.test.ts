@@ -160,7 +160,7 @@ test("Shopping set titles identify the exact family and descriptions use only th
   families.forEach(({ id, code, model }, index) => {
     const xml = items[index];
     assert.ok(xml.includes(`<g:id>${id}</g:id>`));
-    assert.ok(xml.includes(`<g:content>Kompatibilná sada pre Canon ${code} – 4 tonery CMYK</g:content>`));
+    assert.ok(xml.includes(`<g:content>Kompatibilná ${code} pre Canon – sada, 4 tonery CMYK</g:content>`));
     assert.ok(xml.includes(`<g:content>Určené pre tlačiarne ${model}. `));
     assert.equal(xml.split(model).length - 1, 1);
     for (const other of families.filter((family) => family.id !== id)) {
@@ -176,7 +176,7 @@ test("Shopping preserves the identity of a new mixed pack and does not infer mis
     compatible_printers: [], description: "Sada obsahuje päť atramentových náplní pre farebnú tlač.",
   });
   const { xml } = buildMerchantFeed([pack], GENERATED_AT, config);
-  assert.match(xml, /<g:title>Kompatibilná sada 5 náplní pre Canon PGI-5\/CLI-8 BK\+CMYK<\/g:title>/);
+  assert.match(xml, /<g:title>Kompatibilná PGI-5\/CLI-8 pre Canon – sada 5 náplní BK\+CMYK<\/g:title>/);
   assert.doesNotMatch(xml, /Určené pre tlačiarne/);
 });
 
@@ -191,11 +191,11 @@ test("refurbished ink and toner advertise their own identity, colour and conditi
   assert.equal(toMerchantProduct(multiBlack, ORIGIN)?.color, "BK+2×MBK+CMY");
   const [inkXml, tonerXml] = buildMerchantFeed([pack, toner], GENERATED_AT, config).xml.split("<item>").slice(1);
   assert.match(inkXml, /<g:condition>refurbished<\/g:condition>/);
-  assert.match(inkXml, /<g:title>Renovovaná sada 4 náplní pre Brother LC-123XL CMYK Premium<\/g:title>/);
+  assert.match(inkXml, /<g:title>Renovovaná LC-123XL pre Brother – sada 4 náplní CMYK Premium<\/g:title>/);
   assert.match(inkXml, /<g:color>CMYK<\/g:color>/);
   assert.match(inkXml, /<g:custom_label_2>ads-set<\/g:custom_label_2>/);
   assert.doesNotMatch(inkXml, /<g:(?:gtin|brand|mpn|excluded_destination)>/);
-  assert.match(tonerXml, /<g:title>Renovovaný toner pre HP W2030X \(415X\) čierny HATONA<\/g:title>/);
+  assert.match(tonerXml, /<g:title>Renovovaný W2030X \(415X\) pre HP – toner čierny HATONA<\/g:title>/);
   assert.match(tonerXml, /<g:brand>HATONA<\/g:brand>/);
   assert.doesNotMatch(tonerXml, /<g:(?:gtin|mpn|excluded_destination)>/);
 });
@@ -317,9 +317,9 @@ test("Paid single inks and toners identify compatibility before the printer manu
     product_brand: "Canon", compatible_printers: ["Canon i-SENSYS MF465dw"] });
   const hp = product({ id: 3, slug: "hp-30x", name: "HP CF230X (30X) čierny kompatibilný toner", product_brand: "HP" });
   const { xml } = buildMerchantFeed([ink, toner, approved, hp], GENERATED_AT, config);
-  assert.match(xml, /<g:title>Kompatibilná čierna atramentová náplň pre Brother LC-3237BK<\/g:title>/);
-  assert.match(xml, /<g:title>Kompatibilný čierny toner pre Brother TN-2421<\/g:title>/);
-  assert.match(xml, /Kompatibilný čierny toner pre HP CF230X \(30X\)/);
+  assert.match(xml, /<g:title>Kompatibilná LC-3237BK pre Brother – čierna atramentová náplň<\/g:title>/);
+  assert.match(xml, /<g:title>Kompatibilný TN-2421 pre Brother – čierny toner<\/g:title>/);
+  assert.match(xml, /Kompatibilný CF230X \(30X\) pre HP – čierny toner/);
   assert.match(xml, /Určené pre tlačiarne Canon i-SENSYS MF465dw\./);
 });
 
@@ -632,4 +632,46 @@ test("Canon CRG toner in a legacy cartridge URL keeps its laser category", () =>
     slug: "canon-cartridge-pg-40", categories: [{ name: "Atramentové náplne" }],
     description: "Renovovaná čierna náplň Canon PG-40." };
   assert.equal(toMerchantProduct(ink, ORIGIN)?.materialType, "ink");
+});
+
+test("Final Shopping OEM-first formatter applies equally to ordinary and approved titles", async () => {
+  const { frontloadShoppingTitle } = await import("../src/lib/shopping-text.ts");
+  const cases: [string, string][] = [
+    ["Kompatibilná sada pre Canon CRG-075 – 4 tonery CMYK", "Kompatibilná CRG-075 pre Canon – sada, 4 tonery CMYK"],
+    ["Kompatibilná sada 4 tonerov pre Canon CRG-075H CMYK", "Kompatibilná CRG-075H pre Canon – sada 4 tonerov CMYK"],
+    ["Kompatibilná sada pre Canon PGI-580XXL/CLI-581XXL – 5 atramentových náplní", "Kompatibilná PGI-580XXL/CLI-581XXL pre Canon – sada, 5 atramentových náplní"],
+    ["Kompatibilná sada pre Canon PGI-580XXL/CLI-581XXL – 6 atramentových náplní", "Kompatibilná PGI-580XXL/CLI-581XXL pre Canon – sada, 6 atramentových náplní"],
+    ["Kompatibilný čierny toner pre Canon CRG-075 (6365C002)", "Kompatibilný CRG-075 (6365C002) pre Canon – čierny toner"],
+    ["Kompatibilný čierny toner pre HP W2190A (219A)", "Kompatibilný W2190A (219A) pre HP – čierny toner"],
+    ["Renovovaný toner pre HP W2190X (219X) čierny s OEM čipom Patent Free", "Renovovaný W2190X (219X) pre HP – toner čierny s OEM čipom Patent Free"],
+    ["Renovovaná sada 6 náplní pre Canon PFI-102 BK+2×MBK+CMY", "Renovovaná PFI-102 pre Canon – sada 6 náplní BK+2×MBK+CMY"],
+    ["Kompatibilná sada pre HP CC530A–CC533A – 4 tonery CMYK", "Kompatibilná CC530A–CC533A pre HP – sada, 4 tonery CMYK"],
+    ["Renovovaná sada tonerov pre Xerox Phaser 6510 / WorkCentre 6515 CMYK (4 ks) – východná norma (EEU)", "Renovovaná Phaser 6510 / WorkCentre 6515 pre Xerox – sada tonerov CMYK (4 ks) – východná norma (EEU)"],
+    ["Kompatibilná azúrová náplň pre HP Universal Ink, 1 000 ml", "Kompatibilná azúrová náplň pre HP Universal Ink, 1 000 ml"],
+  ];
+  for (const [before, expected] of cases) {
+    const after = frontloadShoppingTitle(before);
+    assert.equal(after, expected);
+    assert.equal(frontloadShoppingTitle(after), after);
+    assert.ok(after.length <= 150);
+    assert.match(after, /^(?:Kompatibiln[ýáé]|Renovovan[ýáé]) /u);
+  }
+  assert.equal(frontloadShoppingTitle("Kompatibilný čierny toner pre Brother TN-627BK", "ORINK"), "Kompatibilný TN-627BK pre Brother – čierny toner – ORINK");
+  const { approvedListings } = await import("../src/lib/merchant-approved-listings.ts");
+  for (const [id, listing] of approvedListings) {
+    const after = frontloadShoppingTitle(listing.title);
+    assert.notEqual(after, listing.title, `Reviewed creative ${id} must not bypass the OEM-first rule`);
+    assert.ok(after.length <= 150);
+  }
+  const pgis = [54286, 54287].map((id, i) => product({
+    id, slug: `canon-pgi580-${i}`, name: `Canon PGI-580XXL/CLI-581XXL kompatibilná sada atramentových náplní (${i + 5} ks)`,
+    product_brand: "Canon", color: "BK+CMYK", categories: [{ name: "Atramentové náplne" }]
+  }));
+  const items = buildMerchantFeed(pgis, GENERATED_AT, config).xml.split("<item>").slice(1);
+  assert.match(items[0], /<g:content>Kompatibilná PGI-580XXL\/CLI-581XXL pre Canon – sada, 5 atramentových náplní<\/g:content>/);
+  assert.match(items[1], /<g:content>Kompatibilná PGI-580XXL\/CLI-581XXL pre Canon – sada, 6 atramentových náplní<\/g:content>/);
+  // An organic-only listing must retain its approved title and destination.
+  const organic = buildMerchantFeed([{ ...pgis[0], price: 9 }], GENERATED_AT, config).xml;
+  assert.match(organic, /<g:content>Kompatibilná sada pre Canon PGI-580XXL\/CLI-581XXL – 5 atramentových náplní<\/g:content>/);
+  assert.match(organic, /<g:excluded_destination>Shopping_ads<\/g:excluded_destination>/);
 });

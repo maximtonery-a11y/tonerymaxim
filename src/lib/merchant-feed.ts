@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { shoppingDescription, shoppingTitle } from "./shopping-text.ts";
+import { frontloadShoppingTitle, shoppingDescription, shoppingTitle } from "./shopping-text.ts";
 import { approvedListings } from "./merchant-approved-listings.ts";
 import { buildMerchantProducts, type MerchantMaterialType, type MerchantProductType } from "./merchant-products.ts";
 import { getProductsCache, type TmProduct } from "./tm-products-cache.ts";
@@ -290,7 +290,10 @@ export function buildMerchantFeed(
     const original = approved?.title ?? (product.catalogPackTitle || optimizedMerchantTitle(product));
     const format = !approved && labels[2]?.startsWith("ads-");
     const code = product.oemCodes[0] || "";
-    const title = format ? shoppingTitle(original, labels[2], product.materialType, code, product.description, product.color) : original;
+    const formattedTitle = format ? shoppingTitle(original, labels[2], product.materialType, code, product.description, product.color) : original;
+    // The final pass includes curated structured titles as well as ordinary
+    // g:title values. Keep organic-only titles and every other field intact.
+    const title = labels[2]?.startsWith("ads-") ? frontloadShoppingTitle(formattedTitle, product.brand) : formattedTitle;
     let description = approved?.description ?? (format
       ? cleanFeedText(shoppingDescription(product.description, code), 5_000)
       : optimizedMerchantDescription(product, title));
