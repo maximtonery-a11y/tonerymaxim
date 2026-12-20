@@ -152,7 +152,17 @@ function attributeValues(product: TmProduct, aliases: string[]): string[] {
 // with the printer brand, not the cartridge's supplier/manufacturer brand.
 function verifiedOkiNumericCode(product: TmProduct, explicit: string[]): string {
   const code = String(product.name || "").match(/^\s*OKI\s+(\d{8})(?=\s|$)/i)?.[1];
-  return code && explicit.some(value => value.trim() === code) ? code : "";
+  if (!code) return "";
+  // The actual Merchant feed reads the compact runtime cache, not the
+  // detail NDJSON record. compactRuntimeProduct preserves the canonical
+  // OEM attribute in oem_codes before removing the two attribute arrays.
+  // Never fall back to a compact value when hydrated attributes disagree.
+  const hasHydratedAttributes = [product.attributes_all, product.attributes]
+    .some(attributes => Array.isArray(attributes) && attributes.length > 0);
+  const references = explicit.length || hasHydratedAttributes
+    ? explicit
+    : String(product.oem_codes || "").split(/[\s,;|]+/);
+  return references.some(value => value.trim() === code) ? code : "";
 }
 
 // Some catalogues list the manufacturer's order number before the printer
