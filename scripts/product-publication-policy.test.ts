@@ -53,3 +53,19 @@ test("papier ani obálka LC5 sa nezmenia na atramentovú náplň", () => {
   assert.doesNotMatch(buildProductSeo(paper, [paper]).title, /atramentová náplň/);
   assert.doesNotMatch(buildProductSeo(envelope, [envelope]).title, /atramentová náplň/);
 });
+
+test("AI XML separates printer compatibility from unknown generic item manufacturer", () => {
+  const item = product({ name: "alt. páska pre DYMO 45010", product_brand: "Dymo", product_type_key: "product" });
+  const xml=buildAiProductFeed([item],new Date().toISOString());
+  assert.match(xml, /<item>/);
+  assert.match(xml, /<tm:printer_brand>Dymo<\/tm:printer_brand>/);
+  assert.doesNotMatch(xml, /<tm:brand>Dymo<\/tm:brand>/);
+  const original=product({...item,product_type_key:"original",name:"Dymo 45010 originálna páska"});
+  assert.match(buildAiProductFeed([original],new Date().toISOString()), /<tm:brand>Dymo<\/tm:brand>/);
+});
+test("Merchant uses confirmed canonical Konica Minolta brand without altering original SKU identity", () => {
+  const item=product({name:"Konica Minolta A7970Y1 prenosový pás",product_type_key:"original",product_brand:"Konica",mpn:"A7970Y1"});
+  const [offer]=buildMerchantProducts([item],"https://www.tonerymaxim.sk");
+  assert.equal(offer.brand,"Konica Minolta");
+  assert.equal(offer.mpn,"A7970Y1");
+});
