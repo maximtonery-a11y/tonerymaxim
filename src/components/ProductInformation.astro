@@ -14,7 +14,7 @@ const { facts, yields, extraCodes } = Astro.props.specs;
 <article class="pd-info" aria-label="Informácie o produkte">
   {(copy.html || copy.teaser || compatibility) && <section class="pd-info-intro" aria-labelledby="pd-info-description">
     <h2 id="pd-info-description">Popis produktu</h2>
-    {compatibility && <p class="pd-info-copy">{compatibility}</p>}
+    {compatibility && <p class="pd-info-compatibility">{compatibility}</p>}
     {copy.expandable ? <>
       {copy.teaser && <p class="pd-info-lead">{copy.teaser}</p>}
       <div class="pd-info-actions">
