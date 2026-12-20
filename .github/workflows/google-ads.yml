@@ -11,7 +11,7 @@ on:
         required: true
         default: verify
         type: choice
-        options: [verify, preview, activate, split-paused, oem-activate, oem-rollback, search-preview, search-activate, search-pause, demand-activate]
+        options: [verify, preview, activate, split-paused, oem-preflight, oem-activate, oem-rollback, search-preview, search-activate, search-pause, demand-activate]
   schedule:
     - cron: '17,47 * * * *'
     - cron: '7,37 * * * *'
@@ -33,6 +33,7 @@ jobs:
       actions: write
     env:
       SEARCH_PREVIEW: ${{ startsWith(github.event.head_commit.message, 'Search preview:') }}
+      OEM_PREFLIGHT: ${{ startsWith(github.event.head_commit.message, 'Shopping OEM preflight:') }}
       OEM_PILOT: ${{ startsWith(github.event.head_commit.message, 'Shopping OEM pilot:') }}
       SPLIT: ${{ startsWith(github.event.head_commit.message, 'Rozdeliť pozastavené Nákupy SK 8+2') }}
       GH_TOKEN: ${{ github.token }}
@@ -40,6 +41,10 @@ jobs:
       - run: |
           if [[ "$SEARCH_PREVIEW" == "true" ]]; then
             gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=search-preview
+            exit 0
+          fi
+          if [[ "$OEM_PREFLIGHT" == "true" ]]; then
+            gh workflow run google-ads.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=oem-preflight
             exit 0
           fi
           if [[ "$OEM_PILOT" == "true" ]]; then
