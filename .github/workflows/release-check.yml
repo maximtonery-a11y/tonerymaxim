@@ -30,8 +30,16 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: node --experimental-strip-types --test scripts/product-publication-policy.test.ts
-      # AGENTS.md requires the project regression suite, including publication policy.
-      - run: npm test
+      # Actual published catalogue, read-only, no Woo credentials. Keep the
+      # full-suite fixture outside the release build's own isolated test cache.
+      - name: Prepare temporary public catalogue fixture
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 120 https://www.tonerymaxim.sk/ai-product-feed.xml -o "$RUNNER_TEMP/tm-public-catalog.xml"
+          python3 scripts/prepare-public-catalog-ci-fixture.py "$RUNNER_TEMP/tm-public-catalog.xml" .tm-cache/products.json
+          mkdir -p "$RUNNER_TEMP/tm-full-test-cache"
+          cp .tm-cache/products.json "$RUNNER_TEMP/tm-full-test-cache/products.json"
+      - name: Project regression suite (public catalogue fixture)
+        run: TM_CACHE_DIR="$RUNNER_TEMP/tm-full-test-cache" npm test
       - run: node --test scripts/shopping-label-groups.test.mjs scripts/shopping-oem-pilot.test.mjs
       - run: node --experimental-strip-types --test scripts/ai-grounding-*.test.ts scripts/openai-conversation.test.ts
       - run: npm run test:order-emails
