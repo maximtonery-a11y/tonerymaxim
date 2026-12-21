@@ -226,6 +226,16 @@ export async function validateCheckoutCoupon(customerId: number | undefined, raw
   const code = normalizeCouponCode(rawCode);
   if (!code) return { ok: false, code: "", reason: "Zadajte kód kupónu." };
 
+  // Public Christmas campaign, valid for one calendar month in Slovakia.
+  if (code === "VIANOCE") {
+    const expiresAt = "2027-01-21T00:00:00+01:00";
+    if (Date.now() < Date.parse("2026-12-21T00:00:00+01:00")) return { ok: false, code, reason: "Kupón ešte nie je platný." };
+    if (isExpired(expiresAt)) return { ok: false, code, reason: "Kupón už expiroval." };
+    const discount = couponDiscount({ percent: 10, scope: "all" }, cart);
+    if (discount <= 0) return { ok: false, code, reason: "Kupón nie je možné použiť na prázdny košík." };
+    return { ok: true, code, type: "marketing", label: "Vianočná zľava 10 %", percent: 10, scope: "all", discount, expiresAt };
+  }
+
   // Explicit, time-limited campaign codes; never use the MAXIM guest fallback.
   const marketing = code === "ITWEB10" ? { percent: 10, scope: "compatible" as const, expiresAt: "2026-12-12T00:00:00+01:00" } : null;
   if (marketing) {
@@ -289,6 +299,8 @@ export async function validateCheckoutCoupon(customerId: number | undefined, raw
 
 export async function markCouponUsed(customerId: number | undefined, coupon: CouponResult | undefined, orderId?: number | string) {
   if (!coupon?.ok || !coupon.type) return;
+  // Shared VIANOCE code is not an individual wallet coupon.
+  if (coupon.type === "marketing" && normalizeCouponCode(coupon.code) === "VIANOCE") return;
   if (coupon.type === "welcome5") {
     if (customerId) await updateWooCustomer(customerId, { meta_data: [{ key: "tm_welcome_discount_used", value: "yes" }] });
     return;
