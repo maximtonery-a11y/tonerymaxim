@@ -4,6 +4,7 @@ import type { TmProduct } from "./tm-products-cache.ts";
 // printer codes or a single cartridge code reused for a multipack. Supplier SKU
 // and unchanged catalogue name guard against future import identity changes.
 // Source register: docs/updates/google-audit-recovery-2026-12-20.md.
+// CRG-075/075H: audited 21 Dec 2026 against exact Canon retail codes and catalogue OEM attributes.
 export const VERIFIED_CANON_PACKAGE_MPNS: Readonly<Record<string, { sku: string; name: string; mpn: string }>> = Object.freeze({
   "36908": {
     "sku": "020779",
@@ -184,7 +185,15 @@ export const VERIFIED_CANON_PACKAGE_MPNS: Readonly<Record<string, { sku: string;
     "sku": "032670",
     "name": "Canon PGI-570XLPGBK čierna originálna atramentová náplň",
     "mpn": "0318C001"
-  }
+  },
+  "44166": {"sku":"058403","name":"Canon CRG-075 čierny originálny toner","mpn":"6365C002"},
+  "44167": {"sku":"058404","name":"Canon CRG-075 azúrový originálny toner","mpn":"6364C002"},
+  "44168": {"sku":"058405","name":"Canon CRG-075 purpurový originálny toner","mpn":"6363C002"},
+  "44169": {"sku":"058406","name":"Canon CRG-075 žltý originálny toner","mpn":"6362C002"},
+  "44170": {"sku":"058407","name":"Canon CRG-075H čierny originálny toner","mpn":"6369C002"},
+  "44171": {"sku":"058408","name":"Canon CRG-075H azúrový originálny toner","mpn":"6368C002"},
+  "44172": {"sku":"058409","name":"Canon CRG-075H purpurový originálny toner","mpn":"6367C002"},
+  "44173": {"sku":"058410","name":"Canon CRG-075H žltý originálny toner","mpn":"6366C002"}
 });
 
 // Multiple Canon retail package codes exist for these exact descriptions.
