@@ -76,7 +76,7 @@ import { productJsonLd } from "../src/lib/seo.ts";
 import { existsSync } from "node:fs";
 const auditedConfig = {origin:"https://www.tonerymaxim.sk",minimumProducts:1,shippingPrice:3.9,freeShippingFrom:29,minHandlingTime:0,maxHandlingTime:1,minTransitTime:1,maxTransitTime:2};
 test("verified Canon retail MPN is identical in Product JSON-LD, AI XML and Merchant and never overwrites a different supplier variant", () => {
-  assert.equal(Object.keys(VERIFIED_CANON_PACKAGE_MPNS).length,36);
+  assert.equal(Object.keys(VERIFIED_CANON_PACKAGE_MPNS).length,44);
   for(const [id,rec] of Object.entries(VERIFIED_CANON_PACKAGE_MPNS)) {
     const item=product({id:Number(id),sku:rec.sku,name:rec.name,slug:`original-${id}`,product_brand:"Canon",product_type_key:"original",mpn:undefined});
     const fixed=applyVerifiedCatalogCorrections(item);
@@ -118,4 +118,33 @@ test("unverified Canon pack reference is not replaced with the single cartridge 
   assert.equal(offer.mpn,""); assert.equal(offer.identifierExists,true);
   assert.equal(buildMerchantProducts([{...row,mpn:"9254B011"}],auditedConfig.origin)[0].mpn,"9254B011");
   assert.ok(buildMerchantFeed([row],"2026-12-20",auditedConfig).xml.includes(row.name));
+});
+
+test("Canon CRG-075 and CRG-075H distinguish all eight original cartridge retail codes", () => {
+  const expected = ["6365C002","6364C002","6363C002","6362C002","6369C002","6368C002","6367C002","6366C002"];
+  const rows = expected.map((mpn,index) => {
+    const id = 44166 + index, rec = VERIFIED_CANON_PACKAGE_MPNS[String(id)];
+    assert.equal(rec.mpn,mpn);
+    return applyVerifiedCatalogCorrections(product({id,sku:rec.sku,name:rec.name,slug:`canon-075-${id}`,product_brand:"Canon",product_type_key:"original"}));
+  });
+  assert.equal(new Set(rows.map(row=>row.mpn)).size,8);
+  const xml = buildMerchantFeed(rows,"2026-12-21",auditedConfig).xml;
+  for (const mpn of expected) assert.ok(xml.includes(`<g:mpn>${mpn}</g:mpn>`));
+  assert.doesNotMatch(xml, /<g:mpn>CRG-075H?<\/g:mpn>/);
+});
+
+test("curated Epson 26XL five-pack follows the current catalogue image, retaining its curated text", () => {
+  const current = "https://www.coloriq.store/wp-content/uploads/2026/12/epson-26xl-sada-pat-kaziet.jpg";
+  const old = "https://www.coloriq.store/wp-content/uploads/2026/09/epson-SET-EPS-26XL-KOM-5PK-final-v5.jpg";
+  const item = product({id:53008,sku:"SET-EPS-26XL-KOM-5PK",name:"Epson 26XL 5-farebná kompatibilná sada atramentových náplní (5 ks)",slug:"epson-26xl-five-pack",product_brand:"Epson",image:current,images:[current]});
+  for (const image of [current,"https://www.tonerymaxim.sk/images/next-verified-epson-26xl-five-pack.jpg"]) {
+    const row = {...item,image,images:[image]};
+    const xml = buildMerchantFeed([row],"2026-12-21",auditedConfig).xml;
+    assert.ok(xml.includes(`<g:image_link>${image}</g:image_link>`));
+    assert.ok(!xml.includes(old));
+    assert.ok(xml.includes("5 atramentových náplní"));
+    assert.ok(buildAiProductFeed([row],"2026-12-21").includes(image));
+  }
+  const placeholder = "https://www.tonerymaxim.sk/images/tm-ink-placeholder-box.jpg";
+  assert.throws(() => buildMerchantFeed([{...item,image:placeholder,images:[placeholder]}],"2026-12-21",auditedConfig), /safety gate/i);
 });
