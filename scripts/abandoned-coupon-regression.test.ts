@@ -144,3 +144,31 @@ test('ITWEB10 is compatible-only, expires at Slovak midnight and allows repeat r
     assert.equal((await app.validateCheckoutCoupon(undefined, 'ITWEB10', cart)).ok, true);
   } finally { Date.now = realNow; }
 });
+
+test('VIANOCE is 10% on all merchandise, guest or signed-in, with Slovak month boundaries and repeat use', async () => {
+  const realNow = Date.now;
+  const mixed = [...cart, { ...cart[0], id: '2', sku: 'B', name: 'Originálny toner', product_type_key: 'original', price: 30 }];
+  try {
+    const f = fixture();
+    Date.now = () => Date.parse('2026-12-20T22:59:59Z');
+    assert.equal((await app.validateCheckoutCoupon(undefined, 'VIANOCE', mixed)).ok, false);
+    Date.now = () => Date.parse('2026-12-20T23:00:00Z');
+    for (const id of [undefined, f.id]) {
+      const result = await app.validateCheckoutCoupon(id, ' vianoce ', mixed);
+      assert.equal(result.ok, true);
+      assert.equal(result.type, 'marketing');
+      assert.equal(result.scope, 'all');
+      assert.equal(result.percent, 10);
+      assert.equal(result.discount, 5);
+      assert.equal(result.expiresAt, '2027-01-21T00:00:00+01:00');
+      await app.markCouponUsed(id, result, 90003);
+      assert.equal((await app.validateCheckoutCoupon(id, 'VIANOCE', mixed)).ok, true);
+    }
+    assert.equal(f.reads.length, 0);
+    assert.equal((await app.validateCheckoutCoupon(undefined, 'VIANOCE', [])).ok, false);
+    Date.now = () => Date.parse('2027-01-20T22:59:59Z');
+    assert.equal((await app.validateCheckoutCoupon(undefined, 'VIANOCE', mixed)).ok, true);
+    Date.now = () => Date.parse('2027-01-20T23:00:00Z');
+    assert.equal((await app.validateCheckoutCoupon(undefined, 'VIANOCE', mixed)).ok, false);
+  } finally { Date.now = realNow; }
+});
