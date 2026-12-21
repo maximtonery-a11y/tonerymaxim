@@ -12,9 +12,15 @@ const secret = randomBytes(32).toString('hex');
 const payload = Buffer.from(JSON.stringify({ id: 7, email: 'test@example.invalid', first_name: 'Test', last_name: 'Zákazník', exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url');
 const cookie = 'tm_customer_session=' + payload + '.' + createHmac('sha256', secret).update(payload).digest('base64url');
 const port = Number(process.env.PORT || 4397);
+// The manual-disable scenario needs an active, unexpired cycle on every run.
+const fixtureMonth = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Bratislava',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).slice(0,7);
+const fixtureInstalled = fixtureMonth + '-01';
+const replacement = new Date(fixtureInstalled + 'T12:00:00Z');
+replacement.setUTCMonth(replacement.getUTCMonth()+3);
+const fixtureReplacement = replacement.toISOString().slice(0,10);
 const printer = (title, enabled = true) => ({ title, brand: title.split(' ')[0], url: '/produkty', product_count: 34,
-  added_at: '2026-10-01T09:00:00Z', custom_label: 'Kancelária', care_enabled: enabled, installed_at: '2026-09-20', expected_months: 3,
-  expected_replacement_at: '2026-12-20', reminder_days: 30, preferred_type: 'compatible',
+  added_at: fixtureInstalled + 'T09:00:00Z', custom_label: 'Kancelária', care_enabled: enabled, installed_at: fixtureInstalled, expected_months: 3,
+  expected_replacement_at: fixtureReplacement, reminder_days: 30, preferred_type: 'compatible',
   customer_reminder_sent_for: '', admin_reminder_sent_for: '', last_reminder_at: '', care_cycle_id: title, care_ended_at: '', care_reminders: [], care_history: [] });
 const customer = { id: 7, email: 'test@example.invalid', first_name: 'Test', last_name: 'Zákazník',
   billing: { first_name: 'Test', last_name: 'Zákazník', address_1: 'Testovacia 12', city: 'Testovacie mesto', postcode: '12345', country: 'SK', phone: '0900000000' },
@@ -108,13 +114,13 @@ try {
   for (const field of ['billing', 'shipping', 'email', 'first_name', 'last_name']) assert.deepEqual(after[field], before[field], field);
   for (const item of before.meta_data.filter(item => item.key !== 'tm_saved_printers')) assert.deepEqual(after.meta_data.find(entry => entry.key === item.key), item, item.key);
   const saved = JSON.parse(after.meta_data.find(item => item.key === 'tm_saved_printers').value);
-  assert.equal(saved.length, 2); assert.equal(saved[0].care_enabled, false); assert.equal(saved[0].care_history.length, 1);
+  assert.equal(saved.length, 2); assert.equal(saved[0].care_enabled, false); assert.equal(saved[0].care_history.length, 1); assert.equal(saved[0].care_history[0].reason, 'disabled');
   assert.equal(saved[0].custom_label, 'Kancelária');
   assert.deepEqual(saved[1], JSON.parse(before.meta_data.find(item => item.key === 'tm_saved_printers').value)[1]);
   const refreshed = await request('/ucet/tlaciarne'); assert.match(refreshed.text, /Brother DCP-L3517CDW/); assert.match(refreshed.text, /Vypnutý ručne/);
   // Native forms exercise the exact API validation, origin gate and preservation path.
   const native = (fields, options) => request('/api/account/toner-care', new URLSearchParams({ title: 'Brother DCP-L3517CDW', return_to: '/ucet/upozornenia', ...fields }), 'POST', options);
-  const savedForm = await native({ care_enabled: 'on', installed_at: '2026-11-20', expected_months: '6', preferred_type: 'original' }, proxyOptions);
+  const savedForm = await native({ care_enabled: 'on', installed_at: fixtureInstalled, expected_months: '6', preferred_type: 'original' }, proxyOptions);
   assert.equal(savedForm.status, 303); assert.equal(savedForm.headers.location, '/ucet/upozornenia?saved=1');
   let state = JSON.parse((await request('/__guard_fixture_customer')).text);
   let firstPrinter = JSON.parse(state.customer.meta_data.find(item => item.key === 'tm_saved_printers').value)[0];
