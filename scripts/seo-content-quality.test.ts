@@ -47,15 +47,27 @@ test("kódy oboch náplní zostanú v titulku aj s farbou medzi kódom a plusom"
 });
 
 test("C-EXV 21 varianty majú toner, kód aj správnu farbu", () => {
-  const rows = products.filter((item: any) => /^C-EXV21 (?:Bk|C|M|Y) /i.test(String(item.name || "")));
-  assert.equal(rows.length, 4);
-  const titles = rows.map((item: any) => buildProductSeo(item, products).title);
-  assert.equal(new Set(titles).size, 4);
-  for (const title of titles) assert.match(title, /C-EXV 21(?:BK|C|M|Y).*toner/i);
-  assert.ok(titles.some((title: string) => /čierny toner/i.test(title)));
-  assert.ok(titles.some((title: string) => /azúrový toner/i.test(title)));
-  assert.ok(titles.some((title: string) => /purpurový toner/i.test(title)));
-  assert.ok(titles.some((title: string) => /žltý toner/i.test(title)));
+  // The live catalogue now has canonical Canon names, not the historic
+  // supplier strings "C-EXV21 Bk". Match the same four exact original
+  // toner identities; optical drums use different IDs and OEM numbers.
+  const variants = [
+    {id:40097,sku:"005845",code:"BK",color:"čierny",oem:"0452B002"},
+    {id:40094,sku:"005842",code:"C",color:"azúrový",oem:"0453B002"},
+    {id:40095,sku:"005843",code:"M",color:"purpurový",oem:"0454B002"},
+    {id:40096,sku:"005844",code:"Y",color:"žltý",oem:"0455B002"},
+  ];
+  const titles = variants.map(variant => {
+    const row = products.find((item: any) => String(item.id) === String(variant.id));
+    assert.ok(row, `Missing exact C-EXV 21 toner ${variant.id}`);
+    assert.equal(String(row.sku),variant.sku);
+    assert.equal(row.product_type_key,"original");
+    assert.match(String(row.oem_codes || row.description),new RegExp(variant.oem,"i"));
+    const title = buildProductSeo(row, products).title;
+    assert.match(title,new RegExp(`C-EXV 21${variant.code}.*${variant.color}.*toner`,"i"));
+    assert.doesNotMatch(title,/valec/i);
+    return title;
+  });
+  assert.equal(new Set(titles).size,4);
 });
 
 test("Merchant názvy používajú rovnakú presnú identitu a správny slovenský rod", () => {
