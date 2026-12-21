@@ -29,7 +29,11 @@ for (const brand of brands) {
   for (const product of products.filter(consumable)) for (const printer of productPrinterValues(product)) {
     if (normalize(printer).startsWith(`${normalize(brand)} `)) models.add(String(printer));
   }
-  const selected = [...models].sort((a,b) => a.localeCompare(b,'sk-SK',{numeric:true})).slice(0,30);
+  // The matrix counts normalized question strings; e.g. B431dn and B431dn+
+  // collide under that normalization. Keep 30 unique model keys per brand,
+  // taking the next real catalogue model rather than counting a duplicate.
+  const sorted = [...models].sort((a,b) => a.localeCompare(b,'sk-SK',{numeric:true}));
+  const selected = [...new Map(sorted.map(model=>[normalize(model),model])).values()].slice(0,30);
   assert.equal(selected.length, 30, `značka ${brand} nemá 30 testovateľných modelov`);
   printerModels.push(...selected);
 }
