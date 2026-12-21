@@ -29,6 +29,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # AGENTS.md requires the project regression suite, including publication policy.
+      - run: npm test
       - run: node --test scripts/shopping-label-groups.test.mjs scripts/shopping-oem-pilot.test.mjs
       - run: node --experimental-strip-types --test scripts/ai-grounding-*.test.ts scripts/openai-conversation.test.ts
       - run: npm run test:order-emails
