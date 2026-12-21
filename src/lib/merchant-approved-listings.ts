@@ -1,7 +1,7 @@
 type ApprovedListing = {
   title: string;
   description: string;
-  image: string;
+  image?: string;
   hasCuratedPrinterList?: true;
 };
 
@@ -370,7 +370,7 @@ export const approvedListings = new Map<string, ApprovedListing>([
   ["53008", {
     title: setTitle("Epson 26XL", "5 atramentových náplní"),
     description: "K čiernej, azúrovej, purpurovej a žltej náplni Epson 26XL dostanete aj fotografickú čiernu. Všetkých päť farieb je v jednom balení.",
-    image: "https://www.coloriq.store/wp-content/uploads/2026/09/epson-SET-EPS-26XL-KOM-5PK-final-v5.jpg",
+    // Use the current catalogue primary image; the curated September URL is obsolete.
   }],
   ["53048", {
     title: setTitle("Epson T944", "4 atramentové náplne CMYK"),
