@@ -27,7 +27,7 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
         <p data-product-check hidden>Overujete produkt <strong></strong>. Odfotografujte štítok tlačiarne alebo pôvodnej náplne. Ak vo výsledkoch tento produkt nenájdete, <a>požiadajte nás o overenie</a>.</p>
         <div class="capture" data-photo-controls hidden>
           <button type="button" class="primary" data-live-start aria-controls="live-camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4M3 12h18" stroke-linecap="round"/></svg>
-            {withPhotoAI ? "Skenovať štítok" : "Spustiť fotoaparát"}
+            {withPhotoAI ? "Prečítať názov/typ" : "Spustiť fotoaparát"}
           </button>
           <label><span class="gallery-desktop">Vybrať fotku z počítača</span><span class="gallery-mobile">Vybrať fotku z galérie</span><input type="file" accept="image/*" data-gallery /></label>
         </div>
