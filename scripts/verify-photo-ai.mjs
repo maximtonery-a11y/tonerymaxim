@@ -38,9 +38,24 @@ if (live) {
       const m = await sharp(Buffer.from(image.image_url.split(',')[1], 'base64')).metadata();
       assert.ok(!m.exif && m.width <= 1536 && m.height <= 1536 && m.format === 'jpeg');
     }
+    const response = structuredClone(observation);
+    const message = body.input[0].content[0].text;
+    if (message.startsWith('[')) {
+      // Simulate an exact-code reader, without consulting the expected row ID.
+      const rows = JSON.parse(message);
+      const item = response.items[0];
+      item.matches = rows
+        .filter(
+          (row) =>
+            row.references.includes(item.code) &&
+            (item.color === 'unknown' || colors[row.colour] === item.color),
+        )
+        .map((row) => row.row);
+      if (!item.matches.length) response.reason = 'missing';
+    }
     return Response.json({
       status: 'completed',
-      output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(observation) }] }],
+      output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(response) }] }],
       usage: { input_tokens: 2050, output_tokens: 180 },
     });
   };
@@ -85,6 +100,8 @@ try {
             code: mark.refs[0],
             color: colors[mark.color] || 'unknown',
             complete: true,
+            queries: [],
+            matches: [],
           },
         ],
       };
@@ -105,7 +122,7 @@ try {
     const { choices } = await res.json();
     latencies.push(performance.now() - start);
     if (!choices.length) unreadable++;
-    else if (!choices.some((x) => x.id === mark.id || x.sameLabel?.includes(mark.id))) wrong++;
+    else if (!choices.some((x) => x.id === mark.id)) wrong++;
     else if (choices.length === 1) exact++;
     else ambiguous++;
   }

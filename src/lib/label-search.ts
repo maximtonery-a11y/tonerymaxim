@@ -78,7 +78,7 @@ const rules: Rule[] = [
 // Several manufacturers sell printers with the same short badge, e.g. C530dn.
 const sharedPrinterModel = /^(?:C|B|MC|MB)\d{3,4}(?:DNW|DWN|DTN|DN|DW|NW|N|W)$/;
 const sharedPrinterBrands = ['OKI', 'Lexmark', 'Xerox', 'Samsung'];
-const brandPattern = /\b(HP|BROTHER|CANON|EPSON|KYOCERA|XEROX|SAMSUNG|OKI|LEXMARK|KONICA MINOLTA|DEVELOP|PANTUM)\b/gi;
+const brandPattern = /\b(HP|BROTHER|CANON|EPSON|KYOCERA|XEROX|SAMSUNG|OKI|LEXMARK)\b/gi;
 const privateLine = /\b(?:[S5]\s*[/|\\]\s*[I1]?N|S[1I]N(?=\s*[:#])|SN|SERIAL|SERI[AO]V[EÉ]|IMEI|MAC|PASSWORD|HESLO|WIFI|WI-FI|REGULATORY|RMN|EAN|UPC|GTIN)\b/i;
 const codeKey = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
 // Once independent exposures agree on a complete marking, a narrower crop must
@@ -93,9 +93,6 @@ export function isShorterReading(candidate: LabelCandidate, confirmed: LabelCand
 }
 
 const clean = (text: string) => text.toUpperCase().replace(/[‐‑‒–—−]/g, '-')
-  .replace(/\b(CRG-?\d{3})[ \t]+H\b/g, '$1H')
-  .replace(/\b(W\d{4})[ \t]+([AX])\b/g, '$1$2')
-  .replace(/\b(M?\d{3,4}(?:SD|FD|D)?[WN])[ \t]+E\b/g, '$1E')
   .replace(/\b(LASERJET|OFFICEJET|DESKJET|DESIGNJET)\s*(PRO)?\s*(MFP)?(?=[MPC]{1,2}\d{3,5}\b|[MPC]{1,2}\d{3,5}[A-Z])/g,
     (_, family, pro, mfp) => [family, pro, mfp].filter(Boolean).join(' ') + ' ')
   .replace(/\b((?:[MP]|CP|CM)\d{3,5})[ \t]+(FDNW|FDW|FDN|DNW|DWN|DN|DW|NW|NWE|WE)\b/g, '$1$2');
@@ -236,13 +233,6 @@ export function labelCandidates(lines: LabelLine[], privateCodes = new Set<strin
     if (brands.has('CANON') && /^\d{3}$/.test(text.trim()) && /^(?:PGBK|BK|[CMY]|XX?L)$/i.test(below)) {
       text = text.trim() + below;
     }
-    // Do not turn a separated capacity/model suffix into an orderable shorter code.
-    if ((/\bCRG-?\d{3}$/i.test(text.trim()) && /^H$/i.test(below))
-      || (/\b(?:CLI|PGI|PG|CL|LC)-?\d{2,5}$/i.test(text.trim()) && /^XX?L$/i.test(below))
-      || (/\bW\d{4}$/i.test(text.trim()) && /^[AX]$/i.test(below))
-      || (brands.has('HP') && /\bM?\d{3,4}(?:SD|FD|D)?[WN]$/i.test(text.trim()) && /^E$/i.test(below))) {
-      text = text.trim() + below;
-    }
     const words = tokens(text);
     const printedNumber = clean(text).match(productNumberField)?.[1];
     // A distorted HP wordmark may still be followed by a clear four-digit model.
@@ -268,11 +258,7 @@ export function labelCandidates(lines: LabelLine[], privateCodes = new Set<strin
         }
         continue;
       }
-      const explicitTN = /^TN-?\d{3,4}[KCMY]?$/i.test(token) &&
-        (brands.has('KONICA MINOLTA') ? 'Konica Minolta' : brands.has('DEVELOP') ? 'Develop' : '');
-      const rule = explicitTN ? { brand: explicitTN, kind: 'supply' as const }
-        : brands.has('PANTUM') && /^(?:TL|PD)-?\d{3,5}[A-Z]{0,3}$/.test(token)
-          ? { brand:'Pantum', kind:'supply' as const } : rules.find(rule => rule.pattern.test(token));
+      const rule = rules.find(rule => rule.pattern.test(token));
       const shortHP = (!brands.size || brands.has('HP')) && (/^\d{2,3}(?:[AX]|XL)$/.test(token)
         || (/^\d{2,3}$/.test(token) && new RegExp('\\bHP\\s+' + token + '\\b', 'i').test(text)));
       const shortCanon = brands.has('CANON') && /^\d{3}(?:XXL|XL|PGBK|BK|[HCMY])?$/.test(token);

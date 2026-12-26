@@ -53,8 +53,8 @@ export function photoLedger(dir = join(TM_PRODUCT_CACHE_ROOT, 'photo-usage'), da
     outcome: (event: string) => change(0, event),
     async reserve(model: VisionModel, usd: number) {
       const rate = inputPrice[models.indexOf(model)];
-      // At most a 1536px overview and a 1024px crop, fixed prompt and bounded output.
-      const hold = rate * (12000 + outputLimit * 5);
+      // At most a 1536px overview and a 1024px crop, bounded catalogue, prompt and output.
+      const hold = rate * (15000 + outputLimit * 5);
       if (!Number.isFinite(usd) || usd <= 0) throw Error('budget');
       await change(hold, model, Math.floor(usd * 1e6));
       let done = false;

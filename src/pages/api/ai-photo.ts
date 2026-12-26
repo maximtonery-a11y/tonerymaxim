@@ -31,8 +31,8 @@ export async function photoRequest(request: Request) {
     if (!groups.size) return reply(503);
     const previous = knownBrand((request.headers.get('x-tm-brand') || '').slice(0, 36), groups);
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(32_000)]);
-    const result = await resolvePhoto(groups, async (model, region) => {
-      const body = visionBody(model, await images(region), previous);
+    const result = await resolvePhoto(groups, async (model, region, candidates) => {
+      const body = visionBody(model, await images(region), previous, candidates);
       signal.throwIfAborted();
       const settle = await ledger.reserve(model, usd);
       // The photo service has its own cooldown so that rate limits never disable text chat.

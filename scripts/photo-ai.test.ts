@@ -4,13 +4,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { labelCandidates, candidateText } from '../src/lib/label-search.ts';
 import { markKey } from '../src/lib/label-catalog-match.ts';
 import {
   models,
   resolvePhoto,
   parseReading,
-  matchPhoto,
+  catalogOptions,
   visionBody,
   type Catalog,
   type Reading,
@@ -18,25 +17,6 @@ import {
 import { photoLedger } from '../src/lib/photo-budget.ts';
 import { receivePhoto } from '../src/lib/photo-input.ts';
 import { photoConfig } from '../src/lib/photo-config.ts';
-
-for (const [label, expected] of [
-  ['Konica Minolta TN-324C', 'Konica Minolta TN-324C'],
-  ['Konica Minolta\nTN-512M', 'Konica Minolta TN-512M'],
-  ['Develop TN-324C', 'Develop TN-324C'],
-  ['Canon CRG-075 H', 'Canon CRG-075H'],
-  ['Canon CRG-075\nH', 'Canon CRG-075H'],
-  ['Canon PG-545\nXL', 'Canon PG-545XL'],
-  ['HP LaserJet M110w e', 'HP M110WE'],
-  ['HP LaserJet M110w\ne', 'HP M110WE'],
-  ['HP W2190 X', 'HP W2190X'],
-  ['Pantum TL-5125HC', 'Pantum TL-5125HC'],
-])
-  test('local OCR: ' + expected + ' from ' + label.replace('\n', ' / '), () => {
-    assert.deepEqual(
-      labelCandidates(label.split('\n').map((text) => ({ text, confidence: 98 }))).map(candidateText),
-      [expected],
-    );
-  });
 
 const catalog: Catalog = new Map();
 for (const [brand, name, kind, color] of [
@@ -58,49 +38,12 @@ function label(
   kind: Reading['items'][number]['kind'] = 'printer',
   color: Reading['items'][number]['color'] = 'unknown',
 ): Reading {
-  return { reason: 'clear', region: [40, 50, 900, 230], items: [{ brand, code, kind, color, complete: true }] };
+  return {
+    reason: 'clear',
+    region: [40, 50, 900, 230],
+    items: [{ brand, code, kind, color, complete: true, queries: [], matches: [] }],
+  };
 }
-test('never trim a suffix, guess a shared brand, conflate drum and toner or silently change color', () => {
-  assert.equal(matchPhoto(label(), catalog).choices[0].name, 'M110we');
-  assert.equal(matchPhoto(label('HP', 'M110'), catalog).choices.length, 0);
-  assert.equal(matchPhoto(label('', 'TN-324C', 'toner'), catalog).reason, 'ambiguous');
-  assert.equal(matchPhoto(label('Brother', 'TN-324C', 'toner'), catalog).choices.length, 0);
-  assert.equal(matchPhoto(label('Brother', 'DR-2300', 'toner'), catalog).choices.length, 0);
-  assert.equal(matchPhoto(label('Canon', 'CRG-075H', 'toner', 'cyan'), catalog).choices.length, 0);
-  assert.equal(matchPhoto(label('Canon', 'CRG-075H', 'toner', 'yellow'), catalog).choices[0].color, 'Žltá');
-  assert.equal(matchPhoto(label('Canon', 'CRG-075H', 'toner'), catalog).choices.length, 2);
-  const partial = label();
-  partial.items[0].complete = false;
-  assert.equal(matchPhoto(partial, catalog).choices.length, 0);
-});
-test('several separate items need catalog evidence for each', () => {
-  const x = label();
-  x.items.push(...label('Brother', 'DR-2300', 'drum').items);
-  assert.equal(matchPhoto(x, catalog).choices.length, 2);
-  x.items[1].code = 'DR-230';
-  assert.equal(matchPhoto(x, catalog).choices.length, 0);
-});
-test('two readings, third tie break, no automatic result on conflicts', async () => {
-  let count = 0;
-  const results = [label(), label('HP', 'M110w'), label()];
-  const answer = await resolvePhoto(catalog, async (model, region) => {
-    assert.equal(model, models[count]);
-    assert.deepEqual(region, count === 0 ? [] : results[0].region);
-    return results[count++];
-  });
-  assert.equal(answer.choices[0].name, 'M110we');
-  assert.equal(count, 3);
-  count = 0;
-  results[2] = label('HP', 'M110');
-  assert.deepEqual((await resolvePhoto(catalog, async () => results[count++])).choices, []);
-  count = 0;
-  const res = await resolvePhoto(catalog, async () => {
-    count++;
-    return label('Pantum', 'TL-5125HC', 'toner');
-  });
-  assert.equal(res.choices.length, 1);
-  assert.equal(count, 1);
-});
 test('blur and unrelated input do not spend a second request or repeat arbitrary text', async () => {
   let calls = 0;
   const res = await resolvePhoto(catalog, async () => {
@@ -168,7 +111,7 @@ test('monthly reservations survive restart, are atomic and fail closed', async (
     assert.equal(state.micros, 1500);
     await assert.rejects(ledger.reserve(models[2], 0.01));
     await assert.rejects(ledger.reserve(models[1], NaN));
-    await photoLedger(dir, new Date('2027-01-01T00:00:00Z')).reserve(models[0], 0.017);
+    await photoLedger(dir, new Date('2027-01-01T00:00:00Z')).reserve(models[0], 0.02);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -183,49 +126,119 @@ test('disabled by default even if text advisor has a key', () => {
   }
 });
 
-test('Canon packaging keeps a separate capacity suffix, colour dot and part type', () => {
-  const data: Catalog = new Map();
-  for (const [name, kind, color] of [
-    ['CRG-055HBK', 'Toner', 'Čierna'],
-    ['CRG-055HC', 'Toner', 'Azúrová'],
-    ['CRG-055BK', 'Toner', 'Čierna'],
-    ['034BK', 'Optický valec', 'Čierna'],
-    ['034BK', 'Toner', 'Čierna'],
-    ['C-EXV-34M', 'Optický valec', 'Purpurová'],
-    ['T10M', 'Toner', 'Purpurová'],
-  ]) {
-    const id = name + kind;
-    data.set(id, { mark: { brand: 'Canon', name, id, refs: [markKey(name)], kind, color }, offers: [] });
-  }
-  assert.equal(matchPhoto(label('Canon', '055 H', 'toner', 'black'), data).choices[0].name, 'CRG-055HBK');
-  assert.equal(matchPhoto(label('Canon', '055H', 'toner'), data).choices.length, 2);
-  assert.equal(matchPhoto(label('Canon', '055', 'toner', 'black'), data).choices[0].name, 'CRG-055BK');
-  assert.equal(matchPhoto(label('Canon', '034', 'drum', 'black'), data).choices[0].kind, 'Optický valec');
-  assert.equal(matchPhoto(label('Canon', 'T10', 'toner', 'magenta'), data).choices[0].name, 'T10M');
-  assert.equal(matchPhoto(label('Canon', 'C-EXV 34', 'drum', 'magenta'), data).choices[0].name, 'C-EXV-34M');
-  assert.equal(matchPhoto(label('Canon', 'C-EXV 34', 'toner', 'magenta'), data).choices.length, 0);
-  assert.equal(matchPhoto(label('Canon', '055H', 'toner', 'yellow'), data).choices.length, 0);
-  assert.equal(matchPhoto(label('HP', '055H', 'toner', 'black'), data).choices.length, 0);
+function lookup(input: Reading, row: number, code = input.items[0].code): Reading {
+  const result = structuredClone(input);
+  result.items[0].matches = [row];
+  result.items[0].code = code;
+  return result;
+}
+
+test('even a unique exact model needs live visual selection. No chat or first guess can choose the product', async () => {
+  let calls = 0;
+  const result = await resolvePhoto(catalog, async (model, region, marks) => {
+    assert.equal(model, models[calls++]);
+    if (!marks) {
+      assert.deepEqual(region, []);
+      return label();
+    }
+    assert.deepEqual(region, label().region);
+    const rows = JSON.parse(
+      JSON.parse(visionBody(model, [Buffer.from('x')], '', marks)).input[0].content[0].text,
+    );
+    assert.ok(rows.some((x: any) => x.model === 'M110we') && rows.some((x: any) => x.model === 'M110w'));
+    assert.ok(rows.every((x: any) => !x.id && !x.price && !x.url));
+    return lookup(label(), rows.find((x: any) => x.model === 'M110we').row);
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(
+    result.choices.map((x) => x.name),
+    ['M110we'],
+  );
+  const no = await resolvePhoto(catalog, async (_m, _r, marks) =>
+    marks ? { ...label(), reason: 'missing' } : label(),
+  );
+  assert.equal(no.reason, 'missing');
+  assert.deepEqual(no.choices, []);
 });
 
-test('Canon 075 H groups catalog aliases by colour and keeps IDs for fresh offers', () => {
+test('two arbitrary new manufacturer aliases are retrieved from the model and require an independent final selection', async () => {
   const data: Catalog = new Map();
-  for (const [suffix, color] of [
-    ['C', 'Azúrová'],
-    ['M', 'Purpurová'],
-    ['Y', 'Žltá'],
-    ['BK', 'Čierna'],
-  ]) {
-    for (const [index, key] of ['CRG075H', 'CRG075H', 'CRG075H' + suffix].entries()) {
-      const id = color + index;
-      data.set(id, { mark: { brand: 'Canon', name: key, id, refs: [key], kind: 'Toner', color }, offers: [] });
-    }
+  for (const name of ['FN-891-Z', 'ZR9099', 'FN-891-X']) {
+    data.set(name, {
+      mark: { brand: 'Futura', name, id: name, kind: 'Toner', color: 'Čierna', refs: [markKey(name)] },
+      offers: [],
+    });
   }
-  const options = matchPhoto(label('Canon', '075 H', 'toner'), data);
-  assert.equal(options.choices.length, 4);
-  assert.equal(options.reason, 'ambiguous');
-  const cyan = matchPhoto(label('Canon', '075 H', 'toner', 'cyan'), data);
-  assert.equal(cyan.choices.length, 1);
-  assert.equal(cyan.choices[0].name, 'CRG-075H');
-  assert.deepEqual(cyan.choices[0].sameLabel, ['Azúrová1', 'Azúrová2']);
+  for (const name of ['FN-891-Z', 'ZR9099']) {
+    const photo = label('Futura', '88Y', 'toner', 'black');
+    assert.equal(catalogOptions(photo, data).length, 0);
+    photo.items[0].queries = [name];
+    let calls = 0;
+    const run = await resolvePhoto(data, async (_model, _region, rows) => {
+      calls++;
+      if (!rows) return photo;
+      return lookup(photo, 1 + rows.findIndex((x) => x.id === name));
+    });
+    assert.equal(run.choices[0].id, name);
+    assert.equal(calls, 3);
+  }
+});
+
+test('failed search can be repeated on new AI queries without adding manufacturer rules', async () => {
+  const view = label('HP', 'A98', 'printer');
+  const result = await resolvePhoto(catalog, async (model, _region, rows) => {
+    if (!rows) return view;
+    if (model === models[1]) {
+      const retry = structuredClone(view);
+      retry.reason = 'missing';
+      retry.items[0].queries = ['M110we'];
+      return retry;
+    }
+    return lookup(view, rows.findIndex((x) => x.name === 'M110we') + 1);
+  });
+  assert.deepEqual(
+    result.choices.map((x) => x.name),
+    ['M110we'],
+  );
+});
+
+test('disagreement, invented indices, blank choices and wrong colours fail safely', async () => {
+  const photo = label('Canon', 'CRG-075H', 'toner', 'black');
+  for (const incorrect of [0, 32, 2]) {
+    const rejected = await resolvePhoto(catalog, async (_model, _region, marks) =>
+      marks ? lookup(photo, incorrect) : photo,
+    );
+    assert.equal(rejected.choices.length, 0);
+  }
+  const rejected = await resolvePhoto(catalog, async (model, _r, rows) => {
+    if (!rows) return label();
+    return model === models[1] ? lookup(label(), 2, 'M110w') : lookup(label(), 1);
+  });
+  assert.equal(rejected.reason, 'conflict');
+  assert.equal(rejected.choices.length, 0);
+});
+test('all visible items need a selection and alternatives remain separate customer choices', async () => {
+  const multi = label('', 'TN-324C', 'toner', 'cyan');
+  const a = await resolvePhoto(catalog, async (_m, _r, rows) => {
+    const view = structuredClone(multi);
+    if (rows) view.items[0].matches = rows.map((_, i) => i + 1);
+    return view;
+  });
+  assert.equal(a.reason, 'ambiguous');
+  assert.deepEqual(a.choices.map((x) => x.brand).sort(), ['Develop', 'Konica Minolta']);
+  const photo = label();
+  photo.items.push(...label('Brother', 'DR-2300', 'drum').items);
+  const partial = await resolvePhoto(catalog, async (_m, _r, rows) => (rows ? lookup(photo, 1) : photo));
+  assert.deepEqual(partial.choices, []);
+});
+test('malformed provider output cannot inject IDs, URLs or arbitrary queries', () => {
+  const parse = (input: Reading) =>
+    parseReading({
+      status: 'completed',
+      output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(input) }] }],
+    });
+  for (const row of [-1, 0, 33, 1.3]) assert.throws(() => parse(lookup(label(), row)));
+  const attempt = label();
+  attempt.items[0].queries = ['https://example.net'];
+  assert.throws(() => parse(attempt));
 });

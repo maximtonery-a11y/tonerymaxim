@@ -7,7 +7,8 @@ const instructions: Record<PhotoResult['reason'], string> = {
   clear: 'Porovnajte označenie so štítkom. Ťuknutím ho potvrďte.',
   ambiguous: 'Našli sme viac možností. Vyberte presné označenie vrátane značky a farby.',
   small: 'Priblížte sa k označeniu pri displeji alebo ku kódu na náplni. Odfoťte ho celé.',
-  suffix: 'Koniec označenia nie je čitateľný. Na ďalšom zábere nechajte aj posledné písmená, napríklad H, XL alebo e.',
+  suffix:
+    'Koniec označenia nie je čitateľný. Na ďalšom zábere nechajte aj posledné písmená, napríklad H, XL alebo e.',
   reflection: 'Štítok sa leskne. Skúste ho odfotiť zboku bez blesku.',
   blur: 'Záber je neostrý. Podržte telefón pokojne a zaostrite na celý kód.',
   conflict: 'Označenie sa nepodarilo jednoznačne prečítať. Skúste detail celého štítku vrátane koncovky.',
@@ -40,7 +41,8 @@ function askTomas(mark: PhotoChoice) {
   const panel = document.querySelector<HTMLElement>('[data-ai-sales-assistant][data-ready="1"]');
   const field = panel?.querySelector<HTMLInputElement>('[data-ai-input]');
   if (!panel || !field || !panel.querySelector('[data-ai-mode="shop"]')) return false;
-  if (!panel.classList.contains('is-open')) panel.querySelector<HTMLButtonElement>('[data-ai-toggle]')?.click();
+  if (!panel.classList.contains('is-open'))
+    panel.querySelector<HTMLButtonElement>('[data-ai-toggle]')?.click();
   if (!panel.classList.contains('is-open')) return false;
   panel.querySelector<HTMLButtonElement>('[data-c-back]')?.click();
   panel.querySelector<HTMLButtonElement>('[data-ai-mode="shop"]')!.click();
@@ -214,11 +216,9 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
     products.replaceChildren();
     status.textContent = 'Overujeme ponuku v katalógu…';
     try {
-      const groups = await Promise.all(
-        [mark.id, ...(mark.sameLabel || [])].map((id) => confirmedOffers({ ...mark, id, refs: [] }, signal)),
-      );
+      const rows = await confirmedOffers({ ...mark, refs: [] }, signal);
       const rank = (type?: string) => (type === 'compatible' ? 0 : type === 'original' ? 1 : 2);
-      const offers = [...new Map(groups.flat().map((row) => [row.url, row])).values()].sort(
+      const offers = [...new Map(rows.map((row) => [row.url, row])).values()].sort(
         (a, b) => rank(a.type) - rank(b.type),
       );
       if (signal.aborted) return;
