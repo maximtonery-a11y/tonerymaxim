@@ -2,6 +2,7 @@ import { okiModelIdentity } from "../../lib/oki-printer-model.ts";
 import type { APIRoute } from "astro";
 import { compactKey, explicitlyRequestsSpecialChipVariant, getProductsCache, isSpecialChipVariantProduct, jsonResponse, normalize, sortProducts } from "../../lib/tm-products-cache.ts";
 import { analyzeCatalogQuery, findExactPrinterModelMatches, findExactProductIdentityMatches, partialPrinterModelMatch, partialProductCodeMatch, productPrinterValues, relatedPrefixPacks, searchPackPriority } from "../../lib/catalog-query.ts";
+import { printedPrinter } from "../../lib/printer-badges.ts";
 import { entitySlug, printerBrandForName } from "../../lib/seo-catalog.ts";
 import { exactLabelOffers, labelCandidates, matchesPrintedToner, printedTonerCodes } from "../../lib/label-search.ts";
 
@@ -764,7 +765,14 @@ export const GET: APIRoute = async ({ url }) => {
           const brand = printerBrandForName(printer.title);
           return brand ? [{title:printer.title, url:`/tlaciarne/${brand.slug}/${entitySlug(printer.title)}`}] : [];
         });
-        const data: SmartSearchResponse = { ok:true, query:q, printers: exactLabelOffers(model, {printers:links}), products:[], productGroups:[], brands:[], categories:[] };
+        const printers = exactLabelOffers(model, {printers:links});
+        if (!printers.length && links.length > 1) {
+          const common = printedPrinter(cache.products, q)?.common;
+          if (common) printers.push(...exactLabelOffers(model, { printers: [
+            { title: common.name, url: `/tlaciarne/${common.brand.slug}/${common.slug}` },
+          ] }));
+        }
+        const data: SmartSearchResponse = { ok:true, query:q, printers, products:[], productGroups:[], brands:[], categories:[] };
         setCachedResult(resultKey, data);
         return jsonResponse(data, 200, 'public, max-age=60, s-maxage=600');
       }
@@ -831,6 +839,15 @@ export const GET: APIRoute = async ({ url }) => {
     const printerItems = exactPrinterProducts.size || !exactProducts.size || hasPartialPrinterModel
       ? findPrinterSuggestions(index.printers, query)
       : [];
+
+    if (printerItems.length > 1 && !exactProducts.size && !exactPrinterProducts.size && /\d{3}/.test(q)) {
+      const common = printedPrinter(cache.products, q)?.common;
+      if (common) {
+        printerItems.unshift({title:common.name, subtitle:"Tlačiareň · zobraziť kompatibilné produkty",
+          url:`/tlaciarne/${common.brand.slug}/${common.slug}`, relevance: 101});
+        printerItems.splice(8);
+      }
+    }
 
     const brandMap = new Map<string, { title: string; subtitle: string; url: string }>();
     staticResults.brands.forEach((brand) => brandMap.set(compactKey(brand.title), brand));

@@ -7,7 +7,7 @@ const compress = promisify(gzip);
 async function prepare(products: TmProduct[]) {
   const groups = await buildLabelCatalog(products);
   const dictionary = JSON.stringify(
-    [...groups.values()].map(({ mark }) => [mark.brand, mark.name, mark.kind, mark.color, mark.refs]),
+    [...groups.values()].map(({ mark }) => [mark.brand, mark.name, mark.kind, mark.color, mark.refs, ...(mark.badge ? [true] : [])]),
   );
   const compressed = await compress(dictionary, { level: 3 });
   return { groups, dictionary, compressed };

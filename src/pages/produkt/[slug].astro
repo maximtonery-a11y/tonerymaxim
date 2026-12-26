@@ -29,6 +29,7 @@ import { getProductFromCache } from "../../lib/tm-products-cache";
 import { buildProductSeo } from "../../lib/catalog-seo-text";
 import { webProductDescription, webProductIntro } from "../../lib/web-discovery-snippet";
 import { breadcrumbJsonLd, organizationJsonLd, productJsonLd, absoluteUrl, websiteJsonLd } from "../../lib/seo";
+import { printerBadges } from "../../lib/printer-badges";
 import { printerBrandForName, printerLinksFromNames, productOemCodes, validIndexableProduct } from "../../lib/seo-catalog";
 import { currentProductSlug, isLegacyProductSlug } from "../../lib/product-slug-aliases";
 import { productIdForHistoricalSlug } from "../../lib/product-slug-history";
@@ -138,6 +139,8 @@ const fallbackCostPerPage = fallbackYield > 0 && Number(product.price || 0) > 0
   : '';
 const printers = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
 const printerLinks = cache ? printerLinksFromNames(cache.products, printers, 100) : [];
+const badges = cache ? printerBadges(cache.products).byProduct.get(String(product.id)) : undefined;
+const badgeLinks = (badges || []).map(p => ({ href: `/tlaciarne/${p.brand.slug}/${p.slug}`, label: p.name }));
 const oemLinks = productOemCodes(product).map((code) => ({
   href: `/oem/${code.toLowerCase()}`,
   label: code,
@@ -238,9 +241,9 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                   {hpPlusRestriction(product) && <p class="tm-chip-limit">{hpPlusRestriction(product)} <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></p>}
                   {printerLinks.length > 0 && (
                     <details class="product-printer-links">
-                      <summary>Kompatibilné tlačiarne ({printerLinks.length})</summary>
+                      <summary>Kompatibilné tlačiarne ({printerLinks.length + badgeLinks.length})</summary>
                       <nav aria-label="Kompatibilné modely tlačiarní">
-                        {printerLinks.map((printer) => <a href={printer.href}>{printer.label}</a>)}
+                        {[...printerLinks, ...badgeLinks].map((printer) => <a href={printer.href}>{printer.label}</a>)}
                       </nav>
                     </details>
                   )}

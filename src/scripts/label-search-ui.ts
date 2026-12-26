@@ -163,6 +163,17 @@ function setup(root: HTMLElement) {
     const { matchCatalogLines, markDescription, confirmedOffers } = await import('./label-confirmation');
     const marks = await matchCatalogLines(lines, blocked, signal, recognized);
     if (signal.aborted || !marks.length) return false;
+    if (marks.length === 1 && marks[0].badge) {
+      const offers = await confirmedOffers(marks[0], signal);
+      if (signal.aborted || !offers.length) return false;
+      if (offers.length === 1) location.assign(offers[0].url);
+      else {
+        status.textContent = 'Ktorý model máte? Skontrolujte posledné písmená na štítku.';
+        renderOffers(offers, false);
+        focusResult();
+      }
+      return true;
+    }
     function choices() {
       results.replaceChildren();
       cropToggle.hidden = !lastFile;
@@ -466,7 +477,7 @@ function setup(root: HTMLElement) {
       }
       const candidates = labelCandidates(lines);
       if (candidates.length === 1) {
-        void lookup(candidates[0]);
+        void lookup(candidates[0], false, undefined, undefined, candidates[0].kind === 'printer' ? lines : undefined);
         return;
       }
     } catch {

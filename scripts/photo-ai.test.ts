@@ -4,7 +4,9 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { markKey } from '../src/lib/label-catalog-match.ts';
+import { printedPrinter, printerBadges } from '../src/lib/printer-badges.ts';
+import { buildLabelCatalog } from '../src/lib/label-catalog-index.ts';
+import { makeMarkIndex, printedMarks, suggestedMarks, markKey } from '../src/lib/label-catalog-match.ts';
 import {
   models,
   resolvePhoto,
@@ -241,4 +243,82 @@ test('malformed provider output cannot inject IDs, URLs or arbitrary queries', (
   const attempt = label();
   attempt.items[0].queries = ['https://example.net'];
   assert.throws(() => parse(attempt));
+});
+
+const panelName = 'Epson WorkForce Pro WF-C579R';
+const variants = ['DWF', 'DTWF', 'D2TWF'].map((suffix) => panelName + suffix);
+function supply(id: number, printers = variants) {
+  return {
+    id,
+    name: 'Epson T01D' + id + ' čierna atramentová náplň',
+    slug: 'epson-ink-' + id,
+    product_type_key: 'compatible',
+    product_brand: 'Epson',
+    price: 18,
+    compatible_printers: printers,
+  };
+}
+
+test('complete panel labels link back from exactly the common products and retain official variants', async () => {
+  const products = [supply(1), supply(2), supply(3, ['Epson WorkForce Pro WF-C5790'])];
+  const index = printerBadges(products);
+  const family = index.names.get('WFC579R')!;
+  assert.equal(family.variants.length, 3);
+  assert.deepEqual(family.common?.products.map((p) => p.id).sort(), [1, 2]);
+  assert.equal(index.byModel.get('epson/epson-workforce-pro-wf-c579r'), family.common);
+  for (const id of ['1', '2']) assert.deepEqual(index.byProduct.get(id), [family.common]);
+  assert.ok(!index.byProduct.has('3'));
+  for (const query of ['WF-C579R', 'wfc579r', 'WorkForce Pro WF-C579R', panelName])
+    assert.equal(printedPrinter(products, query), family);
+  for (const query of ['WF-C57', 'WF-C579', 'WF-C5790', 'WF-C579RX', 'Canon WF-C579R', ...variants])
+    assert.equal(printedPrinter(products, query), undefined);
+  const groups = await buildLabelCatalog(products);
+  for (const name of variants) assert.equal(groups.get('P|' + name)?.offers[0].title, name);
+  const panel = groups.get('P|' + panelName)!;
+  assert.equal(panel.offers[0].url, '/tlaciarne/epson/epson-workforce-pro-wf-c579r');
+  const local = makeMarkIndex([...groups.values()].map((g) => g.mark));
+  const keys = printedMarks([{ text: 'WorkForce Pro WF-C579R', confidence: 94 }], new Set());
+  assert.deepEqual(suggestedMarks(local, keys, []), [panel.mark]);
+  for (const key of ['WFC579', 'WFC5790', 'WFC579RDWF', 'WFC579RD', 'WFCS79R'])
+    assert.ok(!suggestedMarks(local, [key], []).includes(panel.mark));
+});
+
+test('different IDs with identical counts require a model choice after a catalogue refresh', async () => {
+  const before = [supply(1), supply(2)];
+  const after = [supply(1), supply(2, variants.slice(1)), supply(3, [variants[0]])];
+  assert.ok(printedPrinter(before, 'WF-C579R')?.common);
+  const refreshed = printerBadges(after);
+  assert.equal(refreshed.names.get('WFC579R')?.common, undefined);
+  assert.equal(refreshed.byProduct.size, 0);
+  assert.equal(refreshed.byModel.size, 0);
+  const group = (await buildLabelCatalog(after)).get('P|' + panelName)!;
+  assert.deepEqual(group.offers.map((offer) => offer.title).sort(), [...variants].sort());
+  assert.equal(printedPrinter([...after, supply(4, [panelName])], 'WF-C579R'), undefined);
+});
+
+test('general family rule rejects mixed brands, isolated prefixes, partial numbers and HP+ endings', () => {
+  const match = (names: string[]) => printedPrinter([supply(1, names)], 'MX-4321');
+  assert.ok(match(['Sharp MX-4321A', 'Sharp MX-4321B'])?.common);
+  assert.ok(match(['Sharp MX-4321DN', 'Sharp MX-4321DW'])?.common);
+  assert.equal(match(['Sharp MX-4321DN', 'Canon MX-4321DW']), undefined);
+  assert.equal(match(['Sharp MX-4321DN']), undefined);
+  assert.equal(match(['Sharp MX-4321DN', 'Sharp MX-4321DW', 'Sharp MX-43210']), undefined);
+  assert.equal(match(['HP MX-4321W', 'HP MX-4321WE'])?.common, undefined);
+});
+
+test('photo needs a literal badge read, never a guess from longer catalogue references', async () => {
+  const groups = await buildLabelCatalog([supply(1)]);
+  const read = (next: string) => resolvePhoto(groups, async (_model, _region, rows) => {
+    const reading = label('Epson', rows ? next : 'WF-C579R');
+    if (rows) reading.items[0].matches = [1 + rows.findIndex((r) => r.refs.includes(markKey(next)))];
+    return reading;
+  });
+  const result = await read('WF-C579R');
+  assert.equal(result.choices.length, 1);
+  assert.equal(result.choices[0].name, panelName);
+  assert.equal(result.choices[0].badge, true);
+  assert.deepEqual((await read('WF-C579RDWF')).choices, []);
+  const guess = label('Epson', 'WF-C5790');
+  guess.items[0].queries = ['WF-C579R'];
+  assert.equal(catalogOptions(guess, groups).some((m) => m.badge), false);
 });

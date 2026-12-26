@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import { printerBadges } from "../../../lib/printer-badges";
 import { compatibleCatalogService, modelServiceSummary } from "../../../lib/catalog-service-evidence";
 import { webModelDescription, webModelTitle } from "../../../lib/web-discovery-snippet";
 import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
@@ -104,7 +105,10 @@ const regionalAlias = Astro.params.brand === "canon" ? canonRegionalPrinterAlias
 if (regionalAlias) return Astro.redirect(regionalAlias + Astro.url.search, 301);
 
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
-const printer = findPrinterEntity(cache.products, Astro.params.brand, Astro.params.model);
+const assigned = findPrinterEntity(cache.products, Astro.params.brand, Astro.params.model);
+const printer = assigned || printerBadges(cache.products).byModel.get(Astro.params.brand + "/" + Astro.params.model) || null;
+// Keep the existing official model URLs in the index.
+if (!assigned && printer) Astro.response.headers.set("X-Robots-Tag", "noindex, follow");
 const recoveredPath = verifiedHistoricalPrinterPath(cache.products, Astro.params.brand, Astro.params.model, printer);
 if (recoveredPath) return Astro.redirect(recoveredPath + Astro.url.search, 301);
 const canonicalPair = Astro.params.brand === "hp" ? printerCanonicalPair(Astro.params.model) : undefined;
