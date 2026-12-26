@@ -41,7 +41,7 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
           </div>
           <div class="live-feedback" data-live-feedback></div>
         </dialog>
-        <p class="privacy">Namierte fotoaparát na model tlačiarne alebo kód náplne. Pri skenovaní zostáva obraz vo vašom zariadení.</p>
+        <p class="scan-hint">Stačí namieriť na model tlačiarne alebo kód náplne.</p>
         <div data-page-feedback>
           <p id="label-status" tabindex="-1" role="status" aria-live="polite"></p>
           <button class="secondary" type="button" data-stop hidden>Zrušiť čítanie</button>
@@ -122,7 +122,7 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
     .live-header { padding:calc(.4rem + env(safe-area-inset-top)) max(.75rem,env(safe-area-inset-right)) .4rem max(.75rem,env(safe-area-inset-left)); }
     .live-feedback { padding:.65rem max(.85rem,env(safe-area-inset-right)) calc(.65rem + env(safe-area-inset-bottom)) max(.85rem,env(safe-area-inset-left)); }
   }
-  .privacy { margin:.75rem 0; color:#476078; font-size:.875rem; }
+  .scan-hint { margin:.75rem 0; color:#476078; font-size:.875rem; }
   .secondary.install-scanner { background:#ebf6f2; border-color:#a6d2c7; color:#125b52; }
   .install-help summary { padding:.75rem 0; color:#125b52; font-weight:600; cursor:pointer; }
   .install-help p { margin:0 0 .65rem; }
