@@ -1,7 +1,7 @@
 import { candidateText, type LabelCandidate } from './label-reference.ts';
 export { candidateText, barcodeGuidance, type LabelCandidate } from './label-reference.ts';
 
-// Only manufacturer references leave the device. Keep the entire suffix throughout matching.
+// Local scanning sends only manufacturer references. Keep the entire suffix throughout matching.
 export type LabelLine = { text: string; confidence: number; confirmedList?: boolean; words?: { text: string; confidence: number; verifiedDigits?: boolean; legibleList?: boolean }[] };
 type Rule = { kind: LabelCandidate['kind']; brand: string; pattern: RegExp };
 
@@ -371,7 +371,7 @@ export function selectedLabelCandidates(passes: LabelLine[][], privateCodes: Set
   return [...candidates.values()];
 }
 
-export type CatalogLink = { title: string; url: string; price?: number; brand?: string; oem?: string; type?: string; verifiedForLabel?: string };
+export type CatalogLink = { title: string; url: string; price?: number; availability?: string; brand?: string; oem?: string; type?: string; verifiedForLabel?: string };
 export function preferCompatibleOffers(items: CatalogLink[]) {
   return items.sort((a, b) => Number(b.type === 'compatible') - Number(a.type === 'compatible')
     || Number(Boolean(a.verifiedForLabel)) - Number(Boolean(b.verifiedForLabel)));

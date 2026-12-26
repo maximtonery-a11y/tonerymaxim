@@ -1,5 +1,8 @@
 ---
 import '../styles/global.css';
+import PhotoAdvisor from '../components/PhotoAdvisor.astro';
+import { photoConfig } from '../lib/photo-config';
+const withPhotoAI = photoConfig().enabled;
 import FloatingAdvisor from '../components/FloatingAdvisor.astro';
 import Header from '../components/Header.astro';
 import SeoHead from '../components/SeoHead.astro';
@@ -22,10 +25,12 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
       <section aria-labelledby="label-heading">
         <h1 id="label-heading">Nájdite náplň fotoaparátom</h1>
         <p data-product-check hidden>Overujete produkt <strong></strong>. Odfotografujte štítok tlačiarne alebo pôvodnej náplne. Ak vo výsledkoch tento produkt nenájdete, <a>požiadajte nás o overenie</a>.</p>
-        <p>Namierte na model tlačiarne alebo kód tonera, atramentovej náplne či valca. Po rozpoznaní vám zobrazíme našu ponuku.</p>
+        {withPhotoAI && <PhotoAdvisor />}
+        {withPhotoAI && <h2>Čítanie iba v zariadení</h2>}
+        {!withPhotoAI && <p>Namierte na model tlačiarne alebo kód tonera, atramentovej náplne či valca. Po rozpoznaní vám zobrazíme našu ponuku.</p>}
         <div class="capture" data-photo-controls hidden>
           <button type="button" class="primary" data-live-start aria-controls="live-camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5"/></svg>
-            Spustiť fotoaparát
+            {withPhotoAI ? "Skenovať bez odoslania" : "Spustiť fotoaparát"}
           </button>
           <label><span class="gallery-desktop">Vybrať fotku z počítača</span><span class="gallery-mobile">Vybrať fotku z galérie</span><input type="file" accept="image/*" data-gallery /></label>
         </div>
@@ -39,7 +44,7 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
           </div>
           <div class="live-feedback" data-live-feedback></div>
         </dialog>
-        <p class="privacy">Obraz zostáva vo vašom zariadení. V katalógu hľadáme iba prečítané označenie.</p>
+        <p class="privacy">Pri tomto spôsobe čítania obraz zostáva vo vašom zariadení. V katalógu hľadáme iba prečítané označenie.</p>
         <button type="button" class="secondary install-scanner" data-install-scanner hidden>Pridať skener na plochu</button>
         <details class="install-help" data-iphone-install hidden>
           <summary>Ako pridať skener na plochu iPhonu?</summary>

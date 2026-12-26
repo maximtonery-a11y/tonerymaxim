@@ -1,3 +1,4 @@
+import { storefrontStockText } from './product-availability.ts';
 import { productMaterial } from './product-alternatives.ts';
 import { productOemIdentityValue, productPrinterValues } from './catalog-query.ts';
 import { validIndexableProduct, entitySlug, printerBrandForName } from './seo-catalog.ts';
@@ -17,7 +18,7 @@ function references(text: string) {
       /\d/.test(word) && (/[A-Z]/.test(word) || /^\d{3,10}$/.test(word)) && markKey(word).length >= 3,
   );
 }
-type Group = { mark: CatalogMark; offers: CatalogLink[] };
+export type Group = { mark: CatalogMark; offers: CatalogLink[] };
 export async function buildLabelCatalog(products: TmProduct[]) {
   const groups = new Map<string, Group>();
   const printers = new Set<string>();
@@ -65,6 +66,7 @@ export async function buildLabelCatalog(products: TmProduct[]) {
       title,
       url: '/produkt/' + p.slug,
       price: Number(p.price),
+      availability: storefrontStockText(p),
       brand,
       type: p.product_type_key,
     });
