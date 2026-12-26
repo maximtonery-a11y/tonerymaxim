@@ -215,3 +215,20 @@ test('entire cached model inventory retains a complete eligible OEM whenever one
   assert.ok(checked>1000);
   console.log('OEM title inventory:',models.length,'models;',checked,'with a complete code fitting');
 });
+
+test('secondary offer prices and stock are excluded from Google text snippets, never the canonical offer', () => {
+  const component = fs.readFileSync(new URL('../src/components/ProductAlternatives.astro', import.meta.url), 'utf8');
+  const canonical = fs.readFileSync(new URL('../src/pages/produkt/[slug].astro', import.meta.url), 'utf8');
+  assert.match(component, /const active = index === 0;/);
+  for (const tag of ['comparison-price', 'comparison-delta', 'comparison-stock']) {
+    const start = component.split('<div class="' + tag + '"')[1].split('>')[0];
+    assert.ok(start.includes("data-nosnippet={active ? undefined : ''}"), tag);
+  }
+  assert.equal((component.match(/<strong><span data-nosnippet>/g) || []).length, 2, 'companion prices only, links remain');
+  assert.doesNotMatch(component, /<section[^>]*data-nosnippet|<article[^>]*data-nosnippet/);
+  assert.match(component, /<a data-compare-link href=\{url\}>\{item.name\}<\/a>/);
+  assert.match(component, /data-buy=\{cartData\(item\)\}/);
+  assert.match(canonical, /<aside class="purchase-panel">/);
+  assert.doesNotMatch(canonical, /data-nosnippet/);
+  assert.match(canonical, /productJsonLd\(SEO_ORIGIN, product\)/);
+});
