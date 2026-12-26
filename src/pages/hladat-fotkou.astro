@@ -26,11 +26,11 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
         <h1 id="label-heading">Nájdite náplň fotoaparátom</h1>
         <p data-product-check hidden>Overujete produkt <strong></strong>. Odfotografujte štítok tlačiarne alebo pôvodnej náplne. Ak vo výsledkoch tento produkt nenájdete, <a>požiadajte nás o overenie</a>.</p>
         {withPhotoAI && <PhotoAdvisor />}
-        {withPhotoAI && <h2>Čítanie bez odoslania fotky</h2>}
-        <p>Namierte na model tlačiarne alebo kód tonera, atramentovej náplne či valca. Po rozpoznaní vám zobrazíme našu ponuku.</p>
+        {withPhotoAI && <h2>Čítanie iba v zariadení</h2>}
+        {!withPhotoAI && <p>Namierte na model tlačiarne alebo kód tonera, atramentovej náplne či valca. Po rozpoznaní vám zobrazíme našu ponuku.</p>}
         <div class="capture" data-photo-controls hidden>
           <button type="button" class="primary" data-live-start aria-controls="live-camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5"/></svg>
-            Spustiť fotoaparát
+            {withPhotoAI ? "Skenovať bez odoslania" : "Spustiť fotoaparát"}
           </button>
           <label><span class="gallery-desktop">Vybrať fotku z počítača</span><span class="gallery-mobile">Vybrať fotku z galérie</span><input type="file" accept="image/*" data-gallery /></label>
         </div>

@@ -1,15 +1,14 @@
 <div class="photo-advisor" data-photo-advisor hidden>
-  <h2>Hľadať s AI Tomášom</h2>
-  <p>Odfoťte tlačiareň, náplň alebo krabicu. Môžete vybrať aj snímku obrazovky. Skontrolujte, či vidno celý kód vrátane posledných písmen.</p>
+  <p>Odfoťte tlačiareň, náplň alebo krabicu. Na fotke musí byť vidieť celé označenie. Použiť môžete aj snímku obrazovky.</p>
   <div class="actions" data-acquire>
-    <button type="button" class="main" data-camera>Odfotiť s Tomášom</button>
-    <label>Vybrať obrázok<input data-file type="file" accept="image/*" /></label>
+    <button type="button" class="main" data-camera><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Otvoriť fotoaparát</button>
+    <label>Vybrať fotku<input data-file type="file" accept="image/*" /></label>
   </div>
   <video data-view hidden autoplay muted playsinline aria-label="Náhľad fotoaparátu"></video>
   <img data-preview hidden alt="Skontrolujte fotku pred odoslaním" />
   <div class="actions">
-    <button type="button" hidden data-snap class="main">Zachytiť záber</button>
-    <button type="button" hidden data-send class="main" aria-describedby="photo-notice">Odoslať fotku na rozpoznanie</button>
+    <button type="button" hidden data-snap class="main">Odfotiť</button>
+    <button type="button" hidden data-send class="main" aria-describedby="photo-notice">Vyhľadať podľa fotky</button>
     <button type="button" hidden data-local>Prečítať iba v zariadení</button>
     <button type="button" hidden data-reset>Zrušiť</button>
   </div>
@@ -20,7 +19,7 @@
 </div>
 <style>
   .photo-advisor { margin:1.2rem 0; padding:clamp(.85rem,3vw,1.3rem); border:1px solid #c1d9ed; border-radius:14px; background:#f0f7fc; color:#102e4b; overflow-wrap:anywhere; }
-  h2 { font-size:1.25rem; margin:0 0 .45rem; }
+  svg { vertical-align:middle; margin-right:.45rem; }
   p { line-height:1.5; margin:.4rem 0 .8rem; }
   [data-message] { margin:.8rem 0 0; font-weight:600; }
   [data-message]:empty, [hidden] {display:none!important}
@@ -35,6 +34,6 @@
   [data-choices] :global(button),[data-products] :global(a),[data-products] :global(button) {margin-top:.55rem;width:100%;text-align:left}
   [data-choices] :global([aria-pressed=true]) {border-color:#0b3154;background:#ddedfa;}
   [data-products] :global(a) {text-decoration:underline;text-underline-offset:3px}
-  [data-products] :global(button) {background:#0b3154;color:white}
+  [data-products] :global(button) {background:transparent;text-align:center;border-color:transparent;font-size:.94rem}
   @media(max-width:520px){.actions > * {width:100%}}
 </style>

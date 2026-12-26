@@ -41,7 +41,7 @@ export const photoSearchAdvice: AdviceArticle = {
     },
   ],
   faq: [
-    { question: 'Kam sa odošle fotografia?', answer: 'Pri čítaní bez AI zostane fotka v zariadení. Ak zvolíte vyhľadávanie s AI Tomášom, po potvrdení odošleme fotku do OpenAI na rozpoznanie. Pred odoslaním zakryte osobné údaje a sériové čísla.' },
+    { question: 'Kam sa odošle fotografia?', answer: 'Pri čítaní bez AI zostane fotka v zariadení. Ak zvolíte rozpoznávanie fotky cez OpenAI, po potvrdení odošleme fotku do OpenAI na rozpoznanie. Pred odoslaním zakryte osobné údaje a sériové čísla.' },
     { question: 'Čo môžem urobiť bez prístupu ku kamere?', answer: 'Vyberte uloženú fotku alebo napíšte model tlačiarne či kód kazety do vyhľadávania.' },
   ],
   links: [{ href: '/tlaciarne', label: 'Vybrať podľa tlačiarne' }],

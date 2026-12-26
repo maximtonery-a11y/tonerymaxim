@@ -5,14 +5,14 @@ import type { PhotoChoice, PhotoResult } from '../lib/photo-ai';
 const eur = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
 const instructions: Record<PhotoResult['reason'], string> = {
   clear: 'Porovnajte označenie so štítkom. Ťuknutím ho potvrďte.',
-  ambiguous: 'Vidím viac možností. Vyberte presné označenie vrátane značky a farby.',
+  ambiguous: 'Našli sme viac možností. Vyberte presné označenie vrátane značky a farby.',
   small: 'Priblížte sa k označeniu pri displeji alebo ku kódu na náplni. Odfoťte ho celé.',
-  suffix: 'Nevidím koniec označenia. Na ďalšom zábere nechajte aj posledné písmená, napríklad H, XL alebo e.',
+  suffix: 'Koniec označenia nie je čitateľný. Na ďalšom zábere nechajte aj posledné písmená, napríklad H, XL alebo e.',
   reflection: 'Štítok sa leskne. Skúste ho odfotiť zboku bez blesku.',
   blur: 'Záber je neostrý. Podržte telefón pokojne a zaostrite na celý kód.',
   conflict: 'Označenie sa nepodarilo jednoznačne prečítať. Skúste detail celého štítku vrátane koncovky.',
-  unrelated: 'Na obrázku nevidím tlačiareň ani náplň. Skúste záber so štítkom.',
-  missing: 'Presnú zhodu v ponuke som nenašiel. Odfoťte celý kód alebo ho zadajte ručne.',
+  unrelated: 'Na obrázku sa nepodarilo rozpoznať tlačiareň ani náplň. Skúste záber so štítkom.',
+  missing: 'Presnú zhodu v ponuke sme nenašli. Odfoťte celý kód alebo ho zadajte ručne.',
 };
 
 // The customer sees the exact pixels that will leave the device, with no original file metadata.
@@ -212,7 +212,7 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
     const { signal } = active;
     choices.querySelectorAll('button').forEach((el) => el.setAttribute('aria-pressed', String(el === b)));
     products.replaceChildren();
-    status.textContent = 'Overujem ponuku v katalógu…';
+    status.textContent = 'Overujeme ponuku v katalógu…';
     try {
       const groups = await Promise.all(
         [mark.id, ...(mark.sameLabel || [])].map((id) => confirmedOffers({ ...mark, id, refs: [] }, signal)),
@@ -226,7 +226,7 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
       const printer = mark.kind === 'Tlačiareň';
       status.textContent = printer
         ? 'Otvorte ponuku pre potvrdený model.'
-        : 'Našiel som tieto produkty pre potvrdené označenie.';
+        : 'Produkty pre potvrdené označenie';
       if (mark.brand === 'HP' && (!printer || /e$/i.test(mark.name)))
         status.textContent += ' Pri aktívnom HP+ použite originálne náplne HP.';
       for (const row of offers) {
@@ -252,7 +252,7 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
     if (!photo || !active || send.hidden) return;
     const task = active;
     send.hidden = fallback.hidden = true;
-    message('Tomáš číta označenie a overuje ho v katalógu…');
+    message('Rozpoznávame označenie a hľadáme zhodu v katalógu…');
     const timer = setTimeout(() => task.abort(), 40000);
     try {
       const res = await fetch('/api/ai-photo', {
@@ -275,7 +275,7 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
           void select(mark, b);
         });
       hint = data.choices.length ? '' : data.brand;
-      if (hint) status.textContent += ' Pri ďalšej fotke zohľadním značku ' + hint + '.';
+      if (hint) status.textContent += ' Pri ďalšej fotke zohľadníme značku ' + hint + '.';
       fallback.hidden = !!data.choices.length;
       acquire.hidden = !!data.choices.length;
       reset.textContent = 'Začať odznova';
