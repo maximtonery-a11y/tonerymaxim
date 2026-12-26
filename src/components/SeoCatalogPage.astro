@@ -525,6 +525,11 @@ const jsonLd = [
 
     <script>
       import { setupPanel } from "../scripts/catalog-panel.js";
+      if (location.pathname.startsWith('/tlaciarne/')) {
+        try {
+          if (sessionStorage.getItem('tm_photo_next')) void import('../scripts/photo-metrics').then(m=>m.photoArrival()).catch(()=>{});
+        } catch { /* session storage disabled */ }
+      }
       const category = document.querySelector<HTMLElement>("[data-filter-category]")?.dataset.filterCategory;
       if (category) {
         setupPanel(() => ({search:"", printer:"", picks:{category:[category]}}), (choices: Record<string, string[]>) => {

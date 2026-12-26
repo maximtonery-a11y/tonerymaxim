@@ -228,10 +228,10 @@ export async function scanLiveCamera(
     finally { probe?.close(); }
     const suggestScene = async (recognized?: string) => !!(probe && !probe.split && await suggest?.(probe.lines,probe.privateCodes,recognized));
     if (!options?.length && await suggestScene()) return;
-    if (probe?.serialOnly && !options?.length) { report(barcodeGuidance); return; }
+    if (probe?.serialOnly && !options?.length) { report(barcodeGuidance); return 'empty'; }
     if (probe?.unrelated && !options?.length) {
       report('Označenie sa nepodarilo bezpečne prečítať. Namierte na celý názov tlačiarne alebo na kód náplne.');
-      return;
+      return 'empty';
     }
     if (options?.length) {
       if (options.length === 1 && await suggestScene(options[0].code)) return;
@@ -241,13 +241,13 @@ export async function scanLiveCamera(
       if (found !== 'suffix' && await suggestScene()) return;
       if (found === 'suffix') report('Pri tomto valci rozhodujú aj posledné písmená. Zachyťte celý kód vrátane koncovky.');
       else report('Pre prečítané označenie sme v katalógu nenašli presnú ponuku. Skontrolujte označenie.');
-      return;
+      return 'empty';
     }
     const [{ createLabelReader }, { readExposures }] = await Promise.all([import('./label-reader'), import('./label-live-analysis')]);
     const reader = await createLabelReader(signal);
     try {
       const message = await readExposures(frames, reader, signal, match, probe?.privateCodes, probe?.split, probe?.fallbackBudget, suggest);
-      if (message && !signal.aborted) report(message);
+      if (message && !signal.aborted) { report(message); return 'empty'; }
     } finally { reader.close(); }
   } catch (error) {
     if (error instanceof Error && error.message === 'camera-preview-timeout') throw new LabelPreviewTimeout(expiresAt || 0);
