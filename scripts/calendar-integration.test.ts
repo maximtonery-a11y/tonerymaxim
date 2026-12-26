@@ -140,7 +140,7 @@ test("pokladňa zachová zdroj kalendára až po odoslanie objednávky", async (
   const source = await readFile(new URL("../src/scripts/checkout.js", import.meta.url), "utf8");
   assert.match(source, /const source\s*=\s*String\(item\.source \|\| ""\)/);
   assert.match(source, /source:\s*isCalendarItem\s*\?\s*"kalendare-2027"\s*:\s*source/);
-  assert.match(source, /body:\s*JSON\.stringify\(orderPreview\)/);
+  assert.match(source, /body:\s*JSON\.stringify\(\{\s*\.\.\.orderPreview,\s*attribution:\s*checkoutAttribution\(\)\s*\}\)/);
 });
 
 test("košík nikdy nedohľadáva kalendár medzi tonermi", async () => {
