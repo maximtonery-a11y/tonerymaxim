@@ -37,7 +37,7 @@ function stable(value: unknown): unknown {
 
 function fingerprint(body: unknown): string {
   const canonical = body && typeof body === "object"
-    ? Object.fromEntries(Object.entries(body as Record<string, unknown>).filter(([key]) => key !== "createdAt"))
+    ? Object.fromEntries(Object.entries(body as Record<string, unknown>).filter(([key]) => key !== "createdAt" && key !== "attribution"))
     : body;
   return createHash("sha256").update(JSON.stringify(stable(canonical))).digest("hex");
 }

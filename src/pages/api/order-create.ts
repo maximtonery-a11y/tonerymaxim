@@ -1,3 +1,4 @@
+import { requestOrderAttribution } from "../../lib/order-attribution";
 import { purchaseMeasurement } from "../../lib/purchase-measurement";
 import { checkoutCartExit } from "../../lib/cart-exit-assignment";
 import { redeemableLoyaltyDiscount } from "../../lib/checkout-vat";
@@ -101,6 +102,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       : await nextTmOrderNumber();
 
     const orderSource = {
+      attribution: requestOrderAttribution(request, body?.attribution),
       orderNumber,
       currency: "EUR",
       cart,

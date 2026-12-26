@@ -131,6 +131,7 @@ const includeGoogleTag = /^(?:G|GT|AW|GTM)-[A-Z0-9]+$/.test(googleTagId);
   <script is:inline defer={deferTags} src="/tm-google-tags.js" data-google-tag-id={googleTagId}></script>
 )}
 {includeGoogleTag && <script is:inline defer={deferTags} src="/tm-ecommerce.js"></script>}
+<script>import "../scripts/order-attribution-client.ts";</script>
 <script is:inline>
   (() => {
     const RETRY_PARAM = '__tm_assets_retry';
