@@ -8,8 +8,9 @@ export type CatalogMark = {
   kind: string;
   color: string;
   refs: string[];
+  badge?: boolean;
 };
-export type MarkWire = [string, string, string, string, string[]];
+export type MarkWire = [string, string, string, string, string[], boolean?];
 export function markId(brand: string, name: string, kind: string, color: string) {
   return kind === 'Tlačiareň' ? 'P|' + name : [brand, name, kind, color].join('|').toUpperCase();
 }
@@ -101,6 +102,8 @@ export function suggestedMarks(
     for (const row of index.exact.get(key) || []) {
       // A crop can distort a character in a serial previously read on the full photo.
       if (blocked?.size && row.refs.some(ref => blocked.has(ref))) continue;
+      // A family must match the literal label. Never complete it by a fuzzy OCR guess.
+      if (row.badge && score !== 100) continue;
       if (brands.length && !brands.includes(row.brand.toUpperCase())) continue;
       if (
         printedInk &&

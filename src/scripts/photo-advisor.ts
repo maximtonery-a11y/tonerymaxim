@@ -208,7 +208,7 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
     b.addEventListener('click', () => fn(b));
     parent.append(b);
   };
-  async function select(mark: PhotoChoice, b: HTMLButtonElement) {
+  async function select(mark: PhotoChoice, b?: HTMLButtonElement) {
     active?.abort();
     active = new AbortController();
     const { signal } = active;
@@ -224,8 +224,12 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
       if (signal.aborted) return;
       if (!offers.length) throw Error('missing');
       const printer = mark.kind === 'Tlačiareň';
+      if (mark.badge && printer && offers.length === 1) {
+        location.assign(offers[0].url);
+        return;
+      }
       status.textContent = printer
-        ? 'Otvorte ponuku pre potvrdený model.'
+        ? mark.badge ? 'Ktorý model máte? Skontrolujte posledné písmená na štítku.' : 'Otvorte ponuku pre potvrdený model.'
         : 'Produkty pre potvrdené označenie';
       if (mark.brand === 'HP' && (!printer || /e$/i.test(mark.name)))
         status.textContent += ' Pri aktívnom HP+ použite originálne náplne HP.';
@@ -239,13 +243,16 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
               .join(' · ');
         products.append(link);
       }
-      action(products, 'Poradiť sa s AI Tomášom', () => {
+      if (!mark.badge) action(products, 'Poradiť sa s AI Tomášom', () => {
         if (!askTomas(mark))
           message('Poradcu sa teraz nepodarilo otvoriť. Ponuku môžete otvoriť priamo vyššie.');
       });
       products.scrollIntoView({ block: 'nearest' });
     } catch {
-      if (!signal.aborted) message('Aktuálnu ponuku sa nepodarilo overiť. Vyberte označenie znova.');
+      if (!signal.aborted) {
+        if (!b) { fallback.hidden = acquire.hidden = false; }
+        message('Aktuálnu ponuku sa nepodarilo overiť. Skúste to znova.');
+      }
     }
   }
   send.addEventListener('click', async () => {
@@ -270,6 +277,12 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
       const data: PhotoResult = await res.json();
       if (task.signal.aborted) return;
       message(instructions[data.reason]);
+      if (data.reason === 'clear' && data.choices.length === 1 && data.choices[0].badge) {
+        reset.textContent = 'Začať odznova';
+        clearTimeout(timer);
+        await select(data.choices[0]);
+        return;
+      }
       for (const mark of data.choices)
         action(choices, markDescription({ ...mark, refs: [] }), (b) => {
           void select(mark, b);

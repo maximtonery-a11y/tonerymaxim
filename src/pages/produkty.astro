@@ -18,7 +18,8 @@ import PhotoSearchFallback from "../components/PhotoSearchFallback.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 import { breadcrumbJsonLd } from "../lib/seo";
 import { explicitlyRequestsSpecialChipVariant, filterProducts, getProductsCache, isSpecialChipVariantProduct, normalize } from "../lib/tm-products-cache";
-import { printerEntities } from "../lib/seo-catalog";
+import { printedPrinter } from "../lib/printer-badges";
+import { printerEntities, type PrinterEntity } from "../lib/seo-catalog";
 
 const rawQuery = String(Astro.url.searchParams.get("s") || Astro.url.searchParams.get("search") || Astro.url.searchParams.get("q") || "").trim();
 const requestedCategory = String(Astro.url.searchParams.get("category") || "").trim();
@@ -51,6 +52,7 @@ const canonicalPath = !hasFilters && initialPage > 1 ? `/produkty?page=${initial
 const printerSelection = clean("printer");
 const redirectCandidate = printerSelection || query;
 const mayRedirectPrinter = Boolean(printerSelection) || Boolean(query && !requestedCategory && !clean("brand") && !clean("type") && !clean("color") && !clean("stock"));
+let modelChoices: PrinterEntity[] = [];
 let okiChoices: { slug: string; name: string }[] = [];
 if (redirectCandidate && mayRedirectPrinter) {
   try {
@@ -60,9 +62,14 @@ if (redirectCandidate && mayRedirectPrinter) {
     let exactPrinter = entities.find((entity) =>
       okiModelIdentity(normalize(entity.name)).replace(/[^a-z0-9]+/g, "") === wanted
     );
+    if (!exactPrinter) {
+      const panel = printedPrinter(cache.products, redirectCandidate);
+      if (panel?.common) exactPrinter = panel.common;
+      else if (panel) modelChoices = panel.variants;
+    }
     // Znesie aj marketingový názov navyše (napr. „Canon i-SENSYS MF655Cdw“ vs. „Canon MF655Cdw“),
     // ale presmeruje iba pri jednej jednoznačnej zhode.
-    if (!exactPrinter) {
+    if (!exactPrinter && !modelChoices.length) {
       const tokens = okiModelIdentity(normalize(redirectCandidate)).split(/[^a-z0-9]+/).filter((token) => token.length >= 2);
       if (tokens.some((token) => /\d/.test(token))) {
         const candidates = entities.filter((entity) => {
@@ -216,6 +223,10 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
         <section class="catalog-content">
           <div class="wrap catalog-layout">
             <div class="catalog-main">
+              {modelChoices.length > 1 && <nav aria-label="Varianty tlačiarne" class="oki-variants">
+                <strong>Vyberte presný model zo štítku</strong>
+                {modelChoices.map(item => <a href={`/tlaciarne/${item.brand.slug}/${item.slug}`}>{item.name}</a>)}
+              </nav>}
               {okiChoices.length > 1 && <nav aria-label="Varianty tlačiarne OKI" class="oki-variants">
                 <strong>Vyberte presný model</strong>
                 {okiChoices.map(item => <a href={`/tlaciarne/oki/${item.slug}`}>{item.name}</a>)}

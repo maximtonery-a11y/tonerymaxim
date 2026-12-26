@@ -30,13 +30,14 @@ export async function matchCatalogLines(
     const rows: MarkWire[] = await response.json();
     signal.throwIfAborted();
     dictionary = makeMarkIndex(
-      rows.map(([brand, name, kind, color, refs]) => ({
+      rows.map(([brand, name, kind, color, refs, badge]) => ({
         id: markId(brand, name, kind, color),
         brand,
         name,
         kind,
         color,
         refs,
+        badge,
       })),
     );
   }
@@ -75,6 +76,11 @@ export async function matchCatalogLines(
       }
       if (!marks.includes(extra)) marks.push(extra);
     }
+  }
+  if (marks.length === 1 && marks[0].badge && !listed.size &&
+      !lines.some(line => line.confidence >= 85 && printedMarks([line], blocked).some(k => marks[0].refs.includes(k)))) {
+    // Low confidence still requires an explicit customer confirmation.
+    return [{ ...marks[0], badge: false }];
   }
   if (direct && !listed.size && marks.every((mark) => mark.refs.includes(direct))) return [];
   return marks;

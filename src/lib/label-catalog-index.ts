@@ -1,3 +1,4 @@
+import { printerBadges } from './printer-badges.ts';
 import { storefrontStockText } from './product-availability.ts';
 import { productMaterial } from './product-alternatives.ts';
 import { productOemIdentityValue, productPrinterValues } from './catalog-query.ts';
@@ -84,5 +85,14 @@ export async function buildLabelCatalog(products: TmProduct[]) {
     });
   }
   for (const group of groups.values()) preferCompatibleOffers(group.offers);
+  for (const [ref, badge] of printerBadges(products).names) {
+    const id = 'P|' + badge.name;
+    if (groups.has(id)) continue;
+    const pages = badge.common ? [badge.common] : badge.variants;
+    groups.set(id, {
+      mark: { id, brand: pages[0].brand.name, name: badge.name, kind: 'Tlačiareň', color: '', refs: [ref], badge: true },
+      offers: pages.map(p => ({ title: p.name, url: '/tlaciarne/' + p.brand.slug + '/' + p.slug })),
+    });
+  }
   return groups;
 }

@@ -1,4 +1,4 @@
-import { focusScore, hasLabelStrokes, sameLabelScene, saveLabelFrame, type CapturedLabelFrame, type LabelExposure } from '../lib/label-camera-frame';
+import { playCameraStream, focusScore, hasLabelStrokes, sameLabelScene, saveLabelFrame, type CapturedLabelFrame, type LabelExposure } from '../lib/label-camera-frame';
 import { barcodeGuidance } from '../lib/label-reference';
 import type { locateLabelRows } from '../lib/label-photo';
 import type { LabelMatch, LabelSuggestions } from './label-live-analysis';
@@ -34,7 +34,7 @@ async function playPreview(video: HTMLVideoElement, signal: AbortSignal, remaini
   signal.addEventListener('abort', cancel, { once: true });
   try {
     await Promise.race([
-      video.play(),
+      playCameraStream(video, waiting.signal),
       pause(waiting.signal, Math.min(5000, remaining)).then(() => {
         throw new Error('camera-preview-timeout');
       }),
