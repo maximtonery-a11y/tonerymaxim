@@ -1,3 +1,4 @@
+import { requestOrderAttribution } from "../../lib/order-attribution";
 import { checkoutCartExit } from "../../lib/cart-exit-assignment";
 import { redeemableLoyaltyDiscount } from "../../lib/checkout-vat";
 import type { APIRoute } from "astro";
@@ -265,6 +266,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
     }
 
     const pendingSource = {
+      attribution: requestOrderAttribution(request, body?.attribution),
       orderNumber,
       paymentId: String(paymentData.id),
       paymentState: "CREATED",

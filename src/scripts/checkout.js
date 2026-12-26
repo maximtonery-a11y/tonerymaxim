@@ -1,3 +1,4 @@
+import { checkoutAttribution } from "./order-attribution-client.ts";
 import { previewAttributes } from "./product-previews.js";
 import { orderBenefits } from "./order-benefits.js";
 import { purchaseBar } from "./mobile-purchase-bar.js";
@@ -1809,7 +1810,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
           "Content-Type": "application/json",
           "X-TM-Idempotency-Key": orderPreview.requestId,
         },
-        body: JSON.stringify(orderPreview),
+        body: JSON.stringify({ ...orderPreview, attribution: checkoutAttribution() }),
       };
       if (isGoPayRecovery) {
         requestOptions.body = JSON.stringify({ ...orderPreview, paymentId: alreadySubmitted.paymentId });

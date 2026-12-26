@@ -1,3 +1,4 @@
+import { attributionMeta, type OrderAttribution } from "./order-attribution";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { TM_CACHE_ROOT } from './runtime-paths';
@@ -36,6 +37,7 @@ export type NormalizedCartItem = {
 };
 
 export type CheckoutOrderSource = {
+  attribution?: OrderAttribution;
   orderNumber: string;
   paymentId?: string;
   paymentState?: string;
@@ -411,6 +413,7 @@ function orderMeta(source: CheckoutOrderSource, paymentId: string, isCompany: bo
   const meta = [
     { key: "source", value: "tonerymaxim" },
     { key: "sales_channel", value: "tonerymaxim" },
+    ...attributionMeta(source.attribution),
     { key: "created_via", value: source.paymentCode === "gopay" ? "tonerymaxim_astro_gopay" : "tonerymaxim_astro_checkout" },
     { key: "tm_order_number", value: source.orderNumber || "" },
     { key: "gopay_payment_id", value: paymentId },
