@@ -49,6 +49,7 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
   <h2 id="alternativy-title">Porovnajte možnosti{product.color && ' · ' + product.color}</h2>
   <p class="comparison-current">Prezeráte si <strong>{product.name}</strong> · {euro.format(product.price)} s DPH{baseline.pages ? ' · ' + number.format(baseline.pages) + ' strán' : baseline.capacity ? ' · ' + baseline.capacity : ''}</p>
   <div class="comparison-grid" id="tm-comparisons" data-pack={pack ? 'yes' : undefined} style={'--cols:' + Math.min(rows.length, 5)}>
+    {/* Keep the viewed offer eligible for Google snippets. Prices and stock of other products are visible to shoppers but must not be attributed to this canonical product. */}
     {rows.map(({variant, delta, partial, difference, unitSaving, basis}, index) => {
       const item = variant.product;
       const preview = item.image && smallProductPhoto(item.image);
@@ -71,10 +72,10 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
           <div><small>{active ? 'Práve prezeráte' : typeNames[item.product_type_key]}</small>
             <h3>{active ? item.name : <a data-compare-link href={url}>{item.name}</a>}</h3></div>
         </div>
-        <div class="comparison-price"><strong>{euro.format(item.price)}</strong> s DPH
+        <div class="comparison-price" data-nosnippet={active ? undefined : ''}><strong>{euro.format(item.price)}</strong> s DPH
           <span data-best></span>
         </div>
-        <div class="comparison-delta" data-confirmed hidden={partial}>
+        <div class="comparison-delta" data-confirmed data-nosnippet={active ? undefined : ''} hidden={partial}>
           <b class:list={{saving: delta !== null && delta < 0}}>{active ? 'Prezeraný produkt' : priceText + (delta ? ' za kus' : '')}</b>
           {unitText && <span class:list={{saving: unitSaving! > 0}}>{unitText}</span>}
         </div>
@@ -82,11 +83,11 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
         <dl class="comparison-facts">
           {variant.pages && <div><dt>Výťažnosť</dt><dd>{number.format(variant.pages)} strán</dd></div>}
           {variant.capacity && (!variant.pages || variant.ml) && <div><dt>Kapacita</dt><dd>{variant.capacity}</dd></div>}
-          {unit && <div><dt>{variant.pages ? 'Za 1 000 strán' : 'Za 1 ml'}</dt><dd>{unit < .01 ? '< 0,01 €' : euro.format(unit)}</dd></div>}
+          {unit && <div data-nosnippet={active ? undefined : ''}><dt>{variant.pages ? 'Za 1 000 strán' : 'Za 1 ml'}</dt><dd>{unit < .01 ? '< 0,01 €' : euro.format(unit)}</dd></div>}
           {chip && <div><dt>Čip</dt><dd>{chip.label}</dd></div>}
         </dl>
         <div class="comparison-change">{difference !== 0 && <span>{change} · {difference > 0 ? '+' : '−'}{number.format(Math.abs(difference))} {basis === 'pages' ? 'strán' : 'ml'}</span>}</div>
-        <div class="comparison-stock">
+        <div class="comparison-stock" data-nosnippet={active ? undefined : ''}>
           <b class:list={{saving:isAvailableNow(item)}}>{storefrontStockText(item)}{!isAvailableNow(item) && ' · 3–10 pracovných dní'}</b>
           <span>{item.price >= 29 ? 'Doprava zdarma pri 1 ks¹' : 'Doprava od 2,90 €'}</span>
         </div>
@@ -110,11 +111,11 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
         <span>{v.product.name}</span>
         {key === 'special' && <small>{chipVariant(v.product)?.note}</small>}
         {key === 'maintenance' && <small>{maintenanceNotes[v.kind]}</small>}
-        <strong>{euro.format(v.product.price)} s DPH · {storefrontStockText(v.product)}</strong>
+        <strong><span data-nosnippet>{euro.format(v.product.price)} s DPH · {storefrontStockText(v.product)}</span></strong>
       </a>)}
       {withPaper && paper && <div data-related-id={paper.id}>
         <a href={detailUrl(paper)}>{paper.name}</a>
-        <strong>{euro.format(paper.price)} s DPH · {storefrontStockText(paper)}</strong>
+        <strong><span data-nosnippet>{euro.format(paper.price)} s DPH · {storefrontStockText(paper)}</span></strong>
         <button type="button" data-buy={cartData(paper)}>Pridať papier do košíka</button>
       </div>}
     </div>
