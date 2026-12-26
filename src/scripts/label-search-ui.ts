@@ -416,7 +416,21 @@ function setup(root: HTMLElement) {
     }
   }
 
-  liveStart.addEventListener('click', () => void startCamera());
+  const advisor = root.querySelector<HTMLElement>('[data-photo-advisor]');
+  let clearPhoto = () => {};
+  if (advisor) {
+    void import('./photo-advisor').then(({setupPhotoAdvisor}) => {
+      clearPhoto = setupPhotoAdvisor(advisor, () => {
+        reset();
+        hideCrop();
+        lastFile = undefined;
+        results.replaceChildren();
+        status.textContent = '';
+        field.value = '';
+      }, file => { void scan(file); status.scrollIntoView({block:'center'}); });
+    }).catch(() => { advisor.hidden = true; });
+  }
+  liveStart.addEventListener('click', () => { clearPhoto(); void startCamera(); });
   stop.addEventListener('click', () => {
     const wasLive = scanningLive;
     reset();
@@ -429,11 +443,12 @@ function setup(root: HTMLElement) {
   for (const input of inputs) input.addEventListener('change', () => {
     const file = input.files?.[0];
     input.value = '';
-    if (file) void scan(file);
+    if (file) { clearPhoto(); void scan(file); }
   });
   manual.addEventListener('submit', async event => {
     event.preventDefault();
     lastFile = undefined;
+    clearPhoto();
     const submitted = field.value;
     const task = begin('Overujem označenie…', 18_000);
     try {
@@ -468,7 +483,7 @@ function setup(root: HTMLElement) {
     const fromShop = document.referrer && new URL(document.referrer).origin === location.origin;
     const scanLink = location.hash === '#skenovat' && (matchMedia('(pointer: coarse)').matches || fromShop);
     const retryUntil = typeof tmResumeCamera === 'number' ? tmResumeCamera : undefined;
-    if (retryUntil || installed || scanLink) {
+    if (retryUntil || (!advisor && (installed || scanLink))) {
       if (retryUntil) history.replaceState(state, '');
       function startWhenVisible() {
         if (document.hidden) return;

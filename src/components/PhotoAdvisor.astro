@@ -1,0 +1,40 @@
+<div class="photo-advisor" data-photo-advisor hidden>
+  <h2>Hľadať s AI Tomášom</h2>
+  <p>Odfoťte tlačiareň, náplň alebo krabicu. Môžete vybrať aj snímku obrazovky. Skontrolujte, či vidno celý kód vrátane posledných písmen.</p>
+  <div class="actions" data-acquire>
+    <button type="button" class="main" data-camera>Odfotiť s Tomášom</button>
+    <label>Vybrať obrázok<input data-file type="file" accept="image/*" /></label>
+  </div>
+  <video data-view hidden autoplay muted playsinline aria-label="Náhľad fotoaparátu"></video>
+  <img data-preview hidden alt="Skontrolujte fotku pred odoslaním" />
+  <div class="actions">
+    <button type="button" hidden data-snap class="main">Zachytiť záber</button>
+    <button type="button" hidden data-send class="main" aria-describedby="photo-notice">Odoslať fotku na rozpoznanie</button>
+    <button type="button" hidden data-local>Prečítať iba v zariadení</button>
+    <button type="button" hidden data-reset>Zrušiť</button>
+  </div>
+  <small id="photo-notice">Až po potvrdení odošleme zobrazenú fotku cez náš server do OpenAI. Fotku na serveri e-shopu neukladáme. Zakryte osobné údaje, sériové čísla a heslá. <a href="/ochrana-osobnych-udajov#fotografia">Viac o súkromí</a></small>
+  <p role="status" tabindex="-1" data-message></p>
+  <div data-choices></div>
+  <div data-products></div>
+</div>
+<style>
+  .photo-advisor { margin:1.2rem 0; padding:clamp(.85rem,3vw,1.3rem); border:1px solid #c1d9ed; border-radius:14px; background:#f0f7fc; color:#102e4b; overflow-wrap:anywhere; }
+  h2 { font-size:1.25rem; margin:0 0 .45rem; }
+  p { line-height:1.5; margin:.4rem 0 .8rem; }
+  [data-message] { margin:.8rem 0 0; font-weight:600; }
+  [data-message]:empty, [hidden] {display:none!important}
+  video,img { display:block; width:100%; max-height:44vh; background:#fff; object-fit:contain; border-radius:10px; margin-bottom:.65rem; }
+  .actions {display:flex;flex-wrap:wrap;gap:.45rem}
+  button,label,.photo-advisor :global(button),[data-products] :global(a) {box-sizing:border-box;display:block;padding:.68rem .85rem;min-height:46px;border:1px solid #abc8de;border-radius:10px;background:white;color:#113e68;font:inherit;font-weight:600;cursor:pointer;line-height:1.36;white-space:normal;}
+  button.main { background:#0b3154; color:white; border-color:#0b3154; }
+  label {position:relative;overflow:hidden;text-align:center}
+  input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  label:focus-within,.photo-advisor :global(button:focus-visible) {outline:3px solid #1877b1;outline-offset:2px}
+  small {display:block;line-height:1.48;color:#385572;margin-top:.7rem;}
+  [data-choices] :global(button),[data-products] :global(a),[data-products] :global(button) {margin-top:.55rem;width:100%;text-align:left}
+  [data-choices] :global([aria-pressed=true]) {border-color:#0b3154;background:#ddedfa;}
+  [data-products] :global(a) {text-decoration:underline;text-underline-offset:3px}
+  [data-products] :global(button) {background:#0b3154;color:white}
+  @media(max-width:520px){.actions > * {width:100%}}
+</style>

@@ -1,6 +1,6 @@
 import { visibleLabelLines, type LabelLine } from './label-search.ts';
 
-// Only public dictionary keys cross the network. Image text is matched on the device.
+// Local OCR matches on the device. Only confirmed dictionary keys go to the offers endpoint.
 export type CatalogMark = {
   id: string;
   brand: string;
