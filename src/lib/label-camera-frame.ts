@@ -2,6 +2,32 @@ import { drawLabelLine } from './label-image.ts';
 import type { PixelBox } from './label-photo';
 import type { LabelCandidate } from './label-search';
 
+// WebKit can interrupt play() while binding a live stream to a new video.
+// Retry playback once on that same stream, inside the caller's existing deadline.
+export async function playCameraStream(video: HTMLVideoElement, signal: AbortSignal) {
+  const stream = video.srcObject;
+  const attached = () => !signal.aborted && stream && video.srcObject === stream &&
+    'active' in stream && stream.active;
+  const transient = (e: unknown) => e instanceof DOMException &&
+    ['AbortError', 'InvalidStateError', 'NotSupportedError'].includes(e.name);
+  signal.throwIfAborted();
+  try {
+    await video.play();
+  } catch (error) {
+    if (!transient(error) || !attached()) throw error;
+    await new Promise(resolve => setTimeout(resolve, 80));
+    if (!attached()) throw error;
+    video.srcObject = null;
+    video.srcObject = stream;
+    try {
+      await video.play();
+    } catch (retryError) {
+      if (!transient(retryError) || !attached()) throw retryError;
+      throw new Error('camera-preview-timeout');
+    }
+  }
+}
+
 export type FramePass = {
   mode: 'scene' | 'guide' | 'context' | 'band' | 'line';
   angle?: number;

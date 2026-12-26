@@ -74,7 +74,10 @@ function installVideoFixture() {
       sessionStorage.setItem('testStalledPreviews', String(remaining - 1));
       return new Promise(() => {});
     }
-    return play.apply(this, args);
+    return play.apply(this, args).catch(error => {
+      if (this.matches('#live-camera video')) (fixture.playErrors ??= []).push(error.name);
+      throw error;
+    });
   };
   let source;
   async function makeCameraSource() {
@@ -320,7 +323,7 @@ export async function verifyLiveCamera(page, origin, nativeCamera) {
   } catch (error) {
     const diagnostic = await page.evaluate(() => ({
       status: document.querySelector('#label-status')?.textContent,
-      mode: window.labelCameraTest?.mode, calls: window.labelCameraTest?.calls.length, tracks: window.labelCameraTest?.tracks.map(t => t.readyState),
+      playErrors: window.labelCameraTest?.playErrors, mode: window.labelCameraTest?.mode, calls: window.labelCameraTest?.calls.length, tracks: window.labelCameraTest?.tracks.map(t => t.readyState),
       selectedRow: document.querySelector('[data-live-guide]')?.style.top,
       scene: sessionStorage.getItem('testCameraScene'),
       engine: sessionStorage.getItem('testSceneFailure'), offscreen: typeof OffscreenCanvas, nativeText: typeof TextDetector,

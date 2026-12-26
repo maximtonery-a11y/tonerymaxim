@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib';
 import { unpackLabelModel } from '../src/lib/label-model-response.ts';
 import assert from 'node:assert/strict';
 import { confirmsBrotherColourBadge, corroboratedBrotherBadge, drumNeedsSuffix, exactLabelOffers, hpOrderCode, isShorterReading, labelCandidates, liveLabelOptions, candidateText, liveLabelCandidate, printedTonerCodes, selectedLabelCandidates } from '../src/lib/label-search.ts';
-import { createLiveConsensus, focusScore, hasLabelStrokes, sameLabelScene } from '../src/lib/label-camera-frame.ts';
+import { playCameraStream, createLiveConsensus, focusScore, hasLabelStrokes, sameLabelScene } from '../src/lib/label-camera-frame.ts';
 import { isolateLightPrint } from '../src/lib/label-photo.ts';
 
 const read = (text: string, confidence = 96) => labelCandidates(text.split('\n').map(text => ({ text, confidence })));
@@ -399,4 +399,27 @@ test('uncertain readings use the supplied catalog, including new prefixes, priva
   assert.deepEqual(find('Toner Cartridge 88% Ready'), []);
   assert.deepEqual(find('ZZ998877'), []);
   assert.deepEqual(suggestedMarks(index,['RX8I24'],[],undefined,new Set(['RX8124'])), []);
+});
+
+test('preview resumes once on the same live stream, never on denial, cancellation or release', async () => {
+  for (const mode of ['resume', 'denied', 'cancel', 'released', 'repeat']) {
+    const controller = new AbortController();
+    const stream = { active: true };
+    let calls = 0;
+    const player = {
+      srcObject: stream,
+      async play() {
+        calls++;
+        if (mode === 'denied') throw new DOMException('denied', 'NotAllowedError');
+        if (mode === 'cancel') queueMicrotask(() => controller.abort());
+        if (mode === 'released') stream.active = false;
+        if (calls === 1 || mode === 'repeat') throw new DOMException('interrupted', 'AbortError');
+      },
+    };
+    const started = playCameraStream(player as unknown as HTMLVideoElement, controller.signal);
+    if (mode === 'resume') await started;
+    else await assert.rejects(started, mode === 'repeat' ? /camera-preview-timeout/ : /denied|interrupted/);
+    assert.equal(calls, ['resume', 'repeat'].includes(mode) ? 2 : 1);
+    assert.equal(player.srcObject, stream);
+  }
 });
