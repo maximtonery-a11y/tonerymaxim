@@ -25,12 +25,9 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
       <section aria-labelledby="label-heading">
         <h1 id="label-heading">Nájdite náplň fotoaparátom</h1>
         <p data-product-check hidden>Overujete produkt <strong></strong>. Odfotografujte štítok tlačiarne alebo pôvodnej náplne. Ak vo výsledkoch tento produkt nenájdete, <a>požiadajte nás o overenie</a>.</p>
-        {withPhotoAI && <PhotoAdvisor />}
-        {withPhotoAI && <h2>Čítanie iba v zariadení</h2>}
-        {!withPhotoAI && <p>Namierte na model tlačiarne alebo kód tonera, atramentovej náplne či valca. Po rozpoznaní vám zobrazíme našu ponuku.</p>}
         <div class="capture" data-photo-controls hidden>
-          <button type="button" class="primary" data-live-start aria-controls="live-camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5"/></svg>
-            {withPhotoAI ? "Skenovať bez odoslania" : "Spustiť fotoaparát"}
+          <button type="button" class="primary" data-live-start aria-controls="live-camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4M3 12h18" stroke-linecap="round"/></svg>
+            {withPhotoAI ? "Skenovať štítok" : "Spustiť fotoaparát"}
           </button>
           <label><span class="gallery-desktop">Vybrať fotku z počítača</span><span class="gallery-mobile">Vybrať fotku z galérie</span><input type="file" accept="image/*" data-gallery /></label>
         </div>
@@ -44,13 +41,7 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
           </div>
           <div class="live-feedback" data-live-feedback></div>
         </dialog>
-        <p class="privacy">Pri tomto spôsobe čítania obraz zostáva vo vašom zariadení. V katalógu hľadáme iba prečítané označenie.</p>
-        <button type="button" class="secondary install-scanner" data-install-scanner hidden>Pridať skener na plochu</button>
-        <details class="install-help" data-iphone-install hidden>
-          <summary>Ako pridať skener na plochu iPhonu?</summary>
-          <p>V Safari ťuknite na Zdieľať (štvorec so šípkou nahor), vyberte Pridať na plochu a potvrďte Pridať.</p>
-        </details>
-        <p data-install-error role="status" hidden>Uloženie sa nepodarilo. Skener môžete použiť priamo tu.</p>
+        <p class="privacy">Namierte fotoaparát na model tlačiarne alebo kód náplne. Pri skenovaní zostáva obraz vo vašom zariadení.</p>
         <div data-page-feedback>
           <p id="label-status" tabindex="-1" role="status" aria-live="polite"></p>
           <button class="secondary" type="button" data-stop hidden>Zrušiť čítanie</button>
@@ -74,11 +65,18 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
           </div>
         </div>
 
+        {withPhotoAI && <PhotoAdvisor />}
         <form class="manual" method="get" action="/produkty">
           <label for="label-code">Zadať alebo opraviť označenie</label>
           <div><input id="label-code" type="search" name="s" placeholder="Napr. CE285A alebo HP P1102w" maxlength="64" required />
           <button class="secondary" type="submit">Vyhľadať</button></div>
         </form>
+        <button type="button" class="secondary install-scanner" data-install-scanner hidden>Pridať skener na plochu</button>
+        <details class="install-help" data-iphone-install hidden>
+          <summary>Ako pridať skener na plochu iPhonu?</summary>
+          <p>V Safari ťuknite na Zdieľať (štvorec so šípkou nahor), vyberte Pridať na plochu a potvrďte Pridať.</p>
+        </details>
+        <p data-install-error role="status" hidden>Uloženie sa nepodarilo. Skener môžete použiť priamo tu.</p>
       </section>
     </main>
     <FloatingAdvisor />
@@ -93,7 +91,7 @@ Astro.response.headers.set('Permissions-Policy', permissionsPolicy(Astro.url.pat
   .capture { display:flex; flex-wrap:wrap; gap:.6rem; }
   .capture label,.capture button,.secondary,.matches :global(button),.matches :global(a) { font:inherit; font-weight:600; min-height:46px; border:1px solid #bdd0e3; border-radius:10px; background:white; color:#163b5b; padding:.65rem .9rem; cursor:pointer; touch-action:manipulation; }
   .capture label,.capture button { position:relative; display:inline-flex; gap:.5rem; align-items:center; justify-content:center; overflow:hidden; }
-  .capture .primary { background:#0b3154; color:white; border-color:#0b3154; }
+  .capture .primary { flex-grow:1; background:#0b3154; color:white; border-color:#0b3154; }
   .capture svg { width:21px; height:21px; }
   .capture input { position:absolute; inset:0; height:100%; width:100%; opacity:0; cursor:pointer; }
   .capture label:focus-within,button:focus-visible,input:focus-visible,.matches :global(a:focus-visible) { outline:3px solid #1970af; outline-offset:2px; }

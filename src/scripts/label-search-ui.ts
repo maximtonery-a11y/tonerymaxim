@@ -428,6 +428,9 @@ function setup(root: HTMLElement) {
         status.textContent = '';
         field.value = '';
       }, file => { void scan(file); status.scrollIntoView({block:'center'}); });
+      // The photo preview offers both local reading and OpenAI. Keep the original
+      // file picker available if the optional module fails to load.
+      controls.querySelector('label')!.hidden = true;
     }).catch(() => { advisor.hidden = true; });
   }
   liveStart.addEventListener('click', () => { clearPhoto(); void startCamera(); });
@@ -483,7 +486,7 @@ function setup(root: HTMLElement) {
     const fromShop = document.referrer && new URL(document.referrer).origin === location.origin;
     const scanLink = location.hash === '#skenovat' && (matchMedia('(pointer: coarse)').matches || fromShop);
     const retryUntil = typeof tmResumeCamera === 'number' ? tmResumeCamera : undefined;
-    if (retryUntil || (!advisor && (installed || scanLink))) {
+    if (retryUntil || installed || scanLink) {
       if (retryUntil) history.replaceState(state, '');
       function startWhenVisible() {
         if (document.hidden) return;

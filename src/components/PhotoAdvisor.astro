@@ -1,7 +1,8 @@
 <div class="photo-advisor" data-photo-advisor hidden>
-  <p>Odfoťte tlačiareň, náplň alebo krabicu. Na fotke musí byť vidieť celé označenie. Použiť môžete aj snímku obrazovky.</p>
+  <h2>Vyhľadávanie podľa fotky</h2>
+  <p>Ak skener neprečíta označenie, odfoťte ho celé alebo vyberte fotku či snímku obrazovky.</p>
   <div class="actions" data-acquire>
-    <button type="button" class="main" data-camera><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Otvoriť fotoaparát</button>
+    <button type="button" data-camera><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Odfotiť štítok</button>
     <label>Vybrať fotku<input data-file type="file" accept="image/*" /></label>
   </div>
   <video data-view hidden autoplay muted playsinline aria-label="Náhľad fotoaparátu"></video>
@@ -19,6 +20,7 @@
 </div>
 <style>
   .photo-advisor { margin:1.2rem 0; padding:clamp(.85rem,3vw,1.3rem); border:1px solid #c1d9ed; border-radius:14px; background:#f0f7fc; color:#102e4b; overflow-wrap:anywhere; }
+  h2 { font-size:1.2rem; line-height:1.3; margin:0; }
   svg { vertical-align:middle; margin-right:.45rem; }
   p { line-height:1.5; margin:.4rem 0 .8rem; }
   [data-message] { margin:.8rem 0 0; font-weight:600; }
