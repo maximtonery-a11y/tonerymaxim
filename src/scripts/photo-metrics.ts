@@ -7,9 +7,15 @@ const sent = new Set<Step>();
 
 function allowed() {
   try {
-    const cookies = (window as Window & { ToneryMaximCookies?: { get: () => { analytics: boolean } | null } })
-      .ToneryMaximCookies;
-    return cookies?.get()?.analytics === true && !/(?:^|;\s*)tm_analytics_owner=1(?:;|$)/.test(document.cookie);
+    // The standalone scanner has no footer/CookieConsent component. Require both
+    // existing shop consent records, including after a revocation in another tab.
+    const consent = JSON.parse(localStorage.getItem('tm_cookie_consent_v10') || 'null');
+    return (
+      consent?.necessary === true &&
+      consent.analytics === true &&
+      typeof consent.marketing === 'boolean' &&
+      /(?:^|;\s*)tm_analytics_consent=1(?:;|$)/.test(document.cookie)
+    );
   } catch {
     return false;
   }

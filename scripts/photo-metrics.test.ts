@@ -124,3 +124,53 @@ test('photo stats: Bratislava date, retries, choices, cart and feedback do not i
   await photoReport(1, '2027-04-25', dir, '2027-04-25');
   assert.deepEqual(await readdir(dir), []);
 });
+
+test('standalone scanner reads existing shop consent, resumes once and stops immediately on revocation', async () => {
+  const { trackSearch, followPhoto, metric, forgetSearch } = await import('../src/scripts/photo-metrics.ts');
+  const sent: { id: string; method: string; step: string }[] = [];
+  const storage = new Map<string, string>();
+  const doc = { cookie: '' };
+  const globals = {
+    location: new URL('https://www.tonerymaxim.sk/hladat-fotkou'),
+    document: doc,
+    sessionStorage: {
+      getItem: (k: string) => storage.get(k),
+      setItem: (k: string, v: string) => storage.set(k, v),
+      removeItem: (k: string) => storage.delete(k),
+    },
+    localStorage: {
+      getItem: (k: string) =>
+        k === 'tm_cookie_consent_v10' ? '{"necessary":true,"analytics":true,"marketing":false}' : null,
+    },
+    fetch: async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response(null, { status: 204 });
+    },
+  };
+  const old: Record<string, PropertyDescriptor> = Object.getOwnPropertyDescriptors(globalThis);
+  try {
+    for (const [key, value] of Object.entries(globals))
+      Object.defineProperty(globalThis, key, { configurable: true, value });
+    trackSearch('scan');
+    assert.equal(sent.length, 0);
+    doc.cookie = 'other=1; tm_analytics_consent=1';
+    trackSearch('scan');
+    followPhoto(location.href);
+    trackSearch('scan', true);
+    metric('offers');
+    metric('offers');
+    doc.cookie = '';
+    metric('yes');
+    assert.deepEqual(
+      sent.map((e) => e.step),
+      ['start', 'offers'],
+    );
+    assert.equal(sent[0].id, sent[1].id);
+  } finally {
+    forgetSearch();
+    for (const key of Object.keys(globals)) {
+      if (old[key]) Object.defineProperty(globalThis, key, old[key]);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});
