@@ -20,7 +20,7 @@ export function planHistoricalAttribution(orders:HistoricalWooOrder[],rows:Histo
     if(orderCounts.get(id)!==1||found.length!==1){counts.ambiguous++;continue;}
     const r=found[0], ordered=dateKey(o.date_created);
     if(!/^\d{8}$/.test(ordered)||ordered!==r.date||r.ecommercePurchases!==1){counts.ambiguous++;continue;}
-    if(!usable(r.sessionSource)||!usable(r.sessionMedium)||/^(direct|unassigned)$/i.test(r.sessionDefaultChannelGroup)||/gopay|paypal|stripe|bankid|trustpay|coloriq\.store|tonerymaxim\.(sk|info)/i.test(r.sessionSource)){counts.unknown++;continue;}
+    if(!usable(r.sessionSource)||!usable(r.sessionMedium)||/^(direct|unassigned)$/i.test(r.sessionDefaultChannelGroup)||/gopay|paypal|stripe|bankid|trustpay|tagassistant\.google\.com|coloriq\.store|tonerymaxim\.(sk|info)/i.test(r.sessionSource)){counts.unknown++;continue;}
     const url=new URL('https://www.tonerymaxim.sk/');
     url.searchParams.set('utm_source',r.sessionSource);url.searchParams.set('utm_medium',r.sessionMedium);
     if(usable(r.sessionCampaignName||''))url.searchParams.set('utm_campaign',r.sessionCampaignName!);

@@ -21,7 +21,7 @@ export type AttributionTouch = {
 };
 export type OrderAttribution = { version: 1; first?: AttributionTouch; last?: AttributionTouch; lastNonDirect?: AttributionTouch; status: 'observed'|'unavailable'|'no_consent' };
 const own = (h: string) => /(^|\.)tonerymaxim\.(sk|info)$/.test(h) || /(^|\.)coloriq\.store$/.test(h);
-const ignored = (h: string) => own(h) || /(^|\.)(gopay\.(com|cz|sk)|gopayments\.com|paypal\.com|stripe\.com|3dsecure\.sk|trustpay\.eu|bankid\.cz|accounts\.google\.com)$/.test(h);
+const ignored = (h: string) => own(h) || /(^|\.)(gopay\.(com|cz|sk)|gopayments\.com|paypal\.com|stripe\.com|3dsecure\.sk|trustpay\.eu|bankid\.cz|accounts\.google\.com|tagassistant\.google\.com)$/.test(h);
 const hostMatch = (h: string, root: string) => h===root || h.endsWith('.'+root);
 const searchHost = (h: string) => /^(?:www\.|m\.)?google\.(?:com|sk|cz|de|at|hu|pl|co\.uk|fr|it|es|com\.au)$/.test(h) ? 'google'
   : ['bing.com','search.yahoo.com','duckduckgo.com','seznam.cz','search.brave.com','ecosia.org','yandex.com','kagi.com','qwant.com','startpage.com'].find(x=>hostMatch(h,x)) || '';

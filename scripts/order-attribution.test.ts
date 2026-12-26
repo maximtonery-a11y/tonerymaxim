@@ -39,7 +39,7 @@ test('first and last non-direct touch stay through internal navigation, direct r
  const b=updateAttribution(a,captureTouch(base+'/produkt/x','https://chatgpt.com/',now+5000),now+5000);
  const c=updateAttribution(b,captureTouch(base+'/','',now+10000),now+10000);
  assert.equal(c.first?.channel,'google_ads');assert.equal(c.last?.channel,'direct_unknown');assert.equal(c.lastNonDirect?.channel,'ai');
- for(const ref of ['https://www.tonerymaxim.sk/produkt/x','https://gate.gopay.com/','https://accounts.google.com/']){
+ for(const ref of ['https://www.tonerymaxim.sk/produkt/x','https://gate.gopay.com/','https://accounts.google.com/','https://tagassistant.google.com/']){
   assert.equal(get('',ref),undefined);
  }
  assert.equal(captureTouch(base+'/platba-dokoncena?id=secret','https://gate.gopay.com/',now),undefined);
@@ -71,8 +71,8 @@ import {planHistoricalAttribution} from '../src/lib/order-attribution-history.ts
 test('history matches only unique exact transaction with same day and no prior source; direct/payment and duplicates are not guessed',()=>{
  const order=(id:number,n:string,meta:any[]=[])=>({id,date_created:'2026-12-26T14:00:00',meta_data:[{key:'tm_order_number',value:n},...meta]});
  const row=(id:string,source='google',medium='cpc',group='Paid Search')=>({transactionId:id,date:'20261226',sessionSource:source,sessionMedium:medium,sessionDefaultChannelGroup:group,ecommercePurchases:1});
- const x=planHistoricalAttribution([order(1,'300123'),order(2,'300124',[{key:'_wc_order_attribution_utm_source',value:'bing'}]),order(3,'300125'),order(4,'300126'),order(5,'300127'),order(6,'300128')],[row('300123'),row('300124'),row('300125'),row('300125','bing','organic'),row('300126','(direct)','(none)','Direct'),row('300127','gopay.com','referral','Referral'),{...row('300128'),date:'20261225'}]);
- assert.deepEqual(x.counts,{total:6,existing:1,missing:0,ambiguous:2,unknown:2,matched:1});
+ const x=planHistoricalAttribution([order(1,'300123'),order(2,'300124',[{key:'_wc_order_attribution_utm_source',value:'bing'}]),order(3,'300125'),order(4,'300126'),order(5,'300127'),order(6,'300128'),order(7,'300129')],[row('300123'),row('300124'),row('300125'),row('300125','bing','organic'),row('300126','(direct)','(none)','Direct'),row('300127','gopay.com','referral','Referral'),{...row('300128'),date:'20261225'},row('300129','tagassistant.google.com','referral','Referral')]);
+ assert.deepEqual(x.counts,{total:7,existing:1,missing:0,ambiguous:2,unknown:3,matched:1});
  assert.equal(x.plans[0].id,1);const m=Object.fromEntries(x.plans[0].meta_data.map(m=>[m.key,m.value]));
  assert.equal(m._tm_attribution_channel,'google_search_ads');assert.equal(m._tm_attribution_method,'historical_ga4_session');assert.equal(m._tm_attribution_first,undefined);
 });
