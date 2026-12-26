@@ -335,6 +335,9 @@ const initialProductJson = JSON.stringify(interactiveProduct)
 
     <script>
       import "../../scripts/product-detail.js";
+      try {
+        if (sessionStorage.getItem('tm_photo_next')) void import('../../scripts/photo-metrics').then(m=>m.photoArrival()).catch(()=>{});
+      } catch { /* session storage disabled */ }
     </script>
   </body>
 </html>
