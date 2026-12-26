@@ -840,7 +840,7 @@ export const GET: APIRoute = async ({ url }) => {
       ? findPrinterSuggestions(index.printers, query)
       : [];
 
-    if (printerItems.length > 1 && !exactProducts.size && !exactPrinterProducts.size && /\d{3}/.test(q)) {
+    if (printerItems.length > 1 && !exactPrinterProducts.size && /[a-z][-a-z]*\d{3}/i.test(q)) {
       const common = printedPrinter(cache.products, q)?.common;
       if (common) {
         printerItems.unshift({title:common.name, subtitle:"Tlačiareň · zobraziť kompatibilné produkty",
