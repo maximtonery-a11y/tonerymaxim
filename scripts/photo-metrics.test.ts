@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { receiveMetric } from '../src/pages/api/photo-metrics.ts';
-import { dayKey, photoReport, record, type Step, type Method } from '../src/lib/photo-metrics.ts';
+import { dayKey, photoReport, record } from '../src/lib/photo-metrics.ts';
 
 test('photo stats: require consent twice, ignore owners and crawlers, reject extra fields and store only encrypted events', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'tm-photo-'));
@@ -28,7 +28,7 @@ test('photo stats: require consent twice, ignore owners and crawlers, reject ext
       }),
       dir,
     );
-  const event = { id, step: 'start', method: 'scan' };
+  const event = { id, step: 'start' };
   for (const headers of [
     { cookie: '' },
     { 'x-tm-analytics-consent': '0' },
@@ -60,63 +60,35 @@ test('photo stats: require consent twice, ignore owners and crawlers, reject ext
   const data = await readFile(join(dir, dayKey() + '.jsonl'), 'utf8');
   assert(!data.includes(id) && !data.includes('Mozilla') && !data.includes('start'));
   const r = await photoReport(1, dayKey(), dir);
-  assert.equal(r.total.searches, 2);
-  assert.equal(r.total.browsers, 1);
+  assert.equal(r.searches, 2);
+  assert.equal(r.browsers, 1);
   assert(!JSON.stringify(r).includes(id));
 });
-test('photo stats: Bratislava date, retries, choices, cart and feedback do not inflate successful searches', async (t) => {
+test('only actual offers count once across retries, midnight and repeated visits', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'tm-photo-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const time = Date.parse('2026-12-24T22:59:55Z'),
     visitor = randomUUID();
-  const attempt = async (method: Method, steps: Step[], who = visitor) => {
-    const id = randomUUID();
-    for (const step of steps)
-      await record(
-        {
-          id,
-          method,
-          step,
-          time: time + (step === 'start' ? 0 : 12000),
-          visitor: step === 'start' ? who : undefined,
-        },
-        dir,
-      );
-  };
-  await attempt('scan', ['offers', 'start', 'click', 'offers', 'start', 'cart', 'cart']);
-  await attempt('openai', ['start', 'choice', 'offers', 'no', 'no']);
-  await attempt('local', ['start', 'offers', 'yes'], randomUUID());
-  await attempt('local', ['start', 'choice']);
-  await attempt('openai', ['start', 'empty']);
-  await attempt('scan', ['start', 'denied']);
-  await attempt('scan', ['start', 'timeout']);
-  await attempt('scan', ['start', 'error']);
-  await attempt('scan', ['start', 'cancel']);
-  await attempt('scan', ['start']);
-  await attempt('scan', ['offers', 'yes']);
-  await attempt('openai', ['start', 'choice', 'click', 'cart', 'yes']);
+  const id = randomUUID();
+  await record({ id, step: 'offers', time: time + 12000 }, dir);
+  await record({ id, step: 'start', visitor, time }, dir);
+  await record({ id, step: 'start', visitor, time }, dir);
+  await record({ id, step: 'offers', time: time + 14000 }, dir);
+  await record({ id: randomUUID(), step: 'start', visitor, time }, dir);
+  await record({ id: randomUUID(), step: 'start', visitor: randomUUID(), time }, dir);
+  await record({ id: randomUUID(), step: 'offers', time }, dir);
   const day = '2026-12-24',
     next = '2026-12-25';
-  const report = await photoReport(1, day, dir, next);
-  assert.deepEqual(report.total, {
+  assert.deepEqual(await photoReport(1, day, dir, next), {
+    from: day,
+    to: day,
     browsers: 2,
-    searches: 11,
-    offers: 3,
-    choiceOnly: 2,
-    empty: 1,
-    denied: 1,
-    timeouts: 1,
-    errors: 1,
-    cancelled: 1,
-    unfinished: 1,
-    productClicks: 1,
-    cartAdds: 1,
-    unrated: 1,
-    yes: 1,
-    no: 1,
+    browsersWithResults: 1,
+    searches: 3,
+    withResults: 1,
+    unreadable: 0,
   });
-  assert.equal(report.byMethod.openai.no, 1);
-  assert.equal((await photoReport(1, next, dir, next)).total.searches, 0);
+  assert.equal((await photoReport(1, next, dir, next)).searches, 0);
   assert.equal(dayKey(Date.parse('2026-06-02T22:01:00Z')), '2026-06-03');
   await assert.rejects(photoReport(91, day, dir, next));
   await appendFile(join(dir, day + '.jsonl'), 'damaged\n');
@@ -127,7 +99,7 @@ test('photo stats: Bratislava date, retries, choices, cart and feedback do not i
 
 test('standalone scanner reads existing shop consent, resumes once and stops immediately on revocation', async () => {
   const { trackSearch, followPhoto, metric, forgetSearch } = await import('../src/scripts/photo-metrics.ts');
-  const sent: { id: string; method: string; step: string }[] = [];
+  const sent: { id: string; step: string }[] = [];
   const storage = new Map<string, string>();
   const doc = { cookie: '' };
   const globals = {
@@ -151,16 +123,16 @@ test('standalone scanner reads existing shop consent, resumes once and stops imm
   try {
     for (const [key, value] of Object.entries(globals))
       Object.defineProperty(globalThis, key, { configurable: true, value });
-    trackSearch('scan');
+    trackSearch();
     assert.equal(sent.length, 0);
     doc.cookie = 'other=1; tm_analytics_consent=1';
-    trackSearch('scan');
+    trackSearch();
     followPhoto(location.href);
-    trackSearch('scan', true);
+    trackSearch(true);
     metric('offers');
     metric('offers');
     doc.cookie = '';
-    metric('yes');
+    trackSearch();
     assert.deepEqual(
       sent.map((e) => e.step),
       ['start', 'offers'],

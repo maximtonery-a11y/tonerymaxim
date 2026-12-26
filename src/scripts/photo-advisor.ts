@@ -1,4 +1,4 @@
-import { trackSearch, metric, trackList, followPhoto, forgetSearch } from './photo-metrics';
+import {trackSearch, followPhoto, trackList} from './photo-metrics';
 import { focusScore } from '../lib/label-camera-frame';
 import { confirmedOffers, markDescription } from './label-confirmation';
 import type { PhotoChoice, PhotoResult } from '../lib/photo-ai';
@@ -99,7 +99,6 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
     hint = '';
   }
   function begin() {
-    forgetSearch();
     const brand = hint;
     clear();
     start();
@@ -224,7 +223,7 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
         (a, b) => rank(a.type) - rank(b.type),
       );
       if (signal.aborted) return;
-      if (!offers.length) { metric('empty'); throw Error('missing'); }
+      if (!offers.length) throw Error('missing');
       const printer = mark.kind === 'Tlačiareň';
       if (mark.badge && printer && offers.length === 1) {
         followPhoto(offers[0].url);
@@ -252,9 +251,8 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
           message('Poradcu sa teraz nepodarilo otvoriť. Ponuku môžete otvoriť priamo vyššie.');
       });
       products.scrollIntoView({ block: 'nearest' });
-    } catch (error) {
+    } catch {
       if (!signal.aborted) {
-        if (!(error instanceof Error && error.message === 'missing')) metric('error');
         if (!b) { fallback.hidden = acquire.hidden = false; }
         message('Aktuálnu ponuku sa nepodarilo overiť. Skúste to znova.');
       }
@@ -262,7 +260,7 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
   }
   send.addEventListener('click', async () => {
     if (!photo || !active || send.hidden) return;
-    trackSearch('openai');
+    trackSearch();
     const task = active;
     send.hidden = fallback.hidden = true;
     message('Rozpoznávame označenie a hľadáme zhodu v katalógu…');
@@ -289,7 +287,6 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
         await select(data.choices[0]);
         return;
       }
-      metric(data.choices.length ? 'choice':'empty');
       for (const mark of data.choices)
         action(choices, markDescription({ ...mark, refs: [] }), (b) => {
           void select(mark, b);
@@ -302,7 +299,6 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
       status.scrollIntoView({ block: 'nearest' });
     } catch {
       if (active !== task) return;
-      metric(task.signal.aborted ? 'timeout':'error');
       message('Rozpoznanie cez OpenAI sa nepodarilo. Skúste čítanie v zariadení alebo ručné zadanie.');
       fallback.hidden = false;
       acquire.hidden = false;
@@ -318,8 +314,6 @@ export function setupPhotoAdvisor(root: HTMLElement, start: () => void, local: (
     local(input);
   });
   reset.addEventListener('click', () => {
-    if (reset.textContent === 'Zrušiť') metric('cancel');
-    forgetSearch();
     clear();
     file.focus();
   });
