@@ -1,4 +1,4 @@
-import { trackSearch, metric, followPhoto, trackList, forgetSearch } from './photo-metrics';
+import {trackSearch, followPhoto, trackList, forgetSearch} from './photo-metrics';
 import type { LabelSelection } from '../lib/label-image';
 import { LabelPreviewTimeout, scanLiveCamera } from './label-live-camera';
 import { setupLabelLinePicker } from './label-line-picker';
@@ -101,7 +101,6 @@ function setup(root: HTMLElement) {
     stop.hidden = false;
     timer = setTimeout(() => {
       reset();
-      metric('timeout');
       status.textContent = onTimeout;
     }, timeout);
     return current;
@@ -179,7 +178,6 @@ function setup(root: HTMLElement) {
       return true;
     }
     function choices() {
-      metric('choice');
       results.replaceChildren();
       cropToggle.hidden = !lastFile;
       status.textContent = marks.length === 1 ? 'Je toto označenie na vašom štítku?' : 'Ktoré označenie zodpovedá vášmu štítku?';
@@ -214,7 +212,6 @@ function setup(root: HTMLElement) {
         status.textContent = offers.length ? 'Potvrdené označenie: '+description : 'Táto ponuka už nie je v katalógu.';
         renderOffers(offers,mark.kind !== 'Tlačiareň');
       } catch {
-        if (!task.signal.aborted) metric('error');
         if (!task.signal.aborted) status.textContent = 'Katalóg sa nepodarilo načítať. Skúste vybrať označenie znova.';
       } finally {
         if (active === task) {
@@ -241,17 +238,14 @@ function setup(root: HTMLElement) {
       const items = capturedOffers?.get(query) ?? await findOffers(candidate, task.signal, automatic);
       if (task.signal.aborted) return;
       if (items === 'suffix') {
-        metric('empty');
         cropToggle.hidden = !lastFile;
         status.textContent = 'Vidím ' + query + '. Pri tomto valci rozhodujú aj posledné písmená. Zachyťte celý riadok s označením.';
       } else if (items.length) await showOffers(candidate, items, task.signal);
       else if (!evidence || !await suggest(evidence,privateCodes,task.signal)) {
         cropToggle.hidden = !lastFile;
-        metric('empty');
         status.textContent = 'Presnú zhodu pre ' + query + ' sme nenašli. Porovnajte označenie so štítkom alebo skúste bližšiu fotku.';
       }
     } catch {
-      if (!task.signal.aborted) metric('error');
       if (!task.signal.aborted) status.textContent = 'Katalóg sa nepodarilo načítať. Skúste označenie vyhľadať znova.';
     } finally {
       if (active === task) {
@@ -275,9 +269,8 @@ function setup(root: HTMLElement) {
 
   async function startCamera(retryUntil?: number, selectedRow?: number, zoom = false) {
     if (scanningLive) return;
-    trackSearch('scan',!!retryUntil);
+    trackSearch(!!retryUntil);
     if (!navigator.mediaDevices?.getUserMedia || typeof livePanel.showModal !== 'function') {
-      metric('error');
       status.textContent = 'Tento prehliadač nesprístupnil fotoaparát. Otvorte stránku v Safari alebo Chrome, prípadne vyberte fotku z galérie.';
       return;
     }
@@ -301,7 +294,7 @@ function setup(root: HTMLElement) {
     const display = (message: string) => { if (!task.signal.aborted) status.textContent = message; };
     const capturedOffers: CapturedOffers = new Map();
     try {
-      const outcome = await scanLiveCamera(video, guide, task, display, () => {
+      await scanLiveCamera(video, guide, task, display, () => {
         closeCamera();
         clearTimeout(timer);
         stop.textContent = 'Zrušiť čítanie';
@@ -310,7 +303,6 @@ function setup(root: HTMLElement) {
         timer = setTimeout(() => {
           if (active !== task) return;
           reset();
-          metric('timeout');
           status.textContent = 'Čítanie záberu trvalo pridlho. Skúste nový záber alebo zadajte označenie ručne.';
         }, 28_000);
       }, async options => {
@@ -340,10 +332,8 @@ function setup(root: HTMLElement) {
         if (results.childElementCount) focusResult();
         return true;
       }, retryUntil, (lines, blocked, recognized) => suggest(lines,blocked,task.signal,recognized));
-      if (outcome === 'empty' && !task.signal.aborted) metric('empty');
     } catch (error) {
       if (!task.signal.aborted) {
-        if (!(error instanceof LabelPreviewTimeout)) metric(error instanceof DOMException && ['NotAllowedError','SecurityError'].includes(error.name) ? 'denied':'error');
         if (error instanceof LabelPreviewTimeout) {
           // A browser can grant a live track yet keep its player stopped. Reopen
           // once in a fresh document with the same framing and original deadline.
@@ -356,7 +346,7 @@ function setup(root: HTMLElement) {
             }, '');
             followPhoto(location.href);
             location.reload();
-          } else { metric('timeout'); display('Z fotoaparátu neprichádza obraz. Skúste ho spustiť znova.'); }
+          } else display('Z fotoaparátu neprichádza obraz. Skúste ho spustiť znova.');
         } else if (error instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(error.name)) {
           display('Prístup ku kamere je vypnutý. Povoľte ho pre tento web v nastaveniach prehliadača alebo vyberte fotku z galérie.');
         } else if (error instanceof DOMException && ['NotFoundError', 'NotReadableError', 'OverconstrainedError'].includes(error.name)) {
@@ -371,7 +361,6 @@ function setup(root: HTMLElement) {
   function choose(candidates: LabelCandidate[], barcode = false, capturedOffers?: CapturedOffers) {
     cropToggle.hidden = !lastFile;
     if (!candidates.length) {
-      metric('empty');
       status.textContent = barcode ? barcodeGuidance : 'Označenie sa nepodarilo prečítať. Odfoťte iba riadok s modelom alebo ho zadajte ručne.';
       return;
     }
@@ -380,7 +369,6 @@ function setup(root: HTMLElement) {
       void lookup(candidates[0], true);
       return;
     }
-    metric('choice');
     const mixedBrands = candidates.every(item => item.kind === 'supply') && new Set(candidates.map(item => item.brand)).size > 1;
     status.textContent = mixedBrands ? 'Na štítku sú kódy pre dve značky. Akú značku tlačiarne máte?' : 'Skontrolujte označenie na štítku a vyberte zhodu.';
     for (const candidate of candidates.slice(0, 5)) {
@@ -393,7 +381,7 @@ function setup(root: HTMLElement) {
   }
 
   async function scan(file: File, area?: LabelSelection) {
-    if (!area) { trackSearch('local'); privateCodes.clear(); previousBrands = []; }
+    if (!area) { trackSearch(); privateCodes.clear(); previousBrands = []; }
     lastFile = file;
     const task = begin('Otváram fotku…', 65_000);
     stop.textContent = 'Zrušiť čítanie';
@@ -413,7 +401,6 @@ function setup(root: HTMLElement) {
         if (options.length) choose(options);
         else {
           cropToggle.hidden = false;
-          metric('empty');
           status.textContent = 'Na štítku je viac kódov. Označte celý riadok na fotke alebo zadajte kód ručne.';
         }
         return;
@@ -437,7 +424,6 @@ function setup(root: HTMLElement) {
     } catch (error) {
       if (!task.signal.aborted) {
         cropToggle.hidden = !lastFile;
-        metric('error');
         status.textContent = error instanceof Error && /^(Vyberte fotku|Túto fotku)/.test(error.message)
           ? error.message : error instanceof Error && error.message === 'catalog' ? 'Katalóg sa nepodarilo načítať. Skúste to znova.' : 'Fotku sa nepodarilo prečítať. Skúste bližší záber alebo zadajte označenie ručne.';
       }
@@ -465,14 +451,13 @@ function setup(root: HTMLElement) {
   }
   liveStart.addEventListener('click', () => { clearPhoto(); void startCamera(); });
   stop.addEventListener('click', () => {
-    metric('cancel');
     const wasLive = scanningLive;
     reset();
     status.textContent = wasLive ? 'Fotoaparát je vypnutý.' : 'Môžete vybrať inú fotku alebo zadať označenie.';
     if (wasLive) liveStart.focus({ preventScroll: true });
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && scanningLive) { metric('cancel'); reset(); status.textContent = 'Fotoaparát je vypnutý.'; }
+    if (document.hidden && scanningLive) { reset(); status.textContent = 'Fotoaparát je vypnutý.'; }
   });
   for (const input of inputs) input.addEventListener('change', () => {
     const file = input.files?.[0];
@@ -524,7 +509,6 @@ function setup(root: HTMLElement) {
         if (document.hidden) return;
         document.removeEventListener('visibilitychange', startWhenVisible);
         if (retryUntil && retryUntil <= Date.now()) {
-          trackSearch('scan',true); metric('timeout');
           status.textContent = 'Z fotoaparátu neprichádza obraz. Skúste ho spustiť znova.';
           return;
         }
