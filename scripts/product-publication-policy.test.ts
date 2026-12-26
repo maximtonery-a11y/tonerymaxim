@@ -70,8 +70,10 @@ test("Merchant uses confirmed canonical Konica Minolta brand without altering or
   assert.equal(offer.mpn,"A7970Y1");
 });
 
-import { applyVerifiedCatalogCorrections, VERIFIED_CANON_PACKAGE_MPNS, VERIFIED_OKI_PHOTOS } from "../src/lib/verified-catalog-corrections.ts";
+import { applyVerifiedCatalogCorrections, VERIFIED_CANON_PACKAGE_MPNS, VERIFIED_OKI_PHOTOS, VERIFIED_OKI_IDENTIFIERS } from "../src/lib/verified-catalog-corrections.ts";
 import { buildMerchantFeed } from "../src/lib/merchant-feed.ts";
+import { buildChatGptProductFeed } from "../src/lib/chatgpt-product-feed.ts";
+import { buildGptCatalog } from "../src/lib/gpt-catalog.ts";
 import { productJsonLd } from "../src/lib/seo.ts";
 import { existsSync } from "node:fs";
 const auditedConfig = {origin:"https://www.tonerymaxim.sk",minimumProducts:1,shippingPrice:3.9,freeShippingFrom:29,minHandlingTime:0,maxHandlingTime:1,minTransitTime:1,maxTransitTime:2};
@@ -107,7 +109,7 @@ test("four supplier photos replace only the known obsolete exact OKI originals, 
     const fixed=applyVerifiedCatalogCorrections(row);assert.equal(fixed.image,rec.image);assert.deepEqual(fixed.images,[rec.image]);assert.equal(fixed.price,row.price);
     assert.ok(existsSync(`public${new URL(rec.image).pathname}`));
     assert.ok(buildAiProductFeed([fixed],"2026-12-20").includes(rec.image));assert.ok(buildMerchantFeed([fixed],"2026-12-20",auditedConfig).xml.includes(rec.image));
-    const next={...row,image:"https://example.com/new.jpg"};assert.strictEqual(applyVerifiedCatalogCorrections(next),next);
+    const next={...row,image:"https://example.com/new.jpg"};const correctedNext=applyVerifiedCatalogCorrections(next);assert.equal(correctedNext.image,next.image);assert.deepEqual(correctedNext.images,next.images);
     const other={...row,sku:"different"};assert.strictEqual(applyVerifiedCatalogCorrections(other),other);
   }
 });
@@ -147,4 +149,40 @@ test("curated Epson 26XL five-pack follows the current catalogue image, retainin
   }
   const placeholder = "https://www.tonerymaxim.sk/images/tm-ink-placeholder-box.jpg";
   assert.throws(() => buildMerchantFeed([{...item,image:placeholder,images:[placeholder]}],"2026-12-21",auditedConfig), /safety gate/i);
+});
+
+test("verified original OKI drum retail identifiers are published and do not overwrite supplier facts", async () => {
+  const expected = [
+    ["38385","44844472","5031713064039"],
+    ["38386","44844471","5031713064022"],
+    ["38387","44844470","5031713064015"],
+    ["38388","44844469","5031713064008"],
+  ];
+  for (const [id,mpn,gtin] of expected) {
+    const photo=VERIFIED_OKI_PHOTOS[id], verified=VERIFIED_OKI_IDENTIFIERS[id];
+    assert.deepEqual(verified,{mpn,gtin});
+    const row=product({id:Number(id),sku:photo.sku,name:photo.name,slug:`oki-${id}`,product_brand:"OKI",product_type_key:"original",image:photo.image,images:[photo.image],mpn:"",gtin:""});
+    const fixed=applyVerifiedCatalogCorrections(row);
+    assert.deepEqual(fixed,{...row,mpn,gtin});
+    assert.strictEqual(applyVerifiedCatalogCorrections(fixed),fixed);
+    const schema=productJsonLd(auditedConfig.origin,fixed);
+    assert.equal(schema.mpn,mpn);
+    assert.equal(schema.gtin13,gtin);
+    for(const xml of [buildAiProductFeed([fixed],"2026-12-26"),buildMerchantFeed([fixed],"2026-12-26",auditedConfig).xml]) {
+      assert.ok(xml.includes(`<g:mpn>${mpn}</g:mpn>`));
+      assert.ok(xml.includes(`<g:gtin>${gtin}</g:gtin>`));
+    }
+    const direct=buildChatGptProductFeed([fixed]);
+    const full=await buildGptCatalog([fixed],"2026-12-26");
+    assert.equal(direct.count,1); assert.equal(full.count,1);
+    for (const body of [direct.body,full.body]) { assert.ok(body.includes(gtin)); assert.ok(body.includes(mpn)); }
+    process.env.HEUREKA_FEED_MIN_PRODUCTS="1";
+    assert.ok(buildHeurekaFeed([fixed]).xml.includes(`<EAN>${gtin}</EAN>`));
+    for(const change of [{sku:"different"},{name:photo.name+" (2 ks)"},{product_brand:"Other"},{product_type_key:"compatible"},{mpn:"new-supplier-mpn"},{gtin:"1234567890128"},{global_unique_id:"1234567890128"}]) {
+      const other={...row,...change};
+      assert.strictEqual(applyVerifiedCatalogCorrections(other),other);
+    }
+    const next={...row,image:"https://example.com/new.jpg",images:["https://example.com/new.jpg"]};
+    assert.deepEqual(applyVerifiedCatalogCorrections(next),{...next,mpn,gtin});
+  }
 });

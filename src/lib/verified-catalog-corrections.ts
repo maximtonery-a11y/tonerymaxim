@@ -252,6 +252,19 @@ export const VERIFIED_OKI_PHOTOS: Readonly<Record<string, { sku: string; name: s
   }
 });
 
+// Source: Eurodata's exact manufacturer, part number, EAN and supplier SKU:
+// https://www.eurodata.sk/valec-oki-mc853-mc873-mc883-black_d35159.html
+// https://www.eurodata.sk/valec-oki-mc853-mc873-mc883-cyan_d35160.html
+// https://www.eurodata.sk/valec-oki-mc853-mc873-mc883-magenta_d35161.html
+// https://www.eurodata.sk/valec-oki-mc853-mc873-mc883-yellow_d35162.html
+// Identity is guarded by the matching ID/SKU/name/original/OKI photo record above.
+export const VERIFIED_OKI_IDENTIFIERS: Readonly<Record<string, { mpn: string; gtin: string }>> = Object.freeze({
+  "38385": { mpn: "44844472", gtin: "5031713064039" },
+  "38386": { mpn: "44844471", gtin: "5031713064022" },
+  "38387": { mpn: "44844470", gtin: "5031713064015" },
+  "38388": { mpn: "44844469", gtin: "5031713064008" },
+});
+
 function sameName(left: unknown, right: string): boolean {
   const normalize = (v: unknown) => String(v || "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("sk");
   return normalize(left) === normalize(right);
@@ -267,8 +280,20 @@ export function applyVerifiedCatalogCorrections(product: TmProduct): TmProduct {
   }
   const oki = VERIFIED_OKI_PHOTOS[id];
   if (!oki || sku !== oki.sku || !sameName(product.name, oki.name) || !/^oki$/i.test(String(product.product_brand || ""))) return product;
-  // Retire this fallback naturally if Woo supplies a new primary picture.
+  // Exact original retail identifiers from Eurodata, independently verified
+  // 26 Dec 2026. Preserve current supplier identifiers and skip this
+  // identifier fallback if either incoming value conflicts with the record.
+  const identifiers = VERIFIED_OKI_IDENTIFIERS[id];
+  const mpn = String(product.mpn || "").trim();
+  const gtin = String(product.gtin || "").trim();
+  const globalGtin = String(product.global_unique_id || "").trim();
+  let corrected = product;
+  if (identifiers && (!mpn || mpn === identifiers.mpn) && (!gtin || gtin === identifiers.gtin) && (!globalGtin || globalGtin === identifiers.gtin)) {
+    if (!String(product.mpn || "").trim()) corrected = { ...corrected, mpn: identifiers.mpn };
+    if (!String(product.gtin || "").trim()) corrected = { ...corrected, gtin: identifiers.gtin };
+  }
+  // Retire only the photo fallback if Woo supplies a new primary picture.
   const primary = String(product.image || product.images?.[0] || "");
-  if (primary !== oki.old) return product;
-  return { ...product, image: oki.image, images: [oki.image, ...(product.images || []).filter((image: string) => image !== oki.old && image !== oki.image)] };
+  if (primary !== oki.old) return corrected;
+  return { ...corrected, image: oki.image, images: [oki.image, ...(product.images || []).filter((image: string) => image !== oki.old && image !== oki.image)] };
 }
