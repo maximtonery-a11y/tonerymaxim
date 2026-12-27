@@ -231,3 +231,53 @@ test("set savings need four unique, correctly coded and matching single colours"
     assert.equal(bundleValues(base,[{...items[0],...patch},...items.slice(1)],yields).total,0);
   }
 });
+
+import { hp85Options, modelRestriction } from "../src/lib/product-alternatives.ts";
+import { hp85PackPages } from "../src/lib/tm-products-cache.ts";
+
+test("HP CE285AD uses both cartridges once and compares like-for-like original singles", () => {
+  const name = "HP 85A / CE285AD – originálne čierne tonery (2 ks)";
+  const raw = {id: 38130, name, sku: "018218", slug: "dual", price: "203.46",
+    attributes: [{name:"Výťažnosť", options:["2 × 1 600 strán"]}]};
+  for (const value of ["1600", "3200"]) {
+    const mapped = mapProduct({...raw, meta_data:[{key:"_ciq_yield_pages", value}]});
+    assert.equal(mapped.page_yield, "2 × 1 600 strán");
+    assert.equal(mapped.yield_pages, "3200 strán");
+  }
+  assert.equal(hp85PackPages(name, "2 × 1600 strán + 100 strán"), 0);
+  assert.equal(hp85PackPages("HP CE285A", "2 × 1 600 strán"), 0);
+  const pack = {...raw, price:203.46, product_type_key:"original", color:"Čierna",
+    compatible_printers:["HP LaserJet Pro P1102"], page_yield:"2 × 1 600 strán"};
+  const single = {...pack, id:38139, name:"HP CE285A čierny originálny toner", sku:"011242", slug:"one",
+    stock_status:"instock", stock_quantity:1, page_yield:"1 600 strán", price:110.08};
+  const {baseline, alternatives} = selectProductAlternatives(pack, [single]);
+  const options = hp85Options(baseline, alternatives, [single]);
+  assert.equal(options.pages, 3200);
+  assert.equal(options.saving, 1670);
+  for (const change of [{price:90}, {product_type_key:"compatible"}, {page_yield:"2 000 strán"},
+    {stock_quantity:0}, {compatible_printers:["HP LaserJet Pro P1107"]}]) {
+    assert.equal(hp85Options(baseline, alternatives, [{...single,...change}]).saving, 0);
+  }
+});
+
+test("CE285X upgrade uses current prices and restricts the offer to matching printers", () => {
+  const a = {id:37594, sku:"13001", slug:"a", name:"HP CE285A čierny kompatibilný toner", product_type_key:"compatible",
+    color:"Čierna", stock_quantity:1, stock_status:"instock", price:10.56, page_yield:"2 000 strán",
+    compatible_printers:["HP LaserJet Pro P1102", "HP LaserJet Pro P1107"]};
+  const x = {...a, id:43964, sku:"13266", slug:"x", name:"HP CE285X čierny kompatibilný toner",
+    price:13.47, page_yield:"3 000 strán", compatible_printers:a.compatible_printers.slice(0,1)};
+  const offer = (item:typeof x) => {
+    const {baseline, alternatives} = selectProductAlternatives(a, [item]);
+    return hp85Options(baseline, alternatives, [item]).upgrade;
+  };
+  const upgrade = offer(x);
+  assert.ok(upgrade);
+  assert.deepEqual([upgrade.difference, upgrade.delta, upgrade.unitSaving], [1000,291,15]);
+  const keys = modelRestriction(selectProductAlternatives(a,[]).baseline,upgrade.variant);
+  assert.ok(keys);
+  assert.deepEqual(JSON.parse(keys), [...upgrade.variant.models]);
+  assert.equal(offer({...x, price:14})?.delta,344);
+  for (const change of [{price:18}, {stock_quantity:0}, {compatible_printers:[]}, {product_type_key:"original"}]) {
+    assert.equal(offer({...x,...change}), undefined);
+  }
+});

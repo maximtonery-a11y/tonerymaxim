@@ -827,6 +827,15 @@ function fillMissingPageYield(product: TmProduct) {
   if (isMissingValue(product.yield_pages)) product.yield_pages = pageYield;
 }
 
+// CE285AD is two identical black cartridges. Woo's old scalar can be per cartridge.
+// Keep the full label for display and derive the denominator only from an explicit pack.
+export function hp85PackPages(name: unknown, label: unknown): number {
+  if (!/^HP\s+(?:85A\s*\/\s*)?CE285AD\b/i.test(String(name))) return 0;
+  const per = String(label).match(/^\s*2\s*[×x*]\s*([1-9]\d*(?:\s\d{3})*)\s*(?:strán|stran|pages?)\s*$/i);
+  const pages = per && parsePageYieldValue(per[1]);
+  return pages ? pages * 2 : 0;
+}
+
 export function mapProduct(product: any, options: { includeSearchText?: boolean } = {}): TmProduct {
   const type = detectType(product);
   const wooAttributes = ensureDefaultWarrantyAttribute(extractWooAttributes(product));
@@ -840,6 +849,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
   const attributePageYield = normalizeWooPageYield(getWooAttributeValue(wooAttributes, ["Výťažnosť", "Vytaznost", "Počet strán", "Pocet stran", "Page yield", "Yield", "Pages"]), true)
     || normalizeWooPageYield(getWooAttributeValue(wooAttributes, ["Kapacita"]));
   const metaPageYield = normalizeWooPageYield(getWooMetaValue(product, ["_ciq_yield_pages", "ciq_yield_pages", "yield_pages"]), true);
+  const hpPackPages = hp85PackPages(product.name, attributePageYield);
   // For Konica Minolta the explicitly maintained per-card yield is authoritative
   // over older import metadata (e.g. 8,000 => 6,000 in the shopping panel).
   const canonicalPageYield = /^konica\s+minolta\b/i.test(String(product.name || "").trim()) && attributePageYield
@@ -994,7 +1004,7 @@ export function mapProduct(product: any, options: { includeSearchText?: boolean 
     kapacita: attributeCapacity || metaPageYield || titlePageYield,
     yield: attributePageYield || metaPageYield || attributeCapacity || titlePageYield,
     page_yield: attributePageYield || metaPageYield || titlePageYield,
-    yield_pages: canonicalPageYield || titlePageYield,
+    yield_pages: hpPackPages ? hpPackPages + " strán" : canonicalPageYield || titlePageYield,
     warranty: warrantyValue,
     zaruka: warrantyValue,
     compatible_printers: compatiblePrinters,

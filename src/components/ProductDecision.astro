@@ -1,11 +1,12 @@
 ---
 import { purchaseHint } from "../lib/purchase-options";
 import { productSpecifications } from '../lib/product-information';
-import { bundleValues, type selectProductAlternatives } from '../lib/product-alternatives';
+import { bundleValues, hp85Options, modelRestriction, type selectProductAlternatives } from '../lib/product-alternatives';
 import type { TmProduct } from '../lib/tm-products-cache';
 
 interface Props {
   baseline: ReturnType<typeof selectProductAlternatives>['baseline'];
+  alternatives: ReturnType<typeof selectProductAlternatives>['alternatives'];
   candidates: Set<TmProduct>;
   specs: ReturnType<typeof productSpecifications>;
 }
@@ -13,7 +14,9 @@ const {baseline:b, candidates, specs} = Astro.props;
 const p=b.product;
 const {yields, facts, codes}=specs;
 const {total}=bundleValues(b,candidates,yields);
-const hint=purchaseHint(p,candidates);
+const {upgrade, pages: packPages, saving}=hp85Options(b, Astro.props.alternatives, candidates);
+const costPages=b.pages || packPages;
+const hint=upgrade ? undefined : purchaseHint(p,candidates);
 const euro=new Intl.NumberFormat('sk-SK',{style:'currency',currency:'EUR'});
 const money=(value:number)=>euro.format(value);
 const count=(n:number)=>n.toLocaleString('sk-SK');
@@ -52,7 +55,7 @@ const rows=[
   ['Objem',single && b.kind==='ink' && b.ml && b.ml.toLocaleString('sk-SK')+' ml'],
   ['Cena za ml',single && b.kind==='ink' && b.ml && price>0 && money(price/b.ml)],
   [consumable?'Výťažnosť':'Životnosť',b.pages ? count(b.pages)+' strán' : !b.hasVolume && (specs.capacity || field('Výťažnosť'))],
-  ['Cena za 1 000 strán',consumable && b.pages && price>0 && money(price*1000/b.pages)],
+  ['Cena za 1 000 strán',consumable && costPages && price>0 && money(price*1000/costPages)],
   ['Čip',specs.chip],
   ['Kód produktu',!paper && !code && p.sku]
 ].filter(([,v])=>v && !/^(neuveden.|n\/a|-)$/i.test(String(v)));
@@ -70,7 +73,15 @@ const rows=[
     </dl>
   )}
   {total && total>0 ? <p class="bundle-value">Ušetríte <b>{money(total/100-price)}</b> oproti kúpe štyroch farieb samostatne za {money(total/100)}.</p> : null}
-  {hint ? <a class="decision-guide upgrade" data-alternative={hint.stockAlternative || undefined} href={'/produkt/'+encodeURIComponent(hint.slug)}>
+  {packPages > 0 && price > 0 && <p class="bundle-value">Spolu približne <b>{count(packPages)} strán</b>. Jedna kazeta vychádza na <b>{money(price / 2)}</b>.
+    {saving > 0 && <> Oproti dvom samostatným originálom HP CE285A ušetríte <b>{money(saving / 100)}</b>.</>}
+  </p>}
+  {upgrade ? <a class="decision-guide upgrade" data-upgrade-models={modelRestriction(b,upgrade.variant)}
+    href={'/produkt/'+encodeURIComponent(upgrade.variant.product.slug)+'#overenie-tlaciarne'}>
+    <b>CE285X pre vybrané tlačiarne</b>
+    Za {money(Number(upgrade.delta)/100)} navyše získate približne o {count(upgrade.difference)} strán viac. Cena za stranu je o {count(Number(upgrade.unitSaving))} % nižšia.
+    <u>Overiť tlačiareň pre CE285X →</u>
+  </a> : hint ? <a class="decision-guide upgrade" data-alternative={hint.stockAlternative || undefined} href={'/produkt/'+encodeURIComponent(hint.slug)}>
     <b>{hint.title}</b>
     {hint.text}
     <u>Pozrieť {hint.name}{hint.stockAlternative && b.pages ? " · " + count(b.pages) + " strán" : ""} →</u>

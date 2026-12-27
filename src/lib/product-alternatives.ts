@@ -3,7 +3,7 @@ import { chipVariant } from './product-chip.ts';
 import { parsePageYieldValue } from './ai-page-yield.ts';
 import { catalogOfferAvailability, isAvailableNow } from './product-availability.ts';
 import { resolvedPublicationBrand } from './product-publication-policy.ts';
-import { specialChipVariantKey, type TmProduct } from './tm-products-cache.ts';
+import { hp85PackPages, specialChipVariantKey, type TmProduct } from './tm-products-cache.ts';
 
 const fold = (value: unknown) => String(value ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const types = ['compatible', 'original', 'renovated'];
@@ -237,6 +237,31 @@ export function selectProductAlternatives(current: TmProduct, candidates: Iterab
     || typeOrder.indexOf(a.variant.product.product_type_key) - typeOrder.indexOf(b.variant.product.product_type_key)
     || Number(b.exact) - Number(a.exact) || b.shared - a.shared);
   return { baseline, alternatives, related };
+}
+
+export function hp85Options(base: Profile, alternatives: ReturnType<typeof selectProductAlternatives>['alternatives'], candidates: Iterable<TmProduct>) {
+  const product = base.product;
+  const upgrade = base.brand === 'HP' && base.kind === 'toner' && base.code === 'ce285a'
+    && base.size === 1 && product.product_type_key === 'compatible'
+    ? alternatives.find(row => row.variant.code === 'ce285x' && row.variant.product.product_type_key === 'compatible'
+      && row.basis === 'pages' && row.difference > 0 && (row.delta ?? 0) > 0 && (row.unitSaving ?? 0) > 0
+      && isAvailableNow(row.variant.product)) : undefined;
+  const pages = base.size === 2 && product.product_type_key === 'original' && base.kind === 'toner'
+    ? hp85PackPages(product.name, product.page_yield) : 0;
+  const packPrice = cents(product);
+  let saving = 0;
+  if (pages && packPrice && base.models.size && !base.incomplete && base.color) {
+    const singles = new Set<number>();
+    for (const p of candidates) {
+      if (p.product_type_key !== 'original' || !isAvailableNow(p) || p.purchasable === false || p.is_purchasable === false || !cents(p)) continue;
+      const one = candidateProfile(p);
+      if (one.brand === base.brand && one.kind === base.kind && one.code === 'ce285a' && one.size === 1
+        && one.color === base.color && one.pages === pages / 2 && !one.incomplete
+        && one.models.size === base.models.size && !modelRestriction(base, one)) singles.add(cents(p));
+    }
+    if (singles.size) saving = Math.max(0, Math.min(...singles) * 2 - packPrice);
+  }
+  return { upgrade, pages, saving };
 }
 
 export function savingsAgainstOriginal(variant: TmProduct, original: TmProduct) {
