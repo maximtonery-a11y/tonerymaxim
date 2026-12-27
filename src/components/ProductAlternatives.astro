@@ -44,7 +44,7 @@ const maintenanceNotes: Record<string, string> = {
 const pack = baseline.size > 1;
 const rows = [{variant: baseline, delta: null, partial: false, difference: 0, unitSaving: null, basis: null}, ...alternatives];
 ---
-<ProductDecision {specs} {baseline} {candidates} />
+<ProductDecision {specs} {baseline} {candidates} {alternatives} />
 {alternatives.length > 0 && <section id="alternativy" data-alternatives-section aria-labelledby="alternativy-title">
   <h2 id="alternativy-title">Porovnajte možnosti{product.color && ' · ' + product.color}</h2>
   <p class="comparison-current">Prezeráte si <strong>{product.name}</strong> · {euro.format(product.price)} s DPH{baseline.pages ? ' · ' + number.format(baseline.pages) + ' strán' : baseline.capacity ? ' · ' + baseline.capacity : ''}</p>

@@ -1225,10 +1225,13 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       bulk: hasCompatibleBulkDiscount(product), qtyInput,
     });
 
+    const upgradeGuide = decision?.querySelector(".upgrade");
+    const allowedModels = upgradeGuide?.dataset.upgradeModels;
+    const upgradeModels = allowedModels ? new Set(JSON.parse(allowedModels)) : null;
     bindPrinterCheck(root, getModelNames, product, chip, printerProductsUrl, (key, unconfirmed) => {
       resetRegion?.();
       updateComparisons(key, unconfirmed);
-      decision?.querySelector(".upgrade")?.toggleAttribute("hidden", !!unconfirmed);
+      upgradeGuide?.toggleAttribute("hidden", !!unconfirmed || !!(key && upgradeModels && !upgradeModels.has(key)));
       desktop.modelChanged(key, unconfirmed);
     });
 
