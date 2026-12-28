@@ -173,3 +173,48 @@ class ExtraReleaseTests(PublishTests):
   with self.assertRaises(ValueError):review(self.p,None,self.n,self.eb,lambda:NOW,files=files,allow_new=True)
 
 if __name__=='__main__':unittest.main()
+
+class HpPlusAndDiscoveryImageTests(unittest.TestCase):
+ def product(self,typ='compatible',restriction='Pri aktívnej službe HP+ použite originálnu náplň HP. Týka sa napr. modelov 8122e, 8124e, 8125e.'):
+  return {'id':'52783','sku':'test','type':typ,'printer_brand':'HP','restriction':restriction,'title':'HP 924E kompatibilný atrament','models':['HP OfficeJet Pro 8122','HP OfficeJet Pro 8122E','HP OfficeJet Pro 8139e','HP Photosmart B110e','HP LaserJet Pro M402dne'],'source_control':{},'source_description':'Vhodné pre HP OfficeJet Pro 8122e a 8139e. Samostatná kazeta.','oem_references':'HP 924E','color':'','capacity':'','chip':'','chip_limitation':'','pack_contents':'','warranty':'','image':'https://www.tonerymaxim.sk/photo.jpg'}
+ def test_qualified_modern_models_removed_but_warning_and_legacy_models_retained(self):
+  from quality_rules import apply_hp_plus_policy
+  from render_channels import description
+  r=self.product();changes=[];apply_hp_plus_policy(r,changes)
+  self.assertEqual(r['models'],['HP OfficeJet Pro 8122','HP Photosmart B110e','HP LaserJet Pro M402dne'])
+  self.assertEqual(len(changes),1);self.assertEqual(len(r['source_control']['hp_plus_withheld_models']),2)
+  d=description(r)
+  self.assertIn(r['restriction'],d);self.assertNotIn('Vhodné pre HP OfficeJet Pro 8122e',d);self.assertNotIn('8139e',d);self.assertIn('HP Photosmart B110e',d)
+ def test_original_and_unqualified_card_unchanged(self):
+  from quality_rules import apply_hp_plus_policy
+  for r in (self.product('original'),self.product(restriction=''),self.product(restriction='HP+ informácia bez potvrdeného obmedzenia')):
+   before=r['models'][:];changes=[];apply_hp_plus_policy(r,changes);self.assertEqual(r['models'],before);self.assertFalse(changes)
+ def test_laser_explicit_models_only(self):
+  from quality_rules import apply_hp_plus_policy
+  r=self.product(restriction='Pri aktívnej službe HP+ použite originálnu náplň HP. Platí pre 4002dwe, M234sdwe.')
+  r['models']=['HP LaserJet Pro 4002dwe','HP LaserJet Pro M234sdwe','HP LaserJet Pro M402dne','HP LaserJet Pro 4002dw']
+  apply_hp_plus_policy(r,[])
+  self.assertEqual(r['models'],['HP LaserJet Pro M402dne','HP LaserJet Pro 4002dw'])
+ def test_discovery_prefers_no_image_to_placeholder(self):
+  from render_channels import discovery_image
+  r=self.product();self.assertEqual(discovery_image(r),r['image'])
+  r['source_control']['visual_placeholder']=True;self.assertEqual(discovery_image(r),'')
+  r['source_control'].clear();r['image']='https://www.tonerymaxim.sk/images/tm-product-placeholder-box.jpg';self.assertEqual(discovery_image(r),'')
+
+class ExplicitSourceFactTests(unittest.TestCase):
+ def product(self,typ,brand,title,oem,codes):
+  return {'id':'51595','sku':'054585','material':'toner','type':typ,'printer_brand':brand,'title':title,'oem_references':oem,'models':[],'capacity':'','color':'','source_description':'','restriction':'','search_codes':codes,'source_control':{},'verified_brand':brand,'brand':brand}
+ def test_sharp_exact_structured_model_range_not_guessed(self):
+  from quality_rules import apply_quality
+  codes=['50C26','50C31','50C36','50C45','50C55','50C65']
+  title='SHARP originál toner BP-GT70BA Black BP-50C26/50C31/50C36/50C45/50C55/50C65 (40000 str.)'
+  r=self.product('original','Sharp',title,'BP-GT70BA',['BP-GT70BA']+codes);changes=[];apply_quality(r,{},changes)
+  self.assertEqual(r['models'],['Sharp BP-'+v for v in codes]);self.assertEqual(changes[0]['field'],'models')
+  r=self.product('original','Sharp',title,'',['BP-GT70BA','BP-50C26']+codes[1:]);r['printer_brand']='';apply_quality(r,{},[]);self.assertEqual(r['printer_brand'],'Sharp');self.assertEqual(len(r['models']),6)
+  r=self.product('original','Sharp',title,'BP-GT70BA',['BP-GT70BA']+codes[:-1]);apply_quality(r,{},[]);self.assertEqual(r['models'],[])
+ def test_dymo_exact_oem_reference_no_mpn_or_gtin(self):
+  from quality_rules import apply_quality
+  r=self.product('compatible','Dymo','Label Tape for DYMO 45803 White / Black print 19mm comp, kompatibilná','',['45803'])
+  r.update(id='50699',sku='27301903',source_control={'supplier':'ABIX','supplier_item_id':'27301903'},mpn='',gtin='')
+  apply_quality(r,{},[]);self.assertEqual(r['oem_references'],'45803');self.assertEqual(r['mpn'],'');self.assertEqual(r['gtin'],'')
+  r['oem_references']='';r['sku']='other';apply_quality(r,{},[]);self.assertEqual(r['oem_references'],'')

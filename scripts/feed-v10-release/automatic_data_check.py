@@ -21,6 +21,8 @@ def projected(r,ch):
  # Explicit policy state, not equality to another generated feed.
  id_status='no' if sc.get('identifier_absence_confirmed') and not (r['gtin'] or r['mpn']) else 'yes' if sc.get('identifier_verified') and (r['gtin'] or (r['mpn'] and r['verified_brand'])) else ''
  base={'price':number(r['price']),'url':r['url'],'image':g.get('image_override') or r['image'] if ch=='google' else r['image'],'availability':r['availability'],'condition':r['condition'],'gtin':r['gtin'],'mpn':r['mpn'],'brand':r['brand'] if ch in ('ai','gpt_full') else p.channel_brand(r)}
+ if ch in ('ai','gpt_full'):
+  base['image']=r['image'] if p.image_ok(r['image']) and not sc.get('visual_placeholder') else ''
  if ch=='google':base.update(title=g.get('structured_title') or g.get('title'),description=p.description(r),identifier_exists=id_status,category=g.get('category'),excluded=tuple(sorted(g.get('destinations',[]))),labels=tuple(g.get('labels',[])[:4]+['free-shipping' if number(r['price'])>=29 else 'paid-shipping']),shipping=tuple('0.00 EUR' if number(r['price'])>=29 else '3.90 EUR' for _ in g.get('shipping',[])))
  elif ch=='heureka':
   base={k:base[k] for k in ('price','url','image')};base.update(title=h.get('name'),description=p.description(r,10000),brand=sc.get('manufacturer',''),ean=p.heureka_ean(r['gtin']),category=h.get('category'),delivery='0' if r['availability']=='in_stock' else '',vat='23%',parambrand=p.channel_brand(r))
