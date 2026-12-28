@@ -1,0 +1,108 @@
+import json,tempfile,unittest,os,hashlib
+from pathlib import Path
+from datetime import datetime,timezone,timedelta
+from email.utils import format_datetime
+from v10_release.abix import refresh,current,parse,validate_url,digest
+from v10_release.publish import review,publish,approval_digest,FILES
+NOW=datetime(2026,12,28,10,tzinfo=timezone.utc)
+URL='https://www.abix.sk/existing.xml'
+def xml(count=6000,change='A'):
+ return ('<SHOP>'+''.join(f'<SHOPITEM><ITEM_ID>{i}</ITEM_ID><PRODUCTNAME>{change if i==0 else "Toner"}</PRODUCTNAME><CATEGORYTEXT>Toner</CATEGORYTEXT></SHOPITEM>' for i in range(count))+'</SHOP>').encode()
+def response(b,at=NOW,modified=None):
+ h={'date':format_datetime(at)}
+ if modified:h['last-modified']=format_datetime(modified)
+ return lambda u:(b,h)
+class AbixTests(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)/'abix';self.base=Path(self.tmp.name)/'old.xml';self.base.write_bytes(xml())
+ def tearDown(self):self.tmp.cleanup()
+ def run_fetch(self,b,now=NOW,modified=None,baseline=None):return refresh(self.root,URL,baseline,clock=lambda:now,fetcher=response(b,now,modified))
+ def test_current_diff_and_integrity(self):
+  m=self.run_fetch(xml(change='B'),baseline=self.base);self.assertEqual(m['count'],6000);self.assertEqual(current(self.root,lambda:NOW)[1]['sha256'],m['sha256']);self.assertEqual(self.root.stat().st_mode&0o777,0o700)
+ def test_same_body_without_evidence_then_retains(self):
+  with self.assertRaises(ValueError):self.run_fetch(xml(),baseline=self.base)
+  self.assertFalse((self.root/'current-abix.json').exists())
+  self.run_fetch(xml(change='B'),baseline=self.base);old=(self.root/'current-abix.json').read_bytes()
+  with self.assertRaises(ValueError):self.run_fetch(xml(change='B'),NOW+timedelta(hours=37))
+  self.assertEqual((self.root/'current-abix.json').read_bytes(),old)
+ def test_invalid_xml_duplicate_truncation_and_mass_loss(self):
+  self.run_fetch(xml(change='B'),baseline=self.base);old=(self.root/'current-abix.json').read_bytes()
+  for b in (b'<SHOP>',b'<!DOCTYPE SHOP><SHOP/>',xml(100),xml(6400),xml().replace(b'<ITEM_ID>1</ITEM_ID>',b'<ITEM_ID>0</ITEM_ID>',1)):
+   with self.assertRaises(Exception):self.run_fetch(b)
+   self.assertEqual((self.root/'current-abix.json').read_bytes(),old)
+ def test_stale_headers_and_bad_origin(self):
+  for u in ('http://www.abix.sk/','https://abix.sk.example.org/','https://user@abix.sk/'):
+   with self.assertRaises(ValueError):validate_url(u)
+  with self.assertRaises(ValueError):self.run_fetch(xml(change='B'),modified=NOW-timedelta(days=2),baseline=self.base)
+  with self.assertRaises(ValueError):refresh(self.root,URL,self.base,clock=lambda:NOW,fetcher=response(xml(change='B'),NOW-timedelta(hours=2)))
+ def test_corrupt_previous(self):
+  m=self.run_fetch(xml(change='B'),baseline=self.base);(self.root/(m['sha256']+'.xml')).write_bytes(b'bad')
+  with self.assertRaises(ValueError):current(self.root,lambda:NOW)
+  with self.assertRaises(ValueError):self.run_fetch(xml(change='C'))
+
+class PublishTests(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory();r=Path(self.tmp.name);self.s=r/'supplier';self.p=r/'preview';self.n=r/'normalized';self.b=r/'baseline';self.state=r/'state';self.folder=self.p/'preview-20261228T100000000000-0123456789'
+  for x in (self.folder,self.n,self.b):x.mkdir(parents=True)
+  old=r/'old.xml';old.write_bytes(xml());self.supplier=refresh(self.s,URL,old,clock=lambda:NOW,fetcher=response(xml(change='B')))
+  self.build()
+ def tearDown(self):self.tmp.cleanup()
+ def write(self,p,d):p.write_text(json.dumps(d));return digest(p.read_bytes())
+ def build(self,id='1',fixture=False,errors=None):
+  from xml.etree import ElementTree as E
+  source=format_datetime(NOW,usegmt=True);(self.n/'catalog.jsonl').write_text('{}\n')
+  m={'fixture':fixture,'source_generation':source,'supplier_evidence_sha256':self.supplier['sha256'],'source_catalog_sha256':digest((self.n/'catalog.jsonl').read_bytes()),'source_manifest_sha256':digest(b'woo'),'source_captured_at':NOW.isoformat()};md=self.write(self.n/'snapshot.json',m)
+  hashes={};checks={};preflight={}
+  for public,(ch,file) in FILES.items():
+   def output(dest,ident):
+    url='https://www.tonerymaxim.sk/produkt/test/'
+    if ch=='gpt_direct':dest.write_text(f'item_id,url,price,sale_price,availability\n{ident},{url},10 EUR,,in_stock\n')
+    elif ch=='heureka':dest.write_text(f'<SHOP><SHOPITEM><ITEM_ID>{ident}</ITEM_ID><URL>{url}</URL><PRICE_VAT>10</PRICE_VAT><DELIVERY_DATE>0</DELIVERY_DATE></SHOPITEM></SHOP>')
+    else:dest.write_text(f'<rss xmlns:g="http://base.google.com/ns/1.0"><channel><item><g:id>{ident}</g:id><g:link>{url}</g:link><g:price>10 EUR</g:price><g:availability>in_stock</g:availability></item></channel></rss>')
+   output(self.folder/file,id);output(self.b/public,'1');hashes[file]=digest((self.folder/file).read_bytes());checks[ch]={file:{'count':1,'expected':1}};preflight[ch]={'emitted_quality_review':0}
+  report={'fixture':fixture,'source_simulation':False,'source_generation':source,'catalogue_count':1,'feed_sha256':hashes,'channel_preflight':preflight};p={'directory':self.folder.name,'generation':source,'source_manifest_sha256':md,'report_sha256':self.write(self.folder/'report.json',report),'registry_sha256':self.write(self.folder/'registry.json',{}),'automatic_check_sha256':self.write(self.folder/'automatic-data-check.json',{'errors':errors or [],'checked_master_rows':1,'checks':checks})};self.write(self.p/'current-preview.json',p)
+ def review(self):return review(self.p,self.s,self.n,self.b,lambda:NOW)
+ def publish(self,approval=None):return publish(self.p,self.s,self.n,self.b,self.state,approval,lambda:NOW)
+ def test_exact_approval_and_unchanged(self):
+  r=self.review();self.assertEqual(len(r['channels']),4)
+  with self.assertRaises(ValueError):self.publish('wrong')
+  self.assertFalse((self.state/'current-release.json').exists());res=self.publish(approval_digest(r));self.assertEqual(res['status'],'published');self.assertEqual(self.publish()['status'],'unchanged')
+ def test_fixture_hard_fail_and_mutation(self):
+  self.build(fixture=True)
+  with self.assertRaises(ValueError):self.review()
+  self.build(errors=['error'])
+  with self.assertRaises(ValueError):self.review()
+  self.build();old=self.review();f=self.folder/FILES['merchant-feed.xml'][1];f.write_text('broken')
+  with self.assertRaises(ValueError):self.publish(approval_digest(old))
+  self.assertFalse((self.state/'current-release.json').exists())
+ def test_diff_needs_new_approval(self):
+  old=self.review();self.build(id='2');r=self.review();self.assertEqual(r['channels']['merchant-feed.xml']['removed'],['1'])
+  with self.assertRaises(ValueError):self.publish(approval_digest(old))
+  self.assertFalse((self.state/'current-release.json').exists())
+if __name__=='__main__':unittest.main()
+
+class RetentionTests(unittest.TestCase):
+ def test_prune_keeps_current_three_recent_input_and_symlink(self):
+  from v10_release.retention import prune
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);names=[digest(str(i).encode())+'.xml' for i in range(6)]
+   for i,n in enumerate(names):
+    p=root/n;p.write_text('derived');os.utime(p,(100+i,100+i))
+   (root/'source.xml').write_text('input');(root/(digest(b'link')+'.xml')).symlink_to(root/'source.xml')
+   self.assertEqual(prune(root,r'[0-9a-f]{64}\.xml',{names[0]},now=9999999),2)
+   self.assertTrue((root/names[0]).exists());self.assertTrue(all((root/n).exists() for n in names[3:]));self.assertTrue((root/'source.xml').exists())
+
+class ApprovedCommercialBrandTests(unittest.TestCase):
+ def test_approved_commercial_brand_is_not_identifier_evidence(self):
+  from render_channels import channel_brand,identifier_status
+  for typ,brand in [('compatible','toneryMAXIM'),('renovated','Abix')]:
+   r={'type':typ,'brand':brand,'verified_brand':'','brand_evidence':'approved_catalogue_rule_not_explicit_woo_brand','gtin':'','mpn':'','source_control':{}}
+   self.assertEqual(channel_brand(r),brand);self.assertEqual(identifier_status(r),'')
+   self.assertEqual(channel_brand(dict(r,brand_evidence='conflict_explicit_woo_brand')),'')
+   self.assertEqual(channel_brand(dict(r,brand_evidence='storefront_label_only')),'')
+   self.assertEqual(channel_brand(dict(r,type='original')),'')
+ def test_other_brands_require_actual_source_evidence(self):
+  from render_channels import channel_brand
+  for brand in ('Hatona','ORINK','HP'):
+   self.assertEqual(channel_brand({'brand':brand,'verified_brand':brand}),brand)
+   self.assertEqual(channel_brand({'brand':brand,'verified_brand':'','type':'compatible','brand_evidence':'approved_catalogue_rule_not_explicit_woo_brand'}),'')
