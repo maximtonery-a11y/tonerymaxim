@@ -254,8 +254,18 @@ def create_item(record,channel):
             y=ET.SubElement(x,"PARAM");add(y,"PARAM_NAME",p["name"]);add(y,"VAL",v)
     return x
 
+def channel_brand(r):
+    """Use explicit maker or the owner-approved commercial brand rule.
+    This is not manufacturer/GTIN/MPN evidence; conflicts remain held."""
+    if str(r.get('brand_evidence','')).startswith('conflict_'):return ''
+    if r.get('verified_brand'):return r['verified_brand']
+    expected={'compatible':'toneryMAXIM','renovated':'Abix'}.get(r.get('type'))
+    if expected and r.get('brand')==expected and r.get('brand_evidence')=='approved_catalogue_rule_not_explicit_woo_brand':
+        return expected
+    return ''
+
 def row_gpt(r,full=False):
-    base={"item_id":r["id"],"title":r["title"][:150] if not full else r["title"],"description":description(r,10000 if full else 5000),"url":r["url"],"brand":r["brand"] if full else r["verified_brand"],"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
+    base={"item_id":r["id"],"title":r["title"][:150] if not full else r["title"],"description":description(r,10000 if full else 5000),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
     if full:base.update({"sku":r["sku"],"product_type":r["type"],"printer_brand":r["printer_brand"],"search_codes":r["search_codes"],"color":r["color"],"capacity":r["capacity"],"price_eur":f"{cents(r['price']):.2f}","stock_quantity":r["stock_quantity"],"delivery_estimate":r["delivery_estimate"],"compatible_printers":" | ".join(r["models"]),"printer_count":len(r["models"]),"image_is_placeholder":str(not image_ok(r["image"]) or bool(r["source_control"].get("visual_placeholder"))).lower(),"warranty":r["warranty"],"shipping":ORIGIN+"/doprava-a-platba","claims":ORIGIN+"/reklamacia-online","as_of":r["source_generation"],"email_response_hours":24,"delivery_options":"DPD, GLS – kuriér, výdajné miesta a boxy","chip":r["chip"],"chip_limitation":r["chip_limitation"],"compatibility_restriction":r["restriction"],"pack_contents":r["pack_contents"],"estimated_dispatch_date":r["dispatch"],"estimated_delivery_from":r["delivery_from"],"estimated_delivery_to":r["delivery_to"],"support_help":ORIGIN+"/poradna/kategoria/riesenie-problemov","store_reviews":"https://obchody.heureka.sk/tonerymaxim-sk/recenze/"})
     return base
 
@@ -278,7 +288,7 @@ def initialize_new_product(r,policy_sample,identifier_absence_confirmed=False):
     if not image_ok(r["image"]) or r["type"] not in ("original","compatible","renovated"):return r
     # Narrow categories only. A generic component is not automatically a consumable.
     category={"toner":"356","ink":"356","drum":"5259"}.get(r["material"])
-    if not r["google"] and category and r["verified_brand"] and r["availability"]=="in_stock":
+    if not r["google"] and category and channel_brand(r) and r["availability"]=="in_stock":
         qualifier={"compatible":"Kompatibilný","renovated":"Renovovaný","original":""}[r["type"]]
         title=(qualifier+" "+r["title"]).strip()[:150]
         r["google"]={"id":r["id"],"title":title,"structured_title":"","approved_description":"","image_override":"","additional_images":[],"category":category,"product_type":r["type"]+" > "+r["material"],"condition":r["condition"],"brand":r["brand"],"gtin":r["gtin"],"mpn":r["mpn"],"identifier_exists":identifier_status(r),"color":r["color"],"destinations":["Shopping_ads"],"details":[],"shipping":deepcopy(policy_sample["google"]["shipping"]),"labels":[r["type"],r["material"],"organic-only","oem-other","free-shipping" if cents(r["price"])>=29 else "paid-shipping"]}
@@ -293,10 +303,10 @@ def candidate(r,channel):
     # Hold unidentified items in the offline MASTER audit, not outbound previews.
     if r["blocked"] or not r["brand"]:return False
     if channel in ("ai","gpt_full"):return True
-    if channel=="gpt_direct":return bool(r["brand"] and image_ok(r["image"]) and r["availability"]!="unknown")
+    if channel=="gpt_direct":return bool(channel_brand(r) and image_ok(r["image"]) and r["availability"]!="unknown")
     if channel=="google":return bool(r["google"] and r["availability"]=="in_stock" and image_ok(r["google"]["image_override"] or r["image"]))
     if channel=="heureka":return bool(r["heureka"] and r["availability"]=="in_stock" and image_ok(r["image"]))
-    if channel in ("meta","microsoft"):return bool(r["availability"]=="in_stock" and image_ok(r["image"]) and r["verified_brand"] and r["material"])
+    if channel in ("meta","microsoft"):return bool(r["availability"]=="in_stock" and image_ok(r["image"]) and channel_brand(r) and r["material"])
     if channel=="dsa":return bool(r["dsa"] and r["availability"]=="in_stock")
     raise ValueError(channel)
 
@@ -305,7 +315,7 @@ def channel_csv(r,channel):
     # OEM MPN for alternatives, no unsupported offer/country/account claims.
     q=r["google"] or {}
     title=q.get("structured_title") or q.get("title") or r["title"]
-    result={"id":r["id"],"title":title[:150],"description":description(r),"link":r["url"],"image_link":r["image"],"availability":"in stock","condition":r["condition"],"price":money(r["regular_price"]),"sale_price":money(r["sale_price"]) if r["sale_price"] else "","brand":r["verified_brand"],"gtin":r["gtin"],"mpn":r["mpn"],"google_product_category":q.get("category") or {"toner":"356","ink":"356","drum":"5259"}.get(r["material"],""),"product_type":q.get("product_type") or r["material"]}
+    result={"id":r["id"],"title":title[:150],"description":description(r),"link":r["url"],"image_link":r["image"],"availability":"in stock","condition":r["condition"],"price":money(r["regular_price"]),"sale_price":money(r["sale_price"]) if r["sale_price"] else "","brand":channel_brand(r),"gtin":r["gtin"],"mpn":r["mpn"],"google_product_category":q.get("category") or {"toner":"356","ink":"356","drum":"5259"}.get(r["material"],""),"product_type":q.get("product_type") or r["material"]}
     if channel=="microsoft":result["identifier_exists"]={"yes":"TRUE","no":"FALSE","":""}[identifier_status(r)]
     return result
 

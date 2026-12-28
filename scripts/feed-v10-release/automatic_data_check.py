@@ -20,10 +20,10 @@ def projected(r,ch):
  sc=r['source_control'];g=r.get('google') or {};h=r.get('heureka') or {}
  # Explicit policy state, not equality to another generated feed.
  id_status='no' if sc.get('identifier_absence_confirmed') and not (r['gtin'] or r['mpn']) else 'yes' if sc.get('identifier_verified') and (r['gtin'] or (r['mpn'] and r['verified_brand'])) else ''
- base={'price':number(r['price']),'url':r['url'],'image':g.get('image_override') or r['image'] if ch=='google' else r['image'],'availability':r['availability'],'condition':r['condition'],'gtin':r['gtin'],'mpn':r['mpn'],'brand':r['brand'] if ch in ('ai','gpt_full') else r['verified_brand']}
+ base={'price':number(r['price']),'url':r['url'],'image':g.get('image_override') or r['image'] if ch=='google' else r['image'],'availability':r['availability'],'condition':r['condition'],'gtin':r['gtin'],'mpn':r['mpn'],'brand':r['brand'] if ch in ('ai','gpt_full') else p.channel_brand(r)}
  if ch=='google':base.update(title=g.get('structured_title') or g.get('title'),description=p.description(r),identifier_exists=id_status,category=g.get('category'),excluded=tuple(sorted(g.get('destinations',[]))),labels=tuple(g.get('labels',[])[:4]+['free-shipping' if number(r['price'])>=29 else 'paid-shipping']),shipping=tuple('0.00 EUR' if number(r['price'])>=29 else '3.90 EUR' for _ in g.get('shipping',[])))
  elif ch=='heureka':
-  base={k:base[k] for k in ('price','url','image')};base.update(title=h.get('name'),description=p.description(r,10000),brand=sc.get('manufacturer',''),ean=p.heureka_ean(r['gtin']),category=h.get('category'),delivery='0' if r['availability']=='in_stock' else '',vat='23%',parambrand=r['verified_brand'])
+  base={k:base[k] for k in ('price','url','image')};base.update(title=h.get('name'),description=p.description(r,10000),brand=sc.get('manufacturer',''),ean=p.heureka_ean(r['gtin']),category=h.get('category'),delivery='0' if r['availability']=='in_stock' else '',vat='23%',parambrand=p.channel_brand(r))
  elif ch=='ai':base.update(title=r['title'],description=p.description(r,10000),sku=r['sku'],models=tuple(r['models']),capacity=r['capacity'],color=r['color'],chip=r['chip'],warranty=r['warranty'],oem=r['oem_references'])
  elif ch in ('gpt_direct','gpt_full','meta','microsoft'):
   title=r['title'][:150] if ch=='gpt_direct' else r['title'] if ch=='gpt_full' else (g.get('structured_title') or g.get('title') or r['title'])[:150]

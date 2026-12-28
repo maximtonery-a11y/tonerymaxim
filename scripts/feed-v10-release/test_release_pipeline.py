@@ -91,3 +91,18 @@ class RetentionTests(unittest.TestCase):
    (root/'source.xml').write_text('input');(root/(digest(b'link')+'.xml')).symlink_to(root/'source.xml')
    self.assertEqual(prune(root,r'[0-9a-f]{64}\.xml',{names[0]},now=9999999),2)
    self.assertTrue((root/names[0]).exists());self.assertTrue(all((root/n).exists() for n in names[3:]));self.assertTrue((root/'source.xml').exists())
+
+class ApprovedCommercialBrandTests(unittest.TestCase):
+ def test_approved_commercial_brand_is_not_identifier_evidence(self):
+  from render_channels import channel_brand,identifier_status
+  for typ,brand in [('compatible','toneryMAXIM'),('renovated','Abix')]:
+   r={'type':typ,'brand':brand,'verified_brand':'','brand_evidence':'approved_catalogue_rule_not_explicit_woo_brand','gtin':'','mpn':'','source_control':{}}
+   self.assertEqual(channel_brand(r),brand);self.assertEqual(identifier_status(r),'')
+   self.assertEqual(channel_brand(dict(r,brand_evidence='conflict_explicit_woo_brand')),'')
+   self.assertEqual(channel_brand(dict(r,brand_evidence='storefront_label_only')),'')
+   self.assertEqual(channel_brand(dict(r,type='original')),'')
+ def test_other_brands_require_actual_source_evidence(self):
+  from render_channels import channel_brand
+  for brand in ('Hatona','ORINK','HP'):
+   self.assertEqual(channel_brand({'brand':brand,'verified_brand':brand}),brand)
+   self.assertEqual(channel_brand({'brand':brand,'verified_brand':'','type':'compatible','brand_evidence':'approved_catalogue_rule_not_explicit_woo_brand'}),'')

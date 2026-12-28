@@ -62,7 +62,7 @@ def refresh(r,new=False,sample=None):
         p.initialize_new_product(r,sample,s.get('identifier_absence_confirmed',False))
     q=r['google']
     if q:
-        q.update(brand=r['verified_brand'],gtin=r['gtin'],mpn=r['mpn'],color=r['color'],condition=r['condition'],
+        q.update(brand=p.channel_brand(r),gtin=r['gtin'],mpn=r['mpn'],color=r['color'],condition=r['condition'],
                  identifier_exists=p.identifier_status(r))
         # Generated descriptions are rebuilt from current source, not stale channel copies.
         if q['structured_title']:
@@ -93,10 +93,10 @@ def refresh(r,new=False,sample=None):
         # Heureka requires explicit type in name; keep existing card IDs/URLs.
         if r['type']=='original' and not re.search(r'origin[áa]l',q['name'],re.I):
             q['name']=q['name'][:188]+' – originál'
-        if r['type'] in p.ALT and r['verified_brand'] and NORM(r['verified_brand']) not in NORM(q['name']):
-            q['name']=(r['verified_brand']+' '+q['name'])[:200]
+        if r['type'] in p.ALT and p.channel_brand(r) and NORM(p.channel_brand(r)) not in NORM(q['name']):
+            q['name']=(p.channel_brand(r)+' '+q['name'])[:200]
         q['ean']=p.heureka_ean(r['gtin'])
-        q['parameters']=[{'name':k,'value':v} for k,v in [('Typ',{'toner':'Toner','ink':'Atramentová náplň','drum':'Optický valec','component':'Príslušenstvo'}.get(r['material'],'')),('Farba',r['color']),('Výťažnosť',r['capacity']),('Prevedenie',r['type_label']),('Značka',r['verified_brand'])] if v]
+        q['parameters']=[{'name':k,'value':v} for k,v in [('Typ',{'toner':'Toner','ink':'Atramentová náplň','drum':'Optický valec','component':'Príslušenstvo'}.get(r['material'],'')),('Farba',r['color']),('Výťažnosť',r['capacity']),('Prevedenie',r['type_label']),('Značka',p.channel_brand(r))] if v]
     return r
 
 def physical_key(r):
@@ -127,7 +127,7 @@ def preserve_google(rows):
 
 def google_issues(r,merged):
     s=r['source_control'];q=r['google'];issues=[]
-    if not s.get('brand_label_confirmed'):issues.append('brand_label_evidence_missing')
+    if not p.channel_brand(r):issues.append('brand_label_evidence_missing')
     if s.get('supplier_identity_changed'):issues.append('supplier_identity_changed_requires_review')
     if not q['identifier_exists']:issues.append('identifier_status_unknown')
     if s.get('alt_mpn_equals_oem'):issues.append('alternative_mpn_matches_original_oem')
@@ -161,7 +161,7 @@ def verify(rows,grows,out,stats):
             assert i not in seen;seen.add(i);assert not r['blocked']
             assert p.cents(p.f(x,'PRICE_VAT' if h else p.G+'price'))==p.cents(r['price'])
             if g:
-                assert p.f(x,p.G+'brand')==r['verified_brand'] and p.f(x,p.G+'identifier_exists')==r['google']['identifier_exists']
+                assert p.f(x,p.G+'brand')==p.channel_brand(r) and p.f(x,p.G+'identifier_exists')==r['google']['identifier_exists']
                 assert p.f(x,p.G+'gtin')==r['gtin'] and p.f(x,p.G+'mpn')==r['mpn']
                 assert p.f(x,p.G+'availability')==r['availability']
                 assert p.f(x,p.G+'link')==ids[r['id']]['url'] and r['models']==ids[r['id']]['models'] and r['oem_references']==ids[r['id']]['oem_references']
@@ -175,7 +175,7 @@ def verify(rows,grows,out,stats):
         for x in xx:
             i=x.get('item_id') or x['id'];r=ids[i];assert i not in seen and not r['blocked'];seen.add(i)
             assert p.cents(x.get('price_eur') or x.get('sale_price') or x['price'])==p.cents(r['price'])
-            assert x['brand']==(r['brand'] if ch=='gpt_full' else r['verified_brand']) and x['gtin']==r['gtin'] and x['mpn']==r['mpn']
+            assert x['brand']==(r['brand'] if ch=='gpt_full' else p.channel_brand(r)) and x['gtin']==r['gtin'] and x['mpn']==r['mpn']
             if ch=="microsoft":assert x["identifier_exists"]=={"yes":"TRUE","no":"FALSE","":""}[p.identifier_status(r)]
         checks.append(ch+': parsed, unique IDs, correct price/brand/identifiers')
     xx,_=p.csvread(out/'dsa-test.csv');assert len(xx)==stats['dsa'] and len({x['Page URL'] for x in xx})==len(xx)

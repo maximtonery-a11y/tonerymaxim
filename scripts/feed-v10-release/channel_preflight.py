@@ -26,7 +26,7 @@ def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
     hard=[];qa=[];warnings=[];scope=[]
     if r['blocked']:hard.append(r['blocked'])
     if not r['brand']:hard.append('catalogue_brand_missing')
-    if ch=='gpt_direct' and not r['verified_brand']:hard.append('required_real_product_brand_missing')
+    if ch=='gpt_direct' and not p.channel_brand(r):hard.append('required_real_product_brand_missing')
     if s.get('pack_quantity_mismatch_review'):hard.append('pack_quantity_mismatch_review')
     if s.get('v6_conflict'):hard.append(s['v6_conflict'])
     if s.get('refill_kit_category_review'):qa.append('refill_kit_category_review')
@@ -38,7 +38,7 @@ def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
     if ch=='dsa' and not r['dsa']:scope.append('no_approved_dsa_label')
     if ch=='google' and not q:scope.append('no_google_mapping')
     if ch=='heureka' and not h:scope.append('no_heureka_mapping')
-    if ch in ('meta','microsoft') and not r['verified_brand']:qa.append('brand_evidence_missing')
+    if ch in ('meta','microsoft') and not p.channel_brand(r):qa.append('brand_evidence_missing')
     if not emitted and not (scope or hard):scope.append('not_in_candidate_export')
     if ch in PUBLIC:
         img=(q.get('image_override') or r['image']) if ch=='google' else r['image']
@@ -51,7 +51,7 @@ def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
         elif ps!='measured_500_plus':qa.append('image_resolution_or_download_unverified')
         if s.get('google_photo_content_warning' if ch=='google' else 'photo_content_warning'):qa.append('image_content_review')
         if not s.get('image_identity_confirmed') or (ch=='google' and q.get('image_override') and not s.get('google_image_identity_confirmed')):qa.append('image_identity_unverified')
-        if not s.get('brand_label_confirmed'):qa.append('brand_evidence_missing')
+        if not p.channel_brand(r):qa.append('brand_evidence_missing')
         if r['condition'] not in ('new','refurbished','used'):hard.append('unknown_condition')
     if ch in ('google','microsoft'):
         # Missing metadata are not evidence that the maker assigned nothing.
