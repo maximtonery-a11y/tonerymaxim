@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { day, type Purchase } from "../src/lib/review-policy.ts";
+import { PRODUCT_REVIEW_CONSENT_VERSION, parseProductReviewConsent, hasProductReviewConsent, productReviewConsentMeta, recipientHash, unsubscribeToken, unsubscribeRecipient } from "../src/lib/product-review-consent.ts";
+const secret = "local-synthetic-test";
+const email = "buyer@example.invalid";
+const now = Date.UTC(2026, 11, 28);
+const consent = parseProductReviewConsent({version: PRODUCT_REVIEW_CONSENT_VERSION, granted: true}, email, secret, now - 11 * day)!;
+const order: Purchase = {id: 1, status:"completed", billing:{email}, date_completed_gmt:new Date(now - 10 * day).toISOString(), meta_data: productReviewConsentMeta(consent)};
+test("only explicit affirmative versioned consent, never a default or legacy flag", () => {
+  for (const raw of [null, true, {}, {granted:true}, {version:PRODUCT_REVIEW_CONSENT_VERSION, granted:"true"}, {version:PRODUCT_REVIEW_CONSENT_VERSION, granted:false}])
+    assert.equal(parseProductReviewConsent(raw,email,secret,now), undefined);
+  assert.equal(consent.recordedAt,new Date(now - 11*day).toISOString());
+  assert.equal(productReviewConsentMeta().length,0);
+});
+test("mail consent is bound to the checkout recipient, timestamp and exact metadata", () => {
+  assert.ok(hasProductReviewConsent(order,secret,now));
+  assert.ok(!hasProductReviewConsent({...order,meta_data:[]},secret,now));
+  assert.ok(!hasProductReviewConsent({...order,billing:{email:"changed@example.invalid"}},secret,now));
+  assert.ok(!hasProductReviewConsent({...order,meta_data:[...order.meta_data!,order.meta_data![1]]},secret,now));
+  assert.ok(!hasProductReviewConsent({...order,date_completed_gmt:new Date(now-12*day).toISOString()},secret,now));
+  assert.ok(!hasProductReviewConsent(order,secret,now+366*day));
+  assert.ok(!hasProductReviewConsent(order,"wrong-secret",now));
+});
+test("unsubscribe token contains no email, normalizes addresses, and rejects tampering", () => {
+  const token=unsubscribeToken(email,secret);
+  assert.ok(!token.includes(email));
+  assert.equal(unsubscribeToken(" BUYER@example.invalid ",secret),token);
+  assert.equal(unsubscribeRecipient(token,secret),recipientHash(email,secret));
+  assert.equal(unsubscribeRecipient(token+"x",secret),null);
+  assert.equal(unsubscribeRecipient(token,"wrong"),null);
+  assert.equal(unsubscribeRecipient((token.startsWith("a")?"b":"a")+token.slice(1),secret),null);
+  assert.equal(unsubscribeRecipient("../"+token,secret),null);
+});
+
+import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+test("activation and refusal storage fail closed and respect withdrawal without e-mail in tokens", async () => {
+  const temp = await mkdtemp(join(tmpdir(),"tm-product-review-test-"));
+  const old = {...process.env};
+  try {
+    process.env.TM_PERSISTENT_DATA_DIR = temp;
+    process.env.TM_PRODUCT_REVIEW_INVITATIONS_ENABLED = "1";
+    delete process.env.TM_REVIEW_INVITATIONS;
+    const { TM_DATA_ROOT, persistenceSecret, writeSignedJson } = await import("../src/lib/secure-persistence.ts");
+    assert.equal(TM_DATA_ROOT,temp);
+    const {productReviewInvitationsReady, productReviewSuppressed, recordProductReviewUnsubscribe, captureProductReviewConsent} = await import("../src/lib/product-review-suppression.ts");
+    const root=join(temp,"review-preferences","products");
+    const ready=join(root,"readiness.json");
+    const choice={version:PRODUCT_REVIEW_CONSENT_VERSION,granted:true};
+    assert.equal(await captureProductReviewConsent(choice,email),undefined);
+    assert.equal(await productReviewSuppressed(email),true);
+    await writeSignedJson(ready,{version:PRODUCT_REVIEW_CONSENT_VERSION,verifiedAt:new Date().toISOString(),historicalObjectionsImported:true,legalReviewCompleted:true,soleSenderVerified:true,deliveryTestPassed:true});
+    assert.equal(await productReviewInvitationsReady(),false);
+    await mkdir(join(root,"blocked"));
+    assert.equal(await productReviewInvitationsReady(),true);
+    assert.equal(await productReviewSuppressed(email),false);
+    assert.ok(await captureProductReviewConsent(choice,email));
+    assert.equal(await captureProductReviewConsent({...choice,granted:false},email),undefined);
+    const token=unsubscribeToken(email,persistenceSecret());
+    assert.equal(await recordProductReviewUnsubscribe(token+"x"),false);
+    assert.equal(await recordProductReviewUnsubscribe(token),true);
+    assert.equal(await recordProductReviewUnsubscribe(token),true);
+    assert.equal(await productReviewSuppressed(email),true);
+    const rec=join(root,"blocked",recipientHash(email,persistenceSecret())+".json");
+    assert.ok(!(await readFile(rec,"utf8")).includes(email));
+    await writeFile(rec,"damaged");
+    assert.equal(await productReviewSuppressed(email),true);
+    const other="other@example.invalid";
+    const newsletter=join(temp,"newsletter","subscribers.json");
+    await writeSignedJson(newsletter,{version:1,records:[{email:other,status:"unsubscribed"}]});
+    assert.equal(await productReviewSuppressed(other),true);
+    await writeFile(ready,"damaged");
+    assert.equal(await productReviewInvitationsReady(),false);
+    assert.equal(await productReviewSuppressed("third@example.invalid"),true);
+  } finally { process.env=old; await rm(temp,{recursive:true,force:true}); }
+});

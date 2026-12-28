@@ -10,12 +10,15 @@ import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import { readCustomerSession } from "../lib/auth-session";
 import { getWooCustomerById } from "../lib/woo-client";
+import { PRODUCT_REVIEW_CONSENT_VERSION } from "../lib/product-review-consent.ts";
+import { productReviewInvitationsReady } from "../lib/product-review-suppression.ts";
 import { HEUREKA_PREFERENCE_VERSION } from "../lib/heureka-preference.ts";
 import { heurekaOptOutReady } from "../lib/heureka-suppression.ts";
 
 export const prerender = false;
 
 const heurekaOptOut = await heurekaOptOutReady();
+const productReviewsAvailable = await productReviewInvitationsReady();
 const session = readCustomerSession(Astro.cookies);
 const checkoutCustomer = session ? await getWooCustomerById(session.id).catch(() => null) : null;
 const checkoutCustomerJson = JSON.stringify(checkoutCustomer ?? null)
@@ -85,6 +88,13 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <span>Nechcem dostať e-mailový dotazník spokojnosti v rámci služby <strong>Overené zákazníkmi</strong> od Heureky. Ak políčko neoznačíte, môžeme Heureke odovzdať e-mail, číslo objednávky a identifikátory produktov na zaslanie dotazníka. Hodnotenie je dobrovoľné.</span>
               </label>
               <p><a href="/ochrana-osobnych-udajov#heureka" target="_blank" rel="noopener">Viac informácií o dotazníku a ochrane údajov</a>.</p>
+              </div>}
+              {productReviewsAvailable && <div>
+              <label class="checkline heureka-consent-line">
+                <input id="product-review-consent" type="checkbox" data-policy={PRODUCT_REVIEW_CONSENT_VERSION} autocomplete="off" />
+                <span>Chcem po nákupe dostať jeden dobrovoľný e-mail od ToneryMAXIM na hodnotenie zakúpených produktov. Súhlas môžem kedykoľvek odvolať.</span>
+              </label>
+              <p><a href="/ochrana-osobnych-udajov#produktove-hodnotenia" target="_blank" rel="noopener">Informácie o hodnoteniach a ochrane údajov</a>.</p>
               </div>}
               <p class="contact-estimate" data-contact-estimate hidden></p>
               <button class="checkout-step-next" type="button" data-checkout-next="delivery">Pokračovať na dopravu a platbu <span aria-hidden="true">→</span></button>

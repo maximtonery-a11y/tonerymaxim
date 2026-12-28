@@ -1,3 +1,4 @@
+import { productReviewConsentMeta, type ProductReviewConsent } from "./product-review-consent.ts";
 import { attributionMeta, type OrderAttribution } from "./order-attribution";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -75,6 +76,7 @@ export type CheckoutOrderSource = {
   heurekaConsent?: boolean;
   heurekaConsentAt?: string;
   heurekaPreference?: HeurekaPreference;
+  productReviewConsent?: ProductReviewConsent;
   customerId?: number;
   wooOrderId?: number;
   wooOrderNumber?: string;
@@ -456,6 +458,7 @@ function orderMeta(source: CheckoutOrderSource, paymentId: string, isCompany: bo
     { key: "tm_customer_note", value: String(source.orderNote || "") },
     { key: "tm_terms_accepted", value: source.termsAcceptedAt ? "1" : "0" },
     { key: "tm_terms_accepted_at", value: String(source.termsAcceptedAt || "") },
+    ...productReviewConsentMeta(source.productReviewConsent),
     { key: "tm_heureka_consent", value: source.heurekaConsent === true ? "1" : "0" },
     { key: "tm_heureka_consent_at", value: String(source.heurekaConsentAt || "") },
     ...(source.heurekaPreference ? [

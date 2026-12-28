@@ -1,3 +1,6 @@
+import { consentMetaKeys, hasProductReviewConsent, unsubscribeToken } from "./product-review-consent.ts";
+import { productReviewSuppressed } from "./product-review-suppression.ts";
+import { persistenceSecret } from "./secure-persistence.ts";
 import { createHmac } from "node:crypto";
 import { rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -21,7 +24,7 @@ export const reviewDir = join(TM_DATA_ROOT, "product-reviews");
 export const orderFields =
   "id,customer_id,status,billing,meta_data,line_items,refunds,date_completed_gmt";
 export const orderMeta =
-  "source,sales_channel,tm_source,_tm_source,created_via";
+  ["source,sales_channel,tm_source,_tm_source,created_via", ...consentMetaKeys].join(",");
 type Review = {
   id: number;
   product_id: number;
@@ -213,6 +216,14 @@ export async function reviewMail(
   products: Array<{ id: number; name: string; slug: string }>,
   invite: boolean,
 ) {
+  if (invite && (
+    !hasProductReviewConsent(order, persistenceSecret()) ||
+    await productReviewSuppressed(address(order)) ||
+    !products.every(p => qualifies(order, p.id))
+  )) return false;
+  const unsubscribe = invite
+    ? "https://www.tonerymaxim.sk/api/product-review-unsubscribe?token=" + unsubscribeToken(address(order), persistenceSecret())
+    : "";
   const expires = Date.now() + (invite ? 30 * day : 30 * 60_000);
   const lines = products.map(
     (p) =>
@@ -222,10 +233,10 @@ export async function reviewMail(
       "#hodnotit=" +
       ticket(order, p.id, authSecret(), expires),
   );
-  await sendMail({
+  const delivery = await sendMail({
     to: address(order),
     subject: invite
-      ? "Ako ste spokojní s nákupom na ToneryMAXIM?"
+      ? "Ako hodnotíte zakúpené produkty? | ToneryMAXIM"
       : "Overenie nákupu pre hodnotenie produktu",
     text: [
       "Dobrý deň,",
@@ -237,7 +248,9 @@ export async function reviewMail(
         (invite
           ? "30 dní."
           : "30 minút. Ak ste oň nepožiadali, správu ignorujte."),
+      ...(invite ? ["Ak už nechcete dostávať pozvánky na hodnotenie produktov, odhláste sa tu: " + unsubscribe, "Prípadne nám napíšte na info@tonerymaxim.sk."] : []),
       "ToneryMAXIM",
     ].join("\n\n"),
   });
+  return Array.isArray(delivery.accepted) && delivery.accepted.some((email: unknown) => String(email).toLowerCase() === address(order));
 }
