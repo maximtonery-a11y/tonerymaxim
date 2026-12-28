@@ -67,6 +67,8 @@ class PublishTests(unittest.TestCase):
   r=self.review();self.assertEqual(len(r['channels']),4)
   with self.assertRaises(ValueError):self.publish('wrong')
   self.assertFalse((self.state/'current-release.json').exists());res=self.publish(approval_digest(r));self.assertEqual(res['status'],'published');self.assertEqual(self.publish()['status'],'unchanged')
+ def test_changed_export_same_input_publishes(self):
+  self.publish(approval_digest(self.review())); file=FILES['merchant-feed.xml'][1]; f=self.folder/file; f.write_bytes(f.read_bytes().replace(b'<channel>',b'<channel><title>Production</title>')); report=self.folder/'report.json'; q=json.loads(report.read_text()); q['feed_sha256'][file]=digest(f.read_bytes()); ptr=self.p/'current-preview.json'; x=json.loads(ptr.read_text()); x['report_sha256']=self.write(report,q); self.write(ptr,x); result=self.publish();self.assertEqual(result['status'],'published');self.assertEqual(result['release']['files']['merchant-feed.xml'],digest(f.read_bytes()))
  def test_fixture_hard_fail_and_mutation(self):
   self.build(fixture=True)
   with self.assertRaises(ValueError):self.review()
@@ -106,3 +108,11 @@ class ApprovedCommercialBrandTests(unittest.TestCase):
   for brand in ('Hatona','ORINK','HP'):
    self.assertEqual(channel_brand({'brand':brand,'verified_brand':brand}),brand)
    self.assertEqual(channel_brand({'brand':brand,'verified_brand':'','type':'compatible','brand_evidence':'approved_catalogue_rule_not_explicit_woo_brand'}),'')
+
+class ProductionMetadataTests(unittest.TestCase):
+ def test_no_test_title_or_description(self):
+  from xml.etree import ElementTree as E
+  from channel_preflight import set_channel_metadata
+  for ch in ('google','ai'):
+   root=E.fromstring('<channel><title>offline test</title><description>Nepublikovať</description><item><id>123</id></item></channel>'); item=E.tostring(root.find('item'))
+   set_channel_metadata(root,ch);self.assertEqual(E.tostring(root.find('item')),item);self.assertNotIn('test',root.findtext('title'));self.assertNotIn('Nepublikovať',root.findtext('description'))

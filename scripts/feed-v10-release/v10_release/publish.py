@@ -91,7 +91,7 @@ def publish(previews,abix_root,normalized,baseline,state,approved_digest=None,cl
     if sha(previous_dir/public)!=old['files'][public]:raise ValueError('Previous release integrity failure')
    baseline=previous_dir
   r=review(previews,abix_root,normalized,baseline,clock);rd=approval_digest(r)
-  if old and old['source_manifest_sha256']==r['source_manifest_sha256'] and old['supplier_sha256']==r['supplier_sha256']:return {'status':'unchanged','release':old}
+  if old and old['source_manifest_sha256']==r['source_manifest_sha256'] and old['supplier_sha256']==r['supplier_sha256'] and all(old['files'][n]==r['channels'][n]['candidate_sha256'] for n in FILES):return {'status':'unchanged','release':old}
   if not old and approved_digest!=rd:raise ValueError('Initial release needs exact reviewed digest')
   for name,c in r['channels'].items():
    if not old and (len(c['removed'])>=max(25,(c['before']+19)//20) or c['changed_url'] or c['changed_price'] or c['changed_stock']):raise ValueError('Initial release held: abnormal channel diff')

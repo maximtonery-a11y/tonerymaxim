@@ -98,6 +98,14 @@ def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
     if not emitted and status in ('evidence_review','technical_pass'):status='outside_scope'
     return status,hard,qa,warnings,scope
 
+def set_channel_metadata(parent,ch):
+    """Neutral metadata for the technical XML candidate later certified by the release gate."""
+    if ch not in ('google','ai'):return
+    for tag,value in [('title','ToneryMAXIM – produktový feed'),('description','Aktuálne produktové údaje e-shopu ToneryMAXIM.sk')]:
+        n=parent.find(tag)
+        if n is None:n=ET.SubElement(parent,tag)
+        n.text=value
+
 def build_preflight(rows,grows,groups,conflicts,out,stats):
     canonical={r['id']:r for r in grows}
     aliases={i for g in groups if g['winner'] for i in g['ids'].split(' | ') if i!=g['winner']}
@@ -134,6 +142,7 @@ def build_preflight(rows,grows,groups,conflicts,out,stats):
             parent=tree.getroot() if ch=='heureka' else tree.getroot().find('channel')
             for k,x in indexed.items():
                 if k not in technicalids:parent.remove(x)
+            set_channel_metadata(parent,ch)
             tree.write(target,encoding='utf-8',xml_declaration=True)
             assert len(ET.parse(target).findall(tag))==len(technicalids)
         else:
