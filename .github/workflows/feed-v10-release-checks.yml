@@ -1,0 +1,22 @@
+name: Feed V10 release checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/feed-v10-release/**'
+      - 'scripts/feed-v10-release.test.ts'
+      - 'src/lib/feed-v10-release.ts'
+      - 'src/pages/*feed*'
+jobs:
+  release-guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_release_pipeline -v
+        working-directory: scripts/feed-v10-release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types --test scripts/feed-v10-release.test.ts
