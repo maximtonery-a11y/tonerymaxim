@@ -77,33 +77,42 @@ test("activation and refusal storage fail closed and respect withdrawal without 
   } finally { process.env=old; await rm(temp,{recursive:true,force:true}); }
 });
 
-import { reviewEventTime, qualifies, inviteDue } from "../src/lib/review-policy.ts";
-test("shipped purchases use the real dispatch notification, never modification date or assumed delivery", () => {
-  const dispatch = new Date(now - 15*day).toISOString();
+import { reviewEventTime, qualifies, inviteDue, ticket, allowed } from "../src/lib/review-policy.ts";
+test("Expedovaná is the operational milestone, returned and refunded purchases are blocked", () => {
+  const dispatch = new Date(now - 10*day).toISOString();
   const earlyConsent = parseProductReviewConsent({version: PRODUCT_REVIEW_CONSENT_VERSION,granted:true},email,secret,now-18*day)!;
   const shipped: Purchase = {
     ...order, status:"tm-shipped",date_completed_gmt:undefined,
+    date_modified_gmt:new Date(now-2*day).toISOString(),
     meta_data:[...productReviewConsentMeta(earlyConsent),{key:"source",value:"tonerymaxim"},
       {key:"_tm_email_queue_last_sent_status",value:"tm-shipped"},{key:"_tm_email_queue_last_sent_at",value:dispatch}],
     line_items:[{product_id:22,quantity:1,total:"15.00"}],
   };
-  assert.equal(reviewEventTime(shipped),now-15*day);
-  assert.ok(qualifies(shipped,22,now));
+  assert.equal(reviewEventTime(shipped),now-10*day);
+  assert.ok(qualifies(shipped,22));
   assert.ok(hasProductReviewConsent(shipped,secret,now));
   assert.ok(inviteDue(shipped,now-20*day,now));
-  assert.ok(!inviteDue(shipped,now-14*day,now));
-  assert.ok(!inviteDue(shipped,now-20*day,now-2*day));
-  assert.ok(!inviteDue(shipped,now-20*day,now+4*day));
-  assert.ok(!qualifies(shipped,22,now-9*day));
-  assert.ok(!qualifies({...shipped,refunds:[{}]},22,now));
+  assert.ok(!inviteDue(shipped,now-9*day,now));
+  assert.ok(!inviteDue(shipped,now-20*day,now-1));
+  assert.ok(!inviteDue(shipped,now-20*day,now+2*day));
+  const noNotice = {...shipped,meta_data:shipped.meta_data!.filter(m=>!m.key.startsWith("_tm_email_queue"))};
+  assert.equal(reviewEventTime(noNotice),now-2*day);
+  assert.ok(qualifies(noNotice,22));
+  assert.ok(!inviteDue(noNotice,now-20*day,now));
+  assert.ok(inviteDue(noNotice,now-20*day,now+8*day));
+  assert.ok(!inviteDue({...noNotice,date_modified_gmt:undefined},now-20*day,now));
+  assert.ok(!inviteDue({...shipped,meta_data:[...shipped.meta_data!,{key:"_tm_email_queue_last_sent_at",value:dispatch}]},now-20*day,now));
+  const link = ticket(shipped,22,secret,now+day);
+  assert.ok(allowed(shipped,22,secret,link,now));
   for (const change of [
     {...shipped,status:"cancelled"}, {...shipped,status:"processing"}, {...shipped,status:"tm-returned"},
-    {...shipped,meta_data:shipped.meta_data!.filter(m=>m.key!=="_tm_email_queue_last_sent_at")},
-    {...shipped,meta_data:[...shipped.meta_data!,{key:"_tm_email_queue_last_sent_at",value:dispatch}]},
-    {...shipped,meta_data:shipped.meta_data!.map(m=>m.key==="_tm_email_queue_last_sent_status"?{...m,value:"processing"}:m)},
+    {...shipped,status:"refunded"}, {...shipped,refunds:[{}]},
   ]) {
-    assert.ok(!qualifies(change,22,now));
-    assert.ok(!inviteDue(change,now-20*day,now));
-    assert.ok(!hasProductReviewConsent(change,secret,now));
+    assert.ok(!qualifies(change,22));
+    assert.ok(!allowed(change,22,secret,link,now));
+    if (change.status !== "tm-shipped") {
+      assert.ok(!inviteDue(change,now-20*day,now));
+      assert.ok(!hasProductReviewConsent(change,secret,now));
+    }
   }
 });

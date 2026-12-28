@@ -63,8 +63,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         eligible: true,
         existing: personal(await ownReview(id, address(order))),
       });
-    // A shipment notification is not carrier proof of delivery. Require the buyer’s own confirmation.
-    if (order.status === "tm-shipped" && data.received !== true) return reply({}, 400);
     const input = feedback(data.stars, data.text);
     if (!input) return reply({}, 400);
     const saved = await storeReview(id, order, input);

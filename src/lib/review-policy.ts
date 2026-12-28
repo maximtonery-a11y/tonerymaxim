@@ -5,6 +5,7 @@ export type Purchase = {
   customer_id?: number;
   status: string;
   date_completed_gmt?: string;
+  date_modified_gmt?: string;
   billing?: { email?: string };
   meta_data?: Array<{ key: string; value: unknown }>;
   refunds?: unknown[];
@@ -21,23 +22,27 @@ export const validId = (id: unknown): id is number =>
   Number.isSafeInteger(id) && Number(id) > 0;
 export const reviewStatuses = ["completed", "tm-shipped"] as const;
 export const dispatchMetaKeys = ["_tm_email_queue_last_sent_status", "_tm_email_queue_last_sent_at"];
-// tm-shipped is dispatched, not delivered. The status-email timestamp is a
-// conservative lower bound on shipment date; never use date_modified as delivery.
+// Operational rule: "Expedovaná" is the fulfilment milestone for ToneryMAXIM.
+// Shipment time is taken from the last dispatch notification; if unavailable,
+// the last Woo modification is a conservative fallback (may delay an invitation).
+// This rule does not assert actual carrier delivery.
 export function reviewEventTime(order: Purchase) {
   if (order.status === "completed") return Date.parse((order.date_completed_gmt || "").replace(/Z$/, "") + "Z");
   if (order.status !== "tm-shipped") return NaN;
   const [statuses, times] = dispatchMetaKeys.map(key => (order.meta_data || []).filter(m => m.key === key));
-  if (statuses.length !== 1 || times.length !== 1 || statuses[0].value !== "tm-shipped" ||
-      typeof times[0].value !== "string" || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(times[0].value)) return NaN;
-  return Date.parse(times[0].value);
+  if (statuses.length > 1 || times.length > 1) return NaN;
+  if (statuses[0]?.value === "tm-shipped" && typeof times[0]?.value === "string" &&
+      /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(times[0].value)) {
+    const time = Date.parse(times[0].value);
+    if (Number.isFinite(time)) return time;
+  }
+  return Date.parse((order.date_modified_gmt || "").replace(/Z$/, "") + "Z");
 }
-export function qualifies(order: Purchase, product: number, now = Date.now()) {
-  const dispatched = order.status === "tm-shipped" && now - reviewEventTime(order) >= 7 * day;
-
+export function qualifies(order: Purchase, product: number) {
   return (
     validId(order.id) &&
     validId(product) &&
-    (order.status === "completed" || dispatched) &&
+    (order.status === "completed" || order.status === "tm-shipped") &&
     !order.refunds?.length &&
     validEmail(address(order)) &&
     !!order.meta_data?.some(
@@ -58,9 +63,7 @@ export function qualifies(order: Purchase, product: number, now = Date.now()) {
 }
 export function inviteDue(order: Purchase, start: number, now: number) {
   const event = reviewEventTime(order);
-  const shipped = order.status === "tm-shipped";
-  return event >= start && now - event >= (shipped ? 14 : 10) * day &&
-    now - event < (shipped ? 19 : 12) * day;
+  return event >= start && now - event >= 10 * day && now - event < 12 * day;
 }
 export function feedback(stars: unknown, text: unknown) {
   if (
@@ -103,7 +106,7 @@ export function allowed(
   now: number,
 ) {
   if (
-    !qualifies(order, product, now) ||
+    !qualifies(order, product) ||
     order.id !== ticketOrder(token, product, now)
   )
     return false;

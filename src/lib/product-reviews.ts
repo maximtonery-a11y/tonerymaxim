@@ -24,7 +24,7 @@ import {
 
 export const reviewDir = join(TM_DATA_ROOT, "product-reviews");
 export const orderFields =
-  "id,customer_id,status,billing,meta_data,line_items,refunds,date_completed_gmt";
+  "id,customer_id,status,billing,meta_data,line_items,refunds,date_completed_gmt,date_modified_gmt";
 export const orderMeta =
   ["source,sales_channel,tm_source,_tm_source,created_via", ...consentMetaKeys, ...dispatchMetaKeys].join(",");
 type Review = {

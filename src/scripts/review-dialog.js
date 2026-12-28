@@ -17,7 +17,6 @@ function createDialog() {
       <strong data-chosen aria-live="polite"></strong>
     </fieldset>
     <label>Vaša skúsenosť (nepovinné)<textarea rows="3" maxlength="1200"></textarea></label>
-    <label data-received-label hidden><input type="checkbox" data-received /> Produkt som prevzal/a a vyskúšal/a.</label>
     <small>Neuvádzajte osobné údaje. Hodnotenie zverejníme po schválení bez vášho mena a e-mailu.</small>
     <div data-guest hidden>
       <label>E-mail z objednávky<input type="email" autocomplete="email" maxlength="180" /></label>
@@ -39,7 +38,6 @@ export function openReviews(product, token, initial = 0, list = false) {
     form = q("form"),
     guest = q("[data-guest]"),
     mail = q("[data-guest] input"),
-    received = q("[data-received]"),
     text = q("textarea"),
     send = q("[type=submit]");
   const message = q("[role=status]"),
@@ -91,8 +89,6 @@ export function openReviews(product, token, initial = 0, list = false) {
       eligible = data.eligible;
       guest.hidden = eligible;
       mail.required = !eligible;
-      q("[data-received-label]").hidden = !eligible;
-      received.required = eligible;
       let draft;
       if (token && eligible) {
         try {
@@ -181,7 +177,7 @@ export function openReviews(product, token, initial = 0, list = false) {
     send.disabled = true;
     try {
       if (eligible) {
-        await api("save", { stars, text: text.value, token, received: received.checked });
+        await api("save", { stars, text: text.value, token });
         message.textContent = "Ďakujeme. Hodnotenie čaká na schválenie.";
       } else {
         await api("request", { email: mail.value });

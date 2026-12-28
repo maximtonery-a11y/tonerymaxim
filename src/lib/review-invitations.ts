@@ -58,10 +58,19 @@ async function invite(row: Purchase, start: number, now: number) {
       if (item && !(await ownReview(id, address(order)))) products.push(item);
     }
     if (!products.length || await productReviewSuppressed(address(order))) return;
+    // Re-fetch just before the irreversible SMTP step. A return/cancellation/
+    // refund since candidate selection must stop the invitation, too.
+    const latest = await purchaseById(order.id);
+    const checkedAt = Date.now();
+    if (latest.id !== order.id || address(latest) !== address(order) ||
+        !inviteDue(latest, start, checkedAt) ||
+        !hasProductReviewConsent(latest, persistenceSecret(), checkedAt) ||
+        !products.every(item => qualifies(latest, item.id)) ||
+        await productReviewSuppressed(address(latest))) return;
     // Reserve durably before SMTP. Never retry ambiguous delivery on restart.
     try { await writeFile(path, JSON.stringify({reservedAt: now}), { flag: "wx", mode: 0o600 }); }
     catch (e: any) { if (e?.code === "EEXIST") return; throw e; }
-    const accepted = await reviewMail(order, products, true);
+    const accepted = await reviewMail(latest, products, true);
     // Not proof of delivery; only SMTP acceptance. Ambiguous failures never retry.
     if (accepted) await writeSignedJson(path, { reservedAt: now, smtpAcceptedAt: Date.now() });
   } finally {
@@ -79,7 +88,7 @@ export async function scanInvitations(now = Date.now()) {
   }
   if (!Number.isFinite(started.time) || now - started.time < 10 * day) return;
   for (const status of reviewStatuses) {
-    const after = new Date(now - (status === "tm-shipped" ? 19 : 12) * day).toISOString();
+    const after = new Date(now - 12 * day).toISOString();
     for (let page = 1; page <= 100; page++) {
       const orders = await wooRequest<Purchase[]>("/orders", {
         query: {
