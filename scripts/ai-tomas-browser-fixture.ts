@@ -14,7 +14,8 @@ export async function browserFlow(pathname = '/', savedSession: any = null, resp
   const pageUrl = new URL(pathname, 'http://localhost');
   const source = await readFile(new URL('../src/scripts/ai-sales-assistant.js', import.meta.url), 'utf8');
   const code = source.slice(source.indexOf('  async function unifiedAsk('), source.indexOf('  function looksLikeShopping('));
-  assert.ok(code.length > 1000);
+  const auditCode=source.slice(source.indexOf('  let auditSession='),source.indexOf('  function setPanelSize('));
+  assert.ok(code.length > 1000 && auditCode.includes('function auditAnswer'));
   let persisted: any = null;
   const hydration = savedSession ? vm.runInNewContext(
     source.slice(source.indexOf('  const state = { busy:'), source.indexOf('  function trackEvent(')) + '; ({state, saveCommerceSession})',
@@ -23,7 +24,8 @@ export async function browserFlow(pathname = '/', savedSession: any = null, resp
   const state: any = hydration?.state || { mode: 'advice', busy: false, cart: [], commerceState: emptyCommerceState('browser-flow'), profile: { lastOrder: { products: [{ id: 'old', name: 'Old product' }] } } };
   const calls: string[] = [], messages: any[] = [], errors: unknown[] = [], requests: any[] = [];
   let verifications = 0;
-  const presentation:any[]=[];
+  const presentation:any[]=[],auditEvents:any[]=[];
+  const auditStorage=new Map<string,string>();
   const noop = () => {};
   const scope: any = {
     state, isOrderStatusQuestion, isOrderRepeatCommand, selectRequestedOrder, forbidsCartMutation, isCartChangingAction, resolveConversationContext, conversationArchive,readAiJson,aiRequestErrorMessage,
@@ -31,7 +33,8 @@ export async function browserFlow(pathname = '/', savedSession: any = null, resp
     addMessage: (role: string, html: string) => { const node = { role, innerHTML: html, textContent: 'response', scrollIntoView: noop }; messages.push(node); return node; },
     renderGuestOrderVerification: () => { verifications++; },
     addCommerceItem: (product: any, qty: number) => state.cart.push({ product, qty }),
-    askNextStep: noop, trackEvent: noop, autoPanelSize: noop, setExperience: noop,
+    askNextStep: noop, trackEvent: (type:string,detail:any,audit:any)=>auditEvents.push({type,detail,audit}), autoPanelSize: noop, setExperience: noop,
+    crypto:globalThis.crypto, document:{cookie:'tm_analytics_consent=1'}, sessionStorage:{getItem:(key:string)=>auditStorage.get(key)||null,setItem:(key:string,value:string)=>auditStorage.set(key,value)},
     textToHtml: (lines: string[]) => lines.join(' '), appendSources: noop, attachFeedback: (target:any)=>presentation.push({kind:'feedback',target}),
     openHandoff: noop, renderCommerceResults: (_data:any,options:any)=>presentation.push({kind:'products',target:options?.target}), renderSafeProducts: noop,
     cartKey: (p: any) => p.id, updateLiveCart: noop, quantityChooser: noop, renderTypeQuestion: noop,
@@ -46,6 +49,6 @@ export async function browserFlow(pathname = '/', savedSession: any = null, resp
       return POST({ request: new Request(`http://localhost${url}`, options) } as any);
     },
   };
-  const ask = vm.runInNewContext(`${code}; unifiedAsk`, scope);
-  return { ask, state, calls, messages, errors, requests,presentation, verifications: () => verifications, persisted: () => persisted };
+  const ask = vm.runInNewContext(`${auditCode}\n${code}; unifiedAsk`, scope);
+  return { ask, state, calls, messages, errors, requests,presentation,auditEvents, verifications: () => verifications, persisted: () => persisted };
 }
