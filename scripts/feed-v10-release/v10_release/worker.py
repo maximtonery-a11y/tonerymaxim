@@ -19,21 +19,19 @@ def capture_public(root):
 def main():
  root=private_dir(Path(os.environ.get('TM_FEED_V10_STATE','/state')))
  woo=Path(os.environ.get('TM_FEED_V10_WOO_SOURCE','/woo')); inputs=Path(os.environ.get('TM_FEED_V10_INPUTS','/inputs'))
- url=os.environ.get('ABIX_FEED_URL',''); activate=os.environ.get('TM_FEED_V10_AUTO_PUBLISH')=='1';approve=os.environ.get('TM_FEED_V10_INITIAL_APPROVAL')
- if not url:raise SystemExit('Existing ABIX_FEED_URL missing')
+ activate=os.environ.get('TM_FEED_V10_AUTO_PUBLISH')=='1';approve=os.environ.get('TM_FEED_V10_INITIAL_APPROVAL')
  # Fail immediately if private policy/evidence was not provisioned. No guessed defaults.
  for n in ('channel-policy.json','identifier-evidence.json','photo-evidence.json'):
   if not (inputs/n).is_file():raise SystemExit('Private evidence inputs not provisioned')
  while True:
   try:
-   q=json.loads((woo/'current-source.json').read_text()); token=q['manifest_sha256']+':'+str(activate)+':'+str(approve or '')
+   q=json.loads((woo/'current-source.json').read_text()); token=q['manifest_sha256']+':'+str(activate)+':'+str(approve or '')+':'+':'.join(__import__('hashlib').sha256(p.read_bytes()).hexdigest() for p in [*sorted(Path(__file__).parent.glob('*.py')),*sorted(Path(__file__).parent.parent.glob('*.py')),*(inputs/n for n in ('channel-policy.json','identifier-evidence.json','photo-evidence.json'))])
    marker=root/'last-success.json';old=json.loads(marker.read_text()) if marker.exists() else {}
-   # Retry after 6h even if Woo pointer unchanged; Abix evidence can have changed.
+   # Retry after 6h to check integrity even when Woo is unchanged.
    if old.get('token')!=token or time.time()-old.get('at',0)>6*3600:
     baseline=root/'public-baseline'
     if not (root/'releases/current-release.json').exists():capture_public(baseline)
-    old_abix=inputs/'abix-baseline.xml'
-    r=run(root,woo,inputs/'channel-policy.json',inputs/'identifier-evidence.json',inputs/'photo-evidence.json',baseline,url,old_abix if old_abix.is_file() else None,approve,activate)
+    r=run(root,woo,inputs/'channel-policy.json',inputs/'identifier-evidence.json',inputs/'photo-evidence.json',baseline,approve,activate)
     atomic(marker,json_bytes({'token':token,'at':time.time()}))
     print(json.dumps(r,ensure_ascii=False),flush=True)
   except Exception as e:

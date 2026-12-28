@@ -67,6 +67,8 @@ class PublishTests(unittest.TestCase):
   r=self.review();self.assertEqual(len(r['channels']),4)
   with self.assertRaises(ValueError):self.publish('wrong')
   self.assertFalse((self.state/'current-release.json').exists());res=self.publish(approval_digest(r));self.assertEqual(res['status'],'published');self.assertEqual(self.publish()['status'],'unchanged')
+ def test_changed_export_same_input_publishes(self):
+  self.publish(approval_digest(self.review())); file=FILES['merchant-feed.xml'][1]; f=self.folder/file; f.write_bytes(f.read_bytes().replace(b'<channel>',b'<channel><title>Production</title>')); report=self.folder/'report.json'; q=json.loads(report.read_text()); q['feed_sha256'][file]=digest(f.read_bytes()); ptr=self.p/'current-preview.json'; x=json.loads(ptr.read_text()); x['report_sha256']=self.write(report,q); self.write(ptr,x); result=self.publish();self.assertEqual(result['status'],'published');self.assertEqual(result['release']['files']['merchant-feed.xml'],digest(f.read_bytes()))
  def test_fixture_hard_fail_and_mutation(self):
   self.build(fixture=True)
   with self.assertRaises(ValueError):self.review()
@@ -79,7 +81,6 @@ class PublishTests(unittest.TestCase):
   old=self.review();self.build(id='2');r=self.review();self.assertEqual(r['channels']['merchant-feed.xml']['removed'],['1'])
   with self.assertRaises(ValueError):self.publish(approval_digest(old))
   self.assertFalse((self.state/'current-release.json').exists())
-if __name__=='__main__':unittest.main()
 
 class RetentionTests(unittest.TestCase):
  def test_prune_keeps_current_three_recent_input_and_symlink(self):
@@ -106,3 +107,37 @@ class ApprovedCommercialBrandTests(unittest.TestCase):
   for brand in ('Hatona','ORINK','HP'):
    self.assertEqual(channel_brand({'brand':brand,'verified_brand':brand}),brand)
    self.assertEqual(channel_brand({'brand':brand,'verified_brand':'','type':'compatible','brand_evidence':'approved_catalogue_rule_not_explicit_woo_brand'}),'')
+
+class ProductionMetadataTests(unittest.TestCase):
+ def test_no_test_title_or_description(self):
+  from xml.etree import ElementTree as E
+  from channel_preflight import set_channel_metadata
+  for ch in ('google','ai'):
+   root=E.fromstring('<channel><title>offline test</title><description>Nepublikovať</description><item><id>123</id></item></channel>'); item=E.tostring(root.find('item'))
+   set_channel_metadata(root,ch);self.assertEqual(E.tostring(root.find('item')),item);self.assertNotIn('test',root.findtext('title'));self.assertNotIn('Nepublikovať',root.findtext('description'))
+
+class WooOnlyReleaseTests(PublishTests):
+ def test_woo_only_does_not_read_supplier_and_updates_prior_release(self):
+  self.publish(approval_digest(self.review()))
+  m=json.loads((self.n/'snapshot.json').read_text());m['supplier_evidence_sha256']=None
+  md=self.write(self.n/'snapshot.json',m);q=json.loads((self.p/'current-preview.json').read_text());q['source_manifest_sha256']=md;self.write(self.p/'current-preview.json',q)
+  import shutil
+  shutil.rmtree(self.s)
+  r=review(self.p,None,self.n,self.b,lambda:NOW);self.assertEqual(r['source_kind'],'woo_only')
+  result=publish(self.p,None,self.n,self.b,self.state,None,lambda:NOW);self.assertEqual(result['status'],'published');self.assertEqual(result['release']['schema'],2)
+  self.assertEqual(publish(self.p,None,self.n,self.b,self.state,None,lambda:NOW)['status'],'unchanged')
+  with self.assertRaises(ValueError):review(self.p,None,self.n,self.b,lambda:NOW+timedelta(hours=37))
+ def test_woo_only_rejects_supplier_bound_snapshot(self):
+  with self.assertRaises(ValueError):review(self.p,None,self.n,self.b,lambda:NOW)
+
+class WooIdentityTests(unittest.TestCase):
+ def test_proof_scope_excludes_only_dynamic_offer_values(self):
+  from woo_snapshot import woo_identity_digest
+  from copy import deepcopy
+  x={'record':{'id':1,'sku':'a','title':'original toner','price':10,'availability':'in_stock','stockQuantity':1,'color':'black','compatibility':['P1102']},'e':{'supplier':'ABIX','supplier_item_id':'5','modified':'a'},'rawGtin':''}
+  base=woo_identity_digest(x);y=deepcopy(x);y['record'].update(price=12,availability='out_of_stock',stockQuantity=0);y['e']['modified']='b';self.assertEqual(woo_identity_digest(y),base)
+  for key,val in [('sku','b'),('title','other'),('color','cyan'),('compatibility',['P1002'])]:
+   y=deepcopy(x);y['record'][key]=val;self.assertNotEqual(woo_identity_digest(y),base)
+  y=deepcopy(x);y['e']['supplier_item_id']='6';self.assertNotEqual(woo_identity_digest(y),base)
+
+if __name__=='__main__':unittest.main()

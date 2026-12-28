@@ -38,7 +38,7 @@ export async function certifiedRelease(feed:ReleaseFeed,options:{root:string,woo
     await privateDir(options.root);await privateDir(options.wooRoot);
     const p=await obj(join(options.root,'current-release.json'));
     const q=await obj(join(options.wooRoot,'current-source.json'));
-    if(p.schema!==1 || !HEX.test(p.review_sha256) || p.directory!=='release-'+p.review_sha256 || !HEX.test(p.woo_manifest_sha256) || !HEX.test(p.supplier_sha256) || !fresh(p.source_generation,now) || !fresh(p.supplier_freshness_at,now) || !fresh(p.published_at,now)) return null;
+    if(p.schema!==2 || p.source_kind!=='woo_only' || !HEX.test(p.review_sha256) || p.directory!=='release-'+p.review_sha256 || !HEX.test(p.woo_manifest_sha256) || !fresh(p.source_generation,now) || !fresh(p.published_at,now)) return null;
     // Never serve last-good V10 with today's changed Woo price/stock. The original
     // live feed is the availability fallback until a matching V10 release exists.
     if(p.woo_manifest_sha256!==q.manifest_sha256 || Date.parse(p.woo_generated_at)!==Date.parse(q.generated_at)) return null;
