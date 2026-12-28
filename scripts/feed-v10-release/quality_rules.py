@@ -64,9 +64,10 @@ def apply_quality(r,e,changes):
  # The exact Sharp model range is explicitly present on these current Woo
  # titles and corroborated by the separate current search-code tokens.
  # Merely similar toner series must not inherit these models.
- if not r['models'] and r['type']=='original' and r.get('printer_brand','').casefold()=='sharp' and re.fullmatch(r'BP-GT70[BCMY]A',r.get('oem_references',''),re.I):
+ if not r['models'] and r['type']=='original' and (r.get('printer_brand','') or r.get('verified_brand','')).casefold()=='sharp' and re.fullmatch(r'BP-GT70[BCMY]A',r.get('oem_references',''),re.I):
   m=re.search(r'(?<![A-Z0-9])BP-(50C26/50C31/50C36/50C45/50C55/50C65)(?![A-Z0-9/])',r['title'],re.I)
   if m and set(m.group(1).upper().split('/'))<=set(str(x).upper() for x in r.get('search_codes',[])):
+   setf('printer_brand','Sharp','Verified original Sharp brand and exact declared Sharp BP printer model range')
    setf('models',['Sharp BP-'+code for code in m.group(1).upper().split('/')],'Exact current Woo Sharp toner title and standalone search codes; supplier title corroborated on 2026-12-28')
  # Alternative OEM reference, not an MPN or EAN. Exact current Woo title,
  # search code and proven historical supplier identity must all agree.
