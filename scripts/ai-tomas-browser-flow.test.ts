@@ -204,3 +204,24 @@ test('the real session initializer preserves the question across search → deta
     delete g.__TM_PRODUCTS_LOOKUP_INDEX__;
   }
 });
+
+test('audit marks test turns, matches errors and answers, and never changes the AI API requests', async()=>{
+ const flow=await browserFlow('/?ai_tomas_test=1',null,async()=>Response.json({ok:true,advisor:{answer:['Testovacia odpoveď pre toner.'],confidence:1,intent:'product_search'}}));
+ await flow.ask('Hľadám toner TN-2421.');
+ await flow.ask('Koľko strán vydrží?');
+ const events=flow.auditEvents.filter(e=>e.type==='question'||e.type==='answer');
+ assert.equal(events.length,4);
+ assert.ok(events.every(e=>e.audit?.test===true));
+ assert.equal(events[0].audit.session,events[2].audit.session);
+ assert.equal(events[0].audit.turn,events[1].audit.turn);
+ assert.notEqual(events[0].audit.turn,events[2].audit.turn);
+ assert.equal(events[2].audit.turn,events[3].audit.turn);
+ assert.equal(events[3].audit.status,'answered');
+ assert.deepEqual(flow.calls,['/api/ai-tomas','/api/ai-tomas']);
+ assert.ok(flow.requests.every(r=>!r.page.includes('ai_tomas_test')));
+ const failed=await browserFlow('/',null,async()=>new Response('Bad Gateway',{status:502}));
+ await failed.ask('Hľadám toner.');
+ assert.equal(failed.auditEvents.at(-1).audit.status,'error');
+ assert.equal(failed.auditEvents.at(-1).audit.test,false);
+ assert.equal(failed.state.busy,false);
+});

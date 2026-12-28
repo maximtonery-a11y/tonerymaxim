@@ -53,7 +53,35 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     state.commerceState.cart=state.cart.map(x=>({id:x.product?.id||'',sku:x.product?.sku||'',quantity:x.qty}));
     try { sessionStorage.setItem(SESSION_KEY,JSON.stringify({...state.commerceState,uiCart:state.cart,uiOfferSets:state.offerSets,uiOfferSingles:state.offerSingles,uiMode:state.mode,uiSize:state.size,uiManualSize:state.manualSize,uiStarted:state.started,uiMessages:messages?.innerHTML||saved.uiMessages||'',resumeOpen:Boolean(saved.resumeOpen)})); } catch {}
   }
-  function trackEvent(type,detail={}){fetch('/api/ai-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,page:location.pathname,sessionId:state.commerceState.sessionId||'',detail})}).catch(()=>{});}
+  function trackEvent(type,detail={},audit=auditTurn){try{fetch('/api/ai-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,page:location.pathname,sessionId:state.commerceState.sessionId||'',detail,audit})}).catch(()=>{});}catch{}}
+  // Independent of the commerce session and conversation logic. Tests are explicitly
+  // marked per tab; no customer/account identifier is used in the audit.
+  let auditSession='',auditTurn=null,auditTest=false,auditInitialized=false;
+  function startAuditTurn(){
+    auditTurn=null;
+    if(!auditInitialized){
+      auditInitialized=true;
+      try{
+        const marker=new URLSearchParams(location.search).get('ai_tomas_test');
+        auditTest=marker==='1'||(marker!=='0'&&sessionStorage.getItem('tm_ai_tomas_test')==='1');
+        if(marker==='1'||marker==='0')sessionStorage.setItem('tm_ai_tomas_test',marker);
+        auditSession=sessionStorage.getItem('tm_ai_audit_session')||'';
+      }catch{}
+    }
+    try{
+      auditSession=auditSession||crypto.randomUUID();
+      try{sessionStorage.setItem('tm_ai_audit_session',auditSession)}catch{}
+      auditTurn={session:auditSession,turn:crypto.randomUUID(),test:auditTest};
+    }catch{}
+    return auditTurn;
+  }
+  function auditAnswer(context,status,question,answer){
+    try{
+      const consent=auditTest||/(?:^|;\s*)tm_analytics_consent=1(?:;|$)/.test(document.cookie);
+      trackEvent('answer',{unanswered:status==='uncertain'},context?{...context,status,...(consent?{question:String(question).slice(0,600),answer:String(answer).slice(0,2400)}:{})}:null);
+    }catch{}
+  }
+
   function setPanelSize(size='compact',options={}){
     if(mobileQuery?.matches)size='expanded';
     state.size=size==='expanded'?'expanded':'compact';
@@ -211,10 +239,10 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   function appendAiContent(target,html){
     const block=document.createElement('div');block.innerHTML=html;target.appendChild(block);return block;
   }
-  function attachFeedback(item,question='',answer=''){
+  function attachFeedback(item,question='',answer='',auditContext=null){
     if(!item||item.querySelector('[data-ai-feedback]'))return;
     const footer=document.createElement('footer');footer.className='tm-ai-msg__feedback';footer.setAttribute('data-ai-feedback','');footer.innerHTML='<span>Pomohla odpoveď?</span><button type="button" data-ai-vote="up" aria-label="Odpoveď pomohla">👍</button><button type="button" data-ai-vote="down" aria-label="Odpoveď nepomohla">👎</button>';
-    footer.addEventListener('click',event=>{const button=event.target.closest('[data-ai-vote]');if(!button||footer.dataset.voted)return;footer.dataset.voted=button.dataset.aiVote;footer.querySelectorAll('button').forEach(x=>x.disabled=true);footer.querySelector('span').textContent='Ďakujeme za hodnotenie.';trackEvent('feedback',{vote:button.dataset.aiVote,question:String(question).slice(0,300),answer:String(answer).slice(0,500)});});
+    footer.addEventListener('click',event=>{const button=event.target.closest('[data-ai-vote]');if(!button||footer.dataset.voted)return;footer.dataset.voted=button.dataset.aiVote;footer.querySelectorAll('button').forEach(x=>x.disabled=true);footer.querySelector('span').textContent='Ďakujeme za hodnotenie.';trackEvent('feedback',{vote:button.dataset.aiVote},auditContext);});
     item.appendChild(footer);
   }
   function appendSources(item,sources){
@@ -585,7 +613,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     commerce.querySelectorAll('[data-ai-set-q]').forEach(b=>b.onclick=()=>{const q=Number(b.dataset.aiSetQ);state.commerceState.pendingQuestion=null;set.products.forEach(p=>addCommerceItem(p,q));renderCart();});
   }
   function renderCommerceResults(data,options={}){
-    autoPanelSize('products');trackEvent('product_results',{count:Array.isArray(data?.products)?data.products.length:0,query:state.lastQuestion});
+    autoPanelSize('products');trackEvent('product_results',{count:Array.isArray(data?.products)?data.products.length:0});
     const target=options.target||addMessage('bot','<p><b>V našej ponuke máme tieto produkty:</b></p>',{scroll:false});
     const all=allowedAiProducts(Array.isArray(data?.products)?data.products:[]);
     if(!all.length){appendAiContent(target,'<p>Nenašiel som vhodný produkt. Skúste presný kód toneru alebo model tlačiarne.</p>');return target;}
@@ -788,6 +816,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     const contextualOrder=conversation.topic==='order'&&Boolean(conversation.orderNumber)&&
       ['follow_up','resume'].includes(conversation.relation)&&/\b(kde|stav|track|sled)/i.test(String(question));
     if(options.forceOrderStatus===true||isOrderStatusQuestion(question)||contextualOrder){
+      auditTurn=null;
       state.busy=true;state.lastQuestion=question;addMessage('user',`<p>${escapeHtml(question)}</p>`);const loading=addMessage('bot','<p>Načítavam vašu objednávku…</p>');
       try{const r=await fetch('/api/ai-order-status',{method:'GET',cache:'no-store'});
         if(r.status===401){renderGuestOrderVerification(loading);return;}
@@ -798,6 +827,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       }catch(err){loading.innerHTML=`<p>${escapeHtml(err?.message||'Stav objednávky sa nepodarilo načítať.')}</p>`;}finally{state.busy=false;rememberExternal('Stav objednávky: zobrazený prehľad alebo bezpečné overenie objednávky.');}return;
     }
     if(isOrderRepeatCommand(question)){
+      auditTurn=null;
       addMessage('user',`<p>${escapeHtml(question)}</p>`);const ps=state.profile?.lastOrder?.products||[];
       if(!state.profile){addMessage('bot','<p>Poslednú objednávku môžem načítať iba prihlásenému zákazníkovi. Prihláste sa a skúste to znova.</p>');return;}
       if(!selectRequestedOrder(state.profile.lastOrder?[state.profile.lastOrder]:[],question)){addMessage('bot','<p>Na zopakovanie mám pripravenú iba poslednú objednávku. Tú so zadaným číslom si, prosím, otvorte vo svojom účte. Košík zostal bez zmien.</p>');return;}
@@ -809,7 +839,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     const commerceCartBefore=(state.commerceState?.cart||[]).map(item=>({...item}));
     const uiCartBefore=state.cart.map(item=>({...item}));
     const contactButton='<button type="button" class="tm-ai-contact" data-ai-ask-human>Požiadať o pomoc pracovníka</button>';
-    state.busy=true; state.lastQuestion=question;trackEvent('question',{question:String(question).slice(0,300)});
+    state.busy=true; state.lastQuestion=question;const auditContext=startAuditTurn();trackEvent('question',{},auditContext);
     addMessage('user',`<p>${escapeHtml(question)}</p>`); const loading=addMessage('bot','<p>Pripravujem odpoveď…</p>');
     try{
       let page=location.pathname;
@@ -833,7 +863,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       const label=origin==='answered'?'OpenAI':origin==='product'?'OpenAI · údaje ToneryMAXIM':
         origin==='fallback'&&d.advisor?.source!=='ai-unavailable'?'Záložný režim · údaje ToneryMAXIM':'';
       loading.innerHTML=textToHtml(d.advisor?.answer||'')+(label?'<small class="tm-ai-origin">'+label+'</small>':'');
-      trackEvent('answer',{intent:d.advisor?.intent||'',unanswered:Boolean(d.advisor?.unanswered)});
+      const auditText=loading.innerText||loading.textContent||'';
       const contactRequested=d.advisor?.handoffSuggested===true||d.action?.kind==='OPEN_HANDOFF';
       if(contactRequested)openHandoff(question,d.action?.reason||'customer_request');
       else if(d.advisor?.offerHuman===true||d.advisor?.source==='ai-unavailable'||d.advisor?.unanswered===true){
@@ -858,11 +888,12 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       else if(d.action?.kind==='OPEN_CART') renderCart();
       else if(d.action?.kind==='OPEN_CHECKOUT') state.cart.length?prepareHandoff():renderCart();
       if(!loading.textContent.trim()&& !d.commerce?.products?.length)loading.innerHTML=contactButton;
-      appendSources(loading,d.advisor?.sources);attachFeedback(loading,question,(d.advisor?.answer||[]).join(' '));
+      appendSources(loading,d.advisor?.sources);attachFeedback(loading,question,(d.advisor?.answer||[]).join(' '),auditContext);
+      auditAnswer(auditContext,d.advisor?.source==='ai-unavailable'?'error':d.advisor?.unanswered===true||d.advisor?.intent==='fallback'||origin==='fallback'||Number(d.advisor?.confidence||0)<0.35?'uncertain':(auditText.trim()||d.commerce?.products?.length||d.advisor?.products?.length)?'answered':'uncertain',question,auditText);
       saveCommerceSession(); requestAnimationFrame(()=>loading.scrollIntoView({behavior:'smooth',block:'start'}));
     }catch(err){
       if(err?.retryAfter&&typeof input!=='undefined'&&!input.value)input.value=question;
-      console.error('[AI Tomas unifiedAsk]',err);loading.innerHTML=`<p>${escapeHtml(aiRequestErrorMessage(err))}</p>`+contactButton;}
+      console.error('[AI Tomas unifiedAsk]',err);loading.innerHTML=`<p>${escapeHtml(aiRequestErrorMessage(err))}</p>`+contactButton;auditAnswer(auditContext,'error',question,aiRequestErrorMessage(err));}
     finally{state.busy=false;}
   }
   function looksLikeShopping(q){ return /\b(chcem|objedna|objednaj|kúp|kup|potrebujem|pridaj|toner|náplň|napln|\b(?:cf|ce|crg|tn|dr|w)\s*-?\s*\d{2,})/i.test(q) && !/(rozdiel|prečo|preco|ako|problém|problem|nepasuje|pásy|pasy|reklamac|doprava|platba)/i.test(q); }
@@ -996,6 +1027,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   });
   function closeNewDialog(){if(newDialog)newDialog.hidden=true;}
   function resetConversation(keepCart){
+    auditSession='';auditTurn=null;try{sessionStorage.removeItem('tm_ai_audit_session')}catch{}
     handoffForm?.reset();handoffHistory=[];
     if(contextPreview)contextPreview.textContent='';
     const kept=keepCart?state.cart:[];state.history=[];state.lastQuestion='';state.mode='auto';state.started=false;state.offerSets=[];state.offerSingles=[];state.cart=kept;
