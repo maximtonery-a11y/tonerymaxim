@@ -16,6 +16,28 @@ def page_capacity(name):
  if not m:return ''
  n=re.sub(r'\D','',m.group(1))
  return f'{int(n):,}'.replace(',',' ')+' strán' if n and 1<=int(n)<=1000000 else ''
+# HP+ is a restriction on activated printers, not a blanket rule for all
+# historical HP model names ending in "e". Only act when this Woo card
+# explicitly declares HP+ and describes the use of original HP supplies.
+# HP support: https://support.hp.com/gb-en/document/ish_5098782-5098911-16
+_HP_PLUS_INK = re.compile(r'^HP\s+(?:DeskJet(?:\s+Plus)?|ENVY(?:\s+(?:Inspire|Photo))?|OfficeJet\s+Pro)\s+\d{4}e$', re.I)
+def hp_plus_withheld_models(r):
+ if r.get('type') not in ('compatible','renovated') or r.get('printer_brand','').casefold()!='hp':return []
+ restriction=r.get('restriction','')
+ if not re.search(r'HP\+',restriction,re.I) or not re.search(r'origin[áa]ln',restriction,re.I):return []
+ # Examples declared by Woo (including laser models with dwe/dne/fdwe).
+ named={m.casefold() for m in re.findall(r'(?<![A-Za-z0-9])([A-Za-z]*\d+[A-Za-z]*e)(?![A-Za-z0-9])',restriction,re.I)}
+ return [m for m in r.get('models',[]) if _HP_PLUS_INK.fullmatch(m.strip()) or m.strip().split()[-1].casefold() in named]
+
+def apply_hp_plus_policy(r,changes):
+ removed=hp_plus_withheld_models(r)
+ if removed:
+  old=list(r['models'])
+  r['models']=[m for m in old if m not in removed]
+  r['source_control']['hp_plus_withheld_models']=removed
+  changes.append({'id':r['id'],'sku':r['sku'],'field':'models','before':old,'after':r['models'],'evidence':'Owner precaution: current Woo explicitly requires original supplies for active HP+; withhold HP+ eligible e models from positive recommendations, retain the exact restriction. HP support ish_5098782-5098911-16.'})
+ return r
+
 def apply_quality(r,e,changes):
  s=r['source_control']
  def setf(k,v,source):
@@ -39,6 +61,7 @@ def apply_quality(r,e,changes):
  if not r['models'] and e.get('woo_models'):
   models=[m.strip() for m in e['woo_models'].split(',') if m.strip()]
   if models and len(models)>0:setf('models',models,'Woo existing declared models; no new model inferred')
+ apply_hp_plus_policy(r,changes)
  if not r['material'] and e.get('abix_category'):
   # Only material where the supplier's exact SKU category is unambiguous. No condition/brand guess.
   cat=key(e['abix_category'].split('|')[0])

@@ -173,3 +173,30 @@ class ExtraReleaseTests(PublishTests):
   with self.assertRaises(ValueError):review(self.p,None,self.n,self.eb,lambda:NOW,files=files,allow_new=True)
 
 if __name__=='__main__':unittest.main()
+
+class HpPlusAndDiscoveryImageTests(unittest.TestCase):
+ def product(self,typ='compatible',restriction='Pri aktívnej službe HP+ použite originálnu náplň HP. Týka sa napr. modelov 8122e, 8124e, 8125e.'):
+  return {'id':'52783','sku':'test','type':typ,'printer_brand':'HP','restriction':restriction,'title':'HP 924E kompatibilný atrament','models':['HP OfficeJet Pro 8122','HP OfficeJet Pro 8122E','HP OfficeJet Pro 8139e','HP Photosmart B110e','HP LaserJet Pro M402dne'],'source_control':{},'source_description':'Vhodné pre HP OfficeJet Pro 8122e a 8139e. Samostatná kazeta.','oem_references':'HP 924E','color':'','capacity':'','chip':'','chip_limitation':'','pack_contents':'','warranty':'','image':'https://www.tonerymaxim.sk/photo.jpg'}
+ def test_qualified_modern_models_removed_but_warning_and_legacy_models_retained(self):
+  from quality_rules import apply_hp_plus_policy
+  from render_channels import description
+  r=self.product();changes=[];apply_hp_plus_policy(r,changes)
+  self.assertEqual(r['models'],['HP OfficeJet Pro 8122','HP Photosmart B110e','HP LaserJet Pro M402dne'])
+  self.assertEqual(len(changes),1);self.assertEqual(len(r['source_control']['hp_plus_withheld_models']),2)
+  d=description(r)
+  self.assertIn(r['restriction'],d);self.assertNotIn('Vhodné pre HP OfficeJet Pro 8122e',d);self.assertNotIn('8139e',d);self.assertIn('HP Photosmart B110e',d)
+ def test_original_and_unqualified_card_unchanged(self):
+  from quality_rules import apply_hp_plus_policy
+  for r in (self.product('original'),self.product(restriction=''),self.product(restriction='HP+ informácia bez potvrdeného obmedzenia')):
+   before=r['models'][:];changes=[];apply_hp_plus_policy(r,changes);self.assertEqual(r['models'],before);self.assertFalse(changes)
+ def test_laser_explicit_models_only(self):
+  from quality_rules import apply_hp_plus_policy
+  r=self.product(restriction='Pri aktívnej službe HP+ použite originálnu náplň HP. Platí pre 4002dwe, M234sdwe.')
+  r['models']=['HP LaserJet Pro 4002dwe','HP LaserJet Pro M234sdwe','HP LaserJet Pro M402dne','HP LaserJet Pro 4002dw']
+  apply_hp_plus_policy(r,[])
+  self.assertEqual(r['models'],['HP LaserJet Pro M402dne','HP LaserJet Pro 4002dw'])
+ def test_discovery_prefers_no_image_to_placeholder(self):
+  from render_channels import discovery_image
+  r=self.product();self.assertEqual(discovery_image(r),r['image'])
+  r['source_control']['visual_placeholder']=True;self.assertEqual(discovery_image(r),'')
+  r['source_control'].clear();r['image']='https://www.tonerymaxim.sk/images/tm-product-placeholder-box.jpg';self.assertEqual(discovery_image(r),'')
