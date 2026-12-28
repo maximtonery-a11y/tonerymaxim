@@ -56,15 +56,18 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   function trackEvent(type,detail={},audit=auditTurn){try{fetch('/api/ai-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,page:location.pathname,sessionId:state.commerceState.sessionId||'',detail,audit})}).catch(()=>{});}catch{}}
   // Independent of the commerce session and conversation logic. Tests are explicitly
   // marked per tab; no customer/account identifier is used in the audit.
-  let auditSession='',auditTurn=null,auditTest=false;
-  try{
-    const marker=new URLSearchParams(location.search).get('ai_tomas_test');
-    if(marker==='1'||marker==='0')sessionStorage.setItem('tm_ai_tomas_test',marker);
-    auditTest=marker==='1'||(marker!=='0'&&sessionStorage.getItem('tm_ai_tomas_test')==='1');
-    auditSession=sessionStorage.getItem('tm_ai_audit_session')||'';
-  }catch{}
+  let auditSession='',auditTurn=null,auditTest=false,auditInitialized=false;
   function startAuditTurn(){
     auditTurn=null;
+    if(!auditInitialized){
+      auditInitialized=true;
+      try{
+        const marker=new URLSearchParams(location.search).get('ai_tomas_test');
+        auditTest=marker==='1'||(marker!=='0'&&sessionStorage.getItem('tm_ai_tomas_test')==='1');
+        if(marker==='1'||marker==='0')sessionStorage.setItem('tm_ai_tomas_test',marker);
+        auditSession=sessionStorage.getItem('tm_ai_audit_session')||'';
+      }catch{}
+    }
     try{
       auditSession=auditSession||crypto.randomUUID();
       try{sessionStorage.setItem('tm_ai_audit_session',auditSession)}catch{}
