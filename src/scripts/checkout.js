@@ -1742,6 +1742,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     }
 
     const offerTotals = pricedCart(cart);
+    const heurekaRefused = document.querySelector("#heureka-refused");
     const orderPreview = {
       cartExit: orderCartExit(exitAssignment, offerTotals.exitDiscount),
       ...(offerTotals.exitDiscount > 0 ? { exitDiscount: offerTotals.exitDiscount } : {}),
@@ -1787,6 +1788,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       },
       termsAccepted: document.querySelector("#terms")?.checked === true,
       heurekaConsent: document.querySelector("#heureka-consent")?.checked === true,
+      ...(heurekaRefused ? { heurekaPreference: { version: heurekaRefused.dataset.policy, refused: heurekaRefused.checked } } : {}),
       createdAt: new Date().toISOString(),
       requestId: checkoutRequestId(cart),
     };

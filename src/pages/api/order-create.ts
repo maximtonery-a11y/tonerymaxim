@@ -13,6 +13,7 @@ import { CheckoutProfiler } from "../../lib/checkout-profiler";
 import { nextTmOrderNumber } from "../../lib/order-number";
 import { getOrCreateOrderNumber } from "../../lib/order-idempotency";
 import { validateCheckoutRequest } from "../../lib/checkout-validation";
+import { recordHeurekaRefusal } from "../../lib/heureka-suppression.ts";
 import { markCheckoutUnsubmitted, withCheckoutSubmission } from "../../lib/checkout-submission";
 import { getWooPricingContext } from '../../lib/woo-pricing-contract';
 
@@ -131,8 +132,12 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       termsAcceptedAt: checkout.termsAcceptedAt,
       heurekaConsent: checkout.heurekaConsent,
       heurekaConsentAt: checkout.heurekaConsentAt,
+      ...(checkout.heurekaPreference ? { heurekaPreference: checkout.heurekaPreference } : {}),
       customerId: session?.id || undefined,
     };
+
+    if (checkout.heurekaPreference?.refused) await recordHeurekaRefusal(checkout.contact.email, "checkout")
+      .catch(() => console.error("[TM reviews] Heureka refusal storage failed."));
 
     creationStarted = true;
     const asyncEnabled = process.env.TM_FORCE_SYNC_WOO_ORDERS !== "1";

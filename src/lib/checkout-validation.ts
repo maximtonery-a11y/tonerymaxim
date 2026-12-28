@@ -1,4 +1,5 @@
 import { normalizeDpdPickup } from "./dpd-pickup.ts";
+import { parseHeurekaPreference, type HeurekaPreference } from "./heureka-preference.ts";
 
 const SHIPPING_CODES = new Set([
   "dpd_courier",
@@ -57,6 +58,7 @@ export type ValidatedCheckout = {
   termsAcceptedAt: string;
   heurekaConsent: boolean;
   heurekaConsentAt?: string;
+  heurekaPreference?: HeurekaPreference;
   orderNote: string;
 };
 
@@ -65,7 +67,8 @@ export function validateCheckoutRequest(
   allowedPayments: ReadonlySet<string>,
 ): ValidatedCheckout {
   const errors: string[] = [];
-  const heurekaConsent = raw?.heurekaConsent === true;
+  const heurekaPreference = parseHeurekaPreference(raw?.heurekaPreference);
+  const heurekaConsent = raw?.heurekaPreference === undefined && raw?.heurekaConsent === true;
   const orderNote = multilineText(raw?.orderNote, 1000);
   const shippingCode = text(typeof raw?.shipping === "string" ? raw.shipping : raw?.shipping?.method, 40);
   const paymentCode = text(typeof raw?.payment === "string" ? raw.payment : raw?.payment?.method, 40);
@@ -169,6 +172,7 @@ export function validateCheckoutRequest(
     pickup,
     termsAcceptedAt: new Date().toISOString(),
     heurekaConsent,
+    ...(heurekaPreference ? { heurekaPreference } : {}),
     heurekaConsentAt: heurekaConsent ? new Date().toISOString() : undefined,
     orderNote,
   };
