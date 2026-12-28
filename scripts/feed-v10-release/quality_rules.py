@@ -64,11 +64,12 @@ def apply_quality(r,e,changes):
  # The exact Sharp model range is explicitly present on these current Woo
  # titles and corroborated by the separate current search-code tokens.
  # Merely similar toner series must not inherit these models.
- if not r['models'] and r['type']=='original' and (r.get('printer_brand','') or r.get('verified_brand','')).casefold()=='sharp' and re.fullmatch(r'BP-GT70[BCMY]A',r.get('oem_references',''),re.I):
-  m=re.search(r'(?<![A-Z0-9])BP-(50C26/50C31/50C36/50C45/50C55/50C65)(?![A-Z0-9/])',r['title'],re.I)
-  if m and set(m.group(1).upper().split('/'))<=set(str(x).upper() for x in r.get('search_codes',[])):
+ if not r['models'] and r['type']=='original' and (r.get('printer_brand','') or r.get('verified_brand','')).casefold()=='sharp':
+  m=re.search(r'(?<![A-Z0-9])(BP-GT70[BCMY]A)(?![A-Z0-9]).*?\bBP-(50C26/50C31/50C36/50C45/50C55/50C65)(?![A-Z0-9/])',r['title'],re.I)
+  codes={str(x).upper() for x in r.get('search_codes',[])}
+  if m and m.group(1).upper() in codes and (not r['oem_references'] or r['oem_references'].upper()==m.group(1).upper()) and set(m.group(2).upper().split('/'))<=codes:
    setf('printer_brand','Sharp','Verified original Sharp brand and exact declared Sharp BP printer model range')
-   setf('models',['Sharp BP-'+code for code in m.group(1).upper().split('/')],'Exact current Woo Sharp toner title and standalone search codes; supplier title corroborated on 2026-12-28')
+   setf('models',['Sharp BP-'+code for code in m.group(2).upper().split('/')],'Exact current Woo Sharp toner title and standalone search codes; supplier title corroborated on 2026-12-28')
  # Alternative OEM reference, not an MPN or EAN. Exact current Woo title,
  # search code and proven historical supplier identity must all agree.
  if not r['oem_references'] and r.get('id')=='50699' and r.get('sku')=='27301903' and r['type']=='compatible' and r.get('printer_brand','').casefold()=='dymo' and s.get('supplier')=='ABIX' and s.get('supplier_item_id')=='27301903' and '45803' in r.get('search_codes',[]) and re.search(r'DYMO\s+45803\s+White\s*/\s*Black\s+print\s+19mm',r['title'],re.I):

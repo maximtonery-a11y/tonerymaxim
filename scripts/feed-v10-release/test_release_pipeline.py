@@ -208,10 +208,10 @@ class ExplicitSourceFactTests(unittest.TestCase):
   from quality_rules import apply_quality
   codes=['50C26','50C31','50C36','50C45','50C55','50C65']
   title='SHARP originál toner BP-GT70BA Black BP-50C26/50C31/50C36/50C45/50C55/50C65 (40000 str.)'
-  r=self.product('original','Sharp',title,'BP-GT70BA',codes);changes=[];apply_quality(r,{},changes)
+  r=self.product('original','Sharp',title,'BP-GT70BA',['BP-GT70BA']+codes);changes=[];apply_quality(r,{},changes)
   self.assertEqual(r['models'],['Sharp BP-'+v for v in codes]);self.assertEqual(changes[0]['field'],'models')
-  r=self.product('original','Sharp',title,'BP-GT70BA',codes);r['printer_brand']='';apply_quality(r,{},[]);self.assertEqual(r['printer_brand'],'Sharp');self.assertEqual(len(r['models']),6)
-  r=self.product('original','Sharp',title,'BP-GT70BA',codes[:-1]);apply_quality(r,{},[]);self.assertEqual(r['models'],[])
+  r=self.product('original','Sharp',title,'',['BP-GT70BA']+codes);r['printer_brand']='';apply_quality(r,{},[]);self.assertEqual(r['printer_brand'],'Sharp');self.assertEqual(len(r['models']),6)
+  r=self.product('original','Sharp',title,'BP-GT70BA',['BP-GT70BA']+codes[:-1]);apply_quality(r,{},[]);self.assertEqual(r['models'],[])
  def test_dymo_exact_oem_reference_no_mpn_or_gtin(self):
   from quality_rules import apply_quality
   r=self.product('compatible','Dymo','Label Tape for DYMO 45803 White / Black print 19mm comp, kompatibilná','',['45803'])
