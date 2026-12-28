@@ -1,11 +1,12 @@
 import type { APIRoute } from "astro";
+import { v10OrLegacy } from "../../lib/feed-v10-release";
 import { buildAdsProducts, csvCell } from "../../lib/ads-products";
 import { getProductsCache } from "../../lib/tm-products-cache";
 
 export const prerender = false;
 const PRODUCTION_ORIGIN = "https://www.tonerymaxim.sk";
 
-export const GET: APIRoute = async () => {
+async function legacy():Promise<Response> {
   try {
     const cache = await getProductsCache();
     const products = buildAdsProducts(cache.products, PRODUCTION_ORIGIN, true);
@@ -29,3 +30,6 @@ export const GET: APIRoute = async () => {
     });
   }
 };
+
+
+export const GET: APIRoute = async () => v10OrLegacy("dsa-page-feed.csv", legacy);
