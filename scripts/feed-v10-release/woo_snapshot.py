@@ -175,12 +175,21 @@ def build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes=frozen
  check_revision(out)
  return out
 
+def validate_source_compatibility(raw,rows):
+ # Reject a technical projection that drops, invents or changes a Woo-declared
+ # model or restriction. The fallback is an already existing Woo attribute.
+ expected={str(x['record']['id']):(tuple(x['record']['compatibility'] or [m.strip() for m in (x['e'].get('woo_models') or '').split(',') if m.strip()]),x['record']['restriction']) for x in raw}
+ for r in rows:
+  if (tuple(r['models']),r['restriction'])!=expected.get(r['id']):
+   raise ValueError('Woo compatibility or restriction changed in feed projection')
+
 def convert(root,out,policy,identifiers,photo_evidence,supplier=None,fixture=False):
  raw,m,at,digest=validate_bridge(root,fixture)
  cfg=json.loads(policy.read_text());ids=json.loads(identifiers.read_text());photos=json.loads(photo_evidence.read_text())
  abix=abix_index(supplier,fixture)
  generation=format_datetime(at.astimezone(timezone.utc),usegmt=True)
  changes=[];placeholder_hashes=confirmed_placeholder_hashes(ids);rows=[build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes) for x in raw]
+ validate_source_compatibility(raw,rows)
  guard_new_gtin(rows)
  catalogue_gtin_review(rows)
  p.validate_master(rows)

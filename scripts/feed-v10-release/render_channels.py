@@ -174,22 +174,10 @@ def extract_copy(r):
         if not m:break
         s=s[m.end():]
     return s
-def discovery_image(r):
-    # AI discovery retains the product and current price even if the image is
-    # unavailable, but should never present a known fallback as its photograph.
-    return r["image"] if image_ok(r["image"]) and not r["source_control"].get("visual_placeholder") else ""
-
 def description(r,limit=5000,append_models=True):
     # Product identity, structured facts, and product-specific source sentences.
     # No seller slogans or synthetic claims. No hardcoded model count.
     source_sentences=[s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-ZÁČĎÉÍĽŇÓÔŠŤÚÝŽ0-9])",extract_copy(r)) if s.strip()]
-    # Keep the structured HP+ warning below. Do not copy unqualified
-    # compatibility sentences from Woo that mention a withheld model code.
-    withheld=r.get("source_control",{}).get("hp_plus_withheld_models",[])
-    if withheld:
-        codes=[re.escape(m.split()[-1]) for m in withheld]
-        pattern=re.compile(r"(?<![A-Za-z0-9])(?:"+"|".join(codes)+r")(?![A-Za-z0-9])",re.I)
-        source_sentences=[s for s in source_sentences if not pattern.search(s)]
     refs=[norm(v) for v in re.split(r"[,;]",r["oem_references"]) if v.strip()]
     lead=r["title"].rstrip(".")+"."
     if source_sentences:
@@ -231,7 +219,7 @@ def xml_from(s):return ET.fromstring(s)
 def create_item(record,channel):
     r=record; x=ET.Element("item" if channel in ("google","ai") else "SHOPITEM")
     if channel=="ai":
-        for k,v in [("id",r["id"]),("title",r["title"]),("description",description(r,10000)),("link",r["url"]),("image_link",discovery_image(r)),("price",money(r["price"])),("condition",r["condition"]),("availability",r["availability"]),("gtin",r["gtin"]),("mpn",r["mpn"])]:add(x,G+k,v)
+        for k,v in [("id",r["id"]),("title",r["title"]),("description",description(r,10000)),("link",r["url"]),("image_link",r["image"]),("price",money(r["price"])),("condition",r["condition"]),("availability",r["availability"]),("gtin",r["gtin"]),("mpn",r["mpn"])]:add(x,G+k,v)
         for k,v in [("sku",r["sku"]),("product_type",r["type"]),("product_type_label",r["type_label"]),("brand",r["brand"]),("printer_brand",r["printer_brand"]),("oem_codes",r["oem_references"]),("search_codes",r["search_codes"]),("color",r["color"]),("capacity",r["capacity"]),("warranty",r["warranty"]),("chip",r["chip"]),("chip_limitation",r["chip_limitation"]),("compatibility_restriction",r["restriction"]),("pack_contents",r["pack_contents"]),("stock_status",r["stock_status"]),("stock_quantity",r["stock_quantity"]),("delivery_estimate",r["delivery_estimate"]),("estimated_dispatch_date",r["dispatch"]),("estimated_delivery_from",r["delivery_from"]),("estimated_delivery_to",r["delivery_to"]),("regular_price",r["regular_price"] if r["sale_price"] else ""),("sale_price",r["sale_price"])]:add(x,T+k,v)
         for model in r["models"]:add(x,T+"compatible_printer",model)
     elif channel=="google":
@@ -277,7 +265,7 @@ def channel_brand(r):
     return ''
 
 def row_gpt(r,full=False):
-    base={"item_id":r["id"],"title":r["title"][:150] if not full else r["title"],"description":description(r,10000 if full else 5000),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":discovery_image(r) if full else r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
+    base={"item_id":r["id"],"title":r["title"][:150] if not full else r["title"],"description":description(r,10000 if full else 5000),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
     if full:base.update({"sku":r["sku"],"product_type":r["type"],"printer_brand":r["printer_brand"],"search_codes":r["search_codes"],"color":r["color"],"capacity":r["capacity"],"price_eur":f"{cents(r['price']):.2f}","stock_quantity":r["stock_quantity"],"delivery_estimate":r["delivery_estimate"],"compatible_printers":" | ".join(r["models"]),"printer_count":len(r["models"]),"image_is_placeholder":str(not image_ok(r["image"]) or bool(r["source_control"].get("visual_placeholder"))).lower(),"warranty":r["warranty"],"shipping":ORIGIN+"/doprava-a-platba","claims":ORIGIN+"/reklamacia-online","as_of":r["source_generation"],"email_response_hours":24,"delivery_options":"DPD, GLS – kuriér, výdajné miesta a boxy","chip":r["chip"],"chip_limitation":r["chip_limitation"],"compatibility_restriction":r["restriction"],"pack_contents":r["pack_contents"],"estimated_dispatch_date":r["dispatch"],"estimated_delivery_from":r["delivery_from"],"estimated_delivery_to":r["delivery_to"],"support_help":ORIGIN+"/poradna/kategoria/riesenie-problemov","store_reviews":"https://obchody.heureka.sk/tonerymaxim-sk/recenze/"})
     return base
 
