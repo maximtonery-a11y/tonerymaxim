@@ -17,10 +17,11 @@ function createDialog() {
       <strong data-chosen aria-live="polite"></strong>
     </fieldset>
     <label>Vaša skúsenosť (nepovinné)<textarea rows="3" maxlength="1200"></textarea></label>
+    <label data-received-label hidden><input type="checkbox" data-received /> Produkt som prevzal/a a vyskúšal/a.</label>
     <small>Neuvádzajte osobné údaje. Hodnotenie zverejníme po schválení bez vášho mena a e-mailu.</small>
     <div data-guest hidden>
       <label>E-mail z objednávky<input type="email" autocomplete="email" maxlength="180" /></label>
-      <small>Hodnotiť môžete po dokončení objednávky. Pošleme vám osobný odkaz na potvrdenie nákupu.</small>
+      <small>Hodnotiť môžete po prevzatí a vyskúšaní zakúpeného produktu. Pošleme vám osobný odkaz na potvrdenie nákupu.</small>
     </div>
     <button type="submit" disabled>Odoslať hodnotenie</button>
   </form>
@@ -37,7 +38,8 @@ export function openReviews(product, token, initial = 0, list = false) {
   const q = (s) => box.querySelector(s),
     form = q("form"),
     guest = q("[data-guest]"),
-    mail = q("input"),
+    mail = q("[data-guest] input"),
+    received = q("[data-received]"),
     text = q("textarea"),
     send = q("[type=submit]");
   const message = q("[role=status]"),
@@ -89,6 +91,8 @@ export function openReviews(product, token, initial = 0, list = false) {
       eligible = data.eligible;
       guest.hidden = eligible;
       mail.required = !eligible;
+      q("[data-received-label]").hidden = !eligible;
+      received.required = eligible;
       let draft;
       if (token && eligible) {
         try {
@@ -177,7 +181,7 @@ export function openReviews(product, token, initial = 0, list = false) {
     send.disabled = true;
     try {
       if (eligible) {
-        await api("save", { stars, text: text.value, token });
+        await api("save", { stars, text: text.value, token, received: received.checked });
         message.textContent = "Ďakujeme. Hodnotenie čaká na schválenie.";
       } else {
         await api("request", { email: mail.value });
@@ -192,7 +196,7 @@ export function openReviews(product, token, initial = 0, list = false) {
           );
         } catch {}
         message.textContent =
-          "Ak sme našli dokončenú objednávku s týmto produktom, poslali sme vám odkaz. Otvorte ho do 30 minút a potvrďte hodnotenie.";
+          "Ak sme našli oprávnenú objednávku s týmto produktom, poslali sme vám odkaz. Otvorte ho do 30 minút a potvrďte hodnotenie.";
       }
       form.hidden = true;
     } catch {

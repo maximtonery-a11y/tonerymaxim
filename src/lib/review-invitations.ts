@@ -9,6 +9,7 @@ import {
   address,
   day,
   inviteDue,
+  reviewStatuses,
   qualifies,
   type Purchase,
 } from "./review-policy.ts";
@@ -76,30 +77,32 @@ export async function scanInvitations(now = Date.now()) {
     await writeSignedJson(file, { time: now });
     return;
   }
-  if (now - started.time < 10 * day) return;
-  const after = new Date(now - 12 * day).toISOString();
-  for (let page = 1; page <= 100; page++) {
-    const orders = await wooRequest<Purchase[]>("/orders", {
-      query: {
-        status: "completed",
-        modified_after: after,
-        dates_are_gmt: true,
-        orderby: "modified",
-        order: "desc",
-        per_page: 100,
-        page,
-        _fields: orderFields,
-        include_meta: orderMeta,
-      },
-    });
-    for (const row of orders) {
-      try {
-        await invite(row, started.time, now);
-      } catch {
-        console.error("[TM reviews] Pozvánku sa nepodarilo spracovať.");
+  if (!Number.isFinite(started.time) || now - started.time < 10 * day) return;
+  for (const status of reviewStatuses) {
+    const after = new Date(now - (status === "tm-shipped" ? 19 : 12) * day).toISOString();
+    for (let page = 1; page <= 100; page++) {
+      const orders = await wooRequest<Purchase[]>("/orders", {
+        query: {
+          status,
+          modified_after: after,
+          dates_are_gmt: true,
+          orderby: "modified",
+          order: "desc",
+          per_page: 100,
+          page,
+          _fields: orderFields,
+          include_meta: orderMeta,
+        },
+      });
+      for (const row of orders) {
+        try {
+          await invite(row, started.time, now);
+        } catch {
+          console.error("[TM reviews] Pozvánku sa nepodarilo spracovať.");
+        }
       }
+      if (orders.length < 100) break;
     }
-    if (orders.length < 100) break;
   }
 }
 let running = false;

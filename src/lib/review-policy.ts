@@ -19,11 +19,25 @@ export const validEmail = (email: string) =>
   email.length <= 180 && /^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(email);
 export const validId = (id: unknown): id is number =>
   Number.isSafeInteger(id) && Number(id) > 0;
-export function qualifies(order: Purchase, product: number) {
+export const reviewStatuses = ["completed", "tm-shipped"] as const;
+export const dispatchMetaKeys = ["_tm_email_queue_last_sent_status", "_tm_email_queue_last_sent_at"];
+// tm-shipped is dispatched, not delivered. The status-email timestamp is a
+// conservative lower bound on shipment date; never use date_modified as delivery.
+export function reviewEventTime(order: Purchase) {
+  if (order.status === "completed") return Date.parse((order.date_completed_gmt || "").replace(/Z$/, "") + "Z");
+  if (order.status !== "tm-shipped") return NaN;
+  const [statuses, times] = dispatchMetaKeys.map(key => (order.meta_data || []).filter(m => m.key === key));
+  if (statuses.length !== 1 || times.length !== 1 || statuses[0].value !== "tm-shipped" ||
+      typeof times[0].value !== "string" || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(times[0].value)) return NaN;
+  return Date.parse(times[0].value);
+}
+export function qualifies(order: Purchase, product: number, now = Date.now()) {
+  const dispatched = order.status === "tm-shipped" && now - reviewEventTime(order) >= 7 * day;
+
   return (
     validId(order.id) &&
     validId(product) &&
-    order.status === "completed" &&
+    (order.status === "completed" || dispatched) &&
     !order.refunds?.length &&
     validEmail(address(order)) &&
     !!order.meta_data?.some(
@@ -43,14 +57,10 @@ export function qualifies(order: Purchase, product: number) {
   );
 }
 export function inviteDue(order: Purchase, start: number, now: number) {
-  const completed = Date.parse(
-    (order.date_completed_gmt || "").replace(/Z$/, "") + "Z",
-  );
-  return (
-    completed >= start &&
-    now - completed >= 10 * day &&
-    now - completed < 12 * day
-  );
+  const event = reviewEventTime(order);
+  const shipped = order.status === "tm-shipped";
+  return event >= start && now - event >= (shipped ? 14 : 10) * day &&
+    now - event < (shipped ? 19 : 12) * day;
 }
 export function feedback(stars: unknown, text: unknown) {
   if (
@@ -93,7 +103,7 @@ export function allowed(
   now: number,
 ) {
   if (
-    !qualifies(order, product) ||
+    !qualifies(order, product, now) ||
     order.id !== ticketOrder(token, product, now)
   )
     return false;

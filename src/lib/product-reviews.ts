@@ -13,6 +13,8 @@ import {
   address,
   allowed,
   day,
+  dispatchMetaKeys,
+  reviewStatuses,
   qualifies,
   ticket,
   ticketOrder,
@@ -24,7 +26,7 @@ export const reviewDir = join(TM_DATA_ROOT, "product-reviews");
 export const orderFields =
   "id,customer_id,status,billing,meta_data,line_items,refunds,date_completed_gmt";
 export const orderMeta =
-  ["source,sales_channel,tm_source,_tm_source,created_via", ...consentMetaKeys].join(",");
+  ["source,sales_channel,tm_source,_tm_source,created_via", ...consentMetaKeys, ...dispatchMetaKeys].join(",");
 type Review = {
   id: number;
   product_id: number;
@@ -83,24 +85,26 @@ export async function purchaseFor(
       : null;
   }
   if (!buyer.email) return null;
-  const orders = await wooRequest<Purchase[]>("/orders", {
-    query: {
-      status: "completed",
-      product,
-      per_page: 100,
-      _fields: orderFields,
-      include_meta: orderMeta,
-      ...(buyer.id ? { customer: buyer.id } : { search: buyer.email }),
-    },
-  });
-  return (
-    orders.find(
+  for (const status of reviewStatuses) {
+    const orders = await wooRequest<Purchase[]>("/orders", {
+      query: {
+        status,
+        product,
+        per_page: 100,
+        _fields: orderFields,
+        include_meta: orderMeta,
+        ...(buyer.id ? { customer: buyer.id } : { search: buyer.email }),
+      },
+    });
+    const eligible = orders.find(
       (o) =>
         qualifies(o, product) &&
         address(o) === buyer.email.toLowerCase() &&
         (!buyer.id || o.customer_id === buyer.id),
-    ) || null
-  );
+    );
+    if (eligible) return eligible;
+  }
+  return null;
 }
 function reviewText(review: Review) {
   return review.review
@@ -241,7 +245,7 @@ export async function reviewMail(
     text: [
       "Dobrý deň,",
       invite
-        ? "ďakujeme za nákup. Vaša skúsenosť s produktom môže pomôcť ďalším zákazníkom. Stačí vybrať počet hviezdičiek."
+        ? "ďakujeme za nákup. Vaša skúsenosť s produktom môže pomôcť ďalším zákazníkom. Ak ste tovar už prevzali a vyskúšali, stačí vybrať počet hviezdičiek. Ak ešte nie, počkajte s hodnotením."
         : "na pridanie alebo úpravu hodnotenia otvorte osobný odkaz nižšie.",
       ...lines,
       "Odkaz nikomu neposielajte. Platí " +

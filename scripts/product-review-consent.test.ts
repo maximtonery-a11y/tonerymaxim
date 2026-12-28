@@ -76,3 +76,34 @@ test("activation and refusal storage fail closed and respect withdrawal without 
     assert.equal(await productReviewSuppressed("third@example.invalid"),true);
   } finally { process.env=old; await rm(temp,{recursive:true,force:true}); }
 });
+
+import { reviewEventTime, qualifies, inviteDue } from "../src/lib/review-policy.ts";
+test("shipped purchases use the real dispatch notification, never modification date or assumed delivery", () => {
+  const dispatch = new Date(now - 15*day).toISOString();
+  const earlyConsent = parseProductReviewConsent({version: PRODUCT_REVIEW_CONSENT_VERSION,granted:true},email,secret,now-18*day)!;
+  const shipped: Purchase = {
+    ...order, status:"tm-shipped",date_completed_gmt:undefined,
+    meta_data:[...productReviewConsentMeta(earlyConsent),{key:"source",value:"tonerymaxim"},
+      {key:"_tm_email_queue_last_sent_status",value:"tm-shipped"},{key:"_tm_email_queue_last_sent_at",value:dispatch}],
+    line_items:[{product_id:22,quantity:1,total:"15.00"}],
+  };
+  assert.equal(reviewEventTime(shipped),now-15*day);
+  assert.ok(qualifies(shipped,22,now));
+  assert.ok(hasProductReviewConsent(shipped,secret,now));
+  assert.ok(inviteDue(shipped,now-20*day,now));
+  assert.ok(!inviteDue(shipped,now-14*day,now));
+  assert.ok(!inviteDue(shipped,now-20*day,now-2*day));
+  assert.ok(!inviteDue(shipped,now-20*day,now+4*day));
+  assert.ok(!qualifies(shipped,22,now-9*day));
+  assert.ok(!qualifies({...shipped,refunds:[{}]},22,now));
+  for (const change of [
+    {...shipped,status:"cancelled"}, {...shipped,status:"processing"}, {...shipped,status:"tm-returned"},
+    {...shipped,meta_data:shipped.meta_data!.filter(m=>m.key!=="_tm_email_queue_last_sent_at")},
+    {...shipped,meta_data:[...shipped.meta_data!,{key:"_tm_email_queue_last_sent_at",value:dispatch}]},
+    {...shipped,meta_data:shipped.meta_data!.map(m=>m.key==="_tm_email_queue_last_sent_status"?{...m,value:"processing"}:m)},
+  ]) {
+    assert.ok(!qualifies(change,22,now));
+    assert.ok(!inviteDue(change,now-20*day,now));
+    assert.ok(!hasProductReviewConsent(change,secret,now));
+  }
+});

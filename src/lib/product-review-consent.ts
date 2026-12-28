@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { address, day, validEmail, type Purchase } from "./review-policy.ts";
+import { address, day, reviewEventTime, validEmail, type Purchase } from "./review-policy.ts";
 
 export const PRODUCT_REVIEW_CONSENT_VERSION = "product-review-optin-v1";
 export type ProductReviewConsent = { version: string; granted: true; recordedAt: string; recipient: string };
@@ -30,7 +30,7 @@ export function hasProductReviewConsent(order: Purchase, secret: string, now = D
   const [version, granted, recorded, recipient] = values.map(v => v[0].value);
   if (version !== PRODUCT_REVIEW_CONSENT_VERSION || granted !== "1" || typeof recorded !== "string") return false;
   const time = Date.parse(recorded);
-  const completed = Date.parse((order.date_completed_gmt || "").replace(/Z$/, "") + "Z");
+  const completed = reviewEventTime(order);
   return validEmail(address(order)) && recipient === recipientHash(address(order), secret) &&
     Number.isFinite(time) && time <= completed && completed <= now && now - time <= 365 * day;
 }
