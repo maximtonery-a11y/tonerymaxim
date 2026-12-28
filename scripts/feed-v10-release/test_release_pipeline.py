@@ -200,3 +200,20 @@ class HpPlusAndDiscoveryImageTests(unittest.TestCase):
   r=self.product();self.assertEqual(discovery_image(r),r['image'])
   r['source_control']['visual_placeholder']=True;self.assertEqual(discovery_image(r),'')
   r['source_control'].clear();r['image']='https://www.tonerymaxim.sk/images/tm-product-placeholder-box.jpg';self.assertEqual(discovery_image(r),'')
+
+class ExplicitSourceFactTests(unittest.TestCase):
+ def product(self,typ,brand,title,oem,codes):
+  return {'id':'51595','sku':'054585','material':'toner','type':typ,'printer_brand':brand,'title':title,'oem_references':oem,'models':[],'capacity':'','color':'','source_description':'','restriction':'','search_codes':codes,'source_control':{},'verified_brand':brand,'brand':brand}
+ def test_sharp_exact_structured_model_range_not_guessed(self):
+  from quality_rules import apply_quality
+  codes=['50C26','50C31','50C36','50C45','50C55','50C65']
+  title='SHARP originál toner BP-GT70BA Black BP-50C26/50C31/50C36/50C45/50C55/50C65 (40000 str.)'
+  r=self.product('original','Sharp',title,'BP-GT70BA',codes);changes=[];apply_quality(r,{},changes)
+  self.assertEqual(r['models'],['Sharp BP-'+v for v in codes]);self.assertEqual(changes[0]['field'],'models')
+  r=self.product('original','Sharp',title,'BP-GT70BA',codes[:-1]);apply_quality(r,{},[]);self.assertEqual(r['models'],[])
+ def test_dymo_exact_oem_reference_no_mpn_or_gtin(self):
+  from quality_rules import apply_quality
+  r=self.product('compatible','Dymo','Label Tape for DYMO 45803 White / Black print 19mm comp, kompatibilná','',['45803'])
+  r.update(id='50699',sku='27301903',source_control={'supplier':'ABIX','supplier_item_id':'27301903'},mpn='',gtin='')
+  apply_quality(r,{},[]);self.assertEqual(r['oem_references'],'45803');self.assertEqual(r['mpn'],'');self.assertEqual(r['gtin'],'')
+  r['oem_references']='';r['sku']='other';apply_quality(r,{},[]);self.assertEqual(r['oem_references'],'')

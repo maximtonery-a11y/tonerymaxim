@@ -20,14 +20,14 @@ def page_capacity(name):
 # historical HP model names ending in "e". Only act when this Woo card
 # explicitly declares HP+ and describes the use of original HP supplies.
 # HP support: https://support.hp.com/gb-en/document/ish_5098782-5098911-16
-_HP_PLUS_INK = re.compile(r'^HP\s+(?:DeskJet(?:\s+Plus)?|ENVY(?:\s+(?:Inspire|Photo))?|OfficeJet\s+Pro)\s+\d{4}e$', re.I)
+_HP_PLUS_INK = re.compile(r'^HP\s+(?:DeskJet(?:\s+Plus)?|ENVY(?:\s+(?:Inspire|Photo))?|OfficeJet(?:\s+Pro)?)\s+\d{4}e$', re.I)
 def hp_plus_withheld_models(r):
  if r.get('type') not in ('compatible','renovated') or r.get('printer_brand','').casefold()!='hp':return []
  restriction=r.get('restriction','')
  if not re.search(r'HP\+',restriction,re.I) or not re.search(r'origin[áa]ln',restriction,re.I):return []
  # Examples declared by Woo (including laser models with dwe/dne/fdwe).
  named={m.casefold() for m in re.findall(r'(?<![A-Za-z0-9])([A-Za-z]*\d+[A-Za-z]*e)(?![A-Za-z0-9])',restriction,re.I)}
- return [m for m in r.get('models',[]) if _HP_PLUS_INK.fullmatch(m.strip()) or m.strip().split()[-1].casefold() in named]
+ return [m for m in r.get('models',[]) if m.strip() and (_HP_PLUS_INK.fullmatch(m.strip()) or m.strip().split()[-1].casefold() in named)]
 
 def apply_hp_plus_policy(r,changes):
  removed=hp_plus_withheld_models(r)
@@ -61,6 +61,17 @@ def apply_quality(r,e,changes):
  if not r['models'] and e.get('woo_models'):
   models=[m.strip() for m in e['woo_models'].split(',') if m.strip()]
   if models and len(models)>0:setf('models',models,'Woo existing declared models; no new model inferred')
+ # The exact Sharp model range is explicitly present on these current Woo
+ # titles and corroborated by the separate current search-code tokens.
+ # Merely similar toner series must not inherit these models.
+ if not r['models'] and r['type']=='original' and r.get('printer_brand','').casefold()=='sharp' and re.fullmatch(r'BP-GT70[BCMY]A',r.get('oem_references',''),re.I):
+  m=re.search(r'(?<![A-Z0-9])BP-(50C26/50C31/50C36/50C45/50C55/50C65)(?![A-Z0-9/])',r['title'],re.I)
+  if m and set(m.group(1).upper().split('/'))<=set(str(x).upper() for x in r.get('search_codes',[])):
+   setf('models',['Sharp BP-'+code for code in m.group(1).upper().split('/')],'Exact current Woo Sharp toner title and standalone search codes; supplier title corroborated on 2026-12-28')
+ # Alternative OEM reference, not an MPN or EAN. Exact current Woo title,
+ # search code and proven historical supplier identity must all agree.
+ if not r['oem_references'] and r.get('id')=='50699' and r.get('sku')=='27301903' and r['type']=='compatible' and r.get('printer_brand','').casefold()=='dymo' and s.get('supplier')=='ABIX' and s.get('supplier_item_id')=='27301903' and '45803' in r.get('search_codes',[]) and re.search(r'DYMO\s+45803\s+White\s*/\s*Black\s+print\s+19mm',r['title'],re.I):
+  setf('oem_references','45803','Exact Woo title and search code match ABIX item 27301903, historical source title corroborated 2026-12-28; OEM reference only')
  apply_hp_plus_policy(r,changes)
  if not r['material'] and e.get('abix_category'):
   # Only material where the supplier's exact SKU category is unambiguous. No condition/brand guess.
