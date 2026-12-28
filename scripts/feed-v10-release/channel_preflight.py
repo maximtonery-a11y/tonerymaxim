@@ -91,8 +91,9 @@ def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
         warnings.append('external_account_schema_import_not_tested')
     if ch in ('ai','gpt_full'):
         if r['photo_status']!='measured_500_plus':warnings.append('source_image_quality_unverified')
-        if not p.discovery_image(r):warnings.append('placeholder_image_omitted_from_discovery')
-    if s.get('hp_plus_withheld_models'):warnings.append('hp_plus_eligible_models_withheld_from_positive_recommendation')
+        if not p.image_ok(r['image']) or s.get('visual_placeholder'):warnings.append('source_placeholder_image_preserved_review_only')
+    if r.get('restriction') and 'hp+' in r['restriction'].casefold():
+        warnings.append('woo_hp_plus_restriction_preserved_review_only')
     if ch=='dsa':warnings.append('landing_page_and_campaign_import_not_tested')
     hard=sorted(set(hard));qa=sorted(set(qa));warnings=sorted(set(warnings));scope=sorted(set(scope))
     # Scope/known exclusion is not a data defect. An emitted product always
