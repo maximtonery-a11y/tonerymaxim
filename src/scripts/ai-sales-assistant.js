@@ -53,6 +53,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
     state.commerceState.cart=state.cart.map(x=>({id:x.product?.id||'',sku:x.product?.sku||'',quantity:x.qty}));
     try { sessionStorage.setItem(SESSION_KEY,JSON.stringify({...state.commerceState,uiCart:state.cart,uiOfferSets:state.offerSets,uiOfferSingles:state.offerSingles,uiMode:state.mode,uiSize:state.size,uiManualSize:state.manualSize,uiStarted:state.started,uiMessages:messages?.innerHTML||saved.uiMessages||'',resumeOpen:Boolean(saved.resumeOpen)})); } catch {}
   }
+  function trackEvent(type,detail={},audit=auditTurn){try{fetch('/api/ai-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,page:location.pathname,sessionId:state.commerceState.sessionId||'',detail,audit})}).catch(()=>{});}catch{}}
   // Independent of the commerce session and conversation logic. Tests are explicitly
   // marked per tab; no customer/account identifier is used in the audit.
   let auditSession='',auditTurn=null,auditTest=false;
@@ -77,7 +78,6 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       trackEvent('answer',{unanswered:status==='uncertain'},context?{...context,status,...(consent?{question:String(question).slice(0,600),answer:String(answer).slice(0,2400)}:{})}:null);
     }catch{}
   }
-  function trackEvent(type,detail={},audit=auditTurn){try{fetch('/api/ai-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,page:location.pathname,sessionId:state.commerceState.sessionId||'',detail,audit})}).catch(()=>{});}catch{}}
 
   function setPanelSize(size='compact',options={}){
     if(mobileQuery?.matches)size='expanded';
@@ -236,7 +236,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
   function appendAiContent(target,html){
     const block=document.createElement('div');block.innerHTML=html;target.appendChild(block);return block;
   }
-  function attachFeedback(item,question='',answer='',auditContext=auditTurn){
+  function attachFeedback(item,question='',answer='',auditContext=null){
     if(!item||item.querySelector('[data-ai-feedback]'))return;
     const footer=document.createElement('footer');footer.className='tm-ai-msg__feedback';footer.setAttribute('data-ai-feedback','');footer.innerHTML='<span>Pomohla odpoveď?</span><button type="button" data-ai-vote="up" aria-label="Odpoveď pomohla">👍</button><button type="button" data-ai-vote="down" aria-label="Odpoveď nepomohla">👎</button>';
     footer.addEventListener('click',event=>{const button=event.target.closest('[data-ai-vote]');if(!button||footer.dataset.voted)return;footer.dataset.voted=button.dataset.aiVote;footer.querySelectorAll('button').forEach(x=>x.disabled=true);footer.querySelector('span').textContent='Ďakujeme za hodnotenie.';trackEvent('feedback',{vote:button.dataset.aiVote},auditContext);});
