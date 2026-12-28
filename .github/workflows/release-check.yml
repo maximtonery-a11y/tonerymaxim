@@ -29,7 +29,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: node --experimental-strip-types --test scripts/product-publication-policy.test.ts
+      - run: node --experimental-strip-types --test scripts/product-publication-policy.test.ts scripts/feed-shadow-integration.test.ts
       # Actual published catalogue, read-only, no Woo credentials. Keep the
       # full-suite fixture outside the release build's own isolated test cache.
       - name: Prepare temporary public catalogue fixture

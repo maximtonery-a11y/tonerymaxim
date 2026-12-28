@@ -16,6 +16,7 @@ import { notifyIndexNowAfterProductSync, type IndexNowResult } from './indexnow.
 import { recordAndAnnotatePrices } from './price-history.ts';
 import { rememberProductSlugChanges } from './product-slug-history.ts';
 import { createProductCacheWriter } from './product-cache-writer.ts';
+import { collectFeedEvidence, type FeedEvidence } from './feed-shadow-evidence.ts';
 
 export type TmProduct = Record<string, any>;
 
@@ -63,6 +64,7 @@ const CACHE_TTL_MS = Math.max(5 * 60_000, Number(env("WOO_CACHE_TTL_MS") || 60 *
 const CACHE_FILE_STAT_INTERVAL_MS = Math.max(0, Number(env("WOO_CACHE_FILE_STAT_INTERVAL_MS") || 1_000));
 const WOO_FIELDS = [
   "id",
+  "status",
   "sku",
   "name",
   "slug",
@@ -1373,6 +1375,14 @@ async function fetchWooProductsPage(wooUrl: string, page: number) {
   throw lastError || new Error(`WooCommerce stránka ${page} zlyhala.`);
 }
 
+function feedShadowRoot(): string {
+  const override = env("TM_FEED_SHADOW_DIR");
+  if (override === "off") return "";
+  if (override) return path.isAbsolute(override) ? override : "";
+  return env("TM_PERSISTENT_DATA_DIR") && path.isAbsolute(env("TM_PERSISTENT_DATA_DIR"))
+    ? path.join(env("TM_PERSISTENT_DATA_DIR"), "feed-v10-source") : "";
+}
+
 async function fetchAllWooProducts(detailsWriter: ProductCacheWriter) {
   const wooUrl = normalizeWooSiteUrl(env("WOO_URL"));
   const key = env("WOO_CONSUMER_KEY");
@@ -1383,9 +1393,24 @@ async function fetchAllWooProducts(detailsWriter: ProductCacheWriter) {
   let page = 1;
   let reportedTotalPages = 0;
   let reportedTotal = 0;
+  // Private evidence from the existing Woo request, never a second fetch.
+  const shadowEnabled = Boolean(feedShadowRoot());
+  const feedEvidence = new Map<string, FeedEvidence>();
+  let feedConsistent = true;
+  let feedFirstTotal: number | undefined;
+  let feedFirstPages: number | undefined;
 
   while (page <= WOO_SYNC_MAX_PAGES) {
     const result = await fetchWooProductsPage(wooUrl, page);
+    if (shadowEnabled) {
+      if (feedFirstTotal === undefined) { feedFirstTotal = result.total; feedFirstPages = result.totalPages; }
+      if (!result.total || !result.totalPages || result.total !== feedFirstTotal || result.totalPages !== feedFirstPages) feedConsistent = false;
+      for (const item of result.products) {
+        const evidence = collectFeedEvidence(item);
+        if (!evidence.id || feedEvidence.has(evidence.id)) feedConsistent = false;
+        feedEvidence.set(evidence.id, evidence);
+      }
+    }
     reportedTotalPages = result.totalPages || reportedTotalPages;
     reportedTotal = result.total || reportedTotal;
 
@@ -1428,7 +1453,7 @@ async function fetchAllWooProducts(detailsWriter: ProductCacheWriter) {
     all.map((product) => [String(product?.id || product?.sku || product?.slug || ""), product])
   ).values()].filter((product) => product && (product.id || product.sku || product.slug));
 
-  return { products: deduplicated, pages: page, reportedTotalPages, reportedTotal };
+  return { products: deduplicated, pages: page, reportedTotalPages, reportedTotal, feedEvidence, feedConsistent };
 }
 
 async function syncProductsCacheInternal(options: { force?: boolean } = {}): Promise<ProductsSyncResult> {
@@ -1508,6 +1533,39 @@ async function syncProductsCacheInternal(options: { force?: boolean } = {}): Pro
     if (previous && previous !== next.details_file) {
       await rm(path.join(CACHE_DIR, previous), { force: true }).catch(() => undefined);
     }
+    // Export only after successful replacement of the complete Woo cache.
+    // A shadow error must not fail the shop sync or expose private evidence.
+    const feedShadowDir = feedShadowRoot();
+    if (feedShadowDir) {
+      try {
+        const { writeFeedShadowSource } = await import("./feed-shadow-source.ts");
+        // Rehydrate one product at a time from this exact published generation.
+        // Never load all HTML into memory or mutate the web cache.
+        const handle = await open(path.join(CACHE_DIR, next.details_file!), "r");
+        const hydrate = async (product: TmProduct) => {
+          const length = Number(product._detail_length), offset = Number(product._detail_offset);
+          if (!Number.isSafeInteger(length) || length < 2 || length > 5_000_000 ||
+              !Number.isSafeInteger(offset) || offset < 0) throw new Error("Invalid feed detail offsets");
+          const buffer = Buffer.allocUnsafe(length);
+          if ((await handle.read(buffer, 0, length, offset)).bytesRead !== length) throw new Error("Incomplete feed detail");
+          const detail = JSON.parse(buffer.toString("utf8"));
+          const corrected = applyVerifiedCatalogCorrections({ ...product, ...detail, attributes_all: detail.attributes });
+          return legacy220(corrected) && String(corrected.name).includes("HP+")
+            ? { ...corrected, ...hpDetailCopy(corrected) } : corrected;
+        };
+        let result;
+        try {
+          result = await writeFeedShadowSource(feedShadowDir, {
+            products, hydrate, generatedAt: fullNext.generated_at,
+            reportedTotal: raw.reportedTotal, consistent: raw.feedConsistent,
+            evidence: raw.feedEvidence,
+          });
+        } finally { await handle.close(); }
+        console.info("[TM feed shadow]", result.status);
+      } catch (error:any) {
+        console.error("[TM feed shadow] Source retained:", String(error?.message||error).slice(0,200));
+      }
+    }
     const indexNow = await notifyIndexNowAfterProductSync(current?.products || [], products)
       .catch((error: any): IndexNowResult => ({
         attempted: 0,
@@ -1515,7 +1573,7 @@ async function syncProductsCacheInternal(options: { force?: boolean } = {}): Pro
         status: 'failed',
         error: String(error?.message || error || 'IndexNow zlyhal').slice(0, 300),
       }));
-    return { cache: next, refreshed: true, sync: raw, indexNow };
+    return { cache: next, refreshed: true, sync: { products: raw.products, pages: raw.pages, reportedTotalPages: raw.reportedTotalPages, reportedTotal: raw.reportedTotal, feedEvidence: new Map(), feedConsistent: raw.feedConsistent }, indexNow };
   } finally {
     // Failure, truncation and retries must never leave an unpublished generation
     // or replace the old complete catalogue. A published generation is retained.
@@ -1997,3 +2055,4 @@ export function filterProducts(products: TmProduct[], filters: { search?: string
 export function jsonResponse(body: unknown, status = 200, cacheHeader = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400") {
   return new Response(JSON.stringify(body, null, 2), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": cacheHeader } });
 }
+
