@@ -770,7 +770,7 @@ async function createWooOrderFromCheckoutInternal(source: CheckoutOrderSource, o
     await recordHeurekaRefusal(customerEmail, "checkout").catch(() => console.error("[TM reviews] Heureka refusal storage failed."));
   }
   if (mayAttemptHeureka(source) && customerEmail) {
-    const heureka = await profiler.measure("heureka-verified-order", () => sendHeurekaVerifiedOrder(source, Number(order?.id || 0))).catch((error) => {
+    const heureka = await profiler.measure("heureka-verified-order", () => sendHeurekaVerifiedOrder(source, Number(order?.id || 0), Array.isArray(order?.line_items) ? order.line_items : lineItemsPayload)).catch((error) => {
       console.error("Heureka Overené zákazníkmi error:", error?.message || error);
       return { sent: false, reason: "request-failed" } as const;
     });
