@@ -21,6 +21,6 @@ def after_success(root,normalized,preview):
  root=Path(root);supplier=root/'supplier';releases=root/'releases';worker=root/'worker'
  # Pointer was verified by successful cycle. If a pointer cannot be interpreted,
  # skip retention entirely rather than risk deleting the active generation.
- s=json.loads((supplier/'current-abix.json').read_text());active_release=set()
+ active_release=set()
  if (releases/'current-release.json').exists():active_release.add(json.loads((releases/'current-release.json').read_text())['directory'])
- return sum([prune(supplier,r'[0-9a-f]{64}\.xml',{s['sha256']+'.xml'}),prune(worker/'previews',r'preview-[0-9T]+-[a-f0-9]{10}',{preview}),prune(worker/'normalized',r'[0-9a-f]{64}',{Path(normalized).name}),prune(releases,r'release-[0-9a-f]{64}',active_release)])
+ return sum([prune(worker/'previews',r'preview-[0-9T]+-[a-f0-9]{10}',{preview}),prune(worker/'normalized',r'[0-9a-f]{64}',{Path(normalized).name}),prune(releases,r'release-[0-9a-f]{64}',active_release)])

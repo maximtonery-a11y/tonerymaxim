@@ -49,11 +49,28 @@ def validate_bridge(root,fixture=False):
  if len(set(excluded))!=len(excluded) or set(excluded)&ids:raise ValueError('Invalid source exclusions')
  return raw,m,at,sha(manifest)
 def eur(v):return p.money(v)
+def woo_identity_digest(x):
+ # Stable, exact Woo identity proof. No price, availability, timestamps or delivery.
+ r={k:v for k,v in x['record'].items() if k not in ('price','regularPrice','salePrice','stockQuantity','availability','eligible','blockedReason')}
+ e={k:v for k,v in x['e'].items() if k not in ('modified',)}
+ return hashlib.sha256(json.dumps({'record':r,'e':e,'rawGtin':x['rawGtin']},sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+
 def build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes=frozenset()):
  r=x['record'];e=x['e'];d=x['delivery'];brand=canonical(r['brand'] or '');vb=canonical(r['verifiedBrand'] or '');
  if brand.upper()=='DEVELOP':brand='DEVELOP'
  if vb.upper()=='DEVELOP':vb='DEVELOP'
  sc={'woo_id':str(r['id']),'woo_sku':r['sku'],'published':True,'supplier':str(e['supplier']).upper(),'supplier_item_id':e['supplier_item_id'],'synced_parent_id':e['synced_parent_id'],'synced_parent_sku':e['synced_parent_sku'],'is_bundle':bool(e['bundle'] or r['packContents']),'manufacturer':r['manufacturer'] or (vb if r['type']=='original' else ''),'brand_label_confirmed':bool(vb),'identifier_absence_confirmed':False,'image_identity_confirmed':False,'identifier_verified':bool(r['gtin'] or r['mpn']),'woo_brand_meta_checked':True,'manual_channel_exclusion':False,'woo_legacy_exclude_reason':e['legacy_exclusion'],'source_kind':e['woo_material'],'source_type':e['woo_type']}
+ # Historical verified per-card facts replace the former live supplier lookup.
+ # Only exact current Woo identity may reuse them; price/stock are always current Woo.
+ proof=cfg.get('verified_woo_identity',{}).get(str(r['id']),{})
+ if proof.get('woo_identity_sha256')==woo_identity_digest(x):
+  if not sc['supplier'] and proof.get('supplier')=='ABIX':
+   sc['supplier']='ABIX';sc['supplier_item_id']=proof['supplier_item_id']
+  if sc['supplier']=='ABIX' and sc['supplier_item_id']==proof.get('supplier_item_id'):
+   e={**e,'abix_title':proof['verified_title'],'abix_category':proof['verified_category']}
+   sc['abix_title_v9']=e['abix_title'];sc['abix_category_v9']=e['abix_category']
+ if not sc['supplier'] and not abix and 'verified_woo_identity' in cfg and e.get('abix_supplier_id'):
+  sc['supplier']='ABIX';sc['supplier_item_id']=e['abix_supplier_id']
  if not sc['supplier']:
   for code in (e['abix_supplier_id'],r['sku'],e['synced_parent_sku']):
    if code and code in abix:sc['supplier']='ABIX';sc['supplier_item_id']=code;break

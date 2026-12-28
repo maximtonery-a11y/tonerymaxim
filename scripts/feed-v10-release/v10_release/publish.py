@@ -57,12 +57,16 @@ def review(previews,abix_root,normalized,baseline,clock=lambda:datetime.now(time
  if check['errors'] or check['checked_master_rows']!=report['catalogue_count']:raise ValueError('Automatic data verification failed')
  at=clock(); generated=parsedate_to_datetime(report['source_generation'])
  if not -300 <= (at-generated).total_seconds() <= MAX_AGE:raise ValueError('Woo generation not current')
- _,supplier=current(abix_root,clock)
- if meta.get('supplier_evidence_sha256')!=supplier['sha256']:raise ValueError('Abix evidence not bound to candidate')
+ if abix_root is None:
+  if meta.get('supplier_evidence_sha256') is not None:raise ValueError('Woo-only candidate contains a live supplier snapshot')
+  supplier={'sha256':None,'last_modified':None}
+ else:
+  _,supplier=current(abix_root,clock)
+  if meta.get('supplier_evidence_sha256')!=supplier['sha256']:raise ValueError('Abix evidence not bound to candidate')
  # The stored normalized snapshot is itself content-addressed, not editable policy text.
  if sha(normalized/'catalog.jsonl')!=meta['source_catalog_sha256']:raise ValueError('Normalized Woo records damaged')
  if not re.fullmatch('[a-f0-9]{64}',str(meta.get('source_manifest_sha256',''))) or not meta.get('source_captured_at') or abs((dt(meta['source_captured_at'])-generated).total_seconds())>=1:raise ValueError('Invalid Woo source binding')
- result={'schema':1,'preview':name,'source_generation':report['source_generation'],'source_manifest_sha256':ptr['source_manifest_sha256'],'supplier_sha256':supplier['sha256'],'supplier_freshness_at':supplier.get('last_modified') or supplier.get('last_change_observed_at'),'woo_manifest_sha256':meta.get('source_manifest_sha256'),'woo_generated_at':meta.get('source_captured_at'),'channels':{}}
+ result={'schema':2 if abix_root is None else 1,'source_kind':'woo_only' if abix_root is None else 'legacy_supplier_assisted','preview':name,'source_generation':report['source_generation'],'source_manifest_sha256':ptr['source_manifest_sha256'],'supplier_sha256':supplier['sha256'],'supplier_freshness_at':supplier.get('last_modified') or supplier.get('last_change_observed_at'),'woo_manifest_sha256':meta.get('source_manifest_sha256'),'woo_generated_at':meta.get('source_captured_at'),'channels':{}}
  for public,(ch,file) in FILES.items():
   fp=folder/file; old=baseline/public
   if sha(fp)!=report['feed_sha256'][file]:raise ValueError('Technical export integrity failure')
@@ -91,7 +95,7 @@ def publish(previews,abix_root,normalized,baseline,state,approved_digest=None,cl
     if sha(previous_dir/public)!=old['files'][public]:raise ValueError('Previous release integrity failure')
    baseline=previous_dir
   r=review(previews,abix_root,normalized,baseline,clock);rd=approval_digest(r)
-  if old and old['source_manifest_sha256']==r['source_manifest_sha256'] and old['supplier_sha256']==r['supplier_sha256'] and all(old['files'][n]==r['channels'][n]['candidate_sha256'] for n in FILES):return {'status':'unchanged','release':old}
+  if old and old['source_manifest_sha256']==r['source_manifest_sha256'] and old.get('supplier_sha256')==r['supplier_sha256'] and old.get('schema')==r['schema'] and all(old['files'][n]==r['channels'][n]['candidate_sha256'] for n in FILES):return {'status':'unchanged','release':old}
   if not old and approved_digest!=rd:raise ValueError('Initial release needs exact reviewed digest')
   for name,c in r['channels'].items():
    if not old and (len(c['removed'])>=max(25,(c['before']+19)//20) or c['changed_url'] or c['changed_price'] or c['changed_stock']):raise ValueError('Initial release held: abnormal channel diff')
@@ -111,7 +115,7 @@ def publish(previews,abix_root,normalized,baseline,state,approved_digest=None,cl
     atomic(stage/public,b)
    atomic(stage/'review.json',json_bytes(r))
    if not dest.exists():os.rename(stage,dest)
-   new={'schema':1,'directory':dest.name,'source_generation':r['source_generation'],'source_manifest_sha256':r['source_manifest_sha256'],'supplier_sha256':r['supplier_sha256'],'supplier_freshness_at':r['supplier_freshness_at'],'woo_manifest_sha256':r['woo_manifest_sha256'],'woo_generated_at':r['woo_generated_at'],'published_at':clock().isoformat(),'review_sha256':rd,'files':{name:r['channels'][name]['candidate_sha256'] for name in FILES}}
+   new={'schema':r['schema'],'source_kind':r['source_kind'],'directory':dest.name,'source_generation':r['source_generation'],'source_manifest_sha256':r['source_manifest_sha256'],'supplier_sha256':r['supplier_sha256'],'supplier_freshness_at':r['supplier_freshness_at'],'woo_manifest_sha256':r['woo_manifest_sha256'],'woo_generated_at':r['woo_generated_at'],'published_at':clock().isoformat(),'review_sha256':rd,'files':{name:r['channels'][name]['candidate_sha256'] for name in FILES}}
    atomic(pointer,json_bytes(new));return {'status':'published','release':new}
   finally:
    if stage.exists():shutil.rmtree(stage)
