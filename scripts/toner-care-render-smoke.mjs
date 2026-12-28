@@ -66,7 +66,8 @@ function request(path, body, method = 'GET', options = {}) {
   return new Promise((resolve, reject) => {
     const isForm = body instanceof URLSearchParams;
     const data = body ? (isForm ? body.toString() : JSON.stringify(body)) : '';
-    const req = http.request({ hostname: '127.0.0.1', port, path, method, headers: { ...(options.guest ? {} : { Cookie: cookie }), Origin: options.origin || 'http://127.0.0.1:' + port,
+    const req = http.request({ hostname: '127.0.0.1', port, path, method, headers: { ...(options.guest ? {} : { Cookie: cookie }), // Astro 7.5+ uses the server-controlled localhost origin for untrusted direct Host headers.
+      Origin: options.origin || 'http://localhost:' + port,
       ...(body ? { 'Content-Type': isForm ? 'application/x-www-form-urlencoded' : 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}), ...(options.headers || {}) } }, res => {
       let text = ''; res.setEncoding('utf8'); res.on('data', chunk => text += chunk); res.on('end', () => resolve({ status: res.statusCode, text, headers: res.headers }));
     });
@@ -126,6 +127,10 @@ try {
   let firstPrinter = JSON.parse(state.customer.meta_data.find(item => item.key === 'tm_saved_printers').value)[0];
   assert.equal(firstPrinter.care_enabled, true); assert.equal(firstPrinter.expected_months, 6); assert.equal(firstPrinter.preferred_type, 'original');
   const writeCount = state.writes.length;
+  // Keep the new origin boundary exercised: a raw direct form requesting a different host must fail.
+  const mismatchedLoopback = await native({ action: 'disable' }, { origin: 'http://127.0.0.1:' + port });
+  assert.equal(mismatchedLoopback.status, 403);
+  assert.equal(JSON.parse((await request('/__guard_fixture_customer')).text).writes.length, writeCount);
   const invalid = await native({ care_enabled: 'on', installed_at: '2999-01-01', expected_months: '3' });
   assert.equal(invalid.status, 303); assert.match(invalid.headers.location, /error=/);
   const crossSite = await request('/api/account/toner-care', new URLSearchParams({ title: 'Brother DCP-L3517CDW', action: 'disable' }), 'POST', { origin: 'https://evil.example.invalid' });
