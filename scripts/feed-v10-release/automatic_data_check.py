@@ -21,17 +21,15 @@ def projected(r,ch):
  # Explicit policy state, not equality to another generated feed.
  id_status='no' if sc.get('identifier_absence_confirmed') and not (r['gtin'] or r['mpn']) else 'yes' if sc.get('identifier_verified') and (r['gtin'] or (r['mpn'] and r['verified_brand'])) else ''
  base={'price':number(r['price']),'url':r['url'],'image':g.get('image_override') or r['image'] if ch=='google' else r['image'],'availability':r['availability'],'condition':r['condition'],'gtin':r['gtin'],'mpn':r['mpn'],'brand':r['brand'] if ch in ('ai','gpt_full') else p.channel_brand(r)}
- if ch in ('ai','gpt_full'):
-  base['image']=r['image'] if p.image_ok(r['image']) and not sc.get('visual_placeholder') else ''
  if ch=='google':base.update(title=g.get('structured_title') or g.get('title'),description=p.description(r),identifier_exists=id_status,category=g.get('category'),excluded=tuple(sorted(g.get('destinations',[]))),labels=tuple(g.get('labels',[])[:4]+['free-shipping' if number(r['price'])>=29 else 'paid-shipping']),shipping=tuple('0.00 EUR' if number(r['price'])>=29 else '3.90 EUR' for _ in g.get('shipping',[])))
  elif ch=='heureka':
   base={k:base[k] for k in ('price','url','image')};base.update(title=h.get('name'),description=p.description(r,10000),brand=sc.get('manufacturer',''),ean=p.heureka_ean(r['gtin']),category=h.get('category'),delivery='0' if r['availability']=='in_stock' else '',vat='23%',parambrand=p.channel_brand(r))
- elif ch=='ai':base.update(title=r['title'],description=p.description(r,10000),sku=r['sku'],models=tuple(r['models']),capacity=r['capacity'],color=r['color'],chip=r['chip'],warranty=r['warranty'],oem=r['oem_references'])
+ elif ch=='ai':base.update(title=r['title'],description=p.description(r,10000),sku=r['sku'],models=tuple(r['models']),restriction=r['restriction'],capacity=r['capacity'],color=r['color'],chip=r['chip'],warranty=r['warranty'],oem=r['oem_references'])
  elif ch in ('gpt_direct','gpt_full','meta','microsoft'):
   title=r['title'][:150] if ch=='gpt_direct' else r['title'] if ch=='gpt_full' else (g.get('structured_title') or g.get('title') or r['title'])[:150]
   base.update(title=title,description=p.description(r,10000 if ch=='gpt_full' else 5000) if ch.startswith('gpt') else p.description(r),regular=number(r['regular_price']),sale=number(r['sale_price']) if r['sale_price'] else None)
   if ch=='microsoft':base.update(identifier_exists=id_status)
-  if ch=='gpt_full':base.update(sku=r['sku'],models=tuple(r['models']),capacity=r['capacity'],color=r['color'],chip=r['chip'],warranty=r['warranty'])
+  if ch=='gpt_full':base.update(sku=r['sku'],models=tuple(r['models']),printer_count=len(r['models']),restriction=r['restriction'],capacity=r['capacity'],color=r['color'],chip=r['chip'],warranty=r['warranty'])
  elif ch=='dsa':base={'url':r['url'],'label':r['dsa']}
  return base
 def actual(path,ch):
@@ -45,7 +43,7 @@ def actual(path,ch):
     base={k:t(x,G+v) for k,v in [('url','link'),('image','image_link'),('availability','availability'),('condition','condition'),('gtin','gtin'),('mpn','mpn')]};base.update(title=t(x,G+'title') or t(x,G+'structured_title/'+G+'content'),description=t(x,G+'description') or t(x,G+'structured_description/'+G+'content'),price=number(t(x,G+'price')),brand=t(x,(G if ch=='google' else T)+'brand'))
     if ch=='google':
      base.update(identifier_exists=t(x,G+'identifier_exists'),category=t(x,G+'google_product_category'),excluded=tuple(sorted(y.text or '' for y in x.findall(G+'excluded_destination'))),labels=tuple(t(x,G+'custom_label_'+str(i)) for i in range(5)),shipping=tuple(t(y,G+'price') for y in x.findall(G+'shipping')))
-    else:base.update(sku=t(x,T+'sku'),models=tuple(y.text or '' for y in x.findall(T+'compatible_printer')),capacity=t(x,T+'capacity'),color=t(x,T+'color'),chip=t(x,T+'chip'),warranty=t(x,T+'warranty'),oem=t(x,T+'oem_codes'))
+    else:base.update(sku=t(x,T+'sku'),models=tuple(y.text or '' for y in x.findall(T+'compatible_printer')),restriction=t(x,T+'compatibility_restriction'),capacity=t(x,T+'capacity'),color=t(x,T+'color'),chip=t(x,T+'chip'),warranty=t(x,T+'warranty'),oem=t(x,T+'oem_codes'))
     yield t(x,G+'id'),base
  else:
   with path.open(encoding='utf-8-sig',newline='') as f:
@@ -58,7 +56,7 @@ def actual(path,ch):
     base=dict(title=x['title'],description=x['description'],url=x['url' if ai else 'link'],image=x['image_url' if ai else 'image_link'],availability=x['availability'].replace(' ','_'),condition=x['condition'],gtin=x['gtin'],mpn=x['mpn'],brand=x['brand'])
     # full internal catalog uses price_eur rather than regular/sale.
     if ch=='gpt_full':
-     base.update(price=number(x['price_eur']),sku=x['sku'],models=tuple(x['compatible_printers'].split(' | ')) if x['compatible_printers'] else (),capacity=x['capacity'],color=x['color'],chip=x['chip'],warranty=x['warranty'])
+     base.update(price=number(x['price_eur']),sku=x['sku'],models=tuple(x['compatible_printers'].split(' | ')) if x['compatible_printers'] else (),printer_count=int(x['printer_count']),restriction=x['compatibility_restriction'],capacity=x['capacity'],color=x['color'],chip=x['chip'],warranty=x['warranty'])
     else:
      regular=number(x['price']);sale=number(x['sale_price']) if x['sale_price'] else None;base.update(price=sale if sale is not None else regular,regular=regular,sale=sale)
     if ch=='microsoft':base['identifier_exists']={'TRUE':'yes','FALSE':'no','':''}[x['identifier_exists']]
