@@ -140,4 +140,36 @@ class WooIdentityTests(unittest.TestCase):
    y=deepcopy(x);y['record'][key]=val;self.assertNotEqual(woo_identity_digest(y),base)
   y=deepcopy(x);y['e']['supplier_item_id']='6';self.assertNotEqual(woo_identity_digest(y),base)
 
+class ExtraReleaseTests(PublishTests):
+ def prepare_extra(self):
+  from v10_release.publish import EXTRA_FILES
+  self.build()
+  m=json.loads((self.n/'snapshot.json').read_text());m['supplier_evidence_sha256']=None
+  md=self.write(self.n/'snapshot.json',m)
+  report=json.loads((self.folder/'report.json').read_text());check=json.loads((self.folder/'automatic-data-check.json').read_text())
+  url='https://www.tonerymaxim.sk/produkt/test/'
+  content={'gpt_full':f'item_id,url,price_eur,availability\n1,{url},10.00,in_stock\n','meta':f'id,link,price,sale_price,availability\n1,{url},10 EUR,,in stock\n','microsoft':f'id\tlink\tprice\tsale_price\tavailability\n1\t{url}\t10 EUR\t\tin stock\n','dsa':f'Page URL,Custom label\n{url},approved;toner\n'}
+  for public,(ch,file) in EXTRA_FILES.items():
+   (self.folder/file).write_text(content[ch]);report['feed_sha256'][file]=digest((self.folder/file).read_bytes());check['checks'][ch]={file:{'count':1,'expected':1}};report['channel_preflight'][ch]={'emitted_quality_review':0}
+  q=json.loads((self.p/'current-preview.json').read_text());q.update(source_manifest_sha256=md,report_sha256=self.write(self.folder/'report.json',report),automatic_check_sha256=self.write(self.folder/'automatic-data-check.json',check));self.write(self.p/'current-preview.json',q)
+  self.extra=Path(self.tmp.name)/'extras';self.eb=Path(self.tmp.name)/'extra-baseline';self.eb.mkdir()
+  return EXTRA_FILES
+ def test_extra_requires_exact_approval_and_public_baselines(self):
+  files=self.prepare_extra()
+  rev=lambda:review(self.p,None,self.n,self.eb,lambda:NOW,files=files,allow_new=True)
+  pub=lambda a:publish(self.p,None,self.n,self.eb,self.extra,a,lambda:NOW,files=files,allow_new=True)
+  r=rev();self.assertEqual(len(r['channels']),4);self.assertIsNone(r['channels']['meta-feed.csv']['baseline_sha256'])
+  with self.assertRaises(ValueError):pub(approval_digest(r))
+  self.assertFalse((self.extra/'current-release.json').exists())
+  for n in ('chatgpt-product-feed-full.csv','dsa-page-feed.csv'):
+   (self.eb/n).write_bytes((self.folder/files[n][1]).read_bytes())
+  r=rev()
+  with self.assertRaises(ValueError):pub('wrong')
+  out=pub(approval_digest(r));self.assertEqual(out['status'],'published');self.assertEqual(set(out['release']['files']),set(files))
+  self.assertEqual(pub(None)['status'],'unchanged')
+  self.assertFalse((self.state/'current-release.json').exists())
+ def test_extra_hash_mismatch_fails_closed(self):
+  files=self.prepare_extra();(self.folder/files['meta-feed.csv'][1]).write_text('invalid')
+  with self.assertRaises(ValueError):review(self.p,None,self.n,self.eb,lambda:NOW,files=files,allow_new=True)
+
 if __name__=='__main__':unittest.main()

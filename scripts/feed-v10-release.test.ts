@@ -26,3 +26,26 @@ test('private V10 release is exact, fresh, mode-safe, Woo-bound, and fail-closed
  } finally {await rm(root,{recursive:true,force:true});}
 });
 test('feature off preserves original output',async()=>{const old=process.env.TM_FEED_V10_PUBLIC_CHANNELS;delete process.env.TM_FEED_V10_PUBLIC_CHANNELS;try{const r=await v10OrLegacy('merchant-feed.xml',()=>new Response('legacy'));assert.equal(await r.text(),'legacy');}finally{if(old!==undefined)process.env.TM_FEED_V10_PUBLIC_CHANNELS=old;}});
+
+test('extra channels use independent exact manifest, native file and stale protection',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'tm-v10-extras-'));const woo=join(root,'woo');await mkdir(woo,{mode:0o700});
+ const time=Date.now(),g=new Date(time).toISOString(),r=H('extras'),w=H('woo'),dir=join(root,'release-'+r);await mkdir(dir,{mode:0o700});
+ const names=['chatgpt-product-feed-full.csv','meta-feed.csv','microsoft-feed.txt','dsa-page-feed.csv'] as const;
+ const q={manifest_sha256:w,generated_at:g},p={schema:2,source_kind:'woo_only',review_sha256:r,directory:'release-'+r,woo_manifest_sha256:w,source_generation:g,woo_generated_at:g,published_at:g,files:Object.fromEntries(names.map(n=>[n,H('test')]))};
+ const wp=join(woo,'current-source.json'),rp=join(root,'current-release.json');
+ try {
+  await writeFile(wp,JSON.stringify(q),{mode:0o600});await writeFile(rp,JSON.stringify(p),{mode:0o600});
+  for(const n of names)await writeFile(join(dir,n),'test',{mode:0o600});
+  for(const n of names)assert.equal((await certifiedRelease(n,{root,wooRoot:woo,now:time}))?.toString(),'test');
+  assert.equal(await certifiedRelease('merchant-feed.xml',{root,wooRoot:woo,now:time}),null);
+  await writeFile(join(dir,'microsoft-feed.txt'),'corrupt');assert.equal(await certifiedRelease('microsoft-feed.txt',{root,wooRoot:woo,now:time}),null);
+  await writeFile(wp,JSON.stringify({...q,manifest_sha256:H('new')}));assert.equal(await certifiedRelease('meta-feed.csv',{root,wooRoot:woo,now:time}),null);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+test('new channels disabled by default return no-store 503; existing extra fallback unchanged',async()=>{
+ const {unavailableChannel}=await import('../src/lib/feed-v10-release.ts');const old=process.env.TM_FEED_V10_PUBLIC_CHANNELS;delete process.env.TM_FEED_V10_PUBLIC_CHANNELS;
+ try{
+  const r=await v10OrLegacy('meta-feed.csv',unavailableChannel);assert.equal(r.status,503);assert.equal(r.headers.get('Cache-Control'),'no-store');
+  assert.equal(await (await v10OrLegacy('chatgpt-product-feed-full.csv',()=>new Response('legacy'))).text(),'legacy');
+ }finally{if(old!==undefined)process.env.TM_FEED_V10_PUBLIC_CHANNELS=old;}
+});
