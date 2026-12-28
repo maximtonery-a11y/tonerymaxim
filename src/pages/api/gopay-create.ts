@@ -13,6 +13,7 @@ import { CheckoutProfiler } from "../../lib/checkout-profiler";
 import { nextTmOrderNumber } from "../../lib/order-number";
 import { getOrCreateOrderNumber } from "../../lib/order-idempotency";
 import { getEnv as env, getGoPayAccessToken, getGoPayHost } from "../../lib/gopay-client";
+import { captureProductReviewConsent } from "../../lib/product-review-suppression.ts";
 import { validateCheckoutRequest } from "../../lib/checkout-validation";
 import { recordHeurekaRefusal } from "../../lib/heureka-suppression.ts";
 import { makePaymentAccessToken, paymentReturnUrl } from "../../lib/payment-access";
@@ -73,6 +74,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
     const session = readCustomerSession(cookies);
     profiler.mark("session");
     const checkout = validateCheckoutRequest(body, new Set(Object.keys(PAYMENT)));
+    const productReviewConsent = await captureProductReviewConsent(body?.productReviewConsent, checkout.contact.email);
     const hasPaperReward = cartRequestsPaperReward(body?.cart);
     const loyaltyLookup = session?.id && (body?.loyalty?.apply || hasPaperReward)
       ? profiler.measure("loyalty-load", () => getCustomerLoyalty(session.id))
@@ -296,6 +298,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       total: Math.round((totalCents / 100) * 100) / 100,
       createdAt: new Date().toISOString(),
       termsAcceptedAt: checkout.termsAcceptedAt,
+      ...(productReviewConsent ? { productReviewConsent } : {}),
       heurekaConsent: checkout.heurekaConsent,
       heurekaConsentAt: checkout.heurekaConsentAt,
       ...(checkout.heurekaPreference ? { heurekaPreference: checkout.heurekaPreference } : {}),

@@ -1743,6 +1743,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
     const offerTotals = pricedCart(cart);
     const heurekaRefused = document.querySelector("#heureka-refused");
+    const reviewConsent = document.querySelector("#product-review-consent");
     const orderPreview = {
       cartExit: orderCartExit(exitAssignment, offerTotals.exitDiscount),
       ...(offerTotals.exitDiscount > 0 ? { exitDiscount: offerTotals.exitDiscount } : {}),
@@ -1787,6 +1788,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         discount: offerTotals.loyaltyDiscount,
       },
       termsAccepted: document.querySelector("#terms")?.checked === true,
+      ...(reviewConsent ? { productReviewConsent: { version: reviewConsent.dataset.policy, granted: reviewConsent.checked } } : {}),
       heurekaConsent: document.querySelector("#heureka-consent")?.checked === true,
       ...(heurekaRefused ? { heurekaPreference: { version: heurekaRefused.dataset.policy, refused: heurekaRefused.checked } } : {}),
       createdAt: new Date().toISOString(),
@@ -2163,6 +2165,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   });
 
   function initCheckoutPage() {
+    document.querySelector("#email")?.addEventListener("input", () => {
+      const consent = document.querySelector("#product-review-consent");
+      if (consent) consent.checked = false;
+    });
     if (resumeAcceptedOrder()) return;
     if (document.documentElement.dataset.tmCheckoutReady === "1") return;
     document.documentElement.dataset.tmCheckoutReady = "1";

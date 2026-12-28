@@ -6,13 +6,15 @@ function env(name: string) {
   return String(process.env[name] || import.meta.env?.[name] || "").trim();
 }
 
-function itemId(value: unknown) {
-  return String(value ?? "")
-    .trim()
-    .replace(/[^_\/0-9a-zA-Z-]/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 36);
+/** Feed ITEM_ID is the actual WooCommerce product ID, not a cart key or SKU. */
+export function heurekaPurchasedItemIds(orderLines: readonly { product_id?: unknown }[] = []) {
+  const ids = orderLines.flatMap((line) => {
+    const raw = line?.product_id;
+    const value = typeof raw === "number" ? raw
+      : typeof raw === "string" && /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : 0;
+    return Number.isSafeInteger(value) && value > 0 ? [String(value)] : [];
+  });
+  return [...new Set(ids)];
 }
 
 function positiveOrderId(value: unknown) {
@@ -20,7 +22,7 @@ function positiveOrderId(value: unknown) {
   return digits && Number(digits) > 0 ? String(Number(digits)) : "";
 }
 
-export async function sendHeurekaVerifiedOrder(source: CheckoutOrderSource, wooOrderId?: number) {
+export async function sendHeurekaVerifiedOrder(source: CheckoutOrderSource, wooOrderId?: number, orderLines: readonly { product_id?: unknown }[] = []) {
   if (!heurekaPermission(source, await heurekaOptOutReady())) return { sent: false, reason: "not-authorized" } as const;
   if (env("HEUREKA_VERIFIED_ENABLED") === "0") return { sent: false, reason: "disabled" } as const;
 
@@ -30,8 +32,8 @@ export async function sendHeurekaVerifiedOrder(source: CheckoutOrderSource, wooO
   const email = String(source.contact?.email || source.billing?.email || "").trim().toLowerCase();
   if (email && await heurekaSuppressed(email)) return { sent: false, reason: "suppressed" } as const;
   const orderId = positiveOrderId(source.orderNumber) || positiveOrderId(wooOrderId);
-  const ids = [...new Set(source.cart.map((item) => itemId(item.id || item.productId || item.product_id || item.sku)).filter(Boolean))];
-  if (!email || !orderId || ids.length === 0) return { sent: false, reason: "missing-data" } as const;
+  const ids = heurekaPurchasedItemIds(orderLines);
+  if (!email || !orderId) return { sent: false, reason: "missing-data" } as const;
 
   const url = new URL("https://www.heureka.sk/direct/dotaznik/objednavka.php");
   url.searchParams.set("id", secretKey);

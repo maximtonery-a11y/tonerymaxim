@@ -62,6 +62,7 @@ type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 const MAX_RATE_BUCKETS = 5_000;
 const RATE_RULES: Array<{ match: RegExp; methods: string[]; limit: number; windowMs: number }> = [
+  { match: /^\/api\/product-review-unsubscribe$/, methods: ["POST"], limit: 12, windowMs: 600_000 },
   { match: /^\/api\/product-reviews$/, methods: ["POST"], limit: 45, windowMs: 600_000 },
   { match: /^\/api\/auth\/login$/, methods: ['POST'], limit: 30, windowMs: 60_000 },
   { match: /^\/api\/auth\/(register|forgot-password|reset-password)$/, methods: ['POST'], limit: 15, windowMs: 600_000 },
@@ -92,6 +93,9 @@ function originAllowed(request: Request, url: URL): boolean {
   if (ORIGIN_EXEMPT.has(url.pathname)) return true;
   const origin = request.headers.get('origin');
   const referer = request.headers.get('referer');
+  // no-referrer form POST may have null Origin; require the browser's same-origin context.
+  if (url.pathname === '/api/product-review-unsubscribe' && (origin === 'null' || !origin) &&
+      request.headers.get('sec-fetch-site') === 'same-origin') return true;
   if (!origin && !referer) {
     if (url.pathname === '/api/sync-products') {
       return Boolean(request.headers.get('authorization') || request.headers.get('x-sync-secret'));
@@ -181,7 +185,7 @@ function finish(response: Response, url: URL, request?: Request, startedAt?: num
   if (startedAt !== undefined) headers.append('Server-Timing', `app;dur=${Math.max(0, performance.now() - startedAt).toFixed(1)}`);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'SAMEORIGIN');
-  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Referrer-Policy', url.pathname === '/api/product-review-unsubscribe' ? 'no-referrer' : 'strict-origin-when-cross-origin');
   applyResponseSecurityHeaders(headers, url);
   if (privatePath(url.pathname)) headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   else if (NOINDEX_HOSTS.has(url.hostname.toLowerCase())) headers.set('X-Robots-Tag', 'noindex, follow');

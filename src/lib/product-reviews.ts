@@ -1,3 +1,6 @@
+import { consentMetaKeys, hasProductReviewConsent, unsubscribeToken } from "./product-review-consent.ts";
+import { productReviewSuppressed } from "./product-review-suppression.ts";
+import { persistenceSecret } from "./secure-persistence.ts";
 import { createHmac } from "node:crypto";
 import { rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -10,6 +13,8 @@ import {
   address,
   allowed,
   day,
+  dispatchMetaKeys,
+  reviewStatuses,
   qualifies,
   ticket,
   ticketOrder,
@@ -19,9 +24,9 @@ import {
 
 export const reviewDir = join(TM_DATA_ROOT, "product-reviews");
 export const orderFields =
-  "id,customer_id,status,billing,meta_data,line_items,refunds,date_completed_gmt";
+  "id,customer_id,status,billing,meta_data,line_items,refunds,date_completed_gmt,date_modified_gmt";
 export const orderMeta =
-  "source,sales_channel,tm_source,_tm_source,created_via";
+  ["source,sales_channel,tm_source,_tm_source,created_via", ...consentMetaKeys, ...dispatchMetaKeys].join(",");
 type Review = {
   id: number;
   product_id: number;
@@ -80,24 +85,26 @@ export async function purchaseFor(
       : null;
   }
   if (!buyer.email) return null;
-  const orders = await wooRequest<Purchase[]>("/orders", {
-    query: {
-      status: "completed",
-      product,
-      per_page: 100,
-      _fields: orderFields,
-      include_meta: orderMeta,
-      ...(buyer.id ? { customer: buyer.id } : { search: buyer.email }),
-    },
-  });
-  return (
-    orders.find(
+  for (const status of reviewStatuses) {
+    const orders = await wooRequest<Purchase[]>("/orders", {
+      query: {
+        status,
+        product,
+        per_page: 100,
+        _fields: orderFields,
+        include_meta: orderMeta,
+        ...(buyer.id ? { customer: buyer.id } : { search: buyer.email }),
+      },
+    });
+    const eligible = orders.find(
       (o) =>
         qualifies(o, product) &&
         address(o) === buyer.email.toLowerCase() &&
         (!buyer.id || o.customer_id === buyer.id),
-    ) || null
-  );
+    );
+    if (eligible) return eligible;
+  }
+  return null;
 }
 function reviewText(review: Review) {
   return review.review
@@ -213,6 +220,14 @@ export async function reviewMail(
   products: Array<{ id: number; name: string; slug: string }>,
   invite: boolean,
 ) {
+  if (invite && (
+    !hasProductReviewConsent(order, persistenceSecret()) ||
+    await productReviewSuppressed(address(order)) ||
+    !products.every(p => qualifies(order, p.id))
+  )) return false;
+  const unsubscribe = invite
+    ? "https://www.tonerymaxim.sk/api/product-review-unsubscribe?token=" + unsubscribeToken(address(order), persistenceSecret())
+    : "";
   const expires = Date.now() + (invite ? 30 * day : 30 * 60_000);
   const lines = products.map(
     (p) =>
@@ -222,22 +237,24 @@ export async function reviewMail(
       "#hodnotit=" +
       ticket(order, p.id, authSecret(), expires),
   );
-  await sendMail({
+  const delivery = await sendMail({
     to: address(order),
     subject: invite
-      ? "Ako ste spokojní s nákupom na ToneryMAXIM?"
+      ? "Ako hodnotíte zakúpené produkty? | ToneryMAXIM"
       : "Overenie nákupu pre hodnotenie produktu",
     text: [
       "Dobrý deň,",
       invite
-        ? "ďakujeme za nákup. Vaša skúsenosť s produktom môže pomôcť ďalším zákazníkom. Stačí vybrať počet hviezdičiek."
+        ? "ďakujeme za nákup. Vaša skúsenosť s produktom môže pomôcť ďalším zákazníkom. Ak ste tovar už prevzali a vyskúšali, stačí vybrať počet hviezdičiek. Ak ešte nie, počkajte s hodnotením."
         : "na pridanie alebo úpravu hodnotenia otvorte osobný odkaz nižšie.",
       ...lines,
       "Odkaz nikomu neposielajte. Platí " +
         (invite
           ? "30 dní."
           : "30 minút. Ak ste oň nepožiadali, správu ignorujte."),
+      ...(invite ? ["Ak už nechcete dostávať pozvánky na hodnotenie produktov, odhláste sa tu: " + unsubscribe, "Prípadne nám napíšte na info@tonerymaxim.sk."] : []),
       "ToneryMAXIM",
     ].join("\n\n"),
   });
+  return Array.isArray(delivery.accepted) && delivery.accepted.some((email: unknown) => String(email).toLowerCase() === address(order));
 }

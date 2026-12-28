@@ -5,6 +5,7 @@ export type Purchase = {
   customer_id?: number;
   status: string;
   date_completed_gmt?: string;
+  date_modified_gmt?: string;
   billing?: { email?: string };
   meta_data?: Array<{ key: string; value: unknown }>;
   refunds?: unknown[];
@@ -19,11 +20,29 @@ export const validEmail = (email: string) =>
   email.length <= 180 && /^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(email);
 export const validId = (id: unknown): id is number =>
   Number.isSafeInteger(id) && Number(id) > 0;
+export const reviewStatuses = ["completed", "tm-shipped"] as const;
+export const dispatchMetaKeys = ["_tm_email_queue_last_sent_status", "_tm_email_queue_last_sent_at"];
+// Operational rule: "Expedovaná" is the fulfilment milestone for ToneryMAXIM.
+// Shipment time is taken from the last dispatch notification; if unavailable,
+// the last Woo modification is a conservative fallback (may delay an invitation).
+// This rule does not assert actual carrier delivery.
+export function reviewEventTime(order: Purchase) {
+  if (order.status === "completed") return Date.parse((order.date_completed_gmt || "").replace(/Z$/, "") + "Z");
+  if (order.status !== "tm-shipped") return NaN;
+  const [statuses, times] = dispatchMetaKeys.map(key => (order.meta_data || []).filter(m => m.key === key));
+  if (statuses.length > 1 || times.length > 1) return NaN;
+  if (statuses[0]?.value === "tm-shipped" && typeof times[0]?.value === "string" &&
+      /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(times[0].value)) {
+    const time = Date.parse(times[0].value);
+    if (Number.isFinite(time)) return time;
+  }
+  return Date.parse((order.date_modified_gmt || "").replace(/Z$/, "") + "Z");
+}
 export function qualifies(order: Purchase, product: number) {
   return (
     validId(order.id) &&
     validId(product) &&
-    order.status === "completed" &&
+    (order.status === "completed" || order.status === "tm-shipped") &&
     !order.refunds?.length &&
     validEmail(address(order)) &&
     !!order.meta_data?.some(
@@ -43,14 +62,8 @@ export function qualifies(order: Purchase, product: number) {
   );
 }
 export function inviteDue(order: Purchase, start: number, now: number) {
-  const completed = Date.parse(
-    (order.date_completed_gmt || "").replace(/Z$/, "") + "Z",
-  );
-  return (
-    completed >= start &&
-    now - completed >= 10 * day &&
-    now - completed < 12 * day
-  );
+  const event = reviewEventTime(order);
+  return event >= start && now - event >= 10 * day && now - event < 12 * day;
 }
 export function feedback(stars: unknown, text: unknown) {
   if (
