@@ -821,3 +821,20 @@ body .seo-model-supplement:not(:has(article, aside)) { display: none; }
   body main.seo-catalog-model-evolution[data-mobile-list] .seo-catalog-products .catalog-pagination { order: 3; }
   body main.seo-catalog-model-evolution[data-mobile-list] .seo-catalog-products .seo-model-supplement { order: 4; }
 }
+
+/* Keep the model facts lightweight above the offers on a narrow phone. */
+@media(max-width:760px) {
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-facts {
+    padding: 4px 8px; gap: 0 8px; border: 0; background: transparent;
+  }
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-facts dl {
+    display:flex; flex-wrap:wrap; flex: 1 1 220px; gap: 3px 10px;
+  }
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-facts dl > div {
+    display:flex; flex-wrap:wrap; align-items:baseline; gap: 2px 6px;
+    flex:1 1 auto; padding: 0; border:0;
+  }
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-facts dt { margin: 0; }
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-facts dd { font-size: 13px; }
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-more { min-height: 44px; }
+}
