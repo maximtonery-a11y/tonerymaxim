@@ -332,7 +332,7 @@ test("changed Woo price reaches Google, Heureka, public AI XML and ChatGPT CSV f
     assert.ok(merchant.includes("<g:condition>refurbished</g:condition>"));
     const heureka = buildHeurekaFeed([item]).xml;
     assert.ok(heureka.includes(`<PRICE_VAT>${price}</PRICE_VAT>`));
-    assert.ok(heureka.includes("Renovované tonery</CATEGORYTEXT>"));
+    assert.ok(heureka.includes("Náplne a tonery - renovované</CATEGORYTEXT>"));
     assert.doesNotMatch(heureka, /<ITEM_TYPE>/);
     const ink = { ...item, name: "Renovovaná atramentová náplň HATONA", slug: "renovovana-atramentova-napln" };
     const drum = { ...item, name: "Brother DR-1030 čierny renovovaný optický valec Patent Free", slug: "brother-dr-1030-valec", id: 44075 };
