@@ -89,7 +89,7 @@ const desktopProductImage = (value: unknown) => {
   return src;
 };
 const printers = (product: Product) => Array.isArray(product.compatible_printers) ? product.compatible_printers.filter(Boolean) : [];
-const groupTitle = (key: string) => key === "compatible" ? "Kompatibilný" : key === "original" ? "Originál" : key === "renovated" ? "Renovovaný" : "Produkt";
+const groupTitle = (key: string) => key === "compatible" ? "Kompatibilné" : key === "original" ? "Originálne" : key === "renovated" ? "Renovované" : "Ostatné produkty";
 let previousGroup = "";
 // Špecializované produkty bez čipu, s OEM čipom a Hatona sa nesmú
 // podsúvať na stránke tlačiarne ani v bežnom katalógu. Pri ich výslovnom

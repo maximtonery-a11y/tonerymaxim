@@ -63,6 +63,7 @@ interface Props {
   availability?: { count: number; selected: boolean; href: string };
   commerceBenefits?: CommerceBenefit[];
   modelSupport?: ReturnType<typeof modelServiceSummary>;
+  modelFacts?: Array<{ label: string; value: string }>;
   typeComparison?: TypeComparison[];
   recommendationCard?: RecommendationCard;
 }
@@ -94,6 +95,7 @@ const {
   availability,
   commerceBenefits = [],
   modelSupport,
+  modelFacts = [],
   typeComparison = [],
   recommendationCard,
 } = Astro.props;
@@ -112,6 +114,7 @@ const shownProducts = pagination
 const paginationUrl = (page: number) => page <= 1 ? pagination?.basePath || canonicalPath : `${pagination?.basePath || canonicalPath}?page=${page}`;
 const previousPage = pagination && paginationPage > 1 ? paginationUrl(paginationPage - 1) : "";
 const nextPage = pagination && paginationPage < pagination.totalPages ? paginationUrl(paginationPage + 1) : "";
+const compactModel = productFirst && !notFound && shownProducts.length > 0 && modelFacts.length > 0 && !buyingGuide;
 const breadcrumbItems = [{ name: "Domov", path: "/" }, ...breadcrumbs];
 const stats = catalogStats(products);
 const money = (value: number) => new Intl.NumberFormat("sk-SK", {
@@ -198,7 +201,7 @@ const jsonLd = [
     <div class="page">
       <Header deferTags />
 
-      <main class="seo-catalog-page" data-mobile-list={shownProducts.length ? "" : undefined} data-empty-model={productFirst && !notFound && !products.length ? "" : undefined}>
+      <main class:list={["seo-catalog-page", { "seo-catalog-model-evolution": compactModel }]} data-mobile-list={shownProducts.length ? "" : undefined} data-empty-model={productFirst && !notFound && !products.length ? "" : undefined}>
         <section class:list={{ "seo-catalog-hero": true, "seo-catalog-hero--product-first": productFirst }}>
           <div class="wrap">
             <nav class="seo-breadcrumbs" aria-label="Drobečková navigácia">
@@ -214,7 +217,14 @@ const jsonLd = [
             <p class="eyebrow">{eyebrow}</p>
             {printerPhoto && <img class="selected-printer-photo" src={printerPhoto} width="84" height="66" loading="lazy" decoding="async" alt="" />}
             <h1>{heading}</h1>
-            <p class="seo-catalog-lead">{buyingGuide?.answer || intro}</p>
+            {compactModel ? (
+              <div class="seo-model-facts">
+                <dl>
+                  {modelFacts.map(fact => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+                </dl>
+                <a class="seo-model-more" href="#informacie-o-naplniach">Informácie o náplniach ↓</a>
+              </div>
+            ) : <p class="seo-catalog-lead">{buyingGuide?.answer || intro}</p>}
             {buyingGuide && <PurchaseGuide guide={buyingGuide} answerShown />}
             {productFirst && !notFound && modelSupport && (
               <p class="seo-model-service-summary" data-model-service-evidence>
@@ -331,7 +341,7 @@ const jsonLd = [
             )}
             {shownProducts.length > 0 ? (
               <>
-                <CatalogBenefits />
+                {!compactModel && <CatalogBenefits />}
                 {filterCategory && <div class="choice-tools category-tools" data-filter-category={filterCategory}>
                   <a href={`/produkty?category=${filterCategory}&stock=instock&refine=1`}>Iba skladom</a>
                   <CatalogFilter />
@@ -420,6 +430,16 @@ const jsonLd = [
               </section>
             )}
           </div>
+        )}
+
+        {compactModel && (
+          <section id="informacie-o-naplniach" class="seo-model-reference" aria-labelledby="seo-model-reference-title">
+            <div class="wrap">
+              <h2 id="seo-model-reference-title">Informácie o náplniach</h2>
+              <p class="seo-catalog-lead">{intro}</p>
+              <CatalogBenefits />
+            </div>
+          </section>
         )}
 
         {productFirst && contentSections.length > 0 && (

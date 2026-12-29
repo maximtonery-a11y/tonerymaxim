@@ -370,10 +370,10 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   }
 
   function mobileGroupInfo(key) {
-    if (key === "compatible") return { title: "Kompatibilný", key };
-    if (key === "original") return { title: "Originál", key };
-    if (key === "renovated") return { title: "Renovovaný", key };
-    return { title: "Produkt", key: "product" };
+    if (key === "compatible") return { title: "Kompatibilné", key };
+    if (key === "original") return { title: "Originálne", key };
+    if (key === "renovated") return { title: "Renovované", key };
+    return { title: "Ostatné produkty", key: "product" };
   }
 
   function dispatchInfo(product) {

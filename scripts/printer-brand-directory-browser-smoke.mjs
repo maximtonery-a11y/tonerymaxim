@@ -20,6 +20,20 @@ const products = brands.map((brand, i) => ({
   price:10, product_type_key:'original', product_brand:brand, cartridge_brand:'ORINK',
   stock_status:'instock', stock_quantity:5, compatible_printers:withModels[brand] ? [withModels[brand]] : [],
 }));
+// Three real catalogue types for the same synthetic SKU family. The data is
+// disposable and never touches Woo or the real catalogue.
+const brother = products[brands.indexOf('Brother')];
+Object.assign(brother, {
+  name:'Brother TN-2421 čierny originálny toner', sku:'FIXTURE-TN2421-O', slug:'fixture-tn2421-o',
+  price:58.71, color:'Čierna', capacity:'3000 strán', page_yield:'3000', oem_codes:'TN-2421', mpn:'TN-2421',
+  cartridge_brand:'Brother', product_type_key:'original'
+});
+products.push(
+  {...brother, id:1001, sku:'FIXTURE-TN2421-C', slug:'fixture-tn2421-c',
+    name:'Brother TN-2421 čierny kompatibilný toner', price:12.39, product_type_key:'compatible', cartridge_brand:'toneryMAXIM'},
+  {...brother, id:1002, sku:'FIXTURE-TN2421-R', slug:'fixture-tn2421-r',
+    name:'Brother TN-2421 čierny renovovaný toner Patent Free', price:32.60, product_type_key:'renovated', cartridge_brand:'Abix'}
+);
 const expected = brands.map(brand => brand === 'Develop' ? 'DEVELOP' : brand).sort();
 const dir = await mkdtemp(join(tmpdir(), 'tm-brand-browser-'));
 await writeFile(join(dir,'products.json'), JSON.stringify({ ok:true, version:4, generated_at:new Date().toISOString(), total:products.length, products }));
@@ -151,6 +165,58 @@ try {
     const response=await context.request.get(origin+'/api/products?refine=1&brand=Dymo');
     assert.equal(response.status(),200);assert.equal((await response.json()).total,1);
     console.log(`Printer brand directory: ${viewport.width}px, original homepage shortcut and complete selectors match 28 brands, 27 decoded logo assets, search, dialog, 5 model journeys, exact Dymo fallback passed`);
+    // Exercise the new catalogue presentation in the built SSR app, including
+    // both actual routes, the client filter renderer, semantic content and cart.
+    const expectedTypes=['compatible','original','renovated'];
+    const expectedColors=['rgb(237, 249, 242)','rgb(237, 245, 255)','rgb(255, 246, 233)'];
+    const checkGroups=async (types=expectedTypes)=>{
+      const groups=page.locator('.catalog-list > .tm-mobile-product-group');
+      const rows=page.locator('.catalog-list > .tm-product-row:not(.tm-product-row--skeleton)');
+      await rows.first().waitFor({state:'visible'});
+      assert.equal(await groups.count(),types.length);
+      assert.equal(await rows.count(),types.length);
+      for(const [index,type] of types.entries()){
+        const group=groups.nth(index);
+        assert.equal(await group.isVisible(),true,`${viewport.width}px group ${type}`);
+        assert.equal(await group.evaluate(el=>getComputedStyle(el).backgroundColor),expectedColors[expectedTypes.indexOf(type)]);
+        assert.equal(await rows.nth(index).evaluate((el, key)=>el.classList.contains('tm-product-row--'+key),type),true);
+        const button=rows.nth(index).locator('.tm-row-buy button');
+        assert.equal(await button.isEnabled(),true);
+        const bounds=await button.boundingBox();
+        assert.ok(bounds && bounds.width >= 44 && bounds.height >= 40,`Purchase target ${viewport.width}px`);
+        assert.equal(await rows.nth(index).evaluate(el=>el.scrollWidth <= el.clientWidth+2),true,`row overflow ${viewport.width}px`);
+      }
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth+1),true);
+    };
+    const modelUrl=origin+'/tlaciarne/brother/brother-dcp-l2532dw';
+    assert.equal((await page.goto(modelUrl,{waitUntil:'domcontentloaded'})).status(),200);
+    await checkGroups();
+    assert.equal(await page.locator('.seo-model-facts').isVisible(),true);
+    assert.match(await page.locator('.seo-model-facts').innerText(),/TN.?2421/);
+    const ref=page.locator('#informacie-o-naplniach .seo-catalog-lead');
+    assert.equal(await ref.isVisible(),true);
+    assert.match(await ref.innerText(),/Brother DCP-L2532DW používa/);
+    assert.ok(await page.locator('link[rel="canonical"]').getAttribute('href'));
+    assert.equal(await page.locator('script[type="application/ld+json"]').count()>0,true);
+    await page.locator('.catalog-list .tm-product-row--compatible .tm-row-buy button').click();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-TN2421-C' && Number(p.price)===12.39 && Number(p.qty)===1));
+    await page.evaluate(()=>{localStorage.removeItem('tm_cart_v1');});
+    assert.equal((await page.goto(modelUrl+'?typ=original',{waitUntil:'domcontentloaded'})).status(),200);
+    await checkGroups(['original']);
+    // The fixture has one printer for TN-2421, so pin the brand to exercise /produkty
+    // instead of the existing exact-printer redirect.
+    const searchUrl=origin+'/produkty?s=TN-2421&brand=Brother';
+    assert.equal((await page.goto(searchUrl,{waitUntil:'domcontentloaded'})).status(),200);
+    assert.equal(new URL(page.url()).pathname,'/produkty',page.url());
+    await checkGroups();
+    assert.equal(await page.locator('.catalog-mobile-help-area').isVisible(),true,'search help panel');
+    const typeFilter=page.locator('.catalog-quick-filters [data-filter-value="renovated"]');
+    assert.equal(await typeFilter.isVisible(),true);
+    await typeFilter.click();
+    await page.locator('.catalog-list .tm-product-row--renovated').waitFor({state:'visible'});
+    await page.waitForFunction(()=>document.querySelectorAll('.catalog-list .tm-product-row').length===1 && document.querySelectorAll('.catalog-list .tm-product-row--renovated').length===1);
+    await checkGroups(['renovated']);
+    console.log(`Catalogue evolution ${viewport.width}px: model + search, 3 type groups, palette, filters, visible SEO copy/canonical/JSON-LD, product buttons and synthetic cart passed`);
     await context.close();
   }
 }finally{

@@ -618,6 +618,11 @@ const typeFacts = [
   intro={notFound
     ? "Skontrolujte označenie modelu alebo sa vráťte na výber tlačiarne."
     : quickAnswer}
+  modelFacts={notFound || !quickParts.length ? [] : [
+    { label: inkBased ? "Atramentové náplne" : laserBased ? "Tonerové kazety" : "Spotrebný materiál", value: `${brandName} ${oemText}` },
+    ...(drumOems.length ? [{ label: "Samostatný optický valec", value: `${brandName} ${naturalList(drumOems)}` }] : []),
+    ...(colors.length ? [{ label: "Farby náplní", value: naturalList(colors) }] : []),
+  ]}
   products={products}
   answer=""
   generatedAt={cache.generated_at}
