@@ -64,6 +64,41 @@ test('server: encrypted persistence, owner separation, consent, diagnostics and 
     const date=bratislavaDate(new Date().toISOString());
     assert.equal(analyticsForDate(events,date,false).totalVisits,0);
     assert.equal(analyticsForDate(events,date,true).totalVisits,1);
+    // Read-side reporting: a GCLID may be stored even when legacy source
+    // says direct; repeated pageviews are NOT additional ad clicks.
+    const {trafficChannel,visitTrafficChannel,summarizeTrafficForDate}=await import('../src/lib/tm-analytics.ts');
+    const pv=(sessionId:string,meta:Record<string,unknown>={},referrer='',owner=false,ts='2026-12-29T10:00:00Z')=>({type:'pageview',path:'/produkt/test',ts,sessionId,meta,referrer,owner,source:'direct'});
+    const synthetic=[
+      pv('a',{gclid:'SYNTHETIC-A'}),pv('a',{gclid:'SYNTHETIC-A'},'',false,'2026-12-29T10:01:00Z'),
+      pv('a',{gclid:'SYNTHETIC-B'},'',false,'2026-12-29T10:02:00Z'),
+      pv('b',{gbraid:'SYNTHETIC-BRAID'}),pv('c',{utm_source:'google',utm_medium:'cpc'}),
+      pv('d',{},'https://www.google.sk/'),pv('e',{},'https://www.heureka.sk/'),
+      pv('f',{},'https://chatgpt.com/'),pv('g',{},''),
+      pv('h',{gclid:'SYNTHETIC-OWNER'},'',true),
+      pv('i',{gclid:'SYNTHETIC-YESTERDAY'},'',false,'2026-12-28T22:00:00Z'),
+      pv('i',{gclid:'SYNTHETIC-YESTERDAY'},'',false,'2026-12-29T10:10:00Z'),
+    ];
+    const visits=buildVisits(synthetic);
+    assert.equal(visitTrafficChannel(visits.find(v=>v.sessionId==='a')!),'google_ads_tagged');
+    assert.equal(trafficChannel(pv('x',{wbraid:'SYNTHETIC'})),'google_ads_tagged');
+    assert.equal(trafficChannel(pv('x',{utm_source:'facebook',utm_medium:'paid_social'})),'meta_ads_tagged');
+    assert.equal(trafficChannel(pv('x',{},'https://gemini.google.com/')),'ai_referral');
+    assert.equal(trafficChannel(pv('x',{},'https://google.com.evil.test/')),'other_referral');
+    const traffic=summarizeTrafficForDate(visits,'2026-12-29',false);
+    assert.equal(traffic.totalVisitStarts,7);
+    assert.equal(traffic.googleAdsTaggedVisitStarts,3);
+    assert.equal(traffic.googleAdsTaggedSessionsObserved,4);
+    assert.equal(traffic.googleAdsTaggedPageviews,6);
+    assert.equal(traffic.distinctGclidsObserved,3);
+    assert.equal(traffic.channels.google_unattributed,1);
+    assert.equal(traffic.channels.heureka,1);
+    assert.equal(traffic.channels.ai_referral,1);
+    assert.equal(traffic.channels.direct_or_internal,1);
+    assert.equal(traffic.googleAdsReportedClicks,null);
+    assert.equal(traffic.isGoogleAdsClickTotal,false);
+    assert.ok(!JSON.stringify(traffic).includes('SYNTHETIC'));
+    assert.equal(summarizeTrafficForDate(visits,'2026-12-29',true).distinctGclidsObserved,4);
+
     const {POST}=await import('../src/pages/api/storefront-events.ts');
     const oldFlag=process.env.TM_ANALYTICS_ENABLED;
     const endpoint=(consent=true,payload:any={...base,type:'order_submit'},headers:Record<string,string>={})=>POST({request:new Request('https://www.tonerymaxim.sk/api/storefront-events',{method:'POST',headers:{...Object.fromEntries(req(consent).headers),'content-type':'application/json',...headers},body:JSON.stringify(payload)})} as any);
