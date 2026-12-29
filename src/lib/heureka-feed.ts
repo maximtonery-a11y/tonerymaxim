@@ -60,17 +60,46 @@ function imageUrl(product: TmProduct) {
   }
 }
 
-function materialType(product: TmProduct) {
-  const haystack = `${product.name || ""} ${product.slug || ""} ${product.description || ""}`.toLowerCase();
-  return /atrament|ink|náplň|napln|cartridge/.test(haystack) ? "Atramentová náplň" : "Toner";
+const HEUREKA_PRINTERS = "Heureka.sk | Elektronika | Počítače a notebooky | Tlačiarne a príslušenstvo";
+const HEUREKA_CONSUMABLES = HEUREKA_PRINTERS + " | Náplne a farby do tlačiarní";
+const HEUREKA_OFFICE = "Heureka.sk | Kancelária a papiernictvo";
+
+function normalized(value: unknown) {
+  return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-function category(product: TmProduct, renovatedToner: boolean) {
-  const base = "Elektronika | Počítače a kancelária | Tlačiarne a príslušenstvo";
-  if (renovatedToner) return `${base} | Renovované tonery`;
-  return product.product_type_key === "original"
-    ? `${base} | Náplne a tonery - originálne`
-    : `${base} | Náplne a tonery - kompatibilné`;
+function materialType(product: TmProduct) {
+  return ({ toner: "Toner", ink: "Atramentová náplň", drum: "Optický valec", component: "Príslušenstvo" } as Record<string, string>)[merchantMaterialType(product) || ""] || "Príslušenstvo";
+}
+
+function category(product: TmProduct) {
+  const title = normalized(product.name);
+  const kind = normalized(product.product_type_detail_label).replace(/-/g, " ");
+  const hay = kind + " " + title;
+  const material = merchantMaterialType(product);
+  if (/odpadov|waste toner/.test(hay)) return HEUREKA_PRINTERS + " | Odpadové nádobky";
+  if (/zapekac|fixacn|fuser/.test(hay)) return HEUREKA_PRINTERS + " | Zapekacie jednotky";
+  if (/prenosov|transfer belt|udrzb|maintenance|cistiac|tlacov.*hlav|printhead|faxov/.test(hay)) return HEUREKA_PRINTERS;
+  if (/valec[ +]+developer/.test(kind) || (/developer|vyvojnic/.test(hay) && /optick|fotoval|drum/.test(hay))) return HEUREKA_PRINTERS;
+  if (/vyvojnic|developer/.test(hay)) return HEUREKA_CONSUMABLES + " | Vývojnice";
+  if (material === "drum") return HEUREKA_CONSUMABLES + " | Zobrazovacie valce";
+  if (/etiket|stitk|\btze[- ]?\d|\bdymo\b.*pask/.test(hay)) return HEUREKA_OFFICE + " | Etikety";
+  if (/farbiac.*pask|ink ribbon|printer ribbon/.test(hay)) return HEUREKA_OFFICE + " | Farbiace pásky";
+  if (material === "ink" && /flas|refill|plniac|\bbt[- ]?(?:5000|6000|d60)/.test(hay)) return HEUREKA_CONSUMABLES + " | Atramenty a refillkity";
+  const leaf = ({ original: "Náplne a tonery - originálne", compatible: "Náplne a tonery - kompatibilné", renovated: "Náplne a tonery - renovované" } as Record<string, string>)[product.product_type_key || ""];
+  return (material === "toner" || material === "ink") && leaf ? HEUREKA_CONSUMABLES + " | " + leaf : HEUREKA_PRINTERS;
+}
+
+function heurekaName(name: string, type: string) {
+  const qualifiers: Record<string, [RegExp, string]> = {
+    original: [/original/, "originál"],
+    compatible: [/kompatibil|alternativ/, "kompatibilný"],
+    renovated: [/renovovan/, "renovovaný"],
+  };
+  const entry = qualifiers[type];
+  if (!entry || entry[0].test(normalized(name))) return name;
+  const suffix = " – " + entry[1];
+  return name.slice(0, 200 - suffix.length).trimEnd() + suffix;
 }
 
 function parameter(name: string, value: unknown) {
@@ -125,7 +154,7 @@ export function buildHeurekaFeed(products: TmProduct[]) {
   }
 
   const items = included.map((product) => {
-    const name = text(product.name, 200);
+    const name = heurekaName(text(product.name, 200), product.product_type_key || "");
     const chipGuarantee = supplierCurrentChipGuarantee(product);
     const description = text([name, chipGuarantee ? chipGuarantee + "." : "", catalogPrinterSentence(product), stripHtml(product.description_html || product.short_description_html || product.description || name)].filter(Boolean).join(" "), 10_000);
     const image = imageUrl(product);
@@ -149,7 +178,7 @@ export function buildHeurekaFeed(products: TmProduct[]) {
       // Heureka allows refurbished toner cartridges in their dedicated category.
       ...(renovatedToner ? [] : ["    <ITEM_TYPE>new</ITEM_TYPE>"]),
       ...(manufacturer ? [`    <MANUFACTURER>${xml(manufacturer)}</MANUFACTURER>`] : []),
-      `    <CATEGORYTEXT>${xml(category(product, renovatedToner))}</CATEGORYTEXT>`,
+      `    <CATEGORYTEXT>${xml(category(product))}</CATEGORYTEXT>`,
       ...(validEan ? [`    <EAN>${validEan}</EAN>`] : []),
       `    <DELIVERY_DATE>${deliveryDays}</DELIVERY_DATE>`,
       ...deliveryXml(Number(price)),
