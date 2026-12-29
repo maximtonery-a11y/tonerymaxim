@@ -654,7 +654,7 @@ const typeFacts = [
   typeComparison={typeComparison}
   recommendationCard={recommendationCard}
 >
-  {devices.length > 0 && !selectedType && !stockOnly && (
+  {devices.length > 0 && (
     <aside slot="devices" class="printer-devices">
       <strong>Samostatne predávané tlačiarne</strong>
       {devices.map(p => <a href={`/produkt/${encodeURIComponent(p.slug)}`}>{p.name} →</a>)}
