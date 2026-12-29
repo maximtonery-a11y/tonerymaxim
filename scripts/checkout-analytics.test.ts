@@ -13,7 +13,7 @@ function browser(allowed: boolean, pathname='/pokladna') {
   const sent:any[] = [];
   const window:any = {addEventListener(){}};
   const document = { visibilityState:'visible', readyState:'complete', title:'private', referrer:'', addEventListener(){}, documentElement:{scrollHeight:1000} };
-  vm.runInNewContext(client,{window,document,localStorage:storage,sessionStorage:storage,location:{pathname,search:'',origin:'https://example.test'},navigator:{language:'sk'},innerWidth:1000,innerHeight:800,crypto:{randomUUID}, URL, URLSearchParams, setInterval(){}, setTimeout(){}, fetch(_url:string,opts:any){sent.push(JSON.parse(opts.body));return Promise.resolve({ok:true})}});
+  vm.runInNewContext(client,{window,document,localStorage:storage,sessionStorage:storage,location:{pathname,search:'',origin:'https://example.test'},navigator:{language:'sk'},innerWidth:1000,innerHeight:800,crypto:{randomUUID}, URL, URLSearchParams, setInterval(){}, setTimeout(){}, fetch(url:string,opts:any){assert.equal(url,'/api/storefront-events');sent.push(JSON.parse(opts.body));return Promise.resolve({ok:true})}});
   return {window,sent};
 }
 test('consent denied: no request or purchase dedup signal',()=>{
@@ -64,12 +64,33 @@ test('server: encrypted persistence, owner separation, consent, diagnostics and 
     const date=bratislavaDate(new Date().toISOString());
     assert.equal(analyticsForDate(events,date,false).totalVisits,0);
     assert.equal(analyticsForDate(events,date,true).totalVisits,1);
+    const {POST}=await import('../src/pages/api/storefront-events.ts');
+    const oldFlag=process.env.TM_ANALYTICS_ENABLED;
+    const endpoint=(consent=true,payload:any={...base,type:'order_submit'},headers:Record<string,string>={})=>POST({request:new Request('https://www.tonerymaxim.sk/api/storefront-events',{method:'POST',headers:{...Object.fromEntries(req(consent).headers),'content-type':'application/json',...headers},body:JSON.stringify(payload)})} as any);
+    try {
+      process.env.TM_ANALYTICS_ENABLED='true';
+      assert.equal((await endpoint(false)).status,200);
+      assert.equal((await readAnalyticsEvents()).length,all.length);
+      assert.equal((await endpoint(true,{...base,type:'pageview',extra:'x'.repeat(17000)})).status,413);
+      assert.equal((await endpoint(true)).status,200);
+      assert.equal((await readAnalyticsEvents()).length,all.length+1);
+      process.env.TM_ANALYTICS_ENABLED='false';
+      const disabled=await endpoint(true);
+      assert.equal((await disabled.json()).ignored,true);
+      assert.equal((await readAnalyticsEvents()).length,all.length+1);
+    } finally { if(oldFlag===undefined)delete process.env.TM_ANALYTICS_ENABLED;else process.env.TM_ANALYTICS_ENABLED=oldFlag; }
     const disk=await readFile(join(dir,'analytics','events.jsonl'),'utf8');
     assert.ok(!disk.includes('test-session'));
   } finally { if(prev===undefined)delete process.env.TM_PERSISTENT_DATA_DIR;else process.env.TM_PERSISTENT_DATA_DIR=prev;await rm(dir,{recursive:true,force:true}); }
 });
 test('integration: deferred script, hooks and payment states are present',async()=>{
   const read=(name:string)=>readFile(new URL('../'+name,import.meta.url),'utf8');
+  const middleware=await read('src/middleware.ts');
+  assert.match(middleware,/storefront-events/);
+  assert.match(middleware,/url\.pathname === '\/api\/analytics'/);
+  const endpoint=await read('src/pages/api/storefront-events.ts');
+  assert.match(endpoint,/saveAnalyticsEvent\(request, payload\)/);
+  assert.match(endpoint,/MAX_BODY_BYTES = 16_000/);
   assert.match(await read('src/components/Header.astro'),/includeAnalytics && <script is:inline defer src="\/tm-analytics.js"/);
   const panel=await read('src/scripts/cart-exit-panel.js');
   assert.match(panel,/dialog\.showModal\(\);\s*ownTrack\('cart_exit_v1_offer'\)/);
