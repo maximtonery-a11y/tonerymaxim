@@ -4,7 +4,7 @@ channel exports. No Woo credentials, no HTTP writes, no deploy. The channel
 overrides imported during bootstrap represent existing mappings/approved
 creative; the renderer itself reads ONLY the master snapshot."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, os, re, shutil, tempfile, time
+import argparse, csv, hashlib, json, os, re, shutil, tempfile, time, unicodedata
 from collections import Counter, defaultdict
 from copy import deepcopy
 from decimal import Decimal
@@ -29,6 +29,47 @@ def cents(s): return Decimal(str(s).split()[0]).quantize(Decimal("0.01"))
 def money(s): return f"{cents(s):.2f} EUR"
 def gtin_ok(s):
     return bool(re.fullmatch(r"\d{8}|\d{12}|\d{13}|\d{14}",s or "")) and any(c!="0" for c in s) and sum(int(c)*(3 if i%2 else 1) for i,c in enumerate(reversed(s)))%10==0
+# Current public Heureka SK taxonomy. Keep the mapping local to Heureka.
+HEUREKA_PRINTERS="Heureka.sk | Elektronika | Počítače a notebooky | Tlačiarne a príslušenstvo"
+HEUREKA_CONSUMABLES=HEUREKA_PRINTERS+" | Náplne a farby do tlačiarní"
+HEUREKA_OFFICE="Heureka.sk | Kancelária a papiernictvo"
+def heureka_normalize(value):
+    return unicodedata.normalize("NFKD",str(value or "")).encode("ascii","ignore").decode().casefold()
+
+def heureka_category(r):
+    title=heureka_normalize(r.get("title"))
+    kind=heureka_normalize(r.get("source_control",{}).get("source_kind")).replace("-"," ")
+    hay=kind+" "+title
+    material=r.get("material")
+    if re.search(r"odpadov|waste toner",hay):return HEUREKA_PRINTERS+" | Odpadové nádobky"
+    if re.search(r"zapekac|fixacn|fuser",hay):return HEUREKA_PRINTERS+" | Zapekacie jednotky"
+    if re.search(r"prenosov|transfer belt|udrzb|maintenance|cistiac|tlacov.*hlav|printhead|faxov",hay):return HEUREKA_PRINTERS
+    if re.search(r"valec[ +]+developer",kind) or (re.search(r"developer|vyvojnic",hay) and re.search(r"optick|fotoval|drum",hay)):return HEUREKA_PRINTERS
+    if re.search(r"vyvojnic|developer",hay):return HEUREKA_CONSUMABLES+" | Vývojnice"
+    if material=="drum":return HEUREKA_CONSUMABLES+" | Zobrazovacie valce"
+    if re.search(r"etiket|stitk|\btze[- ]?\d|\bdymo\b.*pask",hay):return HEUREKA_OFFICE+" | Etikety"
+    if re.search(r"farbiac.*pask|ink ribbon|printer ribbon",hay):return HEUREKA_OFFICE+" | Farbiace pásky"
+    if material=="component":return HEUREKA_PRINTERS
+    if material=="ink" and re.search(r"flas|refill|plniac|\bbt[- ]?(?:5000|6000|d60)",hay):
+        return HEUREKA_CONSUMABLES+" | Atramenty a refillkity"
+    leaf={"original":"Náplne a tonery - originálne","compatible":"Náplne a tonery - kompatibilné","renovated":"Náplne a tonery - renovované"}.get(r.get("type"))
+    return HEUREKA_CONSUMABLES+" | "+leaf if material in ("toner","ink") and leaf else HEUREKA_PRINTERS
+
+def heureka_category_review(r):
+    # The official bulk category XML was not accessible; uncertain paths are
+    # non-blocking review, never a catalogue-wide release condition.
+    path=heureka_category(r)
+    return path==HEUREKA_PRINTERS or path.startswith(HEUREKA_OFFICE) or path.endswith(" - renovované")
+
+def heureka_name(name,typ):
+    name=str(name or "")[:200]
+    checks={"original":("original","originál"),"compatible":("kompatibil|alternativ","kompatibilný"),"renovated":("renovovan","renovovaný")}
+    if typ not in checks:return name
+    pattern,label=checks[typ]
+    if re.search(pattern,heureka_normalize(name)):return name
+    suffix=" – "+label
+    return name[:200-len(suffix)].rstrip()+suffix
+
 def heureka_ean(gtin):
     # Heureka accepts EAN-13 only. A GTIN-12 has an equivalent 13-digit
     # representation with the implied leading zero; no new identifier is issued.
@@ -243,7 +284,7 @@ def create_item(record,channel):
         for i,v in enumerate(q["labels"]):add(x,G+f"custom_label_{i}",("free-shipping" if cents(r["price"])>=29 else "paid-shipping") if i==4 else v)
     else:
         q=r["heureka"];assert q
-        for k,v in [("ITEM_ID",q["id"]),("PRODUCTNAME",q["name"]),("PRODUCT",q["name"]),("DESCRIPTION",description(r,10000)),("URL",r["url"]),("IMGURL",r["image"] if image_ok(r["image"]) else ""),("PRICE_VAT",f"{cents(r['price']):.2f}"),("VAT","23%"),("ITEM_TYPE",q["item_type"]),("MANUFACTURER",q["manufacturer"]),("CATEGORYTEXT",q["category"]),("EAN",q["ean"]),("DELIVERY_DATE",q["delivery_date"])]:add(x,k,v)
+        for k,v in [("ITEM_ID",q["id"]),("PRODUCTNAME",heureka_name(q["name"],r["type"])),("PRODUCT",heureka_name(q["name"],r["type"])),("DESCRIPTION",description(r,10000)),("URL",r["url"]),("IMGURL",r["image"] if image_ok(r["image"]) else ""),("PRICE_VAT",f"{cents(r['price']):.2f}"),("VAT","23%"),("ITEM_TYPE",q["item_type"]),("MANUFACTURER",q["manufacturer"]),("CATEGORYTEXT",heureka_category(r)),("EAN",q["ean"]),("DELIVERY_DATE",q["delivery_date"])]:add(x,k,v)
         for y in q["delivery"]:
             node=xml_from(y);carrier=f(node,"DELIVERY_ID")
             tariff=Decimal("0") if cents(r["price"])>=29 else Decimal("2.90") if carrier in ("DPD_PICKUP","GLS_PARCELSHOP") else Decimal("3.90")
@@ -295,8 +336,7 @@ def initialize_new_product(r,policy_sample,identifier_absence_confirmed=False):
     # Heureka is INDEPENDENT of Google UPI: match by category and exact name.
     # Only map known toner/ink classes; do not guess component subcategories.
     if not r["heureka"] and r["material"] in ("toner","ink") and (r["type"]!="renovated" or r["material"]=="toner"):
-        cat={"original":"Náplne a tonery - originálne","compatible":"Náplne a tonery - kompatibilné","renovated":"Náplne a tonery - renovované"}[r["type"]]
-        r["heureka"]={"id":r["id"],"name":r["title"][:200],"category":"Elektronika | Počítače a kancelária | Tlačiarne a príslušenstvo | "+cat,"manufacturer":r["source_control"].get("manufacturer",""),"ean":heureka_ean(r["gtin"]),"delivery_date":"0" if r["availability"]=="in_stock" else "","delivery":deepcopy(policy_sample["heureka"]["delivery"]),"parameters":[{"name":k,"value":v} for k,v in [("Značka",r["brand"]),("Farba",r["color"]),("Výťažnosť",r["capacity"])] if v],"item_type":""}
+        r["heureka"]={"id":r["id"],"name":r["title"][:200],"category":heureka_category(r),"manufacturer":r["source_control"].get("manufacturer",""),"ean":heureka_ean(r["gtin"]),"delivery_date":"0" if r["availability"]=="in_stock" else "","delivery":deepcopy(policy_sample["heureka"]["delivery"]),"parameters":[{"name":k,"value":v} for k,v in [("Značka",r["brand"]),("Farba",r["color"]),("Výťažnosť",r["capacity"])] if v],"item_type":""}
     return r
 
 def candidate(r,channel):
