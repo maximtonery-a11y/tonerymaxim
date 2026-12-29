@@ -6,17 +6,21 @@ import type { LabelCandidate } from './label-search';
 // Retry playback once on that same stream, inside the caller's existing deadline.
 export async function playCameraStream(video: HTMLVideoElement, signal: AbortSignal) {
   const stream = video.srcObject;
-  const attached = () => !signal.aborted && stream && video.srcObject === stream &&
-    'active' in stream && stream.active;
-  const transient = (e: unknown) => e instanceof DOMException &&
-    ['AbortError', 'InvalidStateError', 'NotSupportedError'].includes(e.name);
+  const attached = () => !signal.aborted && stream !== null && video.srcObject === stream;
+  const live = () => stream && 'active' in stream && stream.active;
+  const transient = (e: unknown) => typeof e === 'object' && e !== null && 'name' in e &&
+    ['AbortError', 'InvalidStateError', 'NotSupportedError'].includes(String(e.name));
   signal.throwIfAborted();
   try {
     await video.play();
   } catch (error) {
     if (!transient(error) || !attached()) throw error;
+    // Some WebKit players reject play() with a now-inactive stream. Never
+    // restart that stream; let the caller use its one bounded fresh-page retry.
+    if (!live()) throw new Error('camera-preview-timeout');
     await new Promise(resolve => setTimeout(resolve, 80));
     if (!attached()) throw error;
+    if (!live()) throw new Error('camera-preview-timeout');
     video.srcObject = null;
     video.srcObject = stream;
     try {
