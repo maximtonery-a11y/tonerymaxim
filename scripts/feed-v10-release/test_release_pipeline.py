@@ -248,3 +248,54 @@ class AvailabilityFirstTests(unittest.TestCase):
   self.assertEqual(set(result['warnings']),{'catalogue_churn','sku_changes','large_price_changes','stock_drops'})
   self.assertEqual(result['removed'],100)
   with self.assertRaises(ValueError):check(new,old)
+
+class HeurekaChannelTests(unittest.TestCase):
+ def test_taxonomy_by_product_material(self):
+  import render_channels as p
+  cases=[
+   ('HP 59A toner','toner','original','toner','Náplne a tonery - originálne',False),
+   ('Canon CRG-067 kompatibilný toner','toner','compatible','toner','Náplne a tonery - kompatibilné',False),
+   ('Hatona renovovaný toner','toner','renovated','toner','Náplne a tonery - renovované',True),
+   ('Brother DR-1030 optický valec','drum','compatible','opticky-valec','Zobrazovacie valce',False),
+   ('Brother BT-5000C atrament','ink','compatible','atrament','Atramenty a refillkity',False),
+   ('Brother LC-3237BK náplň','ink','original','atramentova-napln','Náplne a tonery - originálne',False),
+   ('Konica Minolta vývojnica','component','original','developer','Vývojnice',False),
+   ('HP odpadová nádobka tonera','component','original','odpadova-nadobka','Odpadové nádobky',False),
+   ('Canon fixačná jednotka','component','original','fixacna-jednotka','Zapekacie jednotky',False),
+   ('Brother TZe-131 páska','component','compatible','paska','Etikety',True),
+   ('Epson farbiaca páska','component','compatible','farbiaca-paska','Farbiace pásky',True),
+   ('HP prenosový pás','component','original','prenosovy-pas','Tlačiarne a príslušenstvo',True),
+   ('OKI optický valec + developer','component','original','valec+developer','Tlačiarne a príslušenstvo',True),
+  ]
+  for title,material,typ,kind,leaf,review in cases:
+   with self.subTest(title=title):
+    row={'title':title,'material':material,'type':typ,'source_control':{'source_kind':kind}}
+    self.assertTrue(p.heureka_category(row).startswith('Heureka.sk | '));self.assertTrue(p.heureka_category(row).endswith(' | '+leaf))
+    self.assertEqual(p.heureka_category_review(row),review)
+ def test_qualifier_preserves_existing_name(self):
+  import render_channels as p
+  self.assertEqual(p.heureka_name('Canon CRG-067 kompatibilný toner','compatible'),'Canon CRG-067 kompatibilný toner')
+  self.assertTrue(p.heureka_name('Canon CRG-067','original').endswith('originál'))
+  self.assertTrue(p.heureka_name('A'*200,'renovated').endswith('renovovaný'));self.assertLessEqual(len(p.heureka_name('A'*200,'renovated')),200)
+ def test_actual_serialized_warnings_are_channel_local(self):
+  from channel_preflight import serialized_warnings
+  from xml.etree import ElementTree as E
+  import render_channels as p
+  x=E.Element('item')
+  for key in ('id','link','image_link','price','availability','condition','brand'):p.add(x,p.G+key,'value')
+  for key in ('title','description'):
+   node=E.SubElement(x,p.G+'structured_'+key);p.add(node,p.G+'content','value')
+  self.assertEqual(serialized_warnings('google',x),[])
+  self.assertEqual(sorted(serialized_warnings('ai',x)),['serialized_description_missing','serialized_title_missing'])
+  he=E.fromstring('<SHOPITEM><ITEM_ID>1</ITEM_ID><PRODUCTNAME>test</PRODUCTNAME><DESCRIPTION>test</DESCRIPTION><URL>https://x.sk/p</URL><IMGURL>https://x.sk/i</IMGURL><PRICE_VAT>10</PRICE_VAT><CATEGORYTEXT>Old</CATEGORYTEXT><DELIVERY_DATE>0</DELIVERY_DATE></SHOPITEM>')
+  self.assertEqual(serialized_warnings('heureka',he),['serialized_heureka_category_root_missing'])
+  row={k:'value' for k in ('id','title','description','link','image_link','availability','condition','price','brand')}
+  row['availability']='in stock';self.assertEqual(serialized_warnings('meta',row),[]);self.assertEqual(serialized_warnings('microsoft',row),[])
+  row['image_link']='';self.assertEqual(serialized_warnings('meta',row),['serialized_image_link_missing'])
+  self.assertEqual(serialized_warnings('dsa',{'Page URL':'https://x.sk/p','Custom label':'approved'}),[])
+  gpt={k:'value' for k in ('item_id','title','description','url','brand','seller_name','image_url','availability','price','target_countries')}
+  gpt.update(availability='backorder',target_countries='["SK"]');self.assertEqual(serialized_warnings('gpt_direct',gpt),[])
+  gpt['target_countries']='SK';self.assertEqual(serialized_warnings('gpt_direct',gpt),['serialized_invalid_target_countries'])
+  full={k:'value' for k in ('item_id','title','description','url','brand','seller_name','image_url','availability','price_eur','store_country')}
+  full.update(price_eur='10.00',store_country='SK',availability='backorder')
+  self.assertEqual(serialized_warnings('gpt_full',full),[])

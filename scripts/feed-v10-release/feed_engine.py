@@ -87,14 +87,12 @@ def refresh(r,new=False,sample=None):
         q['name']=r['title'][:200];q['manufacturer']=s.get('manufacturer','') # actual maker, not guessed brand
         # New goods are default (omit ITEM_TYPE). Do not mark the permitted renovated toner category bazar.
         if q['item_type']=='new':q['item_type']=''
-        if r['type']=='renovated' and r['material']=='toner' and q['category'].endswith('Renovované tonery'):
-            q['category']=q['category'].removesuffix('Renovované tonery')+'Náplne a tonery - renovované'
+        q['category']=p.heureka_category(r)
         q['delivery_date']='0' if r['availability']=='in_stock' else ''
         # Heureka requires explicit type in name; keep existing card IDs/URLs.
-        if r['type']=='original' and not re.search(r'origin[áa]l',q['name'],re.I):
-            q['name']=q['name'][:188]+' – originál'
         if r['type'] in p.ALT and p.channel_brand(r) and NORM(p.channel_brand(r)) not in NORM(q['name']):
             q['name']=(p.channel_brand(r)+' '+q['name'])[:200]
+        q['name']=p.heureka_name(q['name'],r['type'])
         q['ean']=p.heureka_ean(r['gtin'])
         q['parameters']=[{'name':k,'value':v} for k,v in [('Typ',{'toner':'Toner','ink':'Atramentová náplň','drum':'Optický valec','component':'Príslušenstvo'}.get(r['material'],'')),('Farba',r['color']),('Výťažnosť',r['capacity']),('Prevedenie',r['type_label']),('Značka',p.channel_brand(r))] if v]
     return r
