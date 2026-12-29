@@ -203,10 +203,13 @@ try {
     await page.evaluate(()=>{localStorage.removeItem('tm_cart_v1');});
     assert.equal((await page.goto(modelUrl+'?typ=original',{waitUntil:'domcontentloaded'})).status(),200);
     await checkGroups(['original']);
-    const searchUrl=origin+'/produkty?s=TN-2421';
+    // The fixture has one printer for TN-2421, so pin the brand to exercise /produkty
+    // instead of the existing exact-printer redirect.
+    const searchUrl=origin+'/produkty?s=TN-2421&brand=Brother';
     assert.equal((await page.goto(searchUrl,{waitUntil:'domcontentloaded'})).status(),200);
+    assert.equal(new URL(page.url()).pathname,'/produkty',page.url());
     await checkGroups();
-    assert.equal(await page.locator('.catalog-mobile-help-area').isVisible(),true);
+    assert.equal(await page.locator('.catalog-mobile-help-area').isVisible(),true,'search help panel');
     const typeFilter=page.locator('.catalog-quick-filters [data-filter-value="renovated"]');
     assert.equal(await typeFilter.isVisible(),true);
     await typeFilter.click();
