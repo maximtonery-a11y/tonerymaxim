@@ -198,7 +198,7 @@ function hasAnalyticsConsent(request: Request): boolean {
 }
 
 function isSensitivePath(value: unknown): boolean {
-  const pathname = cleanPath(value);
+  const pathname = cleanPath(value).replace(/\/$/, '');
   return pathname === '/kosik'
     || pathname === '/pokladna'
     || pathname === '/platba-dokoncena'
@@ -209,7 +209,17 @@ function isSensitivePath(value: unknown): boolean {
     || pathname.startsWith('/ucet');
 }
 
-const SAFE_SENSITIVE_EVENTS = new Set(['pageview','heartbeat','page_duration','scroll','checkout_start','shipping_select','payment_select','order_submit','order_complete','payment_failed']);
+const SAFE_SENSITIVE_EVENTS = new Set(['pageview','heartbeat','page_duration','scroll','checkout_start','shipping_select','payment_select','order_submit','order_complete','payment_failed','cart_view','add_to_cart','remove_from_cart','checkout_step','checkout_validation_error','checkout_submit_error','pickup_selected','cart_exit_v1_offer','cart_exit_v1_control','cart_exit_v1_accept','cart_exit_v1_dismiss','checkout_progress','cart_quantity','cart_cleared','coupon_result','search_result','search_submit','search_select','payment_state','order_created','client_error','page_load']);
+const DIAGNOSTIC_META: Record<string, Record<string, string[]>> = {"cart_view":{"state":["empty","nonempty"]},"checkout_step":{"step":["contact","delivery","billing","summary","details_valid"],"action":["opened","completed"]},"checkout_validation_error":{"step":["contact","delivery","billing","summary","details_valid"],"reason":["required_fields","pickup_missing","terms_missing","empty_cart","benefits_unavailable","benefits_changed","offer_changed","coupon_unavailable","validation","server","payment","network","unknown"]},"checkout_submit_error":{"step":["summary"],"reason":["required_fields","pickup_missing","terms_missing","empty_cart","benefits_unavailable","benefits_changed","offer_changed","coupon_unavailable","validation","server","payment","network","unknown"]},"pickup_selected":{"label":["dpd","gls"]},"shipping_select":{"label":["dpd_courier","dpd_pickup","dpd_box","gls_courier","gls_pickup"]},"payment_select":{"label":["gopay","applepay","googlepay","bank_prepaid","cod","invoice_org"]},"cart_exit_v1_offer":{},"cart_exit_v1_control":{},"cart_exit_v1_accept":{},"cart_exit_v1_dismiss":{"reason":["button","escape"]},"checkout_progress":{"step":["contact","delivery","billing","none"]},"cart_quantity":{"action":["increase","decrease","limited"]},"cart_cleared":{},"coupon_result":{"state":["accepted","rejected","unavailable"]},"search_result":{"state":["found","empty","error"]},"search_submit":{},"search_select":{"state":["product","printer","other"]},"payment_state":{"state":["paid","authorized","canceled","timeouted","failed","created","payment_method_chosen","converted_to_offline","unverified"]},"order_created":{"label":["gopay","applepay","googlepay","bank_prepaid","cod","invoice_org"]},"client_error":{"reason":["script","resource","promise"]},"page_load":{}};
+function diagnosticMeta(type: string, value: unknown): Record<string, unknown> | undefined {
+  if (!Object.prototype.hasOwnProperty.call(DIAGNOSTIC_META, type)) return undefined;
+  const source = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const result: Record<string, unknown> = {};
+  for (const [key, allowed] of Object.entries(DIAGNOSTIC_META[type])) {
+    if (typeof source[key] === 'string' && allowed.includes(source[key] as string)) result[key] = source[key];
+  }
+  return result;
+}
 function safeSensitiveMeta(value: unknown): Record<string, unknown> | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const source = value as Record<string, unknown>;
@@ -236,7 +246,7 @@ export async function saveAnalyticsEvent(request: Request, payload: unknown): Pr
   if (!sessionId) return { ok: true, ignored: true };
   const referrer = sensitive ? '' : cleanText(data.referrer || request.headers.get('referer'), 700);
   const viewport = cleanText(data.viewport, 40);
-  const meta = sensitive ? safeSensitiveMeta(data.meta) : (typeof data.meta === 'object' && data.meta ? data.meta as Record<string, unknown> : undefined);
+  const meta = diagnosticMeta(eventType, data.meta) ?? (sensitive ? safeSensitiveMeta(data.meta) : (typeof data.meta === 'object' && data.meta ? data.meta as Record<string, unknown> : undefined));
   const utmSource = cleanText(meta?.utm_source, 120);
   const event: TMAnalyticsEvent = {
     type: eventType,
@@ -252,7 +262,7 @@ export async function saveAnalyticsEvent(request: Request, payload: unknown): Pr
     region: requestHeader(request, 'x-vercel-ip-country-region') || requestHeader(request, 'x-region'),
     city: requestHeader(request, 'x-vercel-ip-city') || requestHeader(request, 'x-city'),
     search: sensitive ? '' : cleanText(data.search, 200), product: sensitive ? '' : cleanText(data.product, 300),
-    value: cleanNumber(data.value, 1_000_000),
+    value: typeof data.value === 'number' && Number.isFinite(data.value) && data.value >= 0 ? Math.min(Math.round(data.value * 100) / 100, 1_000_000) : undefined,
     meta,
     sessionId, visitorId: cleanText(data.visitorId, 100), owner: cookieValue(request, 'tm_analytics_owner') === '1', ipHash: ipHash(request),
   };

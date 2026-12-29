@@ -14,6 +14,9 @@ if (root) {
   function track(event, measured) {
     if (measured && window.tmGoogleAnalyticsConsent === true) window.gtag?.('event', event, { transport_type:'beacon' });
   }
+  function ownTrack(event, meta = {}) {
+    try { window.tmTrackAnalytics?.(event, { meta }); } catch {}
+  }
   function fill(quote) {
     root.querySelector('[data-exit-saving]').textContent = money.format(quote.saving);
     const types = [quote.compatible && '10 % na kompatibilné produkty', quote.renovated && '5 % na renovované produkty'].filter(Boolean);
@@ -42,10 +45,12 @@ if (root) {
     const measured = window.tmGoogleAnalyticsConsent === true && typeof window.gtag === 'function';
     if (!updateCartExit(state.id, { seen:Date.now(), measured, ticket:assignment.ticket, until:assignment.until })) return;
     track('cart_exit_v1_' + assignment.arm, measured);
+    if (assignment.arm === 'control') ownTrack('cart_exit_v1_control');
     if (assignment.arm === 'offer') {
       displayed = state.id;
       fill(quote);
       dialog.showModal();
+      ownTrack('cart_exit_v1_offer');
     }
   }
 
@@ -86,15 +91,17 @@ if (root) {
     else fill(current.quote);
   });
   root.addEventListener('click', event => {
-    if (event.target.closest('[data-exit-dismiss]')) { dismiss(); return; }
+    if (event.target.closest('[data-exit-dismiss]')) { if (displayed && dialog.open) ownTrack('cart_exit_v1_dismiss', { reason:'button' }); dismiss(); return; }
     if (!event.target.closest('[data-exit-accept]') || !displayed) return;
     const preview = getExitPreview(), state = readCartExit();
     if (state?.id !== displayed || preview?.assignment.cartId !== displayed || preview.assignment.arm !== 'offer' || state.until * 1000 <= Date.now()) { dismiss(); return; }
     if (!updateCartExit(displayed, {accepted:true})) { dismiss(); return; }
     track('cart_exit_v1_accept', state.measured);
+    ownTrack('cart_exit_v1_accept');
     dismiss();
     window.dispatchEvent(new Event('tm:exit-accepted'));
     if (location.pathname.replace(/\/$/, '') === '/kosik') location.assign('/pokladna');
   });
+  dialog.addEventListener('cancel', () => { if (displayed && dialog.open) ownTrack('cart_exit_v1_dismiss', { reason:'escape' }); });
   dialog.addEventListener('close', () => { if (!dialog.open) displayed = undefined; });
 }

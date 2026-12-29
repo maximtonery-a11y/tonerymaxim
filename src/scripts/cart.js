@@ -820,28 +820,33 @@ function formatMoney(value) {
 
   function updateQty(sku, qty, rewardItem = false) {
     let result = { qty: cleanQty(qty), limited: false };
+    let action;
     const cart = readCart().map((item) => {
       if (item.sku === sku && isPaperRewardCartItem(item) === Boolean(rewardItem)) {
         const requested = cleanQty(qty);
         const accepted = limitedQty(item, requested, true);
         result = { qty: Math.max(1, accepted), limited: accepted < requested };
+        action = result.limited ? "limited" : result.qty > item.qty ? "increase" : result.qty < item.qty ? "decrease" : undefined;
         return { ...item, qty: result.qty };
       }
       return item;
     });
 
     saveCart(cart);
+    if (action) try { window.tmTrackAnalytics?.("cart_quantity",{meta:{action}}); } catch {}
     return result;
   }
 
   function removeFromCart(sku, rewardItem = false) {
     saveCart(readCart().filter((item) => item.sku !== sku || isPaperRewardCartItem(item) !== Boolean(rewardItem)));
+    try { window.tmTrackAnalytics?.("remove_from_cart"); } catch {}
   }
 
   function clearCart() {
     const wasEmpty = !readCart().length;
     saveCart([]);
     if (wasEmpty) resetCheckoutAttempt();
+    else try { window.tmTrackAnalytics?.("cart_cleared"); } catch {}
   }
 
   function refreshCartCounters() {

@@ -45,16 +45,17 @@
     if (typeof window.tmTrackAnalytics !== 'function') return;
     var list = Array.isArray(params && params.items) ? params.items : [];
     var first = list[0] || {};
-    var map = { add_to_cart: 'add_to_cart', remove_from_cart: 'remove_from_cart', begin_checkout: 'checkout_start', purchase: 'order_complete' };
+    var map = { view_item: 'product_view', add_to_cart: 'add_to_cart', remove_from_cart: 'remove_from_cart', begin_checkout: 'checkout_start', purchase: 'order_complete' };
     var type = map[name];
     if (!type) return;
-    window.tmTrackAnalytics(type, {
+    return window.tmTrackAnalytics(type, {
       value: Number(params && params.value || 0),
       product: String(first.item_id || first.item_name || '').slice(0, 300),
       meta: { order_number: String(params && params.transaction_id || '').slice(0, 80), item_id: String(first.item_id || '').slice(0, 100), item_ids: list.slice(0,50).map(function(x){return String(x.item_id||'').slice(0,100)+':' + Math.max(1,Number(x.quantity||1))}).filter(Boolean).join('|').slice(0,500), item_count: String(list.length) }
     });
   }
 
+  var ownProductViewed = false;
   function viewItem() {
     if (!/^\/produkt\//.test(location.pathname)) return false;
     var node = document.getElementById('tm-product-initial-data');
@@ -63,6 +64,8 @@
     try { raw = JSON.parse(node.textContent || 'null'); } catch (_) { return false; }
     var product = item(raw, 1);
     if (!product.item_id) return false;
+
+    if (!ownProductViewed) ownProductViewed = !!emitOwn('view_item', {value:Math.round(product.price * 100) / 100, items:[product]});
 
     // One view_item per product page in this tab. The load fallback below only
     // retries pages where the first DOM-ready attempt could not read product data.
@@ -117,6 +120,7 @@
   }
 
   window.addEventListener('tm:cookies', function () {
+    viewItem();
     if (window.tmGoogleAnalyticsConsent !== true) return;
     pendingPurchases.forEach(sendPurchase);
     pendingPurchases.clear();
@@ -136,8 +140,7 @@
     };
     var ownKey = 'tm_own_purchase_' + transactionId;
     try {
-      if (!localStorage.getItem(ownKey) && !localStorage.getItem('tm_ga4_purchase_' + transactionId)) {
-        emitOwn('purchase', purchase);
+      if (!localStorage.getItem(ownKey) && emitOwn('purchase', purchase)) {
         localStorage.setItem(ownKey, '1');
       }
     } catch (_) {}

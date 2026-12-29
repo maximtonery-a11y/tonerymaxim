@@ -20,6 +20,7 @@ export async function resolveCartCoupon(cart, savedCoupon, { automatic = true, e
   if (manual !== undefined) {
     if (!manual) return null;
     const chosen = { ...await requestCoupon("/api/coupon-validate", { code: manual, cart }), manual: true };
+    if (enteredCode !== undefined && location.pathname === "/kosik") try { window.tmTrackAnalytics?.("coupon_result",{meta:{state:chosen.ok?"accepted":"rejected"}}); } catch {}
     if (chosen.ok || enteredCode !== undefined || !automatic) return chosen;
     rejectedManual = chosen;
   }

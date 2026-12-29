@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import vm from 'node:vm';
+import { randomUUID } from 'node:crypto';
+
+const client = await readFile(new URL('../public/tm-analytics.js', import.meta.url), 'utf8');
+function browser(allowed: boolean, pathname='/pokladna') {
+  const values = new Map([['tm_cookie_consent_v10', JSON.stringify({analytics:allowed})], ['tm_cart_v1','[{"sku":"TEST"}]']]);
+  const storage = { getItem:(k:string)=>values.get(k)??null, setItem:(k:string,v:string)=>values.set(k,v) };
+  const sent:any[] = [];
+  const window:any = {addEventListener(){}};
+  const document = { visibilityState:'visible', readyState:'complete', title:'private', referrer:'', addEventListener(){}, documentElement:{scrollHeight:1000} };
+  vm.runInNewContext(client,{window,document,localStorage:storage,sessionStorage:storage,location:{pathname,search:'',origin:'https://example.test'},navigator:{language:'sk'},innerWidth:1000,innerHeight:800,crypto:{randomUUID}, URL, URLSearchParams, setInterval(){}, setTimeout(){}, fetch(_url:string,opts:any){sent.push(JSON.parse(opts.body));return Promise.resolve({ok:true})}});
+  return {window,sent};
+}
+test('consent denied: no request or purchase dedup signal',()=>{
+  const {window,sent}=browser(false);
+  assert.equal(window.tmTrackAnalytics('cart_exit_v1_offer'),false);
+  assert.equal(sent.length,0);
+});
+test('checkout diagnostics use allowlisted metadata and omit form content',()=>{
+  const {window,sent}=browser(true);
+  assert.deepEqual(sent.map(e=>e.type),['pageview','checkout_start']);
+  window.tmTrackAnalytics('checkout_start');
+  window.tmTrackAnalytics('checkout_validation_error',{meta:{step:'delivery',reason:'pickup_missing',email:'private@example.test'},search:'private',product:'private'});
+  window.tmTrackAnalytics('shipping_select',{meta:{label:'private@example.test'}});
+  window.tmTrackAnalytics('cart_exit_v1_offer',{meta:{name:'private'}});
+  assert.equal(sent.filter(e=>e.type==='checkout_start').length,1);
+  assert.deepEqual(sent[2].meta,{step:'delivery',reason:'pickup_missing'});
+  assert.equal(sent[2].title,'');
+  assert.equal(sent[2].search,undefined);
+  assert.equal(sent[2].product,undefined);
+  assert.deepEqual(sent[3].meta,{});
+  assert.deepEqual(sent[4].meta,{});
+  assert.ok(!JSON.stringify(sent).includes('private@example.test'));
+});
+test('cart view with consent: cart state recorded',()=>{
+  const {sent}=browser(true,'/kosik');
+  assert.equal(sent.find(e=>e.type==='cart_view').meta.state,'nonempty');
+});
+test('server: encrypted persistence, owner separation, consent, diagnostics and timeline',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'tm-analytics-test-'));
+  const prev=process.env.TM_PERSISTENT_DATA_DIR;
+  process.env.TM_PERSISTENT_DATA_DIR=dir;
+  try {
+    const {saveAnalyticsEvent,readAnalyticsEvents,buildVisits,analyticsForDate,bratislavaDate}=await import('../src/lib/tm-analytics.ts');
+    const req=(consent=true,owner=true)=>new Request('https://www.tonerymaxim.sk/api/analytics',{headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/133.0.0.0 Safari/537.36','x-tm-analytics-consent':'1',cookie:(consent?'tm_analytics_consent=1':'tm_analytics_consent=0')+(owner?'; tm_analytics_owner=1':'')}});
+    const base={path:'/pokladna',sessionId:'test-session',visitorId:'test-visitor'};
+    const all=[['pageview',{}],['checkout_start',{}],['cart_exit_v1_offer',{email:'private@example.test'}],['cart_exit_v1_accept',{}],['cart_exit_v1_dismiss',{reason:'escape'}],['shipping_select',{label:'dpd_pickup',address:'private@example.test'}],['payment_select',{label:'gopay'}],['pickup_selected',{label:'dpd',id:'private@example.test'}],['checkout_step',{step:'delivery',action:'completed'}],['checkout_validation_error',{step:'billing',reason:'required_fields',email:'private@example.test'}],['checkout_submit_error',{step:'summary',reason:'network',message:'private@example.test'}],['order_submit',{}]];
+    for(const [type,meta] of all) assert.equal((await saveAnalyticsEvent(req(),{...base,type,meta})).ignored,undefined);
+    assert.equal((await saveAnalyticsEvent(req(false),{...base,type:'pageview'})).ignored,true);
+    const events=await readAnalyticsEvents();
+    assert.equal(events.length,all.length);
+    assert.equal(events[2].type,'cart_exit_v1_offer');
+    assert.deepEqual(events[5].meta,{label:'dpd_pickup'});
+    assert.deepEqual(events[9].meta,{step:'billing',reason:'required_fields'});
+    assert.ok(!JSON.stringify(events).includes('private@example.test'));
+    assert.equal(buildVisits(events)[0].shipping,'dpd_pickup');
+    assert.equal(buildVisits(events)[0].payment,'gopay');
+    assert.equal(buildVisits(events)[0].owner,true);
+    const date=bratislavaDate(new Date().toISOString());
+    assert.equal(analyticsForDate(events,date,false).totalVisits,0);
+    assert.equal(analyticsForDate(events,date,true).totalVisits,1);
+    const disk=await readFile(join(dir,'analytics','events.jsonl'),'utf8');
+    assert.ok(!disk.includes('test-session'));
+  } finally { if(prev===undefined)delete process.env.TM_PERSISTENT_DATA_DIR;else process.env.TM_PERSISTENT_DATA_DIR=prev;await rm(dir,{recursive:true,force:true}); }
+});
+test('integration: deferred script, hooks and payment states are present',async()=>{
+  const read=(name:string)=>readFile(new URL('../'+name,import.meta.url),'utf8');
+  assert.match(await read('src/components/Header.astro'),/includeAnalytics && <script is:inline defer src="\/tm-analytics.js"/);
+  const panel=await read('src/scripts/cart-exit-panel.js');
+  assert.match(panel,/dialog\.showModal\(\);\s*ownTrack\('cart_exit_v1_offer'\)/);
+  assert.match(panel,/ownTrack\('cart_exit_v1_accept'\)/);
+  const checkout=await read('src/scripts/checkout.js');
+  assert.match(checkout,/trackCheckout\("order_submit"\);\s*const response = await fetch/);
+  assert.match(checkout,/trackCheckout\("checkout_submit_error"/);
+  assert.match(await read('src/pages/platba-dokoncena.astro'),/trackPaymentState/);
+  assert.match(await read('src/scripts/smart-search.js'),/trackSearch\("search_submit"\)/);
+});

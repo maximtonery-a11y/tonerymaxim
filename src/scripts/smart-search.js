@@ -218,6 +218,14 @@
     return filters ? `<nav class="tm-smart-filters" aria-label="Filtrovať nájdené produkty podľa typu">${filters}</nav>` : "";
   }
 
+  let trackedResultCount = 0, lastResultState;
+  function trackSearch(type, state) {
+    try { window.tmTrackAnalytics?.(type,{meta:state?{state}:{}}); } catch {}
+  }
+  function trackResult(state) {
+    if (trackedResultCount >= 8 || lastResultState === state) return;
+    lastResultState = state; trackedResultCount++; trackSearch("search_result",state);
+  }
   function renderPanel(panel, data, query) {
     const productCount = Array.isArray(data?.productGroups)
       ? data.productGroups.reduce((sum, item) => sum + Number(item.count || 0), 0)
@@ -245,6 +253,7 @@
       if (photoFallback) panel.querySelector(".tm-smart-empty")?.append(photoFallback.content.cloneNode(true));
     }
     panel.hidden = false;
+    trackResult(html ? "found" : "empty");
   }
 
   function setLoading(panel, query) {
@@ -326,6 +335,7 @@
   function goToSearch(input) {
     const query = input.value.trim();
     if (!query) return;
+    trackSearch("search_submit");
 
     // Formulár vždy prejde cez serverovú routu. Presný model tlačiarne sa tam
     // presmeruje na kanonickú stránku /tlaciarne/značka/model s popisom.
@@ -411,6 +421,7 @@
           if (loadingTimer) clearTimeout(loadingTimer);
           loadingTimer = null;
           showSearchFallback(panel, query);
+          trackResult("error");
         } finally {
           clearTimeout(timeout);
           if (mySerial === serial && slowTimer) {
@@ -450,6 +461,7 @@
     panel.addEventListener("mousedown", (event) => {
       const link = event.target.closest("a");
       if (!link) return;
+      trackSearch("search_select",link.dataset.smartResult==="products"?"product":link.dataset.smartResult==="printers"?"printer":"other");
       if (link.dataset.smartResult === "products") {
         const title = link.querySelector(".tm-smart-copy > span")?.textContent || "";
         try {

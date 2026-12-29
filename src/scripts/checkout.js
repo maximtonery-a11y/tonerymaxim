@@ -16,6 +16,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   if (window.__TM_CHECKOUT_INIT__) return;
   window.__TM_CHECKOUT_INIT__ = true;
 
+  // Best-effort diagnostics: no form values, no raw error text, no await.
+  function trackCheckout(type, meta = {}) {
+    try { window.tmTrackAnalytics?.(type, { meta }); } catch {}
+  }
   const CART_KEYS = ["tm_cart_v1", "tonerymaxim_cart", "cart", "tm_cart"];
   const CHECKOUT_INTENT_KEY = "tm_checkout_intent_v2";
   const SUBMITTED_GOPAY_KEY = "tm_submitted_gopay_v1";
@@ -142,13 +146,17 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       const data = await getCartBenefits(readCart(), { enteredCode, force });
       if (revision !== couponRevision) return;
       applyCheckoutBenefits(data);
-      if (enteredCode !== undefined) setCouponBoxesExpanded(Boolean(tmCoupon && !tmCoupon.ok));
+      if (enteredCode !== undefined) {
+        trackCheckout('coupon_result',{state:tmCoupon?.ok?'accepted':'rejected'});
+        setCouponBoxesExpanded(Boolean(tmCoupon && !tmCoupon.ok));
+      }
     } catch {
       if (revision !== couponRevision) return;
       tmBenefitsReady = false;
       const note = document.querySelector("[data-checkout-benefits-status]");
       if (note) { note.hidden = false; note.textContent = "Osobné zľavy sa nepodarilo overiť. Skúste to o chvíľu znova."; }
       if (enteredCode) {
+        trackCheckout('coupon_result',{state:'unavailable'});
         tmCoupon = { ok: false, code: enteredCode, reason: "Kupón sa nepodarilo overiť." };
         setCouponBoxesExpanded(true);
       }
@@ -1033,6 +1041,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       summary.innerHTML = "<strong>Objednávku nie je možné odoslať.</strong><span>Skontrolujte červenou označené polia a doplňte chýbajúce údaje.</span>";
       document.querySelector("[data-checkout-form]")?.prepend(summary);
       const firstInvalid = document.querySelector(".is-invalid, .is-invalid-pickup, .is-invalid-line");
+      trackCheckout("checkout_validation_error", { step: firstInvalid?.closest("[data-checkout-step]")?.dataset.checkoutStep || "summary", reason: missingDpdPickup || missingGlsPickup ? "pickup_missing" : terms && !terms.checked ? "terms_missing" : "required_fields" });
       if (isCheckoutMobileLayout()) {
         const owningStep = firstInvalid?.closest?.("[data-checkout-step]");
         if (owningStep?.dataset.checkoutStep) {
@@ -1420,6 +1429,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       normalized.cod_allowed = typeof point?.isCodHandler === "boolean" ? point.isCodHandler : null;
 
       selectedGlsPickup = normalized;
+      trackCheckout("pickup_selected", { label:"gls" });
       const input = document.querySelector("#GLSPickupPointResult");
       if (input) input.value = normalized.raw_result || normalized.pickup_id;
       savePickupState();
@@ -1566,6 +1576,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         if (!normalized.pickup_id) return;
 
         selectedGlsPickup = normalized;
+        trackCheckout("pickup_selected", { label:"gls" });
         const input = document.querySelector("#GLSPickupPointResult");
         if (input) input.value = normalized.raw_result || normalized.pickup_id;
         savePickupState();
@@ -1635,6 +1646,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       if (!normalized.pickup_id) return;
 
       selectedDpdPickup = normalized;
+      trackCheckout("pickup_selected", { label:"dpd" });
       const input = document.querySelector("#DPDPickupPointResult");
       if (input) input.value = normalized.raw_result || normalized.pickup_id;
       savePickupState();
@@ -1698,6 +1710,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     let cart = readCart();
 
     if (cart.length === 0) {
+      trackCheckout("checkout_validation_error", { step:"summary", reason:"empty_cart" });
       status.textContent = "Košík je prázdny. Vráťte sa späť do košíka.";
       status.className = "order-status is-error";
       return;
@@ -1711,11 +1724,16 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         return;
       }
 
+      trackCheckout("checkout_step", { step:"details_valid", action:"completed" });
       const pendingBenefits = couponLoadPromise || (!tmBenefitsReady ? loadCheckoutBenefits() : undefined);
       const submittedBenefitsRevision = couponRevision;
       if (pendingBenefits) await pendingBenefits;
-      if (tmOrderSubmitting || submittedBenefitsRevision !== couponRevision) return;
+      if (tmOrderSubmitting || submittedBenefitsRevision !== couponRevision) {
+        if (!tmOrderSubmitting) trackCheckout("checkout_submit_error", { step:"summary", reason:"benefits_changed" });
+        return;
+      }
       if (!tmBenefitsReady) {
+        trackCheckout("checkout_submit_error", { step:"summary", reason:"benefits_unavailable" });
         status.textContent = "Osobné zľavy sa nepodarilo overiť. Skúste odoslanie o chvíľu znova.";
         status.className = "order-status is-error";
         return;
@@ -1796,6 +1814,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const onlinePaymentSelected = isOnlinePayment(orderPreview.payment);
     const isGoPayRecovery = Boolean(alreadySubmitted?.paymentId && !onlinePaymentSelected);
 
+    let diagnosticFailure = "network";
     try {
       tmOrderSubmitting = true;
       setSubmitDisabled(true);
@@ -1815,15 +1834,21 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       if (isGoPayRecovery) {
         requestOptions.body = JSON.stringify({ ...orderPreview, paymentId: alreadySubmitted.paymentId });
       }
+      trackCheckout("shipping_select", { label: getSelected("shipping") });
+      trackCheckout("payment_select", { label: orderPreview.payment });
+      trackCheckout("order_submit");
       const response = await fetch(endpoint, requestOptions);
+      diagnosticFailure = response.status >= 500 ? "server" : response.status >= 400 ? "validation" : onlinePaymentSelected ? "payment" : "unknown";
 
       const data = await response.json();
       if (!response.ok && data.code === 'EXIT_OFFER_CHANGED' && data.orderCreated === false) {
+        diagnosticFailure = 'offer_changed';
         updateCartExit(readCartExit()?.id, { accepted:false });
         await loadCheckoutBenefits(undefined, true);
         throw new Error(data.error);
       }
       if (!response.ok && data.code === "COUPON_UNAVAILABLE" && data.orderCreated === false) {
+        diagnosticFailure = "coupon_unavailable";
         localStorage.removeItem("tm_coupon_v1");
         invalidateCartBenefits();
         await loadCheckoutBenefits(undefined, true);
@@ -1835,6 +1860,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
           throw new Error(data.error || "Nepodarilo sa vytvoriť GoPay platbu.");
         }
 
+        trackCheckout('order_created',{label:orderPreview.payment});
         localStorage.removeItem("tm_coupon_v1");
         localStorage.removeItem("tm_loyalty_apply");
         status.textContent = "Presmerujem vás na GoPay...";
@@ -1856,6 +1882,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         throw new Error(data.error || "Nepodarilo sa uložiť objednávku.");
       }
 
+      trackCheckout("order_created",{label:orderPreview.payment});
       localStorage.removeItem(exitStateKey);
       localStorage.setItem("tm_cart_v1", "[]");
       for (const alias of ["tonerymaxim_cart", "cart", "tm_cart"]) localStorage.removeItem(alias);
@@ -1877,6 +1904,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       } catch {}
       window.location.href = `/platba-dokoncena?order=${encodeURIComponent(data.orderNumber || "—")}&method=${encodeURIComponent(orderPreview.payment)}`;
     } catch (error) {
+      trackCheckout("checkout_submit_error", { step:"summary", reason:diagnosticFailure });
       status.textContent = error.message || "Nepodarilo sa dokončiť objednávku.";
       status.className = "order-status is-error";
       setSubmitDisabled(false);
@@ -1936,6 +1964,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     section.querySelector("[data-checkout-next]")?.click();
   });
 
+  let lastTrackedProgress = -1;
   function updateMobileCheckoutGuide(stepName) {
     const guide = document.querySelector("[data-checkout-mobile-guide]");
     if (!guide) return;
@@ -1951,6 +1980,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const progress = guide.querySelector("[data-checkout-mobile-progress]");
     const progressTrack = guide.querySelector("[data-checkout-mobile-progress-track]");
     const completedSteps = getCompletedCheckoutSteps();
+    if (completedSteps !== lastTrackedProgress) {
+      try { if (window.tmTrackAnalytics?.('checkout_progress',{ meta:{step:['none','contact','delivery','billing'][completedSteps]} })) lastTrackedProgress = completedSteps; } catch {}
+    }
     if (label) label.textContent = stepName === "summary" ? "Posledná kontrola" : `Krok ${current.index} z 3`;
     if (title) title.textContent = current.title;
     if (progress) progress.style.width = `${(completedSteps / 3) * 100}%`;
@@ -2008,6 +2040,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const steps = Array.from(document.querySelectorAll("[data-checkout-step]"));
     if (!steps.length) return;
 
+    trackCheckout("checkout_step", { step:stepName, action:"opened" });
     reviewing = stepName === "summary";
     const target = steps.find((step) => step.dataset.checkoutStep === (reviewing ? "billing" : stepName)) || steps[0];
     steps.forEach((step) => step.classList.toggle("is-active", step === target));
@@ -2054,11 +2087,13 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         if (currentStep?.dataset.checkoutStep === "delivery" && needsPickupShipping(getSelected("shipping")) && !getSelectedPickup()) {
           const chooser = document.querySelector("[data-open-pickup-widget]");
           if (chooser && !chooser.disabled) {
+            trackCheckout("checkout_validation_error", { step:"delivery", reason:"pickup_missing" });
             chooser.click();
             return;
           }
         }
         if (currentStep && !validateMobileCheckoutStep(currentStep)) return;
+        if (currentStep) trackCheckout("checkout_step", { step:currentStep.dataset.checkoutStep, action:"completed" });
         if (currentStep?.dataset.checkoutStep === "delivery") tmDeliveryStepConfirmed = true;
         refreshCheckoutProgress();
         openCheckoutStep(button.dataset.checkoutNext || "contact", true);
@@ -2099,6 +2134,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
     if (!valid) {
       const firstInvalid = step.querySelector(".is-invalid, .is-invalid-pickup");
+      trackCheckout("checkout_validation_error", { step:step.dataset.checkoutStep, reason:step.querySelector(".is-invalid-pickup") ? "pickup_missing" : "required_fields" });
       window.requestAnimationFrame(() => scrollToCheckoutElement(firstInvalid || step));
     }
 
@@ -2222,7 +2258,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       const input = event.target;
       if (!(input instanceof HTMLInputElement)) return;
       if (!input.matches('input[name="shipping"], input[name="payment"], #company_enabled, #different_address')) return;
-      if (input.name === "shipping" || input.name === "payment") saveCheckoutSelection();
+      if (input.name === "shipping" || input.name === "payment") {
+        saveCheckoutSelection();
+        if (input.checked) trackCheckout(input.name === "shipping" ? "shipping_select" : "payment_select", { label:input.value });
+      }
       if (input.name === "shipping" || input.name === "payment") tmDeliveryStepConfirmed = true;
       if (input.name === "payment" && ["gopay", "applepay", "googlepay"].includes(input.value)) warmGoPay();
       updateVisibility();
