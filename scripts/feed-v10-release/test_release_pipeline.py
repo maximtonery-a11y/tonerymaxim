@@ -296,3 +296,6 @@ class HeurekaChannelTests(unittest.TestCase):
   gpt={k:'value' for k in ('item_id','title','description','url','brand','seller_name','image_url','availability','price','target_countries')}
   gpt.update(availability='backorder',target_countries='["SK"]');self.assertEqual(serialized_warnings('gpt_direct',gpt),[])
   gpt['target_countries']='SK';self.assertEqual(serialized_warnings('gpt_direct',gpt),['serialized_invalid_target_countries'])
+  full={k:'value' for k in ('item_id','title','description','url','brand','seller_name','image_url','availability','price_eur','store_country')}
+  full.update(price_eur='10.00',store_country='SK',availability='backorder')
+  self.assertEqual(serialized_warnings('gpt_full',full),[])
