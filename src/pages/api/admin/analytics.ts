@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
 import { timingSafeEqual } from 'node:crypto';
+import { storefrontAnalyticsReport } from '../../../lib/tm-analytics-report.ts';
+import { readAuxiliaryAnalytics } from '../../../lib/tm-analytics-auxiliary.ts';
 import {
   analyticsForDate,
   bratislavaDate,
@@ -111,6 +113,17 @@ export const GET: APIRoute = async ({ request }) => {
     const includeOwner = url.searchParams.get('includeOwner') !== '0';
     const events = await readAnalyticsEvents(10000);
     const allVisits = buildVisits(events);
+    // Summary mode is explicitly requested, owner tests excluded by default.
+    // No raw visits, IDs, queries or customer data returned on this path.
+    if (url.searchParams.get('view') === 'summary') {
+      const reportIncludeOwner = url.searchParams.get('includeOwner') === '1';
+      return json({
+        ok:true, generatedAt:new Date().toISOString(),
+        trafficSummary:summarizeTrafficForDate(allVisits,date,reportIncludeOwner),
+        report:storefrontAnalyticsReport(allVisits,date,reportIncludeOwner),
+        auxiliary:await readAuxiliaryAnalytics(date,reportIncludeOwner),
+      });
+    }
     const selected = analyticsForDate(events, date, includeOwner);
 
     const dailyCounts = new Map<string, { total: number; owner: number }>();
