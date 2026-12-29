@@ -319,7 +319,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           eta.replaceChildren("Odhad doručenia ", dates);
         } else {
           stock.textContent = schedule.title + " (" + schedule.dispatchLabel + ")" +
-            (schedule.title.includes("dnes") ? " · pri objednávke do 15:00" : "");
+            (schedule.title.includes("dnes") ? " · " + schedule.detail : "");
           eta.textContent = schedule.productEta;
         }
       }

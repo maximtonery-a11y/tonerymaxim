@@ -19,7 +19,7 @@ export function orderWindow(cart, prepaid, date = new Date()) {
   const { title, detail, eta } = shippingWindow(date);
   return {
     dispatch: title + (title.includes("dnes") ? "" : " " + detail),
-    detail: title.includes("dnes") ? "Pri objednávke do 15:00" : "Všetko skladom",
+    detail: title.includes("dnes") ? detail.charAt(0).toUpperCase() + detail.slice(1) : "Všetko skladom",
     arrival: eta, option: eta.replace("Odhad doručenia", "Odhad"),
   };
 }

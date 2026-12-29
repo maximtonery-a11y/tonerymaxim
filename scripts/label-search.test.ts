@@ -401,25 +401,27 @@ test('uncertain readings use the supplied catalog, including new prefixes, priva
   assert.deepEqual(suggestedMarks(index,['RX8I24'],[],undefined,new Set(['RX8124'])), []);
 });
 
-test('preview resumes once on the same live stream, never on denial, cancellation or release', async () => {
-  for (const mode of ['resume', 'denied', 'cancel', 'released', 'repeat']) {
+test('preview resumes once on the same live stream or requests a bounded fresh preview; never replays a released stream', async () => {
+  for (const mode of ['resume', 'denied', 'cancel', 'detached', 'inactive', 'inactive-retry', 'cross-realm', 'repeat']) {
     const controller = new AbortController();
     const stream = { active: true };
     let calls = 0;
     const player = {
-      srcObject: stream,
+      srcObject: stream as typeof stream | null,
       async play() {
         calls++;
         if (mode === 'denied') throw new DOMException('denied', 'NotAllowedError');
         if (mode === 'cancel') queueMicrotask(() => controller.abort());
-        if (mode === 'released') stream.active = false;
-        if (calls === 1 || mode === 'repeat') throw new DOMException('interrupted', 'AbortError');
+        if (mode === 'detached') player.srcObject = null;
+        if (mode === 'inactive' || (mode === 'inactive-retry' && calls === 2)) stream.active = false;
+        if (mode === 'cross-realm' && calls === 1) throw { name: 'AbortError', message: 'interrupted' };
+        if (calls === 1 || mode === 'repeat' || mode === 'inactive-retry') throw new DOMException('interrupted', 'AbortError');
       },
     };
     const started = playCameraStream(player as unknown as HTMLVideoElement, controller.signal);
-    if (mode === 'resume') await started;
-    else await assert.rejects(started, mode === 'repeat' ? /camera-preview-timeout/ : /denied|interrupted/);
-    assert.equal(calls, ['resume', 'repeat'].includes(mode) ? 2 : 1);
-    assert.equal(player.srcObject, stream);
+    if (mode === 'resume' || mode === 'cross-realm') await started;
+    else await assert.rejects(started, ['repeat', 'inactive', 'inactive-retry'].includes(mode) ? /camera-preview-timeout/ : /denied|interrupted/);
+    assert.equal(calls, ['resume', 'repeat', 'inactive-retry', 'cross-realm'].includes(mode) ? 2 : 1);
+    assert.equal(player.srcObject, mode === 'detached' ? null : stream);
   }
 });

@@ -5,7 +5,7 @@ import test from 'node:test';
 import { chipEvidence, deriveChipEvidence, displayChip, hpPlusRestriction, supplierCurrentChipGuarantee } from '../src/lib/product-chip.ts';
 import { offerFacts, packContents } from '../src/lib/catalog-offer-facts.ts';
 import { productSpecifications } from '../src/lib/product-information.ts';
-import { shippingWindow } from '../src/scripts/dispatch-message.js';
+import { getDispatchMessage, shippingWindow } from '../src/scripts/dispatch-message.js';
 import { productDelivery } from '../src/lib/product-delivery.ts';
 import { buildAiProductFeed } from '../src/lib/ai-product-feed.ts';
 import { buildGptCatalog } from '../src/lib/gpt-catalog.ts';
@@ -103,9 +103,15 @@ test('GLS: skladom do 15:00 vrátane, zvoz aj doručenie podľa dátumu', () => 
     ['2026-12-23T15:01', '2026-12-28', '2026-12-29', '2026-12-30'],
     ['2026-12-24T11:00', '2026-12-28', '2026-12-29', '2026-12-30'],
     ['2026-12-29T11:00', '2026-12-29', '2026-12-30', '2027-01-04'],
-    ['2026-12-30T15:00', '2026-12-30', '2027-01-04', '2027-01-05'],
-    ['2026-12-30T15:01', '2027-01-04', '2027-01-05', '2027-01-07'],
+    ['2026-12-30T11:59', '2026-12-30', '2027-01-04', '2027-01-05'],
+    ['2026-12-30T12:00', '2026-12-30', '2027-01-04', '2027-01-05'],
+    ['2026-12-30T12:01', '2027-01-04', '2027-01-05', '2027-01-07'],
+    ['2026-12-30T15:00', '2027-01-04', '2027-01-05', '2027-01-07'],
     ['2026-12-31T09:00', '2027-01-04', '2027-01-05', '2027-01-07'],
+    ['2027-01-01T10:00', '2027-01-04', '2027-01-05', '2027-01-07'],
+    ['2027-01-03T23:59', '2027-01-04', '2027-01-05', '2027-01-07'],
+    ['2027-01-04T15:00', '2027-01-04', '2027-01-05', '2027-01-07'],
+    ['2027-01-04T15:01', '2027-01-05', '2027-01-07', '2027-01-08'],
     ['2027-01-05T11:00', '2027-01-05', '2027-01-07', '2027-01-08'],
     ['2027-01-06T11:00', '2027-01-07', '2027-01-08', '2027-01-11'],
     ['2027-01-07T11:00', '2027-01-07', '2027-01-08', '2027-01-11'],
@@ -116,6 +122,31 @@ test('GLS: skladom do 15:00 vrátane, zvoz aj doručenie podľa dátumu', () => 
     assert.deepEqual([gls.dispatchDate, gls.arrivalFrom, gls.arrivalTo], [dispatch, from, to], local);
     assert.doesNotMatch(gls.eta + gls.title + gls.detail, /garanc|garant|Vianoc/i);
   }
+});
+
+test('Jednorazová uzávierka 30.12. o 12:00 a automatický návrat 1.1.', () => {
+  const cutoff = new Date('2026-12-30T12:00:00+01:00');
+  assert.equal(getDispatchMessage(cutoff), 'Expedujeme dnes pri objednávke do 12:00');
+  assert.equal(shippingWindow(cutoff).detail, 'pri objednávke do 12:00');
+  for (const local of ['2026-12-30T12:01', '2026-12-31T12:00', '2026-12-31T23:59']) {
+    const date = new Date(local + '+01:00');
+    const window = shippingWindow(date);
+    assert.equal(window.detail, '4. 1. 2027');
+    assert.match(getDispatchMessage(date), /4\. 1\. 2027$/);
+    assert.equal(productDelivery(hp,window).dispatchDate, '2027-01-04');
+    assert.equal(productDelivery({...hp,stock_status:'outofstock'},window).dispatchDate, '');
+  }
+  for (const local of ['2027-01-01T00:00','2027-01-01T12:00','2027-01-02T12:00','2027-01-03T23:59']) {
+    const date = new Date(local + '+01:00');
+    assert.equal(shippingWindow(date).dispatchDate, '2027-01-04');
+    assert.equal(shippingWindow(date).detail, '4. 1.');
+    assert.equal(getDispatchMessage(date), 'Expedujeme najbližší pracovný deň');
+  }
+  for (const local of ['2026-12-29T15:00','2027-01-04T15:00','2027-12-30T15:00']) {
+    const date = new Date(local + '+01:00');
+    assert.equal(getDispatchMessage(date), 'Expedujeme dnes pri objednávke do 15:00');
+  }
+  assert.equal(shippingWindow(new Date('2027-01-04T15:01+01:00')).dispatchDate, '2027-01-05');
 });
 
 test('31. 12. je výnimka GLS, nie uzávierka obchodu ani DPD. Feedy používajú opatrný odhad.', async () => {
