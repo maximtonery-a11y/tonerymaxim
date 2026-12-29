@@ -346,6 +346,78 @@ export function buildVisits(events: TMAnalyticsEvent[]): TMVisit[] {
   return visits.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 }
 
+// Read-side classification only. No new browser storage, request logging or data
+// collection; consent gates and the existing encrypted event file are unchanged.
+export function trafficChannel(event: TMAnalyticsEvent | undefined): string {
+  const source = metaText(event, 'utm_source').toLowerCase().trim();
+  const medium = metaText(event, 'utm_medium').toLowerCase().trim().replace(/[ -]/g, '_');
+  const paid = /^(cpc|ppc|paid|paid_search|paidsearch|paid_social|paidsocial|paid_shopping|display|cpm|cpv)$/.test(medium);
+  if (['gclid', 'gbraid', 'wbraid'].some(key => Boolean(metaText(event, key)))) return 'google_ads_tagged';
+  const google = /^(google|google_ads|googleads|adwords)$/.test(source);
+  const bing = /^(bing|microsoft|microsoft_ads|bingads)$/.test(source);
+  const meta = /^(facebook|fb|instagram|ig|meta)$/.test(source);
+  if (paid) return google ? 'google_ads_tagged' : bing ? 'microsoft_ads_tagged' : meta ? 'meta_ads_tagged' : 'other_paid_tagged';
+  if (/^(email|e_mail|newsletter)$/.test(medium) || /^(newsletter|email)$/.test(source)) return 'email_tagged';
+  if (source === 'heureka') return 'heureka';
+  if (google) return medium === 'organic' ? 'google_organic_tagged' : 'google_unattributed';
+  if (bing) return medium === 'organic' ? 'bing_organic_tagged' : 'bing_unattributed';
+  if (meta) return 'social_unattributed';
+  let hostname = '';
+  try { hostname = new URL(event?.referrer || '').hostname.toLowerCase(); } catch {}
+  const host = (domain: string) => hostname === domain || hostname.endsWith('.' + domain);
+  if (host('chatgpt.com') || host('openai.com') || host('perplexity.ai') || host('copilot.microsoft.com') || host('gemini.google.com') || host('claude.ai')) return 'ai_referral';
+  if (['google.com', 'google.sk', 'google.cz', 'google.at', 'google.de', 'google.pl', 'google.hu', 'google.co.uk', 'google.fr', 'google.it', 'google.es', 'google.nl', 'google.be', 'google.ie', 'google.ch'].some(host)) return 'google_unattributed';
+  if (host('bing.com')) return 'bing_unattributed';
+  if (host('heureka.sk') || host('heureka.cz')) return 'heureka';
+  if (host('facebook.com') || host('fb.com') || host('instagram.com') || host('tiktok.com') || host('linkedin.com') || host('youtube.com') || host('x.com')) return 'social_unattributed';
+  if (/^(chatgpt|openai|perplexity|copilot|gemini|claude)$/.test(source)) return 'ai_referral';
+  if (source) return 'other_tagged';
+  if (!hostname || host('tonerymaxim.sk') || host('tonerymaxim.info')) return 'direct_or_internal';
+  return 'other_referral';
+}
+
+export function visitTrafficChannel(visit: TMVisit): string {
+  return trafficChannel(visit.events.find(event => event.type === 'pageview'));
+}
+
+// Separate visit starts from observed tagged pageviews and distinct GCLIDs.
+// Repeated pageviews can carry the same stored attribution; none of these
+// measures equals the Google Ads click total. GBRAID/WBRAID are not unique
+// click counters. Only counts are returned, never identifiers or URL queries.
+export function summarizeTrafficForDate(visits: TMVisit[], date: string, includeOwner = false) {
+  const channels: Record<string, number> = {};
+  const observedGclids = new Set<string>();
+  let totalVisitStarts = 0, googleAdsTaggedVisitStarts = 0, googleAdsTaggedPageviews = 0;
+  let googleAdsTaggedSessionsObserved = 0;
+  const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bratislava', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const day = (ts: string) => Number.isFinite(Date.parse(ts)) ? formatter.format(new Date(ts)) : '';
+  for (const visit of visits) {
+    if (visit.owner && !includeOwner) continue;
+    if (day(visit.startedAt) === date) {
+      const channel = visitTrafficChannel(visit);
+      channels[channel] = (channels[channel] || 0) + 1;
+      totalVisitStarts++;
+      if (channel === 'google_ads_tagged') googleAdsTaggedVisitStarts++;
+    }
+    let tagged = false;
+    for (const event of visit.events) {
+      if (event.type !== 'pageview' || day(event.ts) !== date || trafficChannel(event) !== 'google_ads_tagged') continue;
+      googleAdsTaggedPageviews++;
+      tagged = true;
+      const gclid = metaText(event, 'gclid');
+      if (/^[A-Za-z0-9_-]{1,300}$/.test(gclid)) observedGclids.add(gclid);
+    }
+    if (tagged) googleAdsTaggedSessionsObserved++;
+  }
+  return {
+    date, totalVisitStarts, channels, googleAdsTaggedVisitStarts, googleAdsTaggedSessionsObserved,
+    googleAdsTaggedPageviews, distinctGclidsObserved: observedGclids.size,
+    scope: 'consented_storefront_events_only',
+    googleAdsReportedClicks: null,
+    isGoogleAdsClickTotal: false,
+  };
+}
+
 export function analyticsForDate(events: TMAnalyticsEvent[], date: string, includeOwner = true) {
   const visits = buildVisits(events).filter((v) => bratislavaDate(v.startedAt) === date && (includeOwner || !v.owner));
   const now = Date.now();
