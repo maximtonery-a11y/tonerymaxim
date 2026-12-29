@@ -34,8 +34,13 @@ def serialized_warnings(channel,node):
                 values[key]=values[key] or p.f(node,p.G+'structured_'+key+'/'+p.G+'content')
         else:
             values['brand']=values['brand'] or p.f(node,p.T+'brand')
-    elif channel in ('gpt_direct','gpt_full'):
+    elif channel=='gpt_direct':
         fields=('item_id','title','description','url','brand','seller_name','image_url','availability','price','target_countries')
+        values={k:node.get(k,'') for k in fields}
+    elif channel=='gpt_full':
+        # Private-purpose full AI catalogue has its own existing schema. Do not
+        # confuse price_eur/store_country with the direct merchant contract.
+        fields=('item_id','title','description','url','brand','seller_name','image_url','availability','price_eur','store_country')
         values={k:node.get(k,'') for k in fields}
     elif channel in ('meta','microsoft'):
         fields=('id','title','description','link','image_link','availability','condition','price','brand')
@@ -44,7 +49,7 @@ def serialized_warnings(channel,node):
         fields=('Page URL','Custom label')
         values={k:node.get(k,'') for k in fields}
     warnings=['serialized_'+k.lower().replace(' ','_')+'_missing' for k,v in values.items() if not str(v or '').strip()]
-    if channel in ('gpt_direct','gpt_full') and values['target_countries']:
+    if channel=='gpt_direct' and values['target_countries']:
         try:
             countries=json.loads(values['target_countries'])
             if not isinstance(countries,list) or not countries or not all(isinstance(c,str) and re.fullmatch(r'[A-Z]{2}',c) for c in countries):raise ValueError()
