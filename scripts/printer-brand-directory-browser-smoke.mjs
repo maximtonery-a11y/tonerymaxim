@@ -179,7 +179,7 @@ try {
         const group=groups.nth(index);
         assert.equal(await group.isVisible(),true,`${viewport.width}px group ${type}`);
         assert.equal(await group.evaluate(el=>getComputedStyle(el).backgroundColor),expectedColors[expectedTypes.indexOf(type)]);
-        assert.equal(await rows.nth(index).evaluate(el=>el.classList.contains('tm-product-row--'+type)),true);
+        assert.equal(await rows.nth(index).evaluate((el, key)=>el.classList.contains('tm-product-row--'+key),type),true);
         const button=rows.nth(index).locator('.tm-row-buy button');
         assert.equal(await button.isEnabled(),true);
         const bounds=await button.boundingBox();
