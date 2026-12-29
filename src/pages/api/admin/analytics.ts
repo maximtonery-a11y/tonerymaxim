@@ -5,6 +5,8 @@ import {
   bratislavaDate,
   buildVisits,
   readAnalyticsEvents,
+  summarizeTrafficForDate,
+  visitTrafficChannel,
   type TMVisit,
 } from '../../../lib/tm-analytics';
 
@@ -57,6 +59,7 @@ function publicVisit(visit: TMVisit) {
     pageviews: visit.pageviews,
     device: visit.device,
     source: visit.source,
+    trafficChannel: visitTrafficChannel(visit),
     referrer: visit.referrer,
     userAgent: visit.userAgent,
     browser: visit.browser,
@@ -132,6 +135,11 @@ export const GET: APIRoute = async ({ request }) => {
       onlineCount: selected.onlineVisits,
       todayCount: todaySummary.totalVisits,
       selectedCount: selected.totalVisits,
+      trafficSummary: {
+        ...summarizeTrafficForDate(allVisits, date, includeOwner),
+        // Bounded reader can omit older events by byte or record limit.
+        readCoverage: 'bounded_recent_events_not_complete_click_log',
+      },
       visits: selected.visits.map(publicVisit),
       dailyCounts: Array.from(dailyCounts.entries())
         .map(([day, counts]) => ({ day, ...counts }))
