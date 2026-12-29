@@ -5,7 +5,7 @@ remains unchanged on any fault. The storefront must opt in to serving this point
 import argparse, json, os, sys, fcntl
 from pathlib import Path
 from .abix import private_dir,atomic,json_bytes
-from .publish import review,publish,approval_digest,sha,EXTRA_FILES
+from .publish import review,publish,approval_digest,sha,EXTRA_FILES,channel_warnings
 from shadow_worker import cycle as shadow
 from woo_snapshot import validate_bridge
 from .retention import after_success
@@ -27,7 +27,7 @@ def _run(root,woo,policy,ident,photo,baseline,approve,activate,extra_approve,ext
   p=json.loads(old.read_text());base=releases/p['directory']
  r=review(w/'previews',None,norm,base);rd=approval_digest(r)
  atomic(root/'latest-review.json',json_bytes(r))
- result={'source_kind':'woo_only','source_generation':r['source_generation'],'review_sha256':rd,'channels':{k:{'before':x['before'],'after':x['after'],'added':len(x['added']),'removed':len(x['removed']),'changed_url':len(x['changed_url']),'changed_price':len(x['changed_price']),'changed_stock':len(x['changed_stock']),'quality_review_count':x['quality_review_count']} for k,x in r['channels'].items()},'published':False}
+ result={'source_kind':'woo_only','continuity_changes':preview.get('continuity_changes',{}),'source_generation':r['source_generation'],'review_sha256':rd,'channels':{k:{'before':x['before'],'after':x['after'],'added':len(x['added']),'removed':len(x['removed']),'changed_url':len(x['changed_url']),'changed_price':len(x['changed_price']),'changed_stock':len(x['changed_stock']),'quality_review_count':x['quality_review_count'],'warnings':channel_warnings(x)} for k,x in r['channels'].items()},'published':False}
  if activate:
   if validate_bridge(Path(woo))[3]!=r['woo_manifest_sha256']:raise ValueError('Woo generation changed; retain existing output')
   result['release']=publish(w/'previews',None,norm,baseline,releases,approve);result['published']=True
@@ -39,7 +39,7 @@ def _run(root,woo,policy,ident,photo,baseline,approve,activate,extra_approve,ext
   er=review(w/'previews',None,norm,base,files=EXTRA_FILES,allow_new=not ep.exists())
   atomic(root/'latest-extra-review.json',json_bytes(er))
   result['extra_review_sha256']=approval_digest(er)
-  result['extra_channels']={k:{'before':x['before'],'after':x['after'],'has_baseline':x['baseline_sha256'] is not None,'removed':len(x['removed']),'added':len(x['added']),'changed_url':len(x['changed_url']),'changed_price':len(x['changed_price']),'changed_stock':len(x['changed_stock']),'quality_review_count':x['quality_review_count']} for k,x in er['channels'].items()}
+  result['extra_channels']={k:{'before':x['before'],'after':x['after'],'has_baseline':x['baseline_sha256'] is not None,'removed':len(x['removed']),'added':len(x['added']),'changed_url':len(x['changed_url']),'changed_price':len(x['changed_price']),'changed_stock':len(x['changed_stock']),'quality_review_count':x['quality_review_count'],'warnings':channel_warnings(x)} for k,x in er['channels'].items()}
   if extra_activate:
    if validate_bridge(Path(woo))[3]!=er['woo_manifest_sha256']:raise ValueError('Woo generation changed; retain existing output')
    result['extra_release']=publish(w/'previews',None,norm,extra_base,extras,extra_approve,files=EXTRA_FILES,allow_new=True)

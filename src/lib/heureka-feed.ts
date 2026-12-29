@@ -119,8 +119,9 @@ export function buildHeurekaFeed(products: TmProduct[]) {
     return true;
   });
 
+  if (!included.length) throw new Error("Heureka feed safety gate: no eligible products.");
   if (included.length < minimumProducts) {
-    throw new Error(`Heureka feed safety gate: ${included.length} products, minimum ${minimumProducts}.`);
+    console.warn(`[TM Heureka feed] Low product count: ${included.length}, monitoring target ${minimumProducts}; serving available products.`);
   }
 
   const items = included.map((product) => {
