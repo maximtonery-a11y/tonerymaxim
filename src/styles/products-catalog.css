@@ -2147,8 +2147,9 @@ body :is(.catalog-page, .seo-catalog-page) .catalog-perks > div {
 }
 body :is(.catalog-page, .seo-catalog-page) .catalog-perks svg { width: 23px; }
 body :is(.catalog-page, .seo-catalog-page) .catalog-perks small { font-size: 12px; }
-body .catalog-page + .catalog-mobile-help-area {
-  display: block; padding: 16px 0 24px; background: #f5f9fc;
+/* The shared mobile footer hides legacy help blocks; this listing-only panel is intentional. */
+body .page > .catalog-page + .catalog-mobile-help-area {
+  display: block !important; padding: 16px 0 24px; background: #f5f9fc;
 }
 body .catalog-page + .catalog-mobile-help-area .catalog-mobile-help-card {
   display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, auto); align-items: center;
