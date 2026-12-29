@@ -136,3 +136,64 @@ test('integration: deferred script, hooks and payment states are present',async(
   assert.match(await read('src/pages/platba-dokoncena.astro'),/trackPaymentState/);
   assert.match(await read('src/scripts/smart-search.js'),/trackSearch\("search_submit"\)/);
 });
+
+test('unified summary: cohort funnel, errors, offer, sources, privacy and request-only timing',async()=>{
+  const { buildVisits }=await import('../src/lib/tm-analytics.ts');
+  const { storefrontAnalyticsReport }=await import('../src/lib/tm-analytics-report.ts');
+  const pv=(sessionId:string,type:string,path:string,meta:Record<string,unknown>={},extra:any={})=>({sessionId,type,path,meta,ts:'2026-12-29T10:00:00Z',visitorId:'PRIVATE-BROWSER-'+sessionId,...extra});
+  const rows=[
+    pv('A','pageview','/produkt/toner-067',{gclid:'PRIVATE-CLICK',campaign_id:'12345'}),pv('A','page_load','/produkt/toner-067',{}, {durationMs:1200}),
+    pv('A','add_to_cart','/produkt/toner-067'),pv('A','cart_exit_v1_offer','/kosik'),pv('A','cart_exit_v1_accept','/kosik'),
+    pv('A','pageview','/pokladna'),pv('A','checkout_start','/pokladna'),pv('A','checkout_progress','/pokladna',{step:'delivery'}),
+    pv('A','shipping_select','/pokladna',{label:'dpd_pickup'}),pv('A','payment_select','/pokladna',{label:'gopay'}),
+    pv('A','checkout_validation_error','/pokladna',{step:'delivery',reason:'pickup_missing',email:'private@example.test'}),
+    pv('B','pageview','/kosik',{}, {referrer:'https://www.heureka.sk/'}),pv('B','cart_view','/kosik',{state:'nonempty'}),pv('B','cart_exit_v1_control','/kosik'),
+    pv('C','pageview','/'),pv('C','search_submit','/'),pv('C','search_result','/',{state:'empty'}),pv('C','client_error','/',{reason:'script'}),
+    pv('D','pageview','/pokladna'),pv('D','checkout_start','/pokladna'),pv('D','order_submit','/pokladna'),pv('D','order_created','/pokladna'),pv('D','payment_state','/platba-dokoncena',{state:'failed'}),
+    pv('OWNER','pageview','/produkt/test',{}, {owner:true}),
+  ];
+  const report=storefrontAnalyticsReport(buildVisits(rows),'2026-12-29',false,Date.parse('2026-12-29T11:00:00Z'));
+  assert.equal(report.audience.visits,4);
+  assert.equal(report.conversion.observedStages.checkout,2);
+  assert.equal(report.conversion.observedStages.created,1);
+  assert.equal(report.conversion.observedStages.confirmed,0);
+  assert.equal(report.conversion.inactiveCheckoutWithoutCreated,1);
+  assert.equal(report.conversion.inactiveCartWithoutCheckout,1);
+  assert.equal(report.conversion.observedErrorsInInactiveCheckouts[0].key,'pickup_missing');
+  assert.equal(report.checkout.exitOffer.shown,1);
+  assert.equal(report.checkout.exitOffer.accepted,1);
+  assert.equal(report.checkout.exitOffer.control,1);
+  assert.equal(report.search.resultStateEvents[0].key,'empty');
+  assert.equal(report.technical.pageLoad.p50Ms,1200);
+  assert.equal(report.acquisition.byTaggedCampaignId[0].campaignId,'12345');
+  assert.ok(report.acquisition.bySource.some(s=>s.channel==='google_ads_tagged'&&s.visits===1));
+  assert.ok(!JSON.stringify(report).includes('PRIVATE-'));
+  assert.ok(!JSON.stringify(report).includes('private@example.test'));
+  assert.equal(storefrontAnalyticsReport([],'2026-12-29').technical.pageLoad.p95Ms,null);
+});
+
+test('unified auxiliary report: reads existing encrypted sources without writes or raw text',async()=>{
+  const {mkdir,writeFile,access}=await import('node:fs/promises');
+  const {encryptPrivateLine}=await import('../src/lib/secure-persistence.ts');
+  const {readAuxiliaryAnalytics}=await import('../src/lib/tm-analytics-auxiliary.ts');
+  const root=await mkdtemp(join(tmpdir(),'tm-unified-report-'));
+  const time=Date.parse('2026-12-29T10:00:00Z'), a=randomUUID(),b=randomUUID(),c=randomUUID(),session=randomUUID();
+  const photo=join(root,'photo-metrics'),ai=join(root,'ai','response-audit'),cache=join(root,'cache');
+  try{
+    await mkdir(photo,{recursive:true});await mkdir(ai,{recursive:true});await mkdir(cache,{recursive:true});
+    const old=join(photo,'2020-01-01.jsonl');await writeFile(old,'old file must not be deleted');
+    const write=async(path:string,rows:any[])=>writeFile(path,rows.map(r=>encryptPrivateLine(JSON.stringify(r))).join('\n')+'\n');
+    await write(join(photo,'2026-12-29.jsonl'),[{id:a,step:'start',time},{id:b,step:'start',time},{id:a,step:'offers',time:time+10}]);
+    await write(join(ai,'2026-12-29.jsonl'),[{time,turn:a,session,test:false,type:'question'},{time:time+10,turn:a,session,test:false,type:'answer',status:'answered',answer:'PRIVATE-TEXT'},{time,turn:b,session,test:false,type:'question'},{time,turn:c,session,test:true,type:'question'}]);
+    await writeFile(join(cache,'checkout-profiler.json'),JSON.stringify([{ts:new Date(time).toISOString(),ok:true,totalMs:100,context:{email:'PRIVATE-TEXT'}},{ts:new Date(time).toISOString(),ok:false,totalMs:200,error:'PRIVATE-TEXT'}]));
+    const out=await readAuxiliaryAnalytics('2026-12-29',false,root,cache);
+    assert.ok('photo' in out&&out.photo&&out.aiTomas&&out.checkoutServer);
+    assert.equal(out.photo.attempts,2);assert.equal(out.photo.withResults,1);
+    assert.equal(out.aiTomas.questions,2);assert.equal(out.aiTomas.answered,1);assert.equal(out.aiTomas.noRecordedAnswer,1);
+    assert.equal(out.checkoutServer.samples,2);assert.ok('failed' in out.checkoutServer);assert.equal(out.checkoutServer.failed,1);
+    assert.ok(!JSON.stringify(out).includes('PRIVATE-TEXT'));
+    assert.ok(!JSON.stringify(out).includes(session));
+    await access(old);
+    assert.equal((await readAuxiliaryAnalytics('../bad',false,root,cache)).status,'invalid_date');
+  }finally{await rm(root,{recursive:true,force:true});}
+});
