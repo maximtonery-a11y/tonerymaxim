@@ -284,8 +284,9 @@ export function buildMerchantFeed(
   stats.withBrandAndMpn = products.filter((product) => product.brand && product.mpn).length;
   stats.withFreeShipping = products.filter((product) => product.price >= config.freeShippingFrom).length;
 
+  if (!products.length) throw new Error("Merchant feed safety gate: no eligible products.");
   if (products.length < config.minimumProducts) {
-    throw new Error(`Merchant feed safety gate: ${products.length} products, minimum ${config.minimumProducts}.`);
+    console.warn(`[TM Merchant feed] Low product count: ${products.length}, monitoring target ${config.minimumProducts}; serving available products.`);
   }
 
   const items = products.map((product) => {

@@ -716,3 +716,20 @@ test('all discovery descriptions contain the same declared printer models even w
   assert.ok(!bounded.includes(models[1]));
   assert.doesNotMatch(catalogPrinterSentence({...item, compatible_printers:['<script>bad()</script>', '0', null]}), /bad\(\)|null/);
 });
+
+test("one missing image and a low nonzero count never block other offers", (t) => {
+  setEnv(t, "HEUREKA_FEED_MIN_PRODUCTS", "8000");
+  const good = product({ id: 51001, slug: "test-with-photo" });
+  const missing = product({ id: 51299, slug: "test-without-photo", image: "", images: [] });
+  const rows = [good, missing];
+  const google = buildMerchantFeed(rows, GENERATED_AT, {...config, minimumProducts: 8000});
+  assert.equal(google.stats.includedProducts, 1);
+  assert.match(google.xml, /<g:id>51001<\/g:id>/);
+  assert.doesNotMatch(google.xml, /<g:id>51299<\/g:id>/);
+  const ai = buildAiProductFeed(rows, GENERATED_AT);
+  assert.match(ai, /<g:id>51001<\/g:id>/);
+  assert.match(ai, /<g:id>51299<\/g:id>/);
+  assert.match(buildHeurekaFeed(rows).xml, /<ITEM_ID>51001<\/ITEM_ID>/);
+  assert.throws(() => buildMerchantFeed([], GENERATED_AT, config), /safety gate/);
+  assert.throws(() => buildHeurekaFeed([]), /safety gate/);
+});

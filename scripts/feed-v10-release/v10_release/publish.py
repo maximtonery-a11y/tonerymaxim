@@ -92,13 +92,24 @@ def review(previews,abix_root,normalized,baseline,clock=lambda:datetime.now(time
   removed=sorted(before.keys()-after.keys());added=sorted(after.keys()-before.keys())
   changed_url=sorted(i for i in common if before[i]['url']!=after[i]['url']);changed_price=sorted(i for i in common if before[i]['price']!=after[i]['price']);changed_stock=sorted(i for i in common if before[i]['stock']!=after[i]['stock'])
   result['channels'][public]={'before':len(before),'after':len(after),'removed':removed,'added':added,'changed_url':changed_url,'changed_price':changed_price,'changed_stock':changed_stock,'baseline_sha256':sha(old) if has_baseline else None,'candidate_sha256':sha(fp),'quality_review_count':report['channel_preflight'][ch]['emitted_quality_review']}
+
  return result
+
+def channel_warnings(c):
+ # Diagnostics only; do not change the review digest for already approved bytes.
+ threshold=max(25,(c['before']+19)//20)
+ changes=max(25,(c['before']+4)//5)
+ return [reason for reason,condition in (
+  ('large_offer_change',len(c['removed'])>=threshold or len(c['added'])>=threshold),
+  ('landing_url_changed',bool(c['changed_url'])),
+  ('large_price_change',len(c['changed_price'])>=changes),
+  ('large_stock_change',len(c['changed_stock'])>=changes)) if condition]
 
 def approval_digest(r):return digest(json_bytes(r))
 
 def publish(previews,abix_root,normalized,baseline,state,approved_digest=None,clock=lambda:datetime.now(timezone.utc),*,files=FILES,allow_new=False):
  """First activation requires approval bound to the exact latest review. Later
- updates retain the old pointer if IDs/URLs or price changes are anomalous.
+ updates report offer differences but publish the validated current Woo data.
  `state` must be on the server's private persistent storage, not a webroot."""
  state=private_dir(state);previews=Path(previews)
  with (state/'publish.lock').open('a') as lock:
@@ -116,13 +127,7 @@ def publish(previews,abix_root,normalized,baseline,state,approved_digest=None,cl
   if not old and allow_new:
    for name in ('chatgpt-product-feed-full.csv','dsa-page-feed.csv'):
     if name in r['channels'] and r['channels'][name]['baseline_sha256'] is None:raise ValueError('Existing public channel needs a captured baseline')
-  for name,c in r['channels'].items():
-   if not old and (len(c['removed'])>=max(25,(c['before']+19)//20) or c['changed_url'] or c['changed_price'] or c['changed_stock']):raise ValueError('Initial release held: abnormal channel diff')
-  if old:
-   if parsedate_to_datetime(r['source_generation'])<parsedate_to_datetime(old['source_generation']):raise ValueError('Release generation regressed')
-   for name,c in r['channels'].items():
-    threshold=max(25,(c['before']+19)//20)
-    if len(c['removed'])>=threshold or len(c['added'])>=threshold or c['changed_url'] or len(c['changed_price'])>=max(25,(c['before']+4)//5) or len(c['changed_stock'])>=max(25,(c['before']+4)//5):raise ValueError('Automatic publication held: abnormal channel diff')
+  if old and parsedate_to_datetime(r['source_generation'])<parsedate_to_datetime(old['source_generation']):raise ValueError('Release generation regressed')
   dest=state/('release-'+rd)
   if dest.exists():
    if dest.is_symlink() or sha(dest/'review.json')!=rd or any(sha(dest/name)!=r['channels'][name]['candidate_sha256'] for name in files):raise ValueError('Existing release damaged')

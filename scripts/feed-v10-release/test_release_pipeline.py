@@ -69,6 +69,18 @@ class PublishTests(unittest.TestCase):
   self.assertFalse((self.state/'current-release.json').exists());res=self.publish(approval_digest(r));self.assertEqual(res['status'],'published');self.assertEqual(self.publish()['status'],'unchanged')
  def test_changed_export_same_input_publishes(self):
   self.publish(approval_digest(self.review())); file=FILES['merchant-feed.xml'][1]; f=self.folder/file; f.write_bytes(f.read_bytes().replace(b'<channel>',b'<channel><title>Production</title>')); report=self.folder/'report.json'; q=json.loads(report.read_text()); q['feed_sha256'][file]=digest(f.read_bytes()); ptr=self.p/'current-preview.json'; x=json.loads(ptr.read_text()); x['report_sha256']=self.write(report,q); self.write(ptr,x); result=self.publish();self.assertEqual(result['status'],'published');self.assertEqual(result['release']['files']['merchant-feed.xml'],digest(f.read_bytes()))
+ def test_valid_url_change_is_reported_but_published(self):
+  self.publish(approval_digest(self.review()))
+  file=FILES['merchant-feed.xml'][1];f=self.folder/file
+  f.write_bytes(f.read_bytes().replace(b'/produkt/test/',b'/produkt/current/'))
+  report=self.folder/'report.json';q=json.loads(report.read_text());q['feed_sha256'][file]=digest(f.read_bytes())
+  ptr=self.p/'current-preview.json';x=json.loads(ptr.read_text());x['report_sha256']=self.write(report,q);self.write(ptr,x)
+  r=self.review()
+  from v10_release.publish import channel_warnings
+  self.assertIn('landing_url_changed',channel_warnings(r['channels']['merchant-feed.xml']))
+  out=self.publish();self.assertEqual(out['status'],'published')
+  self.assertIn(b'/produkt/current/',(self.state/out['release']['directory']/'merchant-feed.xml').read_bytes())
+
  def test_fixture_hard_fail_and_mutation(self):
   self.build(fixture=True)
   with self.assertRaises(ValueError):self.review()
@@ -199,3 +211,40 @@ class WooCompatibilityFidelityTests(unittest.TestCase):
   self.assertIn(r['source_description'],d)
 
 if __name__=='__main__':unittest.main()
+
+
+class AvailabilityFirstTests(unittest.TestCase):
+ def test_8000_product_ci_fixture_with_missing_primary_image(self):
+  import importlib.util,contextlib,io
+  script=Path(__file__).resolve().parents[1]/'prepare-public-catalog-ci-fixture.py'
+  spec=importlib.util.spec_from_file_location('ci_fixture',script)
+  fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)
+  with tempfile.TemporaryDirectory() as d:
+   src=Path(d)/'source.xml';dest=Path(d)/'cache.json'
+   rows=''.join(f'<item><g:id>{i}</g:id><g:link>https://www.tonerymaxim.sk/produkt/test-{i}/</g:link><g:price>10.00 EUR</g:price>'+('' if i==51299 else '<g:image_link>https://www.tonerymaxim.sk/test.jpg</g:image_link>')+'</item>' for i in range(50000,58000))
+   src.write_text('<rss xmlns:g="http://base.google.com/ns/1.0"><channel><lastBuildDate>Tue, 29 Dec 2026 07:00:00 GMT</lastBuildDate>'+rows+'</channel></rss>')
+   log=io.StringIO()
+   with contextlib.redirect_stdout(log):fixture.build(src,dest)
+   result=json.loads(dest.read_text());self.assertEqual(result['total'],8000)
+   self.assertEqual(len(result['products']),8000)
+   missing=next(r for r in result['products'] if r['id']==51299)
+   self.assertEqual(missing['image'],'');self.assertEqual(missing['images'],[])
+   self.assertEqual(sum(bool(r['image']) for r in result['products']),7999)
+   self.assertIn('51299',log.getvalue())
+   # Product remains available for informational channels; photo-required
+   # channels isolate the card rather than invalidating the catalogue.
+   import render_channels as p
+   r={'blocked':'','brand':'toneryMAXIM','type':'compatible','brand_evidence':'approved_catalogue_rule_not_explicit_woo_brand','verified_brand':'','availability':'in_stock','image':'','material':'toner','google':{'image_override':''},'heureka':{'id':'51299'},'dsa':'approved'}
+   for ch in ('ai','gpt_full','dsa'):self.assertTrue(p.candidate(r,ch),ch)
+   for ch in ('google','heureka','meta','microsoft','gpt_direct'):self.assertFalse(p.candidate(r,ch),ch)
+   r['image']='https://www.tonerymaxim.sk/test.jpg'
+   for ch in ('google','heureka','ai','gpt_direct','gpt_full','meta','microsoft','dsa'):self.assertTrue(p.candidate(r,ch),ch)
+
+ def test_continuity_changes_are_alerts_not_holds(self):
+  from continuity_guard import check
+  old={'generation':format_datetime(NOW,usegmt=True),'rows':{str(i):{'sku':str(i),'price':'10','availability':'in_stock'} for i in range(1000)}}
+  new={'generation':format_datetime(NOW+timedelta(hours=1),usegmt=True),'rows':{str(i):{'sku':'new'+str(i),'price':'20','availability':'out_of_stock'} for i in range(100,1100)}}
+  result=check(old,new)
+  self.assertEqual(set(result['warnings']),{'catalogue_churn','sku_changes','large_price_changes','stock_drops'})
+  self.assertEqual(result['removed'],100)
+  with self.assertRaises(ValueError):check(new,old)
