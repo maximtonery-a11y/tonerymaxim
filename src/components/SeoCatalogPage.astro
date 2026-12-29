@@ -114,7 +114,17 @@ const shownProducts = pagination
 const paginationUrl = (page: number) => page <= 1 ? pagination?.basePath || canonicalPath : `${pagination?.basePath || canonicalPath}?page=${page}`;
 const previousPage = pagination && paginationPage > 1 ? paginationUrl(paginationPage - 1) : "";
 const nextPage = pagination && paginationPage < pagination.totalPages ? paginationUrl(paginationPage + 1) : "";
-const compactModel = productFirst && !notFound && shownProducts.length > 0 && modelFacts.length > 0 && !buyingGuide;
+// A model landing page must use the same presentation for every type selection,
+// including priority buying guides and models without an OEM fact summary.
+const compactModel = productFirst && productTypeFilters && !notFound && shownProducts.length > 0;
+const requestedType = (Astro.url.searchParams.get("typ") || "").toLowerCase();
+const activeType = ["compatible", "original", "renovated"].includes(requestedType) ? requestedType : "all";
+const modelFilterHref = (filter: string) => {
+  const params = new URLSearchParams();
+  if (filter !== "all") params.set("typ", filter);
+  if (Astro.url.searchParams.get("skladom") === "1") params.set("skladom", "1");
+  return canonicalPath + (params.size ? "?" + params.toString() : "");
+};
 const breadcrumbItems = [{ name: "Domov", path: "/" }, ...breadcrumbs];
 const stats = catalogStats(products);
 const money = (value: number) => new Intl.NumberFormat("sk-SK", {
@@ -217,51 +227,53 @@ const jsonLd = [
             <p class="eyebrow">{eyebrow}</p>
             {printerPhoto && <img class="selected-printer-photo" src={printerPhoto} width="84" height="66" loading="lazy" decoding="async" alt="" />}
             <h1>{heading}</h1>
-            {compactModel ? (
-              <div class="seo-model-facts">
-                <dl>
-                  {modelFacts.map(fact => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
-                </dl>
-                <a class="seo-model-more" href="#informacie-o-naplniach">Informácie o náplniach ↓</a>
-              </div>
-            ) : <p class="seo-catalog-lead">{buyingGuide?.answer || intro}</p>}
-            {buyingGuide && <PurchaseGuide guide={buyingGuide} answerShown />}
-            {productFirst && !notFound && modelSupport && (
-              <p class="seo-model-service-summary" data-model-service-evidence>
-                Pri nákupe v ToneryMAXIM: 
-                <a href={modelSupport.support.href}>{modelSupport.support.label}</a>. {modelSupport.response}{" "}
-                <a href={modelSupport.claim.href}>{modelSupport.claim.label}</a>. {modelSupport.exchange}{" "}
-                <a href={modelSupport.delivery.href}>{modelSupport.delivery.label}</a>.
-                {modelSupport.firmware && <> <a href={modelSupport.firmware.href}>{modelSupport.firmware.label}</a> {modelSupport.firmware.detail}</>}
-              </p>
-            )}
-
-            {productFirst && commerceBenefits.length > 0 && (
-              <ul class="seo-commerce-benefits" aria-label="Výhody nákupu">
-                {commerceBenefits.map((benefit) => (
-                  <li class:list={{ "seo-benefit-compatible": benefit.compatibleOnly }}>
-                    <span class="seo-benefit-icon" aria-hidden="true">{benefit.icon}</span>
-                    <span>
-                      <strong data-tm-dispatch-title={benefit.dispatch ? "" : undefined}>{benefit.title}</strong>
-                      <small data-tm-dispatch-detail={benefit.dispatch ? "" : undefined}>{benefit.detail}</small>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {entityFacts.length > 0 && (
-              <ul class="seo-fact-list" aria-label="Dôležité informácie">
+            {compactModel && entityFacts.length > 0 && (
+              <ul class="seo-fact-list seo-model-type-tabs" aria-label="Typ náplne">
                 {entityFacts.map((fact) => {
-                  const match = productTypeFilters ? fact.match(/^(Kompatibilné|Originálne|Renovované):\s*(\d+)/) : null;
-                  const filter = match?.[1] === "Kompatibilné" ? "compatible" : match?.[1] === "Originálne" ? "original" : match?.[1] === "Renovované" ? "renovated" : "";
-                  const selected = filter && Astro.url.searchParams.get("typ") === filter;
-                  const filterHref = filter ? (selected ? `${canonicalPath}#produkty` : `${canonicalPath}?typ=${filter}#produkty`) : "";
-                  return <li class:list={{ [`seo-type-${filter}`]: Boolean(filter), "is-active": Boolean(selected) }}>{filter ? <a class="seo-type-filter" data-seo-type-filter={filter} href={filterHref} aria-current={selected ? "true" : undefined}>{fact}</a> : fact}</li>;
+                  const match = productTypeFilters ? fact.match(/^(Všetky|Kompatibilné|Originálne|Renovované):\s*(\d+)/) : null;
+                  const filter = match?.[1] === "Kompatibilné" ? "compatible" : match?.[1] === "Originálne" ? "original" : match?.[1] === "Renovované" ? "renovated" : match?.[1] === "Všetky" ? "all" : "";
+                  const selected = Boolean(filter && activeType === filter);
+                  return <li class:list={{ [`seo-type-${filter}`]: Boolean(filter), "is-active": selected }}>{filter ? <a class="seo-type-filter" data-seo-type-filter={filter} href={modelFilterHref(filter)} aria-current={selected ? "true" : undefined}><span>{match?.[1]}</span><span class="seo-type-count">{match?.[2]}</span></a> : fact}</li>;
                 })}
               </ul>
             )}
+            {compactModel ? (
+              <div class="seo-model-facts">
+                {modelFacts.length > 0 && <dl>
+                  {modelFacts.map(fact => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+                </dl>}
+                <a class="seo-model-more" href="#informacie-o-naplniach">Informácie o náplniach ↓</a>
+              </div>
+            ) : <p class="seo-catalog-lead">{buyingGuide?.answer || intro}</p>}
+            {!compactModel && buyingGuide && <PurchaseGuide guide={buyingGuide} answerShown />}
+            {compactModel && (
+              <details class="seo-model-service-disclosure">
+                <summary>Pomoc, reklamácie a doprava · e-mail do 24 hodín</summary>
+                {modelSupport ? (
+                  <p class="seo-model-service-summary" data-model-service-evidence>
+                    Pri nákupe v ToneryMAXIM:{" "}
+                    <a href={modelSupport.support.href}>{modelSupport.support.label}</a>. {modelSupport.response}{" "}
+                    <a href={modelSupport.claim.href}>{modelSupport.claim.label}</a>. {modelSupport.exchange}{" "}
+                    <a href={modelSupport.delivery.href}>{modelSupport.delivery.label}</a>.
+                    {modelSupport.firmware && <>{" "}<a href={modelSupport.firmware.href}>{modelSupport.firmware.label}</a> {modelSupport.firmware.detail}</>}
+                  </p>
+                ) : (
+                  <p class="seo-model-service-summary">
+                    <a href="/kontakt">Pomôžeme s výberom náplne</a>.{" "}
+                    <a href="/reklamacia-online">Online reklamácia aj bez registrácie</a>.{" "}
+                    <a href="/doprava-a-platba">DPD a GLS: kuriér, boxy aj výdajné miesta</a>.
+                  </p>
+                )}
+              </details>
+            )}
 
+
+
+            {!compactModel && entityFacts.length > 0 && (
+              <ul class="seo-fact-list" aria-label="Dôležité informácie">
+                {entityFacts.map(fact => <li>{fact}</li>)}
+              </ul>
+            )}
             {relatedLinks.length > 0 && (
               <nav class="seo-related-links" aria-label="Súvisiace kategórie">
                 {relatedLinks.map((link) => <a href={link.href}>{link.label}</a>)}
@@ -330,18 +342,9 @@ const jsonLd = [
               )}
             </div>
 
-            {productFirst && recommendationCard && (
-              <article class="seo-recommendation-card model-offer">
-                <div>
-                  <h3>{recommendationCard.title}</h3>
-                  <p>{recommendationCard.text}</p>
-                </div>
-                {recommendationCard.href && <a href={recommendationCard.href}>{recommendationCard.action || "Zobraziť odporúčaný toner"}</a>}
-              </article>
-            )}
             {shownProducts.length > 0 ? (
               <>
-                {!compactModel && <CatalogBenefits />}
+                <CatalogBenefits />
                 {filterCategory && <div class="choice-tools category-tools" data-filter-category={filterCategory}>
                   <a href={`/produkty?category=${filterCategory}&stock=instock&refine=1`}>Iba skladom</a>
                   <CatalogFilter />
@@ -388,7 +391,18 @@ const jsonLd = [
                 </>)}
               </div>
             )}
-            <slot name="devices" />
+            <div class="seo-model-supplement">
+              {productFirst && recommendationCard && (
+              <article class="seo-recommendation-card model-offer">
+                <div>
+                  <h3>{recommendationCard.title}</h3>
+                  <p>{recommendationCard.text}</p>
+                </div>
+                {recommendationCard.href && <a href={recommendationCard.href}>{recommendationCard.action || "Zobraziť odporúčaný toner"}</a>}
+              </article>
+            )}
+              <slot name="devices" />
+            </div>
           </div>
         </section>
 
@@ -437,7 +451,20 @@ const jsonLd = [
             <div class="wrap">
               <h2 id="seo-model-reference-title">Informácie o náplniach</h2>
               <p class="seo-catalog-lead">{intro}</p>
-              <CatalogBenefits />
+              {buyingGuide && <PurchaseGuide guide={buyingGuide} />}
+              {commerceBenefits.length > 0 && (
+              <ul class="seo-commerce-benefits" aria-label="Výhody nákupu">
+                {commerceBenefits.map((benefit) => (
+                  <li class:list={{ "seo-benefit-compatible": benefit.compatibleOnly }}>
+                    <span class="seo-benefit-icon" aria-hidden="true">{benefit.icon}</span>
+                    <span>
+                      <strong data-tm-dispatch-title={benefit.dispatch ? "" : undefined}>{benefit.title}</strong>
+                      <small data-tm-dispatch-detail={benefit.dispatch ? "" : undefined}>{benefit.detail}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
             </div>
           </section>
         )}

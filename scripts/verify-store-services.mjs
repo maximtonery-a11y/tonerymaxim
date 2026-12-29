@@ -103,11 +103,23 @@ export async function verifyStoreServices(request, origin, responsive) {
         assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1, selector + ' outside viewport ' + width);
       };
       await page.goto(origin + modelPath, { waitUntil: 'domcontentloaded' });
+      // Keep the summary visibly before offers on every model; the complete
+      // evidence is server-rendered, and must be reachable by a real click.
+      const disclosure = page.locator('.seo-model-service-disclosure');
+      await visible('.seo-model-service-disclosure summary', '24 hodín');
+      assert.equal(await disclosure.evaluate(el=>el.open), false);
+      const collapsedBox = await disclosure.boundingBox();
+      const collapsedOffers = await page.locator('#produkty').boundingBox();
+      assert.ok(collapsedBox && collapsedOffers && collapsedBox.y + collapsedBox.height <= collapsedOffers.y + 1, 'visible compact support must precede offers ' + width);
+      await disclosure.locator('summary').click();
+      assert.equal(await disclosure.evaluate(el=>el.open), true);
       await visible('[data-model-service-evidence]', '24 hodín');
       const serviceBox = await page.locator('[data-model-service-evidence]').boundingBox();
       const offersBox = await page.locator('#produkty').boundingBox();
       assert.ok(serviceBox && offersBox && serviceBox.y + serviceBox.height <= offersBox.y + 1, 'model service evidence must visually precede offers ' + width);
       assert.equal(await page.locator('[data-model-service-evidence] a[href="/reklamacia-online"]').count(), 1);
+      await disclosure.locator('summary').click();
+      assert.equal(await disclosure.evaluate(el=>el.open), false);
       await page.goto(origin + '/?shop=1', { waitUntil: 'domcontentloaded' });
       await visible(mobile ? '.service-card' : '.benefit-row', 'AlzaBox');
       if (await page.locator('#tm-cookie-reject').isVisible()) await page.locator('#tm-cookie-reject').click();

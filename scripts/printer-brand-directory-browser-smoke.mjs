@@ -34,6 +34,16 @@ products.push(
   {...brother, id:1002, sku:'FIXTURE-TN2421-R', slug:'fixture-tn2421-r',
     name:'Brother TN-2421 čierny renovovaný toner Patent Free', price:32.60, product_type_key:'renovated', cartridge_brand:'Abix'}
 );
+// Priority-guide printer, matching the actual problematic Canon model, has
+// all three types plus separately sold hardware (never counted as a supply).
+const canonModel={...brother,id:1100,sku:'FIXTURE-CRG067-O',slug:'fixture-crg067-o',
+  name:'Canon CRG-067BK čierny originálny toner',price:80.54,product_brand:'Canon',
+  cartridge_brand:'Canon',compatible_printers:['Canon i-SENSYS MF655CDW'],
+  oem_codes:'CRG-067',mpn:'CRG-067',capacity:'1350 strán',page_yield:'1350'};
+products.push(canonModel,
+  {...canonModel,id:1101,sku:'FIXTURE-CRG067-C',slug:'fixture-crg067-c',name:'Canon CRG-067BK čierny kompatibilný toner',price:19.90,product_type_key:'compatible',cartridge_brand:'toneryMAXIM'},
+  {...canonModel,id:1102,sku:'FIXTURE-CRG067-R',slug:'fixture-crg067-r',name:'Canon CRG-067BK čierny renovovaný toner Patent Free',price:32.90,product_type_key:'renovated',cartridge_brand:'Abix'},
+  {...canonModel,id:1103,sku:'FIXTURE-CANON-MF655CDW',slug:'fixture-canon-mf655cdw',name:'Canon i-SENSYS MF655CDW farebná laserová tlačiareň',price:299,product_type_key:'product',oem_codes:'',mpn:'MF655CDW'});
 const expected = brands.map(brand => brand === 'Develop' ? 'DEVELOP' : brand).sort();
 const dir = await mkdtemp(join(tmpdir(), 'tm-brand-browser-'));
 await writeFile(join(dir,'products.json'), JSON.stringify({ ok:true, version:4, generated_at:new Date().toISOString(), total:products.length, products }));
@@ -201,8 +211,76 @@ try {
     await page.locator('.catalog-list .tm-product-row--compatible .tm-row-buy button').click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-TN2421-C' && Number(p.price)===12.39 && Number(p.qty)===1));
     await page.evaluate(()=>{localStorage.removeItem('tm_cart_v1');});
-    assert.equal((await page.goto(modelUrl+'?typ=original',{waitUntil:'domcontentloaded'})).status(),200);
-    await checkGroups(['original']);
+    // Real navigation (not just synthetic clicks) must preserve the shared
+    // top geometry, complete filter labels, product count and SEO reference.
+    const checkModelTransitions=async (url, {guide=false, device=false}={})=>{
+      assert.equal((await page.goto(url,{waitUntil:'domcontentloaded'})).status(),200);
+      const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
+      let baseline;
+      for(const type of ['all','compatible','original','renovated','all']){
+        const filter=page.locator(`[data-seo-type-filter="${type}"]`);
+        assert.equal(await filter.isVisible(),true);
+        if(await filter.getAttribute('aria-current')!=='true'){
+          await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),filter.click()]);
+        }
+        await page.locator('.seo-model-type-tabs').waitFor({state:'visible'});
+        await page.evaluate(()=>document.fonts.ready);
+        await checkGroups(type==='all'?expectedTypes:[type]);
+        assert.equal(await page.locator('[data-seo-type-filter][aria-current="true"]').count(),1);
+        assert.equal(await page.locator(`[data-seo-type-filter="${type}"]`).getAttribute('aria-current'),'true');
+        assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),canonical);
+        assert.equal(new URL(page.url()).hash,'');
+        assert.match(await page.locator('.seo-section-heading h2').innerText(),type==='all'?/^3 produkty v ponuke$/:/^1 produkt v ponuke$/);
+        const tabs=page.locator('.seo-model-type-tabs a');
+        assert.equal(await tabs.count(),4);
+        for(const tab of await tabs.all()){
+          assert.equal(await tab.isVisible(),true);
+          const rect=await tab.boundingBox();
+          assert.ok(rect && rect.width>=44 && rect.height>=44,`filter touch target ${viewport.width}px`);
+          assert.ok(await tab.evaluate(a=>a.scrollWidth <= a.clientWidth+1 && a.scrollHeight <= a.clientHeight+1),await tab.innerText());
+        }
+        const summary=page.locator('.seo-model-service-disclosure');
+        assert.equal(await summary.locator('summary').isVisible(),true);
+        assert.equal(await summary.evaluate(el=>el.open),false);
+        if(type==='compatible'){
+          assert.equal(await summary.locator('[data-model-service-evidence]').count(),1);
+          await summary.locator('summary').click();
+          assert.equal(await summary.locator('[data-model-service-evidence]').isVisible(),true);
+          assert.match(await summary.locator('[data-model-service-evidence]').innerText(),/ToneryMAXIM: Pomoc/);
+          await summary.locator('summary').click();
+        }else if(type!=='all'){
+          assert.equal(await summary.locator('[data-model-service-evidence]').count(),0,'no compatible-only claim on other types');
+        }
+        const geometry=await page.evaluate(()=>{
+          const top=sel=>Math.round(document.querySelector(sel).getBoundingClientRect().top + scrollY);
+          const h=sel=>Math.round(document.querySelector(sel).getBoundingClientRect().height);
+          return {
+            heading:top('.seo-catalog-hero h1'), tabs:top('.seo-model-type-tabs'),
+            tabHeight:h('.seo-model-type-tabs'), facts:top('.seo-model-facts'),
+            summary:top('.seo-model-service-disclosure summary'), count:top('.seo-section-heading'),
+            benefits:top('.seo-catalog-products .catalog-perks'),
+            firstGroup:top('.seo-catalog-list > .tm-mobile-product-group')
+          };
+        });
+        if(!baseline)baseline=geometry;
+        for(const field of Object.keys(baseline)){
+          assert.ok(Math.abs(geometry[field]-baseline[field])<=2,`${viewport.width}px ${type} ${field}: ${JSON.stringify({baseline,geometry})}`);
+        }
+        const listBottom=await page.locator('.seo-catalog-list').evaluate(el=>el.getBoundingClientRect().bottom+scrollY);
+        const reference=page.locator('#informacie-o-naplniach');
+        assert.equal(await reference.isVisible(),true);
+        assert.ok(await reference.evaluate(el=>el.getBoundingClientRect().top+scrollY)>=listBottom-1);
+        if(guide)assert.equal(await reference.locator('[data-purchase-guide]').isVisible(),true);
+        if(device){
+          const devicePanel=page.locator('.printer-devices');
+          assert.equal(await devicePanel.isVisible(),true);
+          assert.ok(await devicePanel.evaluate(el=>el.getBoundingClientRect().top+scrollY)>=listBottom-1);
+        }
+      }
+      console.log(`Stable model filters ${viewport.width}px ${url}: all/compatible/original/renovated/all, first group y=${baseline.firstGroup}, accessible unclipped tabs and retained reference content`);
+    };
+    await checkModelTransitions(modelUrl);
+    await checkModelTransitions(origin+'/tlaciarne/canon/canon-i-sensys-mf655cdw',{guide:true,device:true});
     // The fixture has one printer for TN-2421, so pin the brand to exercise /produkty
     // instead of the existing exact-printer redirect.
     const searchUrl=origin+'/produkty?s=TN-2421&brand=Brother';
