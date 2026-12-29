@@ -146,13 +146,17 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       const data = await getCartBenefits(readCart(), { enteredCode, force });
       if (revision !== couponRevision) return;
       applyCheckoutBenefits(data);
-      if (enteredCode !== undefined) setCouponBoxesExpanded(Boolean(tmCoupon && !tmCoupon.ok));
+      if (enteredCode !== undefined) {
+        trackCheckout('coupon_result',{state:tmCoupon?.ok?'accepted':'rejected'});
+        setCouponBoxesExpanded(Boolean(tmCoupon && !tmCoupon.ok));
+      }
     } catch {
       if (revision !== couponRevision) return;
       tmBenefitsReady = false;
       const note = document.querySelector("[data-checkout-benefits-status]");
       if (note) { note.hidden = false; note.textContent = "Osobné zľavy sa nepodarilo overiť. Skúste to o chvíľu znova."; }
       if (enteredCode) {
+        trackCheckout('coupon_result',{state:'unavailable'});
         tmCoupon = { ok: false, code: enteredCode, reason: "Kupón sa nepodarilo overiť." };
         setCouponBoxesExpanded(true);
       }
@@ -1856,6 +1860,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
           throw new Error(data.error || "Nepodarilo sa vytvoriť GoPay platbu.");
         }
 
+        trackCheckout('order_created',{label:orderPreview.payment});
         localStorage.removeItem("tm_coupon_v1");
         localStorage.removeItem("tm_loyalty_apply");
         status.textContent = "Presmerujem vás na GoPay...";
@@ -1877,6 +1882,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         throw new Error(data.error || "Nepodarilo sa uložiť objednávku.");
       }
 
+      trackCheckout("order_created",{label:orderPreview.payment});
       localStorage.removeItem(exitStateKey);
       localStorage.setItem("tm_cart_v1", "[]");
       for (const alias of ["tonerymaxim_cart", "cart", "tm_cart"]) localStorage.removeItem(alias);
@@ -1958,6 +1964,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     section.querySelector("[data-checkout-next]")?.click();
   });
 
+  let lastTrackedProgress = -1;
   function updateMobileCheckoutGuide(stepName) {
     const guide = document.querySelector("[data-checkout-mobile-guide]");
     if (!guide) return;
@@ -1973,6 +1980,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const progress = guide.querySelector("[data-checkout-mobile-progress]");
     const progressTrack = guide.querySelector("[data-checkout-mobile-progress-track]");
     const completedSteps = getCompletedCheckoutSteps();
+    if (completedSteps !== lastTrackedProgress) {
+      try { if (window.tmTrackAnalytics?.('checkout_progress',{ meta:{step:['none','contact','delivery','billing'][completedSteps]} })) lastTrackedProgress = completedSteps; } catch {}
+    }
     if (label) label.textContent = stepName === "summary" ? "Posledná kontrola" : `Krok ${current.index} z 3`;
     if (title) title.textContent = current.title;
     if (progress) progress.style.width = `${(completedSteps / 3) * 100}%`;

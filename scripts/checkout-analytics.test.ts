@@ -13,7 +13,7 @@ function browser(allowed: boolean, pathname='/pokladna') {
   const sent:any[] = [];
   const window:any = {addEventListener(){}};
   const document = { visibilityState:'visible', readyState:'complete', title:'private', referrer:'', addEventListener(){}, documentElement:{scrollHeight:1000} };
-  vm.runInNewContext(client,{window,document,localStorage:storage,sessionStorage:storage,location:{pathname,search:'',origin:'https://example.test'},navigator:{language:'sk'},innerWidth:1000,innerHeight:800,crypto:{randomUUID}, URL, URLSearchParams, setInterval(){}, fetch(_url:string,opts:any){sent.push(JSON.parse(opts.body));return Promise.resolve({ok:true})}});
+  vm.runInNewContext(client,{window,document,localStorage:storage,sessionStorage:storage,location:{pathname,search:'',origin:'https://example.test'},navigator:{language:'sk'},innerWidth:1000,innerHeight:800,crypto:{randomUUID}, URL, URLSearchParams, setInterval(){}, setTimeout(){}, fetch(_url:string,opts:any){sent.push(JSON.parse(opts.body));return Promise.resolve({ok:true})}});
   return {window,sent};
 }
 test('consent denied: no request or purchase dedup signal',()=>{
@@ -68,7 +68,7 @@ test('server: encrypted persistence, owner separation, consent, diagnostics and 
     assert.ok(!disk.includes('test-session'));
   } finally { if(prev===undefined)delete process.env.TM_PERSISTENT_DATA_DIR;else process.env.TM_PERSISTENT_DATA_DIR=prev;await rm(dir,{recursive:true,force:true}); }
 });
-test('integration: deferred script, hooks and dashboard are present',async()=>{
+test('integration: deferred script, hooks and payment states are present',async()=>{
   const read=(name:string)=>readFile(new URL('../'+name,import.meta.url),'utf8');
   assert.match(await read('src/components/Header.astro'),/includeAnalytics && <script is:inline defer src="\/tm-analytics.js"/);
   const panel=await read('src/scripts/cart-exit-panel.js');
@@ -77,5 +77,6 @@ test('integration: deferred script, hooks and dashboard are present',async()=>{
   const checkout=await read('src/scripts/checkout.js');
   assert.match(checkout,/trackCheckout\("order_submit"\);\s*const response = await fetch/);
   assert.match(checkout,/trackCheckout\("checkout_submit_error"/);
-  assert.match(await read('src/pages/admin/analytics.astro'),/Zľava zobrazená/);
+  assert.match(await read('src/pages/platba-dokoncena.astro'),/trackPaymentState/);
+  assert.match(await read('src/scripts/smart-search.js'),/trackSearch\("search_submit"\)/);
 });

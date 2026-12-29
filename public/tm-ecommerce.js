@@ -45,7 +45,7 @@
     if (typeof window.tmTrackAnalytics !== 'function') return;
     var list = Array.isArray(params && params.items) ? params.items : [];
     var first = list[0] || {};
-    var map = { add_to_cart: 'add_to_cart', remove_from_cart: 'remove_from_cart', begin_checkout: 'checkout_start', purchase: 'order_complete' };
+    var map = { view_item: 'product_view', add_to_cart: 'add_to_cart', remove_from_cart: 'remove_from_cart', begin_checkout: 'checkout_start', purchase: 'order_complete' };
     var type = map[name];
     if (!type) return;
     return window.tmTrackAnalytics(type, {
@@ -55,6 +55,7 @@
     });
   }
 
+  var ownProductViewed = false;
   function viewItem() {
     if (!/^\/produkt\//.test(location.pathname)) return false;
     var node = document.getElementById('tm-product-initial-data');
@@ -63,6 +64,8 @@
     try { raw = JSON.parse(node.textContent || 'null'); } catch (_) { return false; }
     var product = item(raw, 1);
     if (!product.item_id) return false;
+
+    if (!ownProductViewed) ownProductViewed = !!emitOwn('view_item', {value:Math.round(product.price * 100) / 100, items:[product]});
 
     // One view_item per product page in this tab. The load fallback below only
     // retries pages where the first DOM-ready attempt could not read product data.
@@ -117,6 +120,7 @@
   }
 
   window.addEventListener('tm:cookies', function () {
+    viewItem();
     if (window.tmGoogleAnalyticsConsent !== true) return;
     pendingPurchases.forEach(sendPurchase);
     pendingPurchases.clear();
