@@ -1,6 +1,12 @@
 const SHIPPING_TIME_ZONE = "Europe/Bratislava";
 const SHIPPING_CUTOFF_MINUTES = 15 * 60;
-export const DISPATCH_RULE_VERSION = "2026-12-16-v3";
+const YEAR_END_DISPATCH_LABEL = "4. 1. 2027";
+export const DISPATCH_RULE_VERSION = "2026-12-29-v4";
+
+// One-off shop cutoff on 30 December; normal hours automatically resume afterwards.
+function shippingCutoffMinutes(localDay) {
+  return localDay === "2026-12-30" ? 12 * 60 : SHIPPING_CUTOFF_MINUTES;
+}
 
 function easterSunday(year) {
   const a = year % 19;
@@ -93,11 +99,12 @@ export function isSlovakNonWorkingHoliday(date = new Date()) {
 function canPrepareToday(date) {
   const parts = bratislavaParts(date);
   const isWeekend = parts.weekday === 0 || parts.weekday === 6;
-  const isHoliday = slovakNonWorkingHolidayKeys(parts.year).has(isoDate(parts.year, parts.month, parts.day));
+  const localDay = isoDate(parts.year, parts.month, parts.day);
+  const isHoliday = slovakNonWorkingHolidayKeys(parts.year).has(localDay);
   const minutes = parts.hour * 60 + parts.minute;
 
-  // Do 15:00 vrátane expedujeme dnes. Od 15:01 už najbližší pracovný deň.
-  return !isWeekend && !isHoliday && minutes <= SHIPPING_CUTOFF_MINUTES;
+  // Do uzávierky vrátane expedujeme dnes. Od nasledujúcej minúty najbližší pracovný deň.
+  return !isWeekend && !isHoliday && minutes <= shippingCutoffMinutes(localDay);
 }
 
 export function getDispatchMessage(date = new Date()) {
@@ -110,11 +117,11 @@ export function getDispatchParts(date = new Date()) {
   if (schedule.title.includes("dnes")) {
     return {
       title: "Expedujeme dnes",
-      detail: "pri objednávke do 15:00",
+      detail: schedule.detail,
     };
   }
 
-  if (schedule.readyDate !== schedule.dispatchDate) return { title: schedule.title, detail: schedule.detail };
+  if (schedule.readyDate !== schedule.dispatchDate || schedule.dispatchLabel === YEAR_END_DISPATCH_LABEL) return { title: schedule.title, detail: schedule.detail };
   return {
     title: "Expedujeme",
     detail: "najbližší pracovný deň",
@@ -156,11 +163,13 @@ export function shippingWindow(date = new Date()) {
   const readyDate = key();
   if (unavailable()) advance();
   const dispatchDate = key();
-  const dispatchLabel = short();
+  // Special year-end label expires at midnight on 1 January (Bratislava time).
+  const dispatchLabel = localDay >= "2026-12-30" && localDay < "2027-01-01" && dispatchDate === "2027-01-04"
+    ? YEAR_END_DISPATCH_LABEL : short();
   const today = dispatchDate === localDay;
   const weekday = ["v nedeľu", "v pondelok", "v utorok", "v stredu", "vo štvrtok", "v piatok", "v sobotu"][ship.getUTCDay()];
   const title = "Odošleme " + (today ? "dnes" : weekday);
-  const detail = today ? "pri objednávke do 15:00" : dispatchLabel;
+  const detail = today ? `pri objednávke do ${shippingCutoffMinutes(localDay) / 60}:00` : dispatchLabel;
   advance();
   const from = short();
   const arrivalFrom = key();
