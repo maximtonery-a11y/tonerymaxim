@@ -836,6 +836,7 @@ function formatMoney(value) {
 
   function removeFromCart(sku, rewardItem = false) {
     saveCart(readCart().filter((item) => item.sku !== sku || isPaperRewardCartItem(item) !== Boolean(rewardItem)));
+    try { window.tmTrackAnalytics?.("remove_from_cart"); } catch {}
   }
 
   function clearCart() {

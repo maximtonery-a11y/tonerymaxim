@@ -104,7 +104,7 @@ const keyJson = JSON.stringify(suppliedKey).replace(/</g, '\\u003c');
           <section class="panel">
             <div class="filters">
               <div><h2 id="visitsTitle">Návštevy</h2><div id="generated" class="meta"></div></div>
-              <label class="switch"><input type="checkbox" id="includeOwner" checked /> Zobraziť moje návštevy</label>
+              <label class="switch"><input type="checkbox" id="includeOwner" /> Zobraziť moje / testovacie návštevy</label>
             </div>
             <div id="error"></div>
             <div id="visits" class="visits"><div class="empty-state">Načítavam…</div></div>
@@ -210,6 +210,10 @@ const keyJson = JSON.stringify(suppliedKey).replace(/</g, '\\u003c');
         ${v.products.length?`<p><b>Produkty:</b> ${v.products.map(esc).join(', ')}</p>`:''}
         <p><b>Košík:</b> pridané ${v.cartAdds||0}, odstránené ${v.cartRemoves||0} · <b>Pokladňa:</b> ${v.checkoutStarted?'začatá':'nie'} · <b>Doprava:</b> ${esc(v.shipping||'nezistená')} · <b>Platba:</b> ${esc(v.payment||'nezistená')}</p>
         ${v.orderCompleted?`<p><b>Objednávka:</b> ${esc(v.orderNumber||'dokončená')} ${v.orderValue?`· ${Number(v.orderValue).toFixed(2)} €`:''}</p>`:''}
+        <h3>Priebeh nákupu</h3>
+        ${v.owner?'<p><b>MOJA / TESTOVACIA NÁVŠTEVA</b></p>':''}
+        ${!v.orderCompleted&&(v.checkoutStarted||v.pages.some(p=>p.path==='/kosik'||p.path==='/pokladna'))?'<p>Nákup zatiaľ bez potvrdenej objednávky. Posledná udalosť ukazuje pozorovaný krok, nie nevyhnutne dôvod odchodu.</p>':''}
+        <div class="timeline">${(v.events||[]).filter(e=>['cart_view','add_to_cart','remove_from_cart','checkout_start','checkout_step','checkout_validation_error','checkout_submit_error','shipping_select','payment_select','pickup_selected','cart_exit_v1_offer','cart_exit_v1_control','cart_exit_v1_accept','cart_exit_v1_dismiss','order_submit','order_complete','payment_failed'].includes(e.type)).map(e=>{const labels={cart_view:'Košík',add_to_cart:'Pridanie do košíka',remove_from_cart:'Odstránenie z košíka',checkout_start:'Začiatok pokladne',checkout_step:'Krok pokladne',checkout_validation_error:'Neplatné/chýbajúce údaje',checkout_submit_error:'Chyba odoslania',shipping_select:'Doprava',payment_select:'Platba',pickup_selected:'Výdajné miesto vybrané',cart_exit_v1_offer:'Zľava zobrazená',cart_exit_v1_control:'Kontrolná skupina – bez zľavy',cart_exit_v1_accept:'Zľava prijatá',cart_exit_v1_dismiss:'Zľava zatvorená',order_submit:'Odoslanie objednávky',order_complete:'Objednávka potvrdená',payment_failed:'Neúspešná platba'};return '<p>'+esc(new Date(e.ts).toLocaleTimeString('sk-SK',{timeZone:'Europe/Bratislava'}))+' · <b>'+esc(labels[e.type])+'</b> '+esc([e.meta?.step,e.meta?.action,e.meta?.reason,e.meta?.label,e.meta?.state].filter(Boolean).join(' · '))+'</p>'}).join('')||'<p>Zatiaľ bez zaznamenaných nákupných udalostí.</p>'}</div>
         <h3>Prezerané stránky</h3><div class="timeline">${timeline || '<p>Bez stránok.</p>'}</div>`;
         $('visitDialog').showModal();
       }

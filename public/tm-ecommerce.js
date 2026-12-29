@@ -48,7 +48,7 @@
     var map = { add_to_cart: 'add_to_cart', remove_from_cart: 'remove_from_cart', begin_checkout: 'checkout_start', purchase: 'order_complete' };
     var type = map[name];
     if (!type) return;
-    window.tmTrackAnalytics(type, {
+    return window.tmTrackAnalytics(type, {
       value: Number(params && params.value || 0),
       product: String(first.item_id || first.item_name || '').slice(0, 300),
       meta: { order_number: String(params && params.transaction_id || '').slice(0, 80), item_id: String(first.item_id || '').slice(0, 100), item_ids: list.slice(0,50).map(function(x){return String(x.item_id||'').slice(0,100)+':' + Math.max(1,Number(x.quantity||1))}).filter(Boolean).join('|').slice(0,500), item_count: String(list.length) }
@@ -136,8 +136,7 @@
     };
     var ownKey = 'tm_own_purchase_' + transactionId;
     try {
-      if (!localStorage.getItem(ownKey) && !localStorage.getItem('tm_ga4_purchase_' + transactionId)) {
-        emitOwn('purchase', purchase);
+      if (!localStorage.getItem(ownKey) && emitOwn('purchase', purchase)) {
         localStorage.setItem(ownKey, '1');
       }
     } catch (_) {}
