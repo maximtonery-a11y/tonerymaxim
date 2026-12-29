@@ -20,6 +20,43 @@ FILES={
  'microsoft':('microsoft-test.csv',None,'id'),
  'dsa':('dsa-test.csv',None,'Page URL'),
 }
+def serialized_warnings(channel,node):
+    """Report real serialized schema defects independently for each channel.
+    A warning never changes candidate selection or the release gate."""
+    if channel=='heureka':
+        fields=('ITEM_ID','PRODUCTNAME','DESCRIPTION','URL','IMGURL','PRICE_VAT','CATEGORYTEXT','DELIVERY_DATE')
+        values={k:p.f(node,k) for k in fields}
+    elif channel in ('google','ai'):
+        fields=('id','title','description','link','image_link','price','availability','condition','brand')
+        values={k:p.f(node,p.G+k) for k in fields}
+        if channel=='google':
+            for key in ('title','description'):
+                values[key]=values[key] or p.f(node,p.G+'structured_'+key+'/'+p.G+'content')
+        else:
+            values['brand']=values['brand'] or p.f(node,p.T+'brand')
+    elif channel in ('gpt_direct','gpt_full'):
+        fields=('item_id','title','description','url','brand','seller_name','image_url','availability','price','target_countries')
+        values={k:node.get(k,'') for k in fields}
+    elif channel in ('meta','microsoft'):
+        fields=('id','title','description','link','image_link','availability','condition','price','brand')
+        values={k:node.get(k,'') for k in fields}
+    else:
+        fields=('Page URL','Custom label')
+        values={k:node.get(k,'') for k in fields}
+    warnings=['serialized_'+k.lower().replace(' ','_')+'_missing' for k,v in values.items() if not str(v or '').strip()]
+    if channel in ('gpt_direct','gpt_full') and values['target_countries']:
+        try:
+            countries=json.loads(values['target_countries'])
+            if not isinstance(countries,list) or not countries or not all(isinstance(c,str) and re.fullmatch(r'[A-Z]{2}',c) for c in countries):raise ValueError()
+        except (ValueError,TypeError):warnings.append('serialized_invalid_target_countries')
+    if channel in ('meta','microsoft') and values['availability'] and values['availability'] not in ('in stock','out of stock','preorder','available for order','discontinued'):
+        warnings.append('serialized_invalid_availability')
+    if channel=='gpt_direct' and values['availability'] and values['availability'] not in ('in_stock','out_of_stock','pre_order','backorder'):
+        warnings.append('serialized_invalid_availability')
+    if channel=='heureka' and values['CATEGORYTEXT'] and not values['CATEGORYTEXT'].startswith('Heureka.sk | '):
+        warnings.append('serialized_heureka_category_root_missing')
+    return warnings
+
 def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
     """Return one decision per product/channel; no cross-channel UPI dependency."""
     s=r['source_control'];q=r['google'] or {};h=r['heureka'] or {}
@@ -67,7 +104,7 @@ def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
         if h and not h.get('category'):hard.append('heureka_category_missing')
         if r['type']=='renovated' and r['material']!='toner':hard.append('heureka_renovation_not_permitted_category')
         if h.get('item_type')=='bazar':hard.append('heureka_bazar_not_catalogued')
-        if r['material'] in ('component','drum'):qa.append('exact_heureka_component_category_review')
+        if p.heureka_category_review(r):warnings.append('heureka_exact_category_mapping_needs_platform_confirmation')
         if not r['gtin']:warnings.append('ean_not_available_pairing_may_be_harder')
         if not s.get('manufacturer'):warnings.append('actual_manufacturer_unknown_filter_missing')
         if h and r['availability']=='in_stock' and h['delivery_date']!='0':hard.append('heureka_stock_delivery_mismatch')
@@ -134,6 +171,7 @@ def build_preflight(rows,grows,groups,conflicts,out,stats):
             status,hard,qa,warnings,scope=evaluate(r,ch,i in actual,ch=='google' and i in aliases,ch=='google' and i in conflicts,ch=='google' and i in merged)
             counts[status]+=1
             if i in actual:
+                warnings=sorted(set(warnings)|set(serialized_warnings(ch,indexed[actual[i]])))
                 active_hard.update(hard);active_qa.update(qa);active_warnings.update(warnings)
                 if status in ('technical_pass','evidence_review'):technicalids.add(actual[i])
                 if status=='technical_pass':passids.add(actual[i])
