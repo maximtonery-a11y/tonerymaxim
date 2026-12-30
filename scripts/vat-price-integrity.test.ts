@@ -103,7 +103,7 @@ test('new checkout keeps the agreed COD gross and sums VAT from the new gross-pr
 });
 
 test('paid paper checks the discounted shipping threshold even with a cart-exit assignment', () => {
-  const product = { sku: '15025', price: 22.14, qty: 1, product_type_key: 'compatible' };
+  const product = { sku: '15025', price: 23, qty: 1, product_type_key: 'compatible' };
   const stationery = { sku: '9999999999999', price: 6.88 };
   const buttons = [{ hidden: true }, { hidden: true }];
   const scope = {
@@ -118,15 +118,15 @@ test('paid paper checks the discounted shipping threshold even with a cart-exit 
     render(cart, ready, { missingForFreeShipping, exitDiscount });
   for (const arm of ['control', 'offer']) {
     scope.exitAssignment.arm = arm;
-    show([product], true, 6.86);
+    show([product], true, 6);
     assert.ok(buttons.every(button => !button.hidden), 'unclaimed assignment must not suppress paid paper');
     show([product], true, 9.07, 2.21);
     assert.ok(buttons.every(button => button.hidden), 'never drop an accepted discount for free shipping');
-    show([product], false, 6.86);
+    show([product], false, 6);
     assert.ok(buttons.every(button => button.hidden));
-    show([{ ...product, price: 22.12 }], true, 6.88);
+    show([{ ...product, price: 23.01 }], true, 5.99);
     assert.ok(buttons.every(button => !button.hidden));
-    show([{ ...product, price: 22.11 }], true, 6.89);
+    show([{ ...product, price: 22.99 }], true, 6.01);
     assert.ok(buttons.every(button => button.hidden));
     scope.tmCoupon = { ok: true, percent: 7, scope: 'compatible' };
     show([product], true, 8.41);
