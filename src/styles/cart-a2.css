@@ -192,6 +192,7 @@
    Keep the product information across the price/quantity rows. */
 @media(min-width:768px) {
   .cart-page.cart-a2 .cart-layout .cart-item {
+    grid-template-areas:none;
     grid-template-columns:92px minmax(0,1fr) minmax(126px,160px);
     grid-template-rows:auto auto;
     gap:8px 14px;
