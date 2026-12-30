@@ -145,11 +145,17 @@ async function selectCheckoutDeliveryAndPayment(page, shipping, payment) {
   if (mobile) {
     const advance = page.locator('[data-checkout-next="billing"]');
     if (pickup) {
-      await advance.click();
-      await page.locator('[data-dpd-modal]').waitFor({state:'visible'});
-      assert.equal(await page.locator('[data-mobile-submit-order]').isVisible(), false, 'missing pickup blocks payment/review');
-      await page.evaluate(() => window.postMessage({dpdWidget: {id:'SKFIXTURE',name:'Testovacie výdajné miesto',street:'Test 1',zip:'97401',city:'Test',country:'SK'}}, '*'));
-      await page.locator('[data-dpd-modal]').waitFor({state:'hidden'});
+      const savedPoint = await page.locator('#DPDPickupPointResult').inputValue();
+      if (!savedPoint) {
+        await advance.click();
+        await page.locator('[data-dpd-modal]').waitFor({state:'visible'});
+        assert.equal(await page.locator('[data-mobile-submit-order]').isVisible(), false, 'missing pickup blocks payment/review');
+        await page.evaluate(() => window.postMessage({dpdWidget: {id:'SKFIXTURE',name:'Testovacie výdajné miesto',street:'Test 1',zip:'97401',city:'Test',country:'SK'}}, '*'));
+        await page.locator('[data-dpd-modal]').waitFor({state:'hidden'});
+      } else {
+        assert.match(savedPoint, /SKFIXTURE/, 'The previously selected pickup is preserved');
+        assert.match(await page.locator('[data-open-pickup-widget]').textContent(), /Zmeniť miesto/);
+      }
       assert.match(await page.locator('[data-pickup-summary]').textContent(), /Testovacie výdajné miesto/);
     }
     await advance.click();
