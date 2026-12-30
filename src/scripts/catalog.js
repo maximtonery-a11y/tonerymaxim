@@ -123,7 +123,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   const CART_KEY = "tm_cart_v1";
 
-  const CATALOG_CACHE_VERSION = "tm_catalog_v8";
+  const CATALOG_CACHE_VERSION = "tm_catalog_v9_variant_c";
   const CATALOG_CACHE_TTL = 10 * 60 * 1000;
 
   let currentPage = 1;
@@ -731,6 +731,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     status.textContent = "";
 
     let previousMobileGroup = "";
+    let previousSubgroup = "";
 
     products.forEach((product, index) => {
       if (!Number.isFinite(Number(product.price)) || Number(product.price) < 0.01) return;
@@ -747,6 +748,14 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         list.appendChild(heading);
       }
 
+      const variant = product.catalog_variant;
+      if (!sort && variant?.groupKey && previousSubgroup !== variant.groupKey) {
+        const heading = document.createElement("h3");
+        heading.className = `tm-variant-c-subgroup tm-mobile-product-group--${mobileGroupKey}`;
+        heading.innerHTML = `<span>${esc(variant.groupTitle)}</span><small>${esc(variant.count)} ${variant.count === 1 ? "variant" : variant.count < 5 ? "varianty" : "variantov"}</small>`;
+        list.appendChild(heading);
+      }
+      previousSubgroup = variant?.groupKey || "";
       const printers = getPrinters(product);
       const rating = productRating(product);
       const dispatch = dispatchInfo(product);
@@ -754,7 +763,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       const row = document.createElement("article");
       const tip = product.purchase_hint;
       const notice = drumNotice(product);
-      row.className = `tm-product-row tm-product-row--${type.key}`;
+      row.className = `tm-product-row tm-product-row--${type.key} tm-variant-c-layout${variant?.badge ? " tm-variant-c-recommended" : ""}`;
 
       row.innerHTML = `
         <div class="tm-row-accent" aria-hidden="true"></div>
@@ -766,6 +775,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           <div class="tm-row-type-copy">
             <span class="tm-type-badge">${esc(type.label)}</span>
             ${chip ? `<span class="tm-chip-variant tm-chip-variant--${esc(chip.key)}" title="${esc(chip.note)}">${esc(chip.label)}</span>` : ""}
+            ${variant?.badge ? `<span class="tm-variant-c-badge">★ ${esc(variant.badge)}</span>` : ""}
             <p>${type.note}</p>
           </div>
         </div>
@@ -783,6 +793,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
             ${notice ? `<small class="part-note">${esc(notice)}</small>` : ""}
             ${tip ? `<a class="offer-link" ${tip.stockAlternative ? "data-alternative" : ""} href="/produkt/${esc(encodeURIComponent(tip.slug))}"><b>${esc(tip.title)} →</b> ${esc(tip.text)}</a>` : ""}
           </h2>
+          ${variant?.badge ? `<div class="tm-variant-c-reason"><b>${esc(variant.title)}</b><span>${esc(variant.text)}</span>${variant.verifyModel ? '<span class="tm-variant-c-check">Overte svoj model a údaj o čipe.</span>' : ""}</div>` : ""}
           ${rating ? `<a class="item-stars" href="${esc(cartProductUrl(product))}#recenzie">★ ${esc(rating.label)}</a>` : ""}
           <p class="tm-row-printers">${esc(compatibilityPreview(product))}</p>
           <div class="tm-row-info-line">
@@ -804,7 +815,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           <span class="tm-stock-dot ${stockClass(product)}">${esc(stockText(product))}</span>
           <strong>${money(product.price)}${Number(product.price)>=29 ? '<small class="row-free">Doprava zdarma</small>' : ""}</strong>
           <small>s DPH</small>
-          ${costPerPageHtml(product)}
+          ${variant?.unitPrice ? `<small class="tm-cost-per-page">${esc(variant.unitPrice)}</small>` : costPerPageHtml(product)}
           ${lowestPriceHtml(product)}
           <button type="button" aria-label="Pridať do košíka ${esc(product.name)}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h16l-2 8H7zM5 6 4 3H2M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>Do košíka
