@@ -362,7 +362,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       renovated: ["Renovácia · ekologická voľba", toner ? "Druhý život kazety" : "Opätovné využitie materiálu", "Pri renovácii sa opätovne využíva pôvodné telo. Voľba pre zákazníkov, ktorým záleží aj na životnom prostredí."],
     }[theme.key];
     if (!copy) return hasAlternatives ? '<a class="jump-to-alternatives" href="#alternativy">Porovnať alternatívy ↓</a>' : "";
-    const fallback = '<div class="tm-variant-static"><b class="offer-reason">' + esc(copy[0]) + '</b><strong>' + esc(copy[1]) + '</strong><span>' + esc(copy[2]) + '</span></div>';
+    const fallback = '<div class="tm-variant-static"><b class="tm-static-reason">' + esc(copy[0]) + '</b><strong>' + esc(copy[1]) + '</strong><span>' + esc(copy[2]) + '</span></div>';
     return '<div class="tm-variant-wrap pc-offer">' +
       (hasAlternatives ? '<a class="jump-to-alternatives" href="#alternativy">Porovnať alternatívy ↓</a>' : "") +
       fallback + '</div>';

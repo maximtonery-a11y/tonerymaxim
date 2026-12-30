@@ -513,7 +513,7 @@
 }
 .tm-detail .tm-variant-wrap:has(>.jump-to-alternatives:not([hidden])) > .tm-variant-static,
 .tm-detail .tm-variant-wrap > .jump-to-alternatives[hidden] {display:none!important}
-.tm-detail .tm-variant-wrap .offer-reason {
+.tm-detail .tm-variant-wrap :is(.offer-reason,.tm-static-reason) {
   font-size:12px; font-weight:750; line-height:1.3;
 }
 .tm-detail .tm-variant-wrap > :is(.jump-to-alternatives,.tm-variant-static) > strong {
@@ -723,4 +723,13 @@
   .tm-detail[data-pc-detail] .product-gallery .main-image {height:clamp(100px,19vh,160px)}
   .tm-detail[data-pc-detail] .product-gallery .tm-variant-wrap > :is(.jump-to-alternatives,.tm-variant-static) {padding:6px;gap:3px;line-height:1.25}
   .tm-detail[data-pc-detail] .product-gallery .tm-variant-wrap > :is(.jump-to-alternatives,.tm-variant-static) > strong {font-size:16px}
+}
+
+/* Type identity is the headline; retain the available alternative and savings
+   information as supporting content, rather than encouraging a different type. */
+.tm-detail:is(.product-theme-original,.product-theme-renovated) .tm-variant-wrap .jump-to-alternatives > .offer-reason {
+  font-size:clamp(16px,1.3vw,20px);line-height:1.2;font-weight:800;
+}
+.tm-detail:is(.product-theme-original,.product-theme-renovated) .tm-variant-wrap .jump-to-alternatives > strong {
+  font-size:14px;line-height:1.3;
 }
