@@ -4,6 +4,7 @@ export const prerender = false;
 import { printerBadges } from "../../../lib/printer-badges";
 import { compatibleCatalogService, modelServiceSummary } from "../../../lib/catalog-service-evidence";
 import { webModelDescription, webModelTitle } from "../../../lib/web-discovery-snippet";
+import { catalogTypeCounts } from "../../../lib/catalog-choice";
 import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
 import { printerCapacityAdvice } from "../../../lib/printer-capacity-advice";
 import { parsePageYieldValue } from "../../../lib/ai-page-yield";
@@ -131,7 +132,13 @@ const typedProducts = selectedType
   ? allProducts.filter((product) => product.product_type_key === selectedType)
   : allProducts;
 const stocked = typedProducts.filter(isAvailableNow);
-const stockOnly = Astro.url.searchParams.get("skladom") === "1" && stocked.length > 0;
+const stockOnly = Astro.url.searchParams.get("skladom") === "1";
+const modelTypeCounts = catalogTypeCounts(stockOnly ? allProducts.filter(isAvailableNow) : allProducts);
+const modelFilterParams = new URLSearchParams();
+if (selectedType) modelFilterParams.set("typ", selectedType);
+if (!stockOnly) modelFilterParams.set("skladom", "1");
+const requestedSort = Astro.url.searchParams.get("sort") || "";
+if (["cheap","stock"].includes(requestedSort)) modelFilterParams.set("sort", requestedSort);
 const products = stockOnly ? stocked : typedProducts;
 const stats = catalogStats(allProducts);
 
@@ -632,6 +639,8 @@ const typeFacts = [
     { name: printerName, path: canonicalPath },
   ]}
   entityFacts={notFound ? [] : typeFacts}
+  modelTypeCounts={notFound ? undefined : modelTypeCounts}
+  modelHasOffers={allProducts.length > 0}
   relatedLinks={[]}
   faq={printerFaq}
   contentSections={lowerContentSections}
@@ -645,9 +654,9 @@ const typeFacts = [
   notFound={notFound}
   productFirst={!notFound}
   productTypeFilters={!notFound}
-  availability={stocked.length && stocked.length < typedProducts.length ? {
+  availability={allProducts.length ? {
     count: stocked.length, selected: stockOnly,
-    href: canonicalPath + (stockOnly ? (selectedType ? "?typ=" + selectedType : "") : "?skladom=1" + (selectedType ? "&typ=" + selectedType : "")) + "#produkty",
+    href: canonicalPath + (modelFilterParams.size ? "?" + modelFilterParams.toString() : ""),
   } : undefined}
   commerceBenefits={commerceBenefits}
   modelSupport={notFound ? undefined : modelServiceSummary(products, products.some(product => product.product_type_key === "compatible" && productMaterial(product) === "toner") ? "toner" : "general")}
@@ -665,3 +674,4 @@ const typeFacts = [
   .printer-devices { margin-top: 20px; padding: 18px; border-top: 1px solid #d5e4ef; display: grid; gap: 8px; }
   .printer-devices a { color:#005790; text-decoration:underline; }
 </style>
+

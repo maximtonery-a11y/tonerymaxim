@@ -1,0 +1,66 @@
+---
+import CatalogBenefits from "./CatalogBenefits.astro";
+import CatalogFilter from "./CatalogFilter.astro";
+import { productCountLabel } from "../lib/product-presentation";
+import type { CatalogTypeCounts } from "../lib/catalog-choice";
+interface Props {
+  mode: "search" | "model";
+  total: number | null;
+  counts?: CatalogTypeCounts;
+  activeType?: string;
+  stockSelected?: boolean;
+  stockHref?: string;
+  sort?: string;
+  modelPath?: string;
+  typeHref?: (type: string) => string;
+}
+const {mode,total,counts,activeType="all",stockSelected=false,stockHref,sort="",modelPath,typeHref}=Astro.props as Props;
+const model=mode==="model";
+const tabs=[{key:"all",name:"Všetky"},{key:"compatible",name:"Kompatibilné"},{key:"original",name:"Originálne"},{key:"renovated",name:"Renovované"}] as const;
+---
+<div class:list={["tm-list-controls", {"tm-list-controls--model":model}]} data-shared-catalog-controls>
+  <CatalogBenefits />
+  <div class="tm-list-control-panel choice-toolbar">
+    <div class="tm-list-types" aria-label="Typ náplne">
+      {tabs.map(({key,name})=>{
+        const selected=activeType===key;
+        const css=["tm-list-type",`tm-list-type--${key}`,{"is-active":selected}];
+        const count=counts?.[key];
+        return model ? (
+          <a class:list={css} data-seo-type-filter={key} href={typeHref?.(key)} aria-current={selected?"true":undefined}>
+            <span>{name}</span><span class="tm-list-type-count" data-type-count={key} hidden={count==null}>{count ?? ""}</span>
+          </a>
+        ) : (
+          <button type="button" class:list={css} data-filter="type" data-filter-value={key==="all"?"":key} aria-pressed={selected?"true":"false"}>
+            <span>{name}</span><span class="tm-list-type-count" data-type-count={key} hidden={count==null}>{count ?? ""}</span>
+          </button>
+        );
+      })}
+    </div>
+    <div class="tm-list-actions">
+      <strong class:list={["tm-list-count",{"mobile-count":!model}]} aria-live="polite">{total===null?"":productCountLabel(total)}</strong>
+      {model ? (
+        <a class:list={["tm-list-stock",{"is-active":stockSelected}]} href={stockHref} aria-current={stockSelected?"true":undefined}>✓ Skladom</a>
+      ) : <button type="button" data-filter="stock" data-filter-value="instock" class:list={["tm-list-stock",{"is-active":stockSelected}]} aria-pressed={stockSelected?"true":"false"}>✓ Skladom</button>}
+      {!model && <div class="tm-list-more"><CatalogFilter /></div>}
+      {model ? <form action={modelPath} method="get" class="tm-list-sort-form" data-model-sort-form>
+        {activeType!=="all" && <input type="hidden" name="typ" value={activeType} />}
+        {stockSelected && <input type="hidden" name="skladom" value="1" />}
+        <select name="sort" data-model-sort aria-label="Zoradenie produktov">
+          <option value="" selected={!sort}>Odporúčané</option>
+          <option value="cheap" selected={sort==="cheap"}>Od najlacnejších</option>
+          <option value="stock" selected={sort==="stock"}>Najprv skladom</option>
+        </select>
+        <noscript><button type="submit">Zoradiť</button></noscript>
+      </form> : <select class="tm-list-sort" data-sort aria-label="Zoradenie produktov">
+        <option value="" selected={!sort}>Odporúčané</option>
+        <option value="cheap" selected={sort==="cheap"}>Od najlacnejších</option>
+        <option value="stock" selected={sort==="stock"}>Najprv skladom</option>
+      </select>}
+    </div>
+  </div>
+</div>
+<script>
+  const form=document.querySelector<HTMLFormElement>("[data-model-sort-form]");
+  form?.addEventListener("change",()=>form.requestSubmit());
+</script>

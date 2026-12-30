@@ -2,7 +2,7 @@
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { catalogThumbnail } from "../lib/catalog-thumbnail";
 import { drumNotice, storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
-import { shippingWindow } from "../scripts/dispatch-message.js";
+import { catalogDelivery, netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability";
 
 type Product = Record<string, any>;
@@ -44,7 +44,7 @@ const pageYield = (product: Product) => {
 const costPerPage = (product: Product) => {
   const pages = pageYield(product);
   const price = Number(product.price || 0);
-  return pages > 0 && price > 0 ? `${(1000 * price / pages).toLocaleString("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € / 1 000 strán` : "";
+  return pageCostFacts(price, pages);
 };
 
 const typeData = (product: Product) => {
@@ -60,9 +60,7 @@ const stockText = (product: Product) => {
 };
 
 const stockClass = (product: Product) => storefrontStockClass(product);
-const dispatchInfo = (product: Product) => isAvailableNow(product)
-  ? shippingWindow()
-  : { title: "Odhad dodania", detail: "3–10 pracovných dní" };
+const dispatchInfo = (product: Product) => catalogDelivery(isAvailableNow(product));
 const colorHex = (value: unknown) => {
   const c = String(value || "").toLowerCase();
   if (c.includes("žlt") || c.includes("zlt") || c.includes("yellow")) return "#facc15";
@@ -122,7 +120,9 @@ const specialGroups = [
   const notice = drumNotice(product);
   const rating = productRating(product);
   const dispatch = dispatchInfo(product);
-  const pagePrice = variant?.unitPrice || costPerPage(product);
+  const pageFacts = costPerPage(product);
+  const pagePrice = variant?.unitPrice || pageFacts?.unit;
+  const net = netCatalogPrice(product.price);
   return (
     <>
       {showGroup && <h2 class={`tm-mobile-product-group tm-mobile-product-group--${type.key}`}>{groupTitle(type.key)}</h2>}
@@ -136,7 +136,7 @@ const specialGroups = [
           <div class="tm-row-type-copy">
             <span class="tm-type-badge">{type.label}</span>
             {chip && <span class={`tm-chip-variant tm-chip-variant--${chip.key}`} title={chip.note}>{chip.label}</span>}
-            {variant?.badge && <span class="tm-variant-c-badge">★ {variant.badge}</span>}
+            {variant?.badge && <span class="tm-variant-c-badge">★ ODPORÚČAME · {variant.badge}</span>}
             <p>{type.note}</p>
           </div>
         </div>
@@ -167,17 +167,18 @@ const specialGroups = [
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"></path><path d="M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path></svg>
                 <span class="tm-dispatch-copy" data-instock-dispatch={isAvailableNow(product) || undefined}>
                   <strong>{dispatch.title}</strong>
-                  <small>{dispatch.detail}</small>
+                  {dispatch.detail && <small>{dispatch.detail}</small>}
                 </span>
               </span>
+              <span class="tm-catalog-eta"><small>Predpoklad doručenia</small><b>{dispatch.estimate}</b></span>
             </div>
           </div>
         </div>
         <div class="tm-row-buy">
           <span class={`tm-stock-dot ${stockClass(product)}`}>{stockText(product)}</span>
           <strong>{money(product.price)}{Number(product.price)>=29 && <small class="row-free">Doprava zdarma</small>}</strong>
-          <small>s DPH</small>
-          {pagePrice && <small class="tm-cost-per-page">{pagePrice}</small>}
+          <small>s DPH{net !== null && <span class="tm-net-price">{money(net)} bez DPH</span>}</small>
+          {pagePrice && <small class="tm-cost-per-page">{pagePrice}{!variant?.unitPrice && pageFacts && <span class="tm-page-cents">{pageFacts.cents}</span>}</small>}
           {hasLowestPriceReference(product) && <small class="tm-lowest-price">Najnižšia cena za posledných 30 dní: <b>{money(product.lowest_price_30d)}</b></small>}
           <button type="button" data-add-to-cart
             disabled={!String(product.sku || "").trim() || !(Number(product.price) > 0)}
@@ -212,3 +213,4 @@ const specialGroups = [
     </div>
   </section>
 )}
+

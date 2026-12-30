@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { isAvailableNow, orderFulfilmentText, storefrontStockClass, storefrontStockText } from '../src/lib/product-availability.ts';
+import { catalogDelivery } from '../src/lib/catalog-row-facts.ts';
 import { refreshDispatchMessages } from '../src/scripts/dispatch-message.js';
 import { fulfilmentSentence } from '../src/pages/api/ai-tomas.ts';
 
@@ -59,12 +60,15 @@ test('pokladňa zobrazí rozdelené dodanie pri množstve nad sklad', async () =
 test('dohodnutá lehota je jednotná v detaile, katalógu, košíku a pokladni', async () => {
   const paths = [
     '../src/scripts/product-detail.js',
-    '../src/scripts/catalog.js',
     '../src/scripts/cart.js',
     '../src/scripts/checkout.js',
   ];
   const sources = await Promise.all(paths.map((path) => readFile(new URL(path, import.meta.url), 'utf8')));
   for (const source of sources) assert.match(source, /3–10 pracovných dní|ORDER_DELIVERY_LABEL/);
+  const catalog=await readFile(new URL('../src/scripts/catalog.js',import.meta.url),'utf8');
+  const serverRows=await readFile(new URL('../src/components/CatalogInitialRows.astro',import.meta.url),'utf8');
+  for(const source of [catalog,serverRows]) assert.match(source,/catalogDelivery\(isAvailableNow\(product\)\)/);
+  assert.equal(catalogDelivery(false).estimate,'3–10 pracovných dní');
 });
 
 test('časovač expedície neprepíše dodanie produktu na objednávku ani rozdelené dodanie', async () => {

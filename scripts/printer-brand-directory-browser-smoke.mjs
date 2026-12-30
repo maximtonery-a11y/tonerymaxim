@@ -239,15 +239,15 @@ try {
         if(await filter.getAttribute('aria-current')!=='true'){
           await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),filter.click()]);
         }
-        await page.locator('.seo-model-type-tabs').waitFor({state:'visible'});
+        await page.locator('.tm-list-types').waitFor({state:'visible'});
         await page.evaluate(()=>document.fonts.ready);
         await checkGroups(type==='all'?expectedTypes:[type]);
         assert.equal(await page.locator('[data-seo-type-filter][aria-current="true"]').count(),1);
         assert.equal(await page.locator(`[data-seo-type-filter="${type}"]`).getAttribute('aria-current'),'true');
         assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),canonical);
         assert.equal(new URL(page.url()).hash,'');
-        assert.match(await page.locator('.seo-section-heading h2').innerText(),type==='all'?/^3 produkty v ponuke$/:/^1 produkt v ponuke$/);
-        const tabs=page.locator('.seo-model-type-tabs a');
+        assert.match(await page.locator('.tm-list-count').innerText(),type==='all'?/^3 produkty$/:/^1 produkt$/);
+        const tabs=page.locator('.tm-list-types a');
         assert.equal(await tabs.count(),4);
         for(const tab of await tabs.all()){
           assert.equal(await tab.isVisible(),true);
@@ -271,9 +271,9 @@ try {
           const top=sel=>Math.round(document.querySelector(sel).getBoundingClientRect().top + scrollY);
           const h=sel=>Math.round(document.querySelector(sel).getBoundingClientRect().height);
           return {
-            heading:top('.seo-catalog-hero h1'), tabs:top('.seo-model-type-tabs'),
-            tabHeight:h('.seo-model-type-tabs'), facts:top('.seo-model-facts'),
-            summary:top('.seo-model-service-disclosure summary'), count:top('.seo-section-heading'),
+            heading:top('.seo-catalog-hero h1'), tabs:top('.tm-list-types'),
+            tabHeight:h('.tm-list-types'), facts:top('.seo-model-facts'),
+            summary:top('.seo-model-service-disclosure summary'), count:top('.tm-list-count'),
             benefits:top('.seo-catalog-products .catalog-perks'),
             firstGroup:top('.seo-catalog-list > .tm-mobile-product-group')
           };
@@ -304,7 +304,7 @@ try {
     assert.equal(new URL(page.url()).pathname,'/produkty',page.url());
     await checkGroups();
     assert.equal(await page.locator('.catalog-mobile-help-area').isVisible(),true,'search help panel');
-    const typeFilter=page.locator('.catalog-quick-filters [data-filter-value="renovated"]');
+    const typeFilter=page.locator('.tm-list-controls [data-filter-value="renovated"]');
     assert.equal(await typeFilter.isVisible(),true);
     await typeFilter.click();
     await page.locator('.catalog-list .tm-product-row--renovated').waitFor({state:'visible'});
@@ -327,7 +327,8 @@ try {
     assert.match(await vname(3),/CRG-069BK/);
     assert.match(await vname(4),/CRG-069HC/);
     assert.match(await vname(5),/CRG-069C/);
-    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/NAJVÝHODNEJŠIA SADA/);
+    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
+    await page.waitForFunction(()=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor==='rgb(255, 211, 78)'&&getComputedStyle(reason).backgroundColor==='rgb(255, 246, 214)'});
     assert.match(await vrows.first().locator('.tm-variant-c-reason').innerText(),/0,73/);
     assert.equal(await page.locator('.tm-variant-c-subgroup').count(),3);
     assert.equal(await vrows.nth(1).locator('.tm-variant-c-badge').count(),0);
@@ -337,6 +338,9 @@ try {
       assert.ok(rect&&rect.height>=44&&rect.width>=44,'variant C CTA');
       assert.ok(await row.locator('.tm-stock-dot').isVisible());
       assert.ok(await row.locator('.tm-row-buy > strong').isVisible());
+      assert.ok(await row.locator('.tm-net-price').isVisible(),'net price visible');
+      assert.ok(await row.locator('.tm-catalog-eta').isVisible(),'delivery ETA visible');
+      assert.match(await row.locator('.tm-net-price').innerText(),/bez DPH/);
       if(await row.locator('.tm-variant-c-reason').count()) {
         const reason=await row.locator('.tm-variant-c-reason').boundingBox();
         const title=await row.locator('.tm-row-main h2').boundingBox();
@@ -348,7 +352,7 @@ try {
     await vrows.first().locator('.tm-row-buy button').click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1201'&&Number(p.price)===95.26&&Number(p.qty)===1));
     await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
-    const stockFilter=page.locator('.catalog-quick-filters [data-filter-value="instock"]');
+    const stockFilter=page.locator('.tm-list-controls [data-filter-value="instock"]');
     assert.ok(await stockFilter.isVisible(),'stock filter visible');
     await stockFilter.click();
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===5);
@@ -361,7 +365,8 @@ try {
     assert.equal(await page.locator('.tm-variant-c-badge').count(),0,'explicit price sort is not overridden');
     await page.locator('[data-sort]').selectOption('');
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('069H CMYK'));
-    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/NAJVÝHODNEJŠIA SADA/);
+    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
+    await page.waitForFunction(()=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor==='rgb(255, 211, 78)'&&getComputedStyle(reason).backgroundColor==='rgb(255, 246, 214)'});
     console.log(`Variant C ${viewport.width}px: ordering, stock filter, cheapest sort, recommendation and cart identity passed`);
     await context.close();
   }
@@ -370,3 +375,4 @@ try {
   child.kill('SIGTERM');await new Promise(resolve=>{if(child.exitCode!==null)resolve();else child.once('exit',resolve)});
   await rm(dir,{recursive:true,force:true});
 }
+

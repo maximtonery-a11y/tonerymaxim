@@ -10,6 +10,8 @@ import SeoHead from "./SeoHead.astro";
 import PurchaseGuide from "./PurchaseGuide.astro";
 import { priorityBuyingGuide } from "../data/priority-buying-guides";
 import CatalogBenefits from "../components/CatalogBenefits.astro";
+import CatalogListControls from "./CatalogListControls.astro";
+import { refineProducts, type CatalogTypeCounts } from "../lib/catalog-choice";
 import CatalogFilter from "./CatalogFilter.astro";
 import { catalogVariantC, catalogVariantHint } from "../lib/catalog-variant-c";
 import CatalogInitialRows from "./CatalogInitialRows.astro";
@@ -60,6 +62,8 @@ interface Props {
   pagination?: Pagination;
   productFirst?: boolean;
   productTypeFilters?: boolean;
+  modelTypeCounts?: CatalogTypeCounts;
+  modelHasOffers?: boolean;
   availability?: { count: number; selected: boolean; href: string };
   commerceBenefits?: CommerceBenefit[];
   modelSupport?: ReturnType<typeof modelServiceSummary>;
@@ -92,6 +96,8 @@ const {
   pagination,
   productFirst = false,
   productTypeFilters = false,
+  modelTypeCounts,
+  modelHasOffers = false,
   availability,
   commerceBenefits = [],
   modelSupport,
@@ -108,7 +114,10 @@ const canonical = new URL(canonicalPath, SEO_ORIGIN).toString();
 const noindex = previewHost || notFound || products.length === 0;
 const buyingGuide = notFound ? undefined : priorityBuyingGuide(canonicalPath);
 const paginationPage = pagination ? Math.min(pagination.totalPages, Math.max(1, pagination.page)) : 1;
-const listing = catalogVariantC(products);
+const requestedSort=Astro.url.searchParams.get("sort") || "";
+const modelSort=productFirst && productTypeFilters && ["cheap","stock"].includes(requestedSort) ? requestedSort : "";
+const ordered = modelSort ? refineProducts(products, new URLSearchParams({sort:modelSort})) : products;
+const listing = catalogVariantC(ordered, Boolean(modelSort));
 const shownProducts = pagination
   ? listing.products.slice((paginationPage - 1) * pagination.pageSize, paginationPage * pagination.pageSize)
   : listing.products.slice(0, 80);
@@ -117,13 +126,14 @@ const previousPage = pagination && paginationPage > 1 ? paginationUrl(pagination
 const nextPage = pagination && paginationPage < pagination.totalPages ? paginationUrl(paginationPage + 1) : "";
 // A model landing page must use the same presentation for every type selection,
 // including priority buying guides and models without an OEM fact summary.
-const compactModel = productFirst && productTypeFilters && !notFound && shownProducts.length > 0;
+const compactModel = productFirst && productTypeFilters && !notFound && (shownProducts.length > 0 || modelHasOffers);
 const requestedType = (Astro.url.searchParams.get("typ") || "").toLowerCase();
 const activeType = ["compatible", "original", "renovated"].includes(requestedType) ? requestedType : "all";
 const modelFilterHref = (filter: string) => {
   const params = new URLSearchParams();
   if (filter !== "all") params.set("typ", filter);
   if (Astro.url.searchParams.get("skladom") === "1") params.set("skladom", "1");
+  if (modelSort) params.set("sort", modelSort);
   return canonicalPath + (params.size ? "?" + params.toString() : "");
 };
 const breadcrumbItems = [{ name: "Domov", path: "/" }, ...breadcrumbs];
@@ -212,7 +222,7 @@ const jsonLd = [
     <div class="page">
       <Header deferTags />
 
-      <main class:list={["seo-catalog-page", { "seo-catalog-model-evolution": compactModel }]} data-mobile-list={shownProducts.length ? "" : undefined} data-empty-model={productFirst && !notFound && !products.length ? "" : undefined}>
+      <main class:list={["seo-catalog-page", { "seo-catalog-model-evolution": compactModel }]} data-mobile-list={shownProducts.length || compactModel ? "" : undefined} data-empty-model={productFirst && !notFound && !products.length && !modelHasOffers ? "" : undefined}>
         <section class:list={{ "seo-catalog-hero": true, "seo-catalog-hero--product-first": productFirst }}>
           <div class="wrap">
             <nav class="seo-breadcrumbs" aria-label="Drobečková navigácia">
@@ -228,16 +238,6 @@ const jsonLd = [
             <p class="eyebrow">{eyebrow}</p>
             {printerPhoto && <img class="selected-printer-photo" src={printerPhoto} width="84" height="66" loading="lazy" decoding="async" alt="" />}
             <h1>{heading}</h1>
-            {compactModel && entityFacts.length > 0 && (
-              <ul class="seo-fact-list seo-model-type-tabs" aria-label="Typ náplne">
-                {entityFacts.map((fact) => {
-                  const match = productTypeFilters ? fact.match(/^(Všetky|Kompatibilné|Originálne|Renovované):\s*(\d+)/) : null;
-                  const filter = match?.[1] === "Kompatibilné" ? "compatible" : match?.[1] === "Originálne" ? "original" : match?.[1] === "Renovované" ? "renovated" : match?.[1] === "Všetky" ? "all" : "";
-                  const selected = Boolean(filter && activeType === filter);
-                  return <li class:list={{ [`seo-type-${filter}`]: Boolean(filter), "is-active": selected }}>{filter ? <a class="seo-type-filter" data-seo-type-filter={filter} href={modelFilterHref(filter)} aria-current={selected ? "true" : undefined}><span>{match?.[1]}</span><span class="seo-type-count">{match?.[2]}</span></a> : fact}</li>;
-                })}
-              </ul>
-            )}
             {compactModel ? (
               <div class="seo-model-facts">
                 {modelFacts.length > 0 && <dl>
@@ -330,6 +330,9 @@ const jsonLd = [
 
         <section class="seo-catalog-products" id="produkty">
           <div class="wrap">
+            {compactModel ? (
+              <CatalogListControls mode="model" total={products.length} counts={modelTypeCounts} activeType={activeType} stockSelected={Astro.url.searchParams.get("skladom") === "1"} stockHref={availability?.href} sort={modelSort} modelPath={canonicalPath} typeHref={modelFilterHref} />
+            ) : (
             <div class="seo-section-heading">
               <div>
                 <p class="eyebrow">Aktuálna ponuka</p>
@@ -343,16 +346,18 @@ const jsonLd = [
               )}
             </div>
 
+            )}
+
             {shownProducts.length > 0 ? (
               <>
-                <CatalogBenefits />
+                {!compactModel && <CatalogBenefits />}
                 {filterCategory && <div class="choice-tools category-tools" data-filter-category={filterCategory}>
                   <a href={`/produkty?category=${filterCategory}&stock=instock&refine=1`}>Iba skladom</a>
                   <CatalogFilter />
                 </div>}
-                <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a odoslanie</span><span>Cena s DPH</span></div>
+                <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť, odoslanie a doručenie</span><span>Cena</span></div>
                 <div class="catalog-list seo-catalog-list">
-                  <CatalogInitialRows products={shownProducts.map(p => ({...p, catalog_variant: listing.info.get(p), purchase_hint: catalogVariantHint(p,shownProducts,listing.info.get(p))}))} />
+                  <CatalogInitialRows groupProducts={!modelSort} products={shownProducts.map(p => ({...p, catalog_variant: listing.info.get(p), purchase_hint: catalogVariantHint(p,shownProducts,listing.info.get(p))}))} />
                 </div>
                 {pagination && pagination.totalPages > 1 && (
                   <nav class="catalog-pagination" aria-label="Stránkovanie produktov">
@@ -364,7 +369,9 @@ const jsonLd = [
               </>
             ) : (
               <div class="seo-empty-state">
-                {productFirst && !notFound ? (
+                {compactModel && modelHasOffers ? (
+                  <div class="model-recovery"><section><h2>Žiadne produkty pre zvolené filtre</h2><p>Skúste zmeniť typ alebo vypnúť filter skladom.</p><a class="seo-primary-action" href={canonicalPath}>Zobraziť všetky produkty</a></section></div>
+                ) : productFirst && !notFound ? (
                   <div class="model-recovery">
                     <section>
                       <h2 id="no-matches">K tejto tlačiarni zatiaľ nemáme priradené produkty</h2>
@@ -607,3 +614,4 @@ const jsonLd = [
     </script>
   </body>
 </html>
+

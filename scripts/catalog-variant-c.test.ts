@@ -25,7 +25,7 @@ test('Canon: stocked better set, then grouped black/cyan/magenta/yellow capacity
   assert.match(r.info.get(h)?.badge||'',/NAJVÝHODNEJŠIA SADA/);
   assert.match(r.info.get(h)?.title||'',/0,73/);
   assert.match(r.info.get(h)?.text||'',/1\s780.+1\s100/);
-  assert.match(r.info.get(b)?.badge||'',/NAJVÝHODNEJŠIA/);
+  assert.match(r.info.get(b)?.badge||'',/NAJVÝHODNEJŠÍ/);
   assert.equal(r.info.get(original),undefined);
   assert.equal(catalogVariantHint(base,rows,r.info.get(base)),undefined);
   assert.deepEqual(skuOrder(rows),[1,2,3,5,9,7,4,6,8,10,11]);
@@ -45,7 +45,11 @@ test('HP XXL with smaller verified printer range is factual and conditional, not
   assert.equal(r.info.get(xxl)?.verifyModel,true);
   assert.match(r.info.get(xxl)?.text||'',/77 %/);
   const unavailable={...xxl,stock_quantity:0};
-  assert.deepEqual(skuOrder(catalogVariantC([a,x,unavailable]).products),[2,1,3]);
+  const fallback=catalogVariantC([a,x,unavailable]);
+  assert.deepEqual(skuOrder(fallback.products),[2,1,3]);
+  assert.equal(fallback.info.get(x)?.badge,"VÝHODNÁ VOĽBA SKLADOM");
+  assert.match(fallback.info.get(x)?.text||"",/Rýchla expedícia/);
+  assert.equal(fallback.info.get(unavailable)?.badge,undefined);
 });
 test('both sets in stock: better yield economics first; neither stock: no recommendation; explicit stock order remains',()=>{
   const a=pack(1,false,94.53,true), b=pack(2,true,95.26,true);
@@ -85,5 +89,28 @@ test('renovated follows the same rules without changing original product positio
   assert.deepEqual(r.products,[original,b,a]);
   assert.equal(r.products[1],b);
   assert.equal(r.info.get(original),undefined);
-  assert.match(r.info.get(b)?.badge||'',/NAJVÝHODNEJŠIA/);
+  assert.match(r.info.get(b)?.badge||'',/NAJVÝHODNEJŠÍ/);
+});
+
+
+import { catalogDelivery, netCatalogPrice, pageCostFacts } from '../src/lib/catalog-row-facts.ts';
+import { catalogTypeCounts, catalogSelectableTypeCounts, refineProducts } from '../src/lib/catalog-choice.ts';
+test("gold price and delivery facts: gross unchanged, shared VAT rounding, no invented dates or yields",()=>{
+  assert.equal(netCatalogPrice(18.48),15.02);
+  assert.equal(netCatalogPrice(95.26),77.45);
+  assert.equal(netCatalogPrice(undefined),null);
+  assert.match(pageCostFacts(18.48,5000)?.unit||"",/3,70/);
+  assert.match(pageCostFacts(18.48,5000)?.cents||"",/0,37/);
+  assert.equal(pageCostFacts(95.26,0),null);
+  const date=new Date("2026-12-30T12:30:00+01:00");
+  assert.match(catalogDelivery(true,date).estimate,/5. 1. 2027.*7. 1. 2027/);
+  assert.equal(catalogDelivery(false,date).estimate,"3–10 pracovných dní");
+});
+test("shared type counts are computed before pagination and keep other filters",()=>{
+  const a=canon(1,"BK","Čierna","1350 strán",26.19), b={...a,id:2,product_type_key:"original"}, c={...a,id:3,stock_status:"outofstock"};
+  const all=[a,b,c];
+  assert.deepEqual(catalogTypeCounts(all),{all:3,compatible:2,original:1,renovated:0});
+  const params=new URLSearchParams("type=compatible&stock=instock");
+  const selected=refineProducts(all,params);
+  assert.deepEqual(catalogSelectableTypeCounts(all,selected,params,true),{all:2,compatible:1,original:1,renovated:0});
 });
