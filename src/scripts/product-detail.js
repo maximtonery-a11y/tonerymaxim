@@ -3,7 +3,7 @@ import { observeAction } from "./mobile-purchase-bar.js";
 import { bindRegion } from "./region-check.js";
 import { productRating, compactYield } from "../lib/product-presentation.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
-import { setupDesktopDetail } from "./product-desktop.js";
+import { setupDesktopDetail, quantityControls } from "./product-desktop.js";
 import { bindComparisons } from "./product-comparisons.js";
 import { saveShoppingCart } from './submitted-order.js';
 import { storefrontImage, illustration, knownSpec } from "../lib/product-presentation.ts";
@@ -351,6 +351,21 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         <p><strong>Pri nákupe od 2 ks zľava 10 %, od 4 ks zľava 25 %.</strong><br><small>Zľava sa uplatní automaticky v košíku aj pokladni.</small></p>
       </div>
     `;
+  }
+
+  // Keep the value proposition even when no confirmed comparison exists.
+  function variantValueHtml(product, theme, material, hasAlternatives) {
+    const toner = material === "toner" || material === "ink";
+    const copy = {
+      compatible: ["Odporúčame", "Výhodná kompatibilná alternatíva", "Overte presný model tlačiarne a porovnajte cenu a výťažnosť."],
+      original: ["Originál od výrobcu", "Originál je originál", "Originálny spotrebný materiál pre zákazníkov, ktorí uprednostňujú náplň priamo od výrobcu."],
+      renovated: ["Renovácia · ekologická voľba", toner ? "Druhý život kazety" : "Opätovné využitie materiálu", "Pri renovácii sa opätovne využíva pôvodné telo. Voľba pre zákazníkov, ktorým záleží aj na životnom prostredí."],
+    }[theme.key];
+    if (!copy) return hasAlternatives ? '<a class="jump-to-alternatives" href="#alternativy">Porovnať alternatívy ↓</a>' : "";
+    const fallback = '<div class="tm-variant-static"><b class="offer-reason">' + esc(copy[0]) + '</b><strong>' + esc(copy[1]) + '</strong><span>' + esc(copy[2]) + '</span></div>';
+    return '<div class="tm-variant-wrap pc-offer">' +
+      (hasAlternatives ? '<a class="jump-to-alternatives" href="#alternativy">Porovnať alternatívy ↓</a>' : "") +
+      fallback + '</div>';
   }
 
   function purchaseDecisionHtml(product) {
@@ -816,6 +831,8 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const productColor = product.color || "Neuvedené";
     const productYield = normalizeYield(product);
     const shortYield = knownSpec(productYield) ? compactYield(productYield) : "";
+    const quickPages = numericPageYield(product);
+    const quickCost = quickPages > 0 && Number(product.price) > 0 ? money(Number(product.price) * 1000 / quickPages) : "";
     const pageCost = costPerPageHtml(product);
     const rating = productRating(product);
     const productWarrantyValue = productWarranty(product);
@@ -846,6 +863,11 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
             <button type="button" class="zoom-button" data-zoom-image aria-label="Zväčšiť obrázok">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             </button>
+          </div>
+          <div class="tm-mobile-facts">
+            ${shortYield ? '<div><strong>' + esc(shortYield) + '</strong><small>Výťažnosť / kapacita</small></div>' : ""}
+            ${quickCost ? '<div><strong>' + esc(quickCost) + '</strong><small>Za 1 000 strán</small></div>' : ""}
+            <div><strong>${esc(productWarrantyValue)}</strong><small>Záruka</small></div>
           </div>
         </div>
 
@@ -903,13 +925,15 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           </div>
 
           ${bulkDiscountNoticeHtml(product)}
-          ${document.querySelector("[data-alternatives-section]") ? '<a class="jump-to-alternatives" href="#alternativy">Porovnať alternatívy ↓</a>' : ""}
+          ${variantValueHtml(product, theme, material, !!document.querySelector("[data-alternatives-section]"))}
           ${purchaseDecisionHtml(product)}
         </div>
 
         <aside class="purchase-panel">
           <span class="vat-label">Cena s DPH</span>
           <div class="price-row"><strong>${money(product.price)}</strong><span>s DPH</span>
+            <span class="tm-mobile-stock ${isProductInStock(product) ? "is-available" : "is-unavailable"}">${esc(stockText(product))}</span>
+            <small class="tm-mobile-vat">bez DPH ${moneyPlain(priceWithoutVat)} €</small>
             ${shortYield && shortYield.length <= 78 ? '<span class="mobile-yield">' + esc(shortYield) + '</span>' : ""}
           </div>
           ${pageCost}
@@ -952,6 +976,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           </button>
 
           <button type="button" class="buy-now" data-buy-now>Kúpiť ihneď</button>
+          <div class="tm-safe-payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Bezpečná platba · GoPay · Visa · Mastercard</div>
 
           <a class="tm-help-link" href="/kontakt">Napíšte nám · odpovieme do 24 hodín</a>
           <a class="tm-help-link tm-product-problem-link" href="#pomoc-s-naplnou">${material === "toner" || material === "ink" ? "Tlačiareň náplň nerozpoznala? Pomôžeme vám." : "Pomoc po nákupe"}</a>
@@ -961,6 +986,12 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
             <a href="/reklamacia-online">Reklamácia online aj bez registrácie</a>
           </div>
         </aside>
+      </section>
+      <section class="tm-product-benefits" aria-label="Výhody nákupu v ToneryMAXIM">
+        <a href="/doprava-a-platba"><strong>Doprava zdarma od 29 €</strong><small>Po započítaní zliav</small></a>
+        <a href="#sluzby-pri-nakupe"><strong>5 % za registráciu</strong><small>Na prvý nákup do 30 dní</small></a>
+        <a href="#pomoc-s-naplnou"><strong>Pomoc aj po nákupe</strong><small>Podpora e-mailom do 24 h</small></a>
+        <div data-benefit-rating><strong>Overené recenzie obchodu</strong><small>Hodnotenia zákazníkov na Heureke</small></div>
       </section>
 
     `;
@@ -975,6 +1006,10 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
       label.textContent = "Hodnotenie obchodu";
       label.className = "tm-store-rating-label";
       shopRatingBox.append(label, shopRating);
+      const benefit = root.querySelector("[data-benefit-rating]");
+      const ratingLink = shopRating.cloneNode(true);
+      ratingLink.className = "tm-benefit-rating-link";
+      benefit?.replaceChildren(ratingLink, Object.assign(document.createElement("small"), { textContent: "Recenzie obchodu na Heureke" }));
     }
 
     const problemDetails = root.querySelector("#pomoc-s-naplnou");
@@ -1109,6 +1144,12 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     const decision = root.querySelector("[data-decision]");
     if (decision) root.querySelector(".chips-inline").before(decision);
     const refreshDelivery = bindDeliveryEstimate(root, product, qtyInput);
+    // The same preset group remains mounted across viewport changes. It uses
+    // the existing quantity input, estimates, cart, and sticky dock handlers.
+    const purchasePanel = root.querySelector(".purchase-panel");
+    purchasePanel.querySelector(".qty-row").before(quantityControls(
+      purchasePanel, product, { qtyInput, bulk: hasCompatibleBulkDiscount(product) }
+    ));
     // One quantity and one pricing path for the inline controls and fixed mobile dock.
     for (const step of ["minus", "plus"]) {
       root.querySelector(`[data-dock-${step}]`).addEventListener("click", () => {
@@ -1132,7 +1173,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         const [first, ...more] = decision?.querySelectorAll(":scope > dl") || [];
         const facts = fold(first, decision?.querySelector("h2")?.textContent);
         facts?.append(...more);
-        fold(root.querySelector(".bulk-discount-strip"), "Množstevné zľavy až 25 %");
+        // The shared quantity presets are visible and interactive on mobile.
       } else {
         for (const section of root.querySelectorAll(".mobile-facts")) section.replaceWith(...Array.from(section.children).slice(1));
       }

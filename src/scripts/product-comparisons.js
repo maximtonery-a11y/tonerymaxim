@@ -57,8 +57,31 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
   const lowest = ranked.length && unit(ranked[0]) === unit(current) && unit(ranked.at(-1)) > unit(current);
   const reason = document.createElement('b');
   reason.className = 'offer-reason';
-  if (ranked.length && kind === 'renovated') reason.textContent = 'Renováciou sa znova využilo telo kazety';
-  else if (lowest && kind === 'compatible') reason.textContent = 'Odporúčame · najnižšia cena za stranu v porovnaní';
+  if (kind === 'original' || kind === 'renovated') {
+    // Support the current choice. The actual comparison remains available
+    // with its existing eligibility, price, compatibility and stock logic.
+    reason.textContent = kind === 'original' ? 'Originál od výrobcu' : 'Renovácia · ekologická voľba';
+    const title = document.createElement('strong');
+    title.textContent = kind === 'original' ? 'Originál je originál' : 'Druhý život kazety';
+    const info = document.createElement('span');
+    info.textContent = kind === 'original'
+      ? 'Originálny spotrebný materiál od výrobcu zariadenia.'
+      : 'Pri renovácii sa opätovne využíva pôvodné telo.';
+    link.classList.add('has-saving');
+    link.append(reason, title, info);
+    if (kind === 'renovated' && original && Number(original.dataset.originalSaving) > 0) {
+      const saving = document.createElement('span');
+      saving.className = 'tm-variant-saving';
+      saving.textContent = 'O ' + euro.format(Number(original.dataset.originalSaving)) + ' menej než za porovnateľný originál.';
+      link.append(saving);
+    }
+    const action = document.createElement('span');
+    action.textContent = 'Porovnať ' + count + (count < 5 ? ' možnosti' : ' možností') + ' ↓';
+    link.append(action);
+    return;
+  }
+  if (lowest && kind === 'compatible') reason.textContent = 'Odporúčame · najvýhodnejšia tlač v porovnaní';
+  else if (kind === 'compatible') reason.textContent = 'Výhodná kompatibilná alternatíva';
   else if (preferred && ranked.length) reason.textContent = 'Lacnejšia tlač · ' + labels[preferred.dataset.kind].toLowerCase() + ' toner';
   if (reason.textContent) link.append(reason);
 
@@ -97,8 +120,10 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
         ? printCost(current) + ' namiesto ' + printCost(original) + '. Rovnaká výťažnosť ' + number.format(Number(current.dataset.pages)) + ' strán.'
         : original.querySelector('h3').textContent + ' · ' + euro.format(price(original) / 100);
     } else {
-      title.textContent = printCost(current);
-      info.textContent = 'Výpočet podľa deklarovanej výťažnosti pri kúpe jedného kusu.';
+      title.textContent = ranked.length && unit(current) > 0 ? printCost(current) : 'Kompatibilná alternatíva k originálu';
+      info.textContent = ranked.length && unit(current) > 0
+        ? 'Výpočet podľa deklarovanej výťažnosti pri kúpe jedného kusu.'
+        : 'Porovnajte cenu a dostupné parametre jednotlivých variantov.';
     }
     link.classList.add('has-saving');
     link.append(title, info);
