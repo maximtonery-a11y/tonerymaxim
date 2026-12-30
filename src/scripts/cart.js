@@ -989,9 +989,12 @@ function formatMoney(value) {
         quantityDiscountRate({ ...item, qty: 4 }) === 0.25;
       const availableForTier = target => !unavailable && isAvailableNow(item) &&
         (maxQty === null || maxQty >= target);
+      // Round the actual line total in integer cents before dividing by quantity.
+      // This avoids binary floating-point half-cent display differences.
+      const unitPrice = (total, count) => Math.round(Math.round(total * 100) / count) / 100;
       const bulkTier = (target, range, action) => {
         const rate = quantityDiscountRate({ ...item, qty: target });
-        const unit = (Number(item.price || 0) * target - quantityLineDiscount({ ...item, qty: target })) / target;
+        const unit = unitPrice(Number(item.price || 0) * target - quantityLineDiscount({ ...item, qty: target }), target);
         const active = target === 4 ? qty >= 4 : qty >= 2 && qty < 4;
         const available = availableForTier(target);
         const reached = qty >= target;
@@ -1043,7 +1046,7 @@ function formatMoney(value) {
             <input type="number" min="1" max="${qtyMax}" value="${qty}" data-cart-action="input" data-sku="${esc(item.sku)}" data-reward-item="${isPaperReward}" aria-label="Množstvo" ${isPaperReward || unavailable ? "disabled" : ""}/>
             <button type="button" data-cart-action="plus" data-sku="${esc(item.sku)}" data-reward-item="${isPaperReward}" aria-label="Zvýšiť množstvo" ${isPaperReward || unavailable ? "disabled" : ""}>+</button>
           </div>
-          <small class="cart-a2-unit">${formatMoney(itemFinal / qty)} / ks s DPH</small>
+          <small class="cart-a2-unit">${formatMoney(unitPrice(itemFinal, qty))} / ks s DPH</small>
         </div>
 
         <div class="cart-item-total">
@@ -1059,7 +1062,7 @@ function formatMoney(value) {
             ${bulkTier(2, "2–3 ks", "two")}
             ${bulkTier(4, "4+ ks", "four")}
           </div>
-          <small class="cart-hybrid-bulk-note">Ceny za kus po množstevnej zľave · pred osobnými zľavami</small>
+          <small class="cart-hybrid-bulk-note">Jednotkové ceny zaokrúhlené · pred osobnými zľavami</small>
         </div>` : ""}
       `;
 
