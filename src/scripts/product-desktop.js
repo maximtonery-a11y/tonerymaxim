@@ -28,7 +28,8 @@ export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
     const heading = element("div", "tm-quantity-heading");
     heading.append(
       element("strong", "", "Množstevné zľavy"),
-      element("small", "", "Čím viac, tým výhodnejšie"),
+      element("small", "tm-quantity-motivation", "Čím viac, tým výhodnejšie"),
+      element("small", "tm-unit-rounding", "Jednotkové ceny sú zaokrúhlené."),
     );
     group.append(heading, presets);
     // Display the rounded price per piece / set, not the line total.
@@ -49,7 +50,6 @@ export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
       });
       presets.append(button);
     }
-    group.append(element("small", "tm-unit-rounding", "Jednotkové ceny sú zaokrúhlené."));
   }
   group.append(total);
   function refresh() {
@@ -215,6 +215,7 @@ export function setupDesktopDetail(root, product, options) {
     move(q(".no-vat"), q(".price-row"));
     const services = create(element("div", "pc-services"));
     hero.after(services);
+    move(q(".tm-safe-payment"), services);
     move(q("[data-delivery-gap]"), q(".delivery-method"));
     const actions = create(element("div", "pc-actions"));
     q(".delivery-box").after(actions);
