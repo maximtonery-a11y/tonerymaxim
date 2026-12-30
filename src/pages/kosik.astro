@@ -48,6 +48,7 @@ const title = "Košík | ToneryMaxim.sk";
             <p>Pridajte si toner, atrament alebo komponent do košíka.</p>
             <a href="/produkty" class="cart-back">Pokračovať v nákupe</a>
           </div>
+          <button type="button" class="order-paper cart-v3-paper" data-paper-offer hidden></button>
           <div class="cart-list" data-cart-list></div>
           <div class="summary-note" data-cart-benefits-status role="status" hidden>
             <span></span><button type="button" class="coupon-toggle" data-cart-retry-discounts hidden>Skúsiť znova</button>
@@ -60,18 +61,14 @@ const title = "Košík | ToneryMaxim.sk";
             <div class="cart-mobile-loyalty summary-note loyalty-note" data-cart-loyalty-box hidden></div>
             <div class="summary-line cart-a2-mobile-goods"><span data-cart-a2-mobile-goods-label>Za tovar s DPH</span><strong data-cart-a2-mobile-goods></strong></div>
             <div class="summary-line"><span>Doprava</span><strong data-cart-a2-freight></strong></div>
-            <button type="button" class="order-paper" data-paper-offer hidden></button>
+            
             <div class="order-mobile-saving" data-order-saving hidden></div>
-            <div class="cart-a2-estimate" data-cart-a2-estimate-row hidden>
-              <div><strong>Odhad spolu s dopravou od</strong><small>S najlacnejšou dopravou · s DPH</small><small>Dobierka +1,20 €</small></div>
-              <strong data-cart-a2-estimate></strong>
-            </div>
             <div class="cart-a2-secure">
               <div class="cart-hybrid-secure-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><strong>Bezpečná platba GoPay</strong><small>Nákup bez registrácie</small></div>
               <small>Platba online · dobierka · bankový prevod</small>
-              <small>Pri prevode odosielame po prijatí platby.</small><small class="cart-hybrid-pending-fee">Dobierka +1,20 €</small>
+              <small>Pri prevode odosielame po prijatí platby.</small>
             </div>
-            <div class="order-mobile-fees cart-hybrid-mobile-fees"><span data-mobile-freight></span> Dobierka +1,20 €</div>
+            <div class="order-mobile-fees cart-hybrid-mobile-fees"><span data-mobile-freight></span></div>
             <details class="cart-mobile-breakdown" data-cart-mobile-breakdown hidden>
               <summary>Rozpis DPH <strong data-cart-breakdown-total></strong></summary>
               <dl data-cart-breakdown-discounts hidden></dl>
@@ -117,8 +114,7 @@ const title = "Košík | ToneryMaxim.sk";
             <div class="cart-mobile-sticky" data-cart-mobile-sticky hidden>
               <a class="cart-mobile-sticky-checkout" href="/pokladna" aria-label="Pokračovať do pokladne – doprava a platba">
                 <div class="cart-bar-price">
-                  <div class="cart-a2-sticky-estimate" data-cart-a2-estimate-row hidden><small>Odhad s dopravou od</small><span data-cart-a2-estimate></span></div>
-                  <div class="cart-a2-sticky-goods">Za tovar <span data-cart-mobile-total>0,00 €</span></div>
+                  <div class="cart-a2-sticky-goods"><small data-cart-sticky-caption>Za tovar s DPH</small><span data-cart-mobile-total>0,00 €</span></div>
                   <small data-bar-freight></small>
                 </div>
                 <strong>Doprava a platba <span aria-hidden="true">→</span></strong>
@@ -139,17 +135,13 @@ const title = "Košík | ToneryMaxim.sk";
           <div class="summary-note loyalty-note" data-cart-loyalty-box hidden></div>
           <div class="summary-total"><span>Za tovar s DPH</span><strong data-cart-total>0,00 €</strong></div>
           <div class="summary-note order-freight"><strong>Doprava</strong><span data-freight-cost></span></div>
-          <button type="button" class="order-paper" data-paper-offer hidden></button>
+          
           <div data-order-saving hidden></div>
-          <div class="cart-a2-estimate" data-cart-a2-estimate-row hidden>
-            <div><strong>Odhad spolu s dopravou od</strong><small>S najlacnejšou dopravou · s DPH</small><small>Dobierka +1,20 €</small></div>
-            <strong data-cart-a2-estimate></strong>
-          </div>
           <a href="/pokladna" class="checkout-button" aria-label="Pokračovať do pokladne – doprava a platba">Pokračovať k doprave a platbe <span aria-hidden="true">→</span></a>
           <div class="cart-a2-secure">
             <div class="cart-hybrid-secure-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><strong>Bezpečná platba GoPay</strong><small>Nákup bez registrácie</small></div>
             <small>Platba online · dobierka · bankový prevod</small>
-            <small>Pri prevode odosielame po prijatí platby.</small><small class="cart-hybrid-pending-fee">Dobierka +1,20 €</small>
+            <small>Pri prevode odosielame po prijatí platby.</small>
           </div>
           <details class="order-tax">
             <summary>Rozpis DPH</summary>

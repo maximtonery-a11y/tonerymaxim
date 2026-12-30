@@ -135,14 +135,13 @@ async function selectCheckoutDeliveryAndPayment(page, shipping, payment) {
   const mobile = await page.locator('[data-checkout-mobile-guide]').isVisible();
   const summary = page.locator('[data-checkout-top-summary]');
   if (mobile && await summary.getAttribute('aria-expanded') === 'true') await summary.click();
-  if (mobile && await page.locator('[data-checkout-step="delivery"].is-payment-phase').count()) {
-    await page.locator('[data-checkout-back]').click();
+  if (await page.locator('[data-checkout-step="delivery"].is-payment-phase').count()) {
+    await page.locator('[data-change-delivery]').click();
   }
   const pickup = shipping === 'dpd_pickup';
-  const group = page.locator(`[data-shipping-group="${pickup ? 'pickup' : 'courier'}"]`);
-  await group.click();
+  assert.equal(await page.locator('.checkout-shipping-options label:visible').count(),5);
   await page.locator(`label:has(input[name="shipping"][value="${shipping}"])`).click();
-  if (mobile) {
+  {
     const advance = page.locator('[data-checkout-next="billing"]');
     if (pickup) {
       const savedPoint = await page.locator('#DPDPickupPointResult').inputValue();
@@ -644,6 +643,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
   const next = page.locator('[data-checkout-next="delivery"]');
   if (await next.isVisible()) {
     const guide = page.locator('[data-checkout-mobile-guide]');
+    if (await guide.isVisible()) {
     await guide.waitFor();
     const bounds = await guide.evaluate(el => {
       const rect = selector => document.querySelector(selector).getBoundingClientRect();
@@ -660,6 +660,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
       await next.click();
       await page.waitForFunction(() => document.querySelector('#email.is-invalid')?.closest('label').getBoundingClientRect().top
         >= document.querySelector('[data-checkout-mobile-guide]').getBoundingClientRect().bottom);
+    }
     }
     await page.locator('#email').fill('test@example.invalid');
     await page.locator('#phone').fill('0900123456');
@@ -790,7 +791,7 @@ async function checkDiscountJourney(page, origin, guest) {
   await page.locator(compact ? ".cart-mobile-sticky-checkout" : ".checkout-button").click();
   await page.locator("[data-checkout-form]").waitFor();
   const next = page.locator('[data-checkout-next="delivery"]');
-  if (compact) {
+  {
     await next.waitFor();
     await page.locator("#email").fill("test@example.invalid");
     await page.locator("#phone").fill("0900123456");

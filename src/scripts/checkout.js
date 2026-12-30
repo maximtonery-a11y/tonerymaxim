@@ -262,7 +262,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   let glsWidgetLoading = null;
 
   const PAYMENT = {
-    gopay: { label: "Platba online GoPay", price: 0, gopayInstrument: "PAYMENT_CARD" },
+    gopay: { label: "Online platba cez GoPay", price: 0, gopayInstrument: "PAYMENT_CARD" },
     applepay: { label: "Apple Pay", price: 0, gopayInstrument: "APPLE_PAY" },
     googlepay: { label: "Google Pay", price: 0, gopayInstrument: "GPAY" },
     cod: { label: "Dobierka", price: 1.2 },
@@ -334,7 +334,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   function saveCheckoutSelection() {
     try {
       localStorage.setItem(CHECKOUT_SELECTION_KEY, JSON.stringify({
-        shipping: getSelected("shipping") || "dpd_courier",
+        shipping: getSelected("shipping"),
         payment: getSelected("payment") || "gopay",
         savedAt: new Date().toISOString(),
       }));
@@ -461,7 +461,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const lastName = customer.last_name || billing.last_name || "";
     const fullName = [firstName, lastName].filter(Boolean).join(" ") || customer.email || "zákazník";
 
-    const subtitle = document.querySelector("[data-contact-subtitle]");
+    const subtitle = document.querySelector("[data-contact-intro]");
     if (subtitle) subtitle.textContent = `Nakupujete ako prihlásený zákazník ${fullName}. Údaje sme doplnili z účtu.`;
     document.querySelector("[data-checkout-login]")?.setAttribute("hidden", "");
 
@@ -800,10 +800,11 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (companyCheckbox && getSelected("payment") === "invoice_org") companyCheckbox.checked = true;
     const company = companyCheckbox?.checked;
     const needsPickup = needsPickupShipping(shipping);
-    document.querySelectorAll("[data-shipping-group]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.shippingGroup === (needsPickup ? "pickup" : "courier"))));
-    document.querySelectorAll('.checkout-shipping-options input[name="shipping"]').forEach(input => {
-      input.closest("label").hidden = needsPickupShipping(input.value) !== needsPickup;
-    });
+    // All five shipping options remain visible. Move only the pickup selector
+    // directly below the chosen radio, to keep the selected point in context.
+    const selectedLabel = document.querySelector('input[name="shipping"]:checked')?.closest("label");
+    const picker = document.querySelector("[data-pickup-box]");
+    if (picker && selectedLabel && needsPickup) selectedLabel.after(picker);
     document.querySelectorAll("[data-customer-type]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.customerType === (company ? "company" : "person"))));
     for (const name of ["ico", "company"]) {
       const field = getInput(name);
@@ -819,7 +820,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       pickupBox.classList.toggle("is-visible", needsPickup);
     }
 
-    if (!isDpdPickupShipping(shipping)) {
+    if (!isDpdPickupShipping(shipping) || (selectedDpdPickup && (selectedDpdPickup.delivery_type === "box") !== (shipping === "dpd_box"))) {
       selectedDpdPickup = null;
       const input = document.querySelector("#DPDPickupPointResult");
       if (input) input.value = "";
@@ -996,20 +997,20 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (summaryVat) summaryVat.textContent = money(vatTotals.tax);
     document.querySelector("[data-summary-total]").textContent = money(total);
 
-    const estimate = document.querySelector("[data-contact-estimate]");
-    if (estimate) {
-      estimate.hidden = !tmBenefitsReady || !cart.length;
-      estimate.textContent = "Tovar " + money(goodsAfterDiscounts) + " · " + shipping.label +
-        " " + (shippingPrice ? money(shippingPrice) : "zadarmo") +
-        (paymentPrice ? " · " + payment.label + " " + money(paymentPrice) : "") + " · Spolu " + money(total);
-    }
+    const goodsValue = document.querySelector("[data-summary-goods]");
+    if(goodsValue) goodsValue.textContent = money(goodsAfterDiscounts);
+    const goodsCaption = document.querySelector("[data-goods-caption]");
+    if(goodsCaption) goodsCaption.textContent = tmBenefitsReady ? "Za tovar s DPH" : "Pred osobnými zľavami";
+    const presented = tmBenefitsReady && form?.dataset?.costMode === "final" ? total : goodsAfterDiscounts;
     const mobileTotal = document.querySelector("[data-mobile-total]");
-    if (mobileTotal) mobileTotal.textContent = money(total);
+    if (mobileTotal) mobileTotal.textContent = money(presented);
 
     const mobileSummaryTotal = document.querySelector("[data-mobile-summary-total]");
-    if (mobileSummaryTotal) mobileSummaryTotal.textContent = money(total);
+    if (mobileSummaryTotal) mobileSummaryTotal.textContent = money(presented);
     const topTotal = document.querySelector("[data-checkout-top-total]");
-    if (topTotal) topTotal.textContent = money(total);
+    if (topTotal) topTotal.textContent = money(presented);
+    const guideTotal = document.querySelector("[data-guide-total]");
+    if (guideTotal) guideTotal.textContent = money(presented);
     const contactDispatch = document.querySelector("[data-contact-dispatch]");
     const contactArrival = document.querySelector("[data-contact-arrival]");
     if (contactDispatch) contactDispatch.textContent = document.querySelector("[data-dispatch]")?.textContent || "";
@@ -1018,16 +1019,21 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (itemCount) itemCount.textContent = cart.reduce((sum, item) => sum + cleanQty(item.qty), 0) + " ks";
     const walletNote = document.querySelector("[data-wallet-note]");
     if (walletNote) walletNote.textContent = isOnlinePayment(getSelected("payment"))
-      ? "🔒 Po potvrdení objednávky prejdete na zvolenú platbu v bezpečnej bráne GoPay."
+      ? "Po potvrdení objednávky prejdete na zvolenú platbu v bezpečnej bráne GoPay."
       : getSelected("payment") === "cod" ? "Platba pri prevzatí zásielky · poplatok 1,20 €."
       : getSelected("payment") === "bank_prepaid" ? "Odošleme po prijatí úhrady."
       : "Prevodný príkaz pre firmy a organizácie s platným IČO.";
     const groupPickupPrice = document.querySelector("[data-group-pickup-price]");
+    const summaryPickupRate = document.querySelector("[data-summary-pickup-rate]");
+    const summaryCourierRate = document.querySelector("[data-summary-courier-rate]");
     const groupCourierPrice = document.querySelector("[data-group-courier-price]");
-    if (groupPickupPrice) groupPickupPrice.textContent = tmBenefitsReady && !missingForFreeShipping ? "Zdarma" : "od 2,90 €";
-    if (groupCourierPrice) groupCourierPrice.textContent = tmBenefitsReady && !missingForFreeShipping ? "Zdarma" : "od 3,90 €";
+    if (groupPickupPrice) groupPickupPrice.textContent = tmBenefitsReady && !missingForFreeShipping ? "Zadarmo" : "2,90 €";
+    if (summaryPickupRate) summaryPickupRate.textContent = tmBenefitsReady && !missingForFreeShipping ? "Zadarmo" : "2,90 €";
+    if (summaryCourierRate) summaryCourierRate.textContent = tmBenefitsReady && !missingForFreeShipping ? "Zadarmo" : "3,90 €";
+    if (groupCourierPrice) groupCourierPrice.textContent = tmBenefitsReady && !missingForFreeShipping ? "Zadarmo" : "3,90 €";
 
     if (mobileSticky) mobileSticky.hidden = cart.length === 0;
+    if (typeof refreshCheckoutCostPresentation === "function") refreshCheckoutCostPresentation();
 
     const freeBox = document.querySelector("[data-free-shipping]");
     if (freeBox) {
@@ -1043,7 +1049,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   }
 
   function updateShippingOptionPrices(discountedSubtotal) {
-    const hasFreeShipping = Number(discountedSubtotal || 0) >= 29;
+    const hasFreeShipping = tmBenefitsReady && Number(discountedSubtotal || 0) >= 29;
     document.querySelectorAll('input[name="shipping"]').forEach((input) => {
       const code = input.value;
       const shipping = SHIPPING[code];
@@ -1103,6 +1109,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
     const shippingType = getSelected("shipping");
     const missingDpdPickup = isDpdPickupShipping(shippingType) && !selectedDpdPickup;
+    const missingShipping = !SHIPPING[shippingType];
+    if (missingShipping) valid = false;
     const missingGlsPickup = isGlsPickupShipping(shippingType) && !selectedGlsPickup;
 
     if (missingDpdPickup || missingGlsPickup) {
@@ -1128,9 +1136,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       summary.setAttribute("role", "alert");
       summary.innerHTML = "<strong>Objednávku nie je možné odoslať.</strong><span>Skontrolujte červenou označené polia a doplňte chýbajúce údaje.</span>";
       document.querySelector("[data-checkout-form]")?.prepend(summary);
-      const firstInvalid = document.querySelector(".is-invalid, .is-invalid-pickup, .is-invalid-line");
+      const firstInvalid = document.querySelector(".is-invalid, .is-invalid-pickup, .is-invalid-line") || (missingShipping ? document.querySelector("[data-delivery-part=shipping]") : null);
       trackCheckout("checkout_validation_error", { step: firstInvalid?.closest("[data-checkout-step]")?.dataset.checkoutStep || "summary", reason: missingDpdPickup || missingGlsPickup ? "pickup_missing" : terms && !terms.checked ? "terms_missing" : "required_fields" });
-      if (isCheckoutMobileLayout()) {
+      {
         const owningStep = firstInvalid?.closest?.("[data-checkout-step]");
         if (owningStep?.dataset.checkoutStep) {
           openCheckoutStep(owningStep.dataset.checkoutStep, false);
@@ -1209,6 +1217,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     params.set("countries", "SK");
     params.set("enabledCountries", "SK");
     params.set("hideFeatures", "true");
+    params.set("hideCloseButton", "true");
 
     if (mode === "pickup") {
       params.set("disableLockers", "true");
@@ -1259,13 +1268,22 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
     if (!box || !summary || !button) return;
     const advance = document.querySelector('[data-checkout-next="billing"]');
+    const confirmed = document.querySelector("[data-confirmed-shipping]");
+    if (confirmed) {
+      confirmed.hidden = !shipping || (needsPickup && !selectedPickup);
+      const title = confirmed.querySelector("[data-confirmed-shipping-title]");
+      const address = confirmed.querySelector("[data-confirmed-shipping-address]");
+      if (title) title.textContent = SHIPPING[shipping]?.label || "";
+      if (address) address.textContent = selectedPickup ? [selectedPickup.pickup_name, selectedPickup.pickup_address, selectedPickup.pickup_zip, selectedPickup.pickup_city].filter(Boolean).join(" · ") : "Doručenie na vašu adresu";
+    }
     if (advance) {
       const action = needsPickup && !selectedPickup
         ? (shipping === "dpd_box" ? "Vybrať DPD box" : isGlsPickupShipping(shipping) ? "Vybrať miesto GLS" : "Vybrať miesto DPD")
-        : isCheckoutMobileLayout() && deliveryPhase === "shipping" ? "Prejsť na platbu" : "Pokračovať na fakturačné údaje";
+        : deliveryPhase === "shipping" ? "Prejsť na platbu" : "Pokračovať na fakturačné údaje";
       advance.textContent = action + " →";
+      advance.disabled = !shipping;
       const activeBar = document.querySelector('[data-bar-next][data-step="delivery"]');
-      if (activeBar) activeBar.textContent = action;
+      if (activeBar) { activeBar.textContent = action; activeBar.disabled = !shipping; }
     }
 
     if (!needsPickup) {
@@ -1293,7 +1311,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         <strong>${label}</strong>
         <p>Výber je povinný pre tento spôsob doručenia.</p>
       `;
-      button.textContent = `Vybrať ${carrier} mapu`;
+      button.textContent = carrier === "DPD" ? "Vybrať miesto alebo box" : `Vybrať ${carrier} mapu`;
       return;
     }
 
@@ -1302,9 +1320,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       .join(", ");
 
     summary.innerHTML = `
-      <strong>${selectedPickup.pickup_name || "Vybrané výdajné miesto"}</strong>
-      <p>${addressLine || selectedPickup.raw_result || "Adresa bude uložená k objednávke."}</p>
-      ${selectedPickup.pickup_id ? `<small>ID: ${selectedPickup.pickup_id}</small>` : ""}
+      <strong>${esc(selectedPickup.pickup_name || "Vybrané výdajné miesto")}</strong>
+      <p>${esc(addressLine || selectedPickup.raw_result || "Adresa bude uložená k objednávke.")}</p>
+      ${selectedPickup.pickup_id ? `<small>ID: ${esc(selectedPickup.pickup_id)}</small>` : ""}
     `;
     button.textContent = "Zmeniť miesto";
     box.classList.remove("is-invalid-pickup");
@@ -1365,32 +1383,120 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     return deliveryZip.length === 5 ? deliveryZip : (billingZip.length === 5 ? billingZip : "");
   }
 
-  async function openDpdWidget() {
+  let dpdListRequest = null;
+  let dpdListRevision = 0;
+  let dpdPreviousFocus = null;
+
+  function setDpdView(view) {
+    const modal = document.querySelector("[data-dpd-modal]");
+    const panel = modal?.querySelector("[data-dpd-list-panel]");
+    const iframe = modal?.querySelector("[data-dpd-iframe]");
+    if (!modal || !panel || !iframe || modal.hidden) return;
+    modal.querySelectorAll("[data-dpd-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.dpdView === view)));
+    panel.hidden = view !== "list";
+    iframe.hidden = view !== "map";
+    if (view === "map" && !iframe.hasAttribute("src")) iframe.src = buildDpdWidgetUrl(getSelected("shipping") === "dpd_box" ? "box" : "pickup");
+  }
+
+  function acceptDpdPickup(widgetData) {
+    const normalized = normalizeDpdPickup(widgetData);
+    if (!normalized.pickup_id || !normalized.pickup_address || !normalized.pickup_zip || !normalized.pickup_city) return false;
+    selectedDpdPickup = normalized;
+    trackCheckout("pickup_selected", { label:"dpd" });
+    const input = document.querySelector("#DPDPickupPointResult");
+    if (input) input.value = normalized.raw_result || normalized.pickup_id;
+    savePickupState();
+    renderPickupSummary();
+    refreshCheckoutProgress();
+    closeDpdWidget();
+    return true;
+  }
+
+  async function loadDpdList(query) {
+    const modal = document.querySelector("[data-dpd-modal]");
+    const status = modal?.querySelector("[data-dpd-status]");
+    const list = modal?.querySelector("[data-dpd-results]");
+    const listPanel = modal?.querySelector("[data-dpd-list]");
+    if (!modal || modal.hidden || !status || !list || !listPanel) return;
+    const revision = ++dpdListRevision;
+    dpdListRequest?.abort();
+    list.replaceChildren();
+    listPanel.setAttribute("aria-busy","false");
+    const q = String(query || "").trim();
+    if (q.length < 2) {status.textContent = "Zadajte mesto alebo PSČ. Mapu môžete otvoriť kedykoľvek."; return;}
+    const mode = getSelected("shipping") === "dpd_box" ? "box" : "pickup";
+    const controller = new AbortController();
+    dpdListRequest = controller;
+    status.textContent = "Načítavame výdajné miesta DPD…";
+    listPanel.setAttribute("aria-busy","true");
+    try {
+      const response = await fetch("/api/dpd-pickup-points?" + new URLSearchParams({ q, mode }), { signal: controller.signal, credentials: "same-origin", cache:"no-store" });
+      const data = await response.json();
+      if (revision !== dpdListRevision) return;
+      if (!response.ok || !data?.ok || !Array.isArray(data.points)) throw new Error("unavailable");
+      if (!data.points.length) {status.textContent = "Nenašli sme žiadne miesta. Skúste názov mesta, iné PSČ alebo mapu."; return;}
+      status.textContent = data.count > data.points.length ? `Zobrazených ${data.points.length} z ${data.count} miest – spresnite hľadanie.` : `Nájdené miesta: ${data.points.length}`;
+      for (const point of data.points) {
+        const normalized = normalizeDpdPickup(point);
+        if (!normalized.pickup_id || !normalized.pickup_address || !normalized.pickup_zip || !normalized.pickup_city) continue;
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "checkout-dpd-result";
+        item.dataset.dpdPointId = normalized.pickup_id;
+        const symbol = document.createElement("span");
+        symbol.className = "checkout-dpd-result-icon";
+        symbol.textContent = point.type === "locker" ? "▦" : "⌂";
+        symbol.setAttribute("aria-hidden","true");
+        const content = document.createElement("span");
+        const name = document.createElement("strong");
+        name.textContent = normalized.pickup_name;
+        const address = document.createElement("small");
+        address.textContent = [normalized.pickup_address, normalized.pickup_zip + " " + normalized.pickup_city].join(", ");
+        const meta = document.createElement("small");meta.className="checkout-dpd-meta";
+        meta.textContent = point.type === "locker" ? "DPD Pickup Box" : "DPD Pickup";
+        const action = document.createElement("span");action.className="checkout-dpd-select";action.textContent="Vybrať →";
+        content.append(name,address,meta);item.append(symbol,content,action);
+        item.addEventListener("click",()=>acceptDpdPickup(point));
+        list.append(item);
+      }
+    } catch {
+      if (revision !== dpdListRevision || controller.signal.aborted) return;
+      status.textContent = "Zoznam sa nepodarilo načítať. Skúste znova alebo otvorte mapu DPD.";
+    } finally {if(revision===dpdListRevision)listPanel.setAttribute("aria-busy","false");}
+  }
+
+  function openDpdWidget() {
     const shipping = getSelected("shipping");
-
     if (!isDpdPickupShipping(shipping)) return;
-
     const modal = document.querySelector("[data-dpd-modal]");
     const iframe = document.querySelector("[data-dpd-iframe]");
     const subtitle = document.querySelector("[data-dpd-modal-subtitle]");
-
+    const search = document.querySelector("#checkout-dpd-query");
     if (!modal || !iframe) return;
-
-    iframe.src = buildDpdWidgetUrl(shipping === "dpd_box" ? "box" : "pickup");
-    if (subtitle) {
-      subtitle.textContent = shipping === "dpd_box" ? "Vyberte DPD Pickup Box na Slovensku" : "Vyberte DPD Pickup miesto na Slovensku";
-    }
+    if (subtitle) subtitle.textContent = shipping === "dpd_box" ? "DPD Pickup Box na Slovensku" : "DPD Pickup miesto na Slovensku";
+    dpdPreviousFocus = document.activeElement;
+    iframe.removeAttribute("src");
     modal.hidden = false;
     document.body.classList.add("has-dpd-modal");
+    setDpdView("list");
+    if (search) {
+      if(!search.value) search.value=getWidgetZip();
+      if(search.value.trim().length<2) fetch("/api/dpd-pickup-points?mode="+(shipping==="dpd_box"?"box":"pickup")+"&q=",{credentials:"same-origin",cache:"no-store"}).catch(()=>{});
+      loadDpdList(search.value);
+    }
+    modal.querySelector("[data-close-dpd-widget]")?.focus({preventScroll:true});
   }
 
   function closeDpdWidget() {
+    ++dpdListRevision;
+    dpdListRequest?.abort();
     const modal = document.querySelector("[data-dpd-modal]");
     const iframe = document.querySelector("[data-dpd-iframe]");
-
     if (modal) modal.hidden = true;
-    if (iframe) iframe.src = "about:blank";
+    if (iframe) iframe.removeAttribute("src");
     document.body.classList.remove("has-dpd-modal");
+    if (dpdPreviousFocus instanceof HTMLElement && dpdPreviousFocus.isConnected) dpdPreviousFocus.focus({preventScroll:true});
+    dpdPreviousFocus = null;
   }
 
   function loadGlsWidgetScript() {
@@ -1712,6 +1818,14 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     document.querySelector("[data-open-pickup-widget]")?.addEventListener("click", openPickupWidget);
 
     document.querySelector("[data-close-dpd-widget]")?.addEventListener("click", closeDpdWidget);
+    document.querySelectorAll("[data-dpd-view]").forEach(button => button.addEventListener("click", () => setDpdView(button.dataset.dpdView)));
+    document.querySelector("[data-dpd-search]")?.addEventListener("submit", event => {
+      event.preventDefault();
+      loadDpdList(document.querySelector("#checkout-dpd-query")?.value);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && document.body.classList.contains("has-dpd-modal")) {event.preventDefault();closeDpdWidget();}
+    });
     document.querySelector("[data-dpd-modal]")?.addEventListener("click", (event) => {
       if (event.target.matches("[data-dpd-modal]")) closeDpdWidget();
     });
@@ -1998,9 +2112,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       setSubmitDisabled(false);
       setSubmitProgress(false);
       tmOrderSubmitting = false;
-      if (isCheckoutMobileLayout()) {
-        openCheckoutStep("summary", true);
-      }
+      openCheckoutStep("summary", true);
     }
   }
 
@@ -2030,6 +2142,25 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   const barNext = bar?.querySelector("[data-bar-next]");
   let reviewing = false;
   let deliveryPhase = "shipping";
+
+  function refreshCheckoutCostPresentation(stepName) {
+    const layout = document.querySelector("[data-checkout-form]");
+    if (!layout) return;
+    const step = stepName || (reviewing ? "summary" : document.querySelector("[data-checkout-step].is-active")?.dataset.checkoutStep || "contact");
+    const shippingConfirmed = step === "billing" || step === "summary" || (step === "delivery" && deliveryPhase === "payment");
+    const isFinal = tmBenefitsReady && shippingConfirmed && deliverySelectionIsComplete()
+      && (step === "billing" || step === "summary" || paymentChangedByCustomer);
+    layout.dataset.costMode = isFinal ? "final" : shippingConfirmed && tmBenefitsReady ? "shipping" : "goods";
+    const caption = isFinal ? "Celkom s DPH" : tmBenefitsReady ? "Za tovar s DPH" : "Pred osobnými zľavami";
+    const amount = document.querySelector(isFinal ? "[data-summary-total]" : "[data-summary-goods]")?.textContent || "—";
+    for (const selector of ["[data-bar-caption]","[data-top-total-caption]","[data-guide-total-caption]"]) {
+      const el = document.querySelector(selector); if (el) el.textContent = caption;
+    }
+    for (const selector of ["[data-mobile-total]","[data-mobile-summary-total]","[data-checkout-top-total]","[data-guide-total]"]) {
+      const el = document.querySelector(selector); if (el) el.textContent = amount;
+    }
+  }
+
   function showBarStep(stepName) {
     if (!barNext) return;
     const final = stepName === "summary" && reviewing && getCompletedCheckoutSteps() === 3;
@@ -2039,13 +2170,11 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     bar.classList.toggle("is-checkout-final", final);
     order.hidden = !final;
     barNext.hidden = final;
-    const caption = final ? "Na úhradu" : (deliverySelectionIsComplete() && tmBenefitsReady ? "Spolu s DPH" : "Odhad s DPH");
-    bar.querySelector("[data-bar-caption]").textContent = caption;
-    const topCaption = document.querySelector("[data-top-total-caption]");
-    if (topCaption) topCaption.textContent = caption;
+    refreshCheckoutCostPresentation(stepName);
     if (!final && next) {
       barNext.dataset.step = active;
       barNext.textContent = next.textContent.replace("→","").trim();
+      barNext.disabled = next.disabled;
     }
     followAction(final ? document.querySelector("[data-submit-order]") : next);
   }
@@ -2085,6 +2214,15 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       progressTrack.setAttribute("aria-valuetext", `Krok ${current.index} zo 4`);
     }
     showBarStep(stepName);
+    document.querySelectorAll("[data-desktop-step]").forEach(button => {
+      const name = button.dataset.desktopStep;
+      const index = details[name]?.index || 1;
+      button.classList.toggle("is-active", name === stepName);
+      button.classList.toggle("is-done", index < current.index);
+      button.disabled = index > current.index;
+      if(name===stepName) button.setAttribute("aria-current","step");
+      else button.removeAttribute("aria-current");
+    });
   }
 
   let tmDeliveryStepConfirmed = false;
@@ -2161,6 +2299,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (!section) return;
     section.classList.toggle("is-payment-phase", phase === "payment");
     renderPickupSummary();
+    refreshCheckoutProgress();
     if (shouldScroll) window.requestAnimationFrame(() => scrollToCheckoutElement(section));
   }
 
@@ -2215,7 +2354,6 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
     document.querySelectorAll("[data-checkout-next]").forEach((button) => {
       button.addEventListener("click", () => {
-        if (!isCheckoutMobileLayout()) return;
         const currentStep = button.closest("[data-checkout-step]");
         if (currentStep?.dataset.checkoutStep === "delivery" && needsPickupShipping(getSelected("shipping")) && !getSelectedPickup()) {
           const chooser = document.querySelector("[data-open-pickup-widget]");
@@ -2227,24 +2365,29 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         }
         if (currentStep && !validateMobileCheckoutStep(currentStep)) return;
         if (currentStep?.dataset.checkoutStep === "delivery" && deliveryPhase === "shipping") {
+          if (!getSelected("shipping")) return;
           setDeliveryPhase("payment");
           return;
         }
         if (currentStep) trackCheckout("checkout_step", { step:currentStep.dataset.checkoutStep, action:"completed" });
-        if (currentStep?.dataset.checkoutStep === "delivery") tmDeliveryStepConfirmed = true;
+        if (currentStep?.dataset.checkoutStep === "delivery") { tmDeliveryStepConfirmed = true; paymentChangedByCustomer = true; }
         refreshCheckoutProgress();
         openCheckoutStep(button.dataset.checkoutNext || "contact", true);
       });
     });
 
-    document.querySelector("[data-checkout-back]")?.addEventListener("click", () => {
+    const backStep = () => {
       const active = document.querySelector("[data-checkout-step].is-active")?.dataset.checkoutStep || "contact";
       if (reviewing) return openCheckoutStep("billing");
       if (active === "billing") return openCheckoutStep("delivery", true, "payment");
       if (active === "delivery" && deliveryPhase === "payment") return setDeliveryPhase("shipping");
       if (active === "delivery") return openCheckoutStep("contact");
       window.location.href = "/kosik";
-    });
+    };
+    document.querySelector("[data-checkout-back]")?.addEventListener("click", backStep);
+    document.querySelector("[data-checkout-back-desktop]")?.addEventListener("click",backStep);
+    document.querySelector("[data-change-delivery]")?.addEventListener("click",()=>setDeliveryPhase("shipping"));
+    document.querySelectorAll("[data-desktop-step]").forEach(button=>button.addEventListener("click",()=>openCheckoutStep(button.dataset.desktopStep)));
     document.querySelectorAll("[data-review-edit]").forEach(button => button.addEventListener("click", () => {
       const target = button.dataset.reviewEdit;
       openCheckoutStep(target === "payment" ? "delivery" : target, true, target === "payment" ? "payment" : "shipping");
@@ -2255,11 +2398,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       setSummaryOpen(open);
       if (open) window.requestAnimationFrame(() => scrollToCheckoutElement(document.querySelector(".checkout-summary")));
     });
-    document.querySelectorAll("[data-shipping-group]").forEach(button => button.addEventListener("click", () => {
-      if (button.getAttribute("aria-pressed") === "true") return;
-      const radio = document.querySelector(`[name="shipping"][value="${button.dataset.shippingGroup === "pickup" ? "dpd_pickup" : "dpd_courier"}"]`);
-      if (radio) { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
-    }));
+
     document.querySelectorAll("[data-customer-type]").forEach(button => button.addEventListener("click", () => {
       const checkbox = document.querySelector("#company_enabled");
       if (!checkbox) return;
@@ -2295,6 +2434,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
 
     if (step.dataset.checkoutStep === "delivery") {
       const shippingType = getSelected("shipping");
+      if (!getSelected("shipping")) valid = false;
       const missingPickup = (isDpdPickupShipping(shippingType) && !selectedDpdPickup)
         || (isGlsPickupShipping(shippingType) && !selectedGlsPickup);
       const pickupBox = document.querySelector("[data-pickup-box]");
@@ -2440,7 +2580,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         saveCheckoutSelection();
         if (input.checked) trackCheckout(input.name === "shipping" ? "shipping_select" : "payment_select", { label:input.value });
       }
-      if (input.name === "shipping" || input.name === "payment") tmDeliveryStepConfirmed = true;
+      if (input.name === "shipping") { tmDeliveryStepConfirmed = false; paymentChangedByCustomer = false; }
+      if (input.name === "payment") tmDeliveryStepConfirmed = true;
       if (input.name === "payment" && ["gopay", "applepay", "googlepay"].includes(input.value)) warmGoPay();
       updateVisibility();
       renderCheckoutSummary();
@@ -2448,6 +2589,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     });
 
     document.addEventListener("click", (event) => {
+      if (event.target.matches('input[name="payment"]:checked')) {
+        paymentChangedByCustomer = true; tmDeliveryStepConfirmed = true; refreshCheckoutProgress();
+      }
       const toggle = event.target.closest("#different_address");
       if (!toggle) return;
       window.requestAnimationFrame(() => {
