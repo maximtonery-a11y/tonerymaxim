@@ -112,10 +112,36 @@ try {
        assert.ok(qtyBox.x+qtyBox.width<=priceBox.x+2,'Hybrid quantity and price are side by side');
        const unit=await item.locator('.cart-a2-unit').textContent();
        assert.match(unit,/20,00/);
-       const heading=await page.locator('.cart-layout > .cart-heading-row').boundingBox();
+       // Variant B: keep the H1 in the accessibility tree, but remove its
+       // visual row and all excess grid space above the delivery card.
+       const toolbar=await page.locator('.cart-toolbar').boundingBox();
+       const heading=await page.locator('.cart-toolbar h1').boundingBox();
+       const progress=await page.locator('.cart-toolbar .pc-cart-progress').boundingBox();
+       assert.ok(heading&&heading.width<=1&&heading.height<=1,'Cart H1 is visually hidden, not removed');
+       assert.equal(await page.locator('.cart-toolbar h1').textContent(),'Váš košík');
+       assert.equal(await page.locator('.cart-toolbar [aria-current="step"]').textContent(),'1. Košík');
+       assert.equal(await page.locator('.cart-toolbar .cart-a2-back').getAttribute('href'),'/produkty');
+       assert.ok(toolbar&&progress&&deliveryBox.y>=toolbar.y+toolbar.height-1&&deliveryBox.y-(toolbar.y+toolbar.height)<=20,'Cart starts directly after the progress toolbar');
        if(width>=1101) {
          const summaryBox=await summary.boundingBox();
-         assert.ok(summaryBox&&Math.abs(summaryBox.y-deliveryBox.y)<=3&&heading.y<summaryBox.y,'Hybrid desktop summary aligns with delivery block');
+         assert.ok(summaryBox&&Math.abs(summaryBox.y-deliveryBox.y)<=3,'Variant B desktop summary aligns with delivery block');
+       }
+       const date=page.locator('[data-arrival] .cart-b-arrival-date');
+       await date.waitFor({state:'visible'});
+       assert.match((await date.textContent()).replace(/\u00a0/g,' '),/\d+\. \d+\. – \d+\. \d+\./);
+       const help=page.locator('#pomoc-s-vyberom .cart-b-help-grid');
+       assert.equal(await help.locator(':scope > *').count(),4);
+       for(const selector of ['[data-ask-tomas]','a[href^="mailto:"]','a[href^="tel:"]','a[href="/reklamacia-online"]','a[href*="heureka.sk"]']) {
+         const control=help.locator(selector);assert.ok(await control.isVisible(),'Visible support control '+selector);
+       }
+       const helpMetrics=await help.evaluate(el=>[...el.children].map(c=>({scroll:c.scrollWidth,client:c.clientWidth,right:c.getBoundingClientRect().right})));
+       assert.ok(helpMetrics.every(c=>c.scroll<=c.client+2&&c.right<=width+1),'Support tiles must fit');
+       if(mobile){
+         const control=await item.locator('.qty-control').boundingBox();
+         const unitBox=await item.locator('.cart-a2-unit').boundingBox();
+         assert.ok(control&&unitBox&&control.width>=111&&control.height>=44,'Mobile quantity controls are large and tappable');
+         assert.ok(Math.abs((control.x+control.width/2)-(unitBox.x+unitBox.width/2))<=3,'Unit price centered immediately under the quantity control');
+         assert.ok(unitBox.y>=control.y+control.height-1&&unitBox.y-control.y-control.height<=10,'Unit price stays with quantity');
        }
        assert.ok(qtyBox.x+qtyBox.width<=priceBox.x+1||qtyBox.y>=priceBox.y+priceBox.height-1||priceBox.y>=qtyBox.y+qtyBox.height-1,'A2 quantity and price must not overlap');
        const action=page.locator(mobile?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button');
@@ -467,3 +493,4 @@ try {
  }
  console.log(JSON.stringify({ok:true,checks:reports.length,reports,realOrders:0,realPayments:0,emails:0}));
 }finally{globalThis.fetch=savedFetch;server.closeAllConnections();await new Promise(r=>server.close(r));}
+

@@ -20,14 +20,14 @@ const title = "Košík | ToneryMaxim.sk";
     <title>{title}</title>
   </head>
   <body>
-    <div class="page cart-page cart-a2 cart-hybrid">
+    <div class="page cart-page cart-a2 cart-hybrid cart-variant-b">
       <Header />
       <main class="wrap cart-layout">
-        <nav class="pc-cart-progress" aria-label="Priebeh objednávky">
-          <span aria-current="step">1. Košík</span><span>2. Doprava a platba</span><span>3. Dokončenie</span>
-        </nav>
-        <div class="cart-heading-row">
-          <div class="cart-heading"><h1>Váš košík</h1></div>
+        <div class="cart-toolbar">
+          <h1 class="cart-visually-hidden">Váš košík</h1>
+          <nav class="pc-cart-progress" aria-label="Priebeh objednávky">
+            <span aria-current="step">1. Košík</span><span>2. Doprava a platba</span><span>3. Dokončenie</span>
+          </nav>
           <a href="/produkty" class="cart-a2-back">Pokračovať v nákupe <span aria-hidden="true">→</span></a>
         </div>
         <section class="cart-content">
@@ -51,10 +51,6 @@ const title = "Košík | ToneryMaxim.sk";
           <div class="summary-note" data-cart-benefits-status role="status" hidden>
             <span></span><button type="button" class="coupon-toggle" data-cart-retry-discounts hidden>Skúsiť znova</button>
           </div>
-          <a class="cart-a2-expert-line" data-cart-a2-expert href="#pomoc-s-vyberom" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg>
-            Špecialisti na tonery · pomoc s výberom
-          </a>
           <section class="cart-a2-mobile-summary" data-cart-a2-mobile-summary hidden aria-label="Súhrn objednávky">
             <h2>Súhrn objednávky</h2>
             <div class="summary-line"><span>Tovar pred zľavami</span><strong data-cart-a2-mobile-subtotal></strong></div>
@@ -83,11 +79,22 @@ const title = "Košík | ToneryMaxim.sk";
             </details>
           </section>
           <section class="order-help" id="pomoc-s-vyberom">
-            <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg><span>Nakupujete u špecialistov na tonery<small>Pomôžeme pred nákupom aj po ňom.</small></span></h2>
-            <div class="cart-hybrid-help-grid">
-              <section><strong>Overíme kompatibilitu</strong><button type="button" data-ask-tomas>Poradiť sa s AI Tomášom</button></section>
-              <section><strong>Odpoveď do 24 h</strong><a href="mailto:info@tonerymaxim.sk">Napísať e-mail</a><a href="tel:+421917859206">+421 917 859 206</a><a href="/reklamacia-online">Online reklamácia aj bez registrácie</a></section>
-              <section><strong>Overené recenzie</strong><a href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">Hodnotenia na Heureke ↗</a></section>
+            <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg><span>Nakupujete u špecialistov<small>Nie ste si istí výberom? Radi pomôžeme.</small></span></h2>
+            <div class="cart-b-help-grid">
+              <section class="cart-b-help-compat">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg>
+                <div><strong>Overíme kompatibilitu</strong><button type="button" data-ask-tomas>Poradiť sa s AI Tomášom <span aria-hidden="true">→</span></button></div>
+              </section>
+              <section class="cart-b-help-contact">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 18 18 0 0 1-8-2.8 18 18 0 0 1-5.5-5.5 18 18 0 0 1-2.8-8A2 2 0 0 1 5.5 3h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 2l-1.3 1.3a14 14 0 0 0 4 4l1.3-1.3a2 2 0 0 1 2-.6l3 .5a2 2 0 0 1 2 2Z"/></svg>
+                <div><strong>Odpoveď do 24 h</strong><div class="cart-b-help-links"><a href="mailto:info@tonerymaxim.sk">E-mail</a><a href="tel:+421917859206" aria-label="Zavolať na +421 917 859 206"><span class="cart-b-phone-number">+421 917 859 206</span><span class="cart-b-phone-action">Zavolať</span></a></div></div>
+              </section>
+              <a class="cart-b-help-review" href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.3 7 .9-5 5 1.2 7-6.3-3.3L5.7 21l1.2-6.8-5-5 7-1Z"/></svg><span>Overené recenzie na Heureke <span aria-hidden="true">↗</span></span>
+              </a>
+              <a class="cart-b-help-claim" href="/reklamacia-online">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Online reklamácia <small>Aj bez registrácie</small></span>
+              </a>
             </div>
           </section>
           <div class="cart-hybrid-rewards">
@@ -156,3 +163,4 @@ const title = "Košík | ToneryMaxim.sk";
     </div>
   </body>
 </html>
+

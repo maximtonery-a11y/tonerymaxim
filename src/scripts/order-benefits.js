@@ -31,6 +31,19 @@ export function orderBenefits(root, format) {
     const node = root.querySelector(selector);
     if (node && node.textContent !== value) node.textContent = value;
   };
+  // Cart variant B: a separate date line, without changing any delivery calculation
+  // or the wording used by the checkout and drawer.
+  const writeArrival = (value) => {
+    const node = root.querySelector("[data-arrival]");
+    const date = root.classList?.contains("cart-variant-b") && /^Odhad doručenia (.+)$/.exec(value);
+    if (!node || !date) { write("[data-arrival]", value); return; }
+    if (node.textContent.replace(/\u00a0/g, " ") === value && node.querySelector(".cart-b-arrival-date")) return;
+    const line = document.createElement("span");
+    line.className = "cart-b-arrival-date";
+    // Keep each day/month together even on the smallest mobile screen.
+    line.textContent = date[1].replace(/(\d{1,2}\.) (\d{1,2}\.)/g, "$1\u00a0$2");
+    node.replaceChildren(document.createTextNode("Odhad doručenia "), line);
+  };
   let refresh;
   const tick = () => refresh?.();
   window.setInterval(tick, 60000);
@@ -51,7 +64,7 @@ export function orderBenefits(root, format) {
       const info = orderWindow(cart, prepaid);
       write("[data-dispatch]", info.dispatch);
       write("[data-dispatch-info]", info.detail);
-      write("[data-arrival]", prepaid && info.arrival === "Doručenie po odoslaní" ? info.option : info.arrival);
+      writeArrival(prepaid && info.arrival === "Doručenie po odoslaní" ? info.option : info.arrival);
       write("[data-order-eta]", prepaid ? info.dispatch : info.arrival);
       root.querySelectorAll('input[name="shipping"]').forEach(input => {
         const small = input.closest("label")?.querySelector("small");
@@ -78,3 +91,4 @@ export function orderBenefits(root, format) {
     }
   };
 }
+
