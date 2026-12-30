@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 const {chromium,webkit}=await import(process.env.TM_PLAYWRIGHT_MODULE||'playwright');
 const origin='https://www.tonerymaxim.sk';
 const sku='15048';
-const result=[];
+const result=[],failures=[];
 const cents=s=>Math.round(Number(String(s).match(/[-\d\s\u00a0]+,\d{2}/)?.[0].replace(/[\s\u00a0]/g,'').replace(',','.'))*100);
 const eqMoney=async (locator,amount)=>assert.equal(cents(await locator.textContent()),amount);
 async function untilMoney(page,selector,amount){await page.waitForFunction(({selector,amount})=>{const s=document.querySelector(selector)?.textContent||'';const m=s.match(/[-\d\s\u00a0]+,\d{2}/);return !!m&&Math.round(Number(m[0].replace(/[\s\u00a0]/g,'').replace(',','.'))*100)===amount},{selector,amount},{timeout:20000})}
@@ -77,7 +77,7 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   await ship('dpd_courier');await pay('gopay');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:390));
   await ship('dpd_pickup');await pay('cod');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:290)+120);
   await pay('gopay');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:290));
-  await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click();await page.waitForURL('**/kosik');await cartReady();console.log(JSON.stringify({step:"cart ready",engine,width}));
+  if(mobile){await page.goBack({waitUntil:'domcontentloaded'})}else{await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click()}await page.waitForURL('**/kosik');await cartReady();console.log(JSON.stringify({step:"cart ready",engine,width}));
   assert.equal(await item.locator('[data-cart-action="input"]').inputValue(),'1');
   await item.locator('[data-cart-action="plus"]').click();
   await untilMoney(page,`[data-cart-list] article[data-sku="${sku}"] .cart-item-total strong`,Math.round(initial*2*.9));
@@ -114,7 +114,7 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   }
   console.log(JSON.stringify({step:'final review available (never submitted)',engine,width}));
   // Return without placing an order; make the logged-out cart empty again.
-  await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click();await page.waitForURL('**/kosik');await cartReady();console.log(JSON.stringify({step:"cart ready",engine,width}));
+  if(mobile){await page.goBack({waitUntil:'domcontentloaded'})}else{await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click()}await page.waitForURL('**/kosik');await cartReady();console.log(JSON.stringify({step:"cart ready",engine,width}));
   const sameItem=page.locator(`[data-cart-list] article[data-sku="${sku}"]`).first();assert.equal(await sameItem.locator('[data-cart-action="input"]').inputValue(),'4');
   await sameItem.locator('[data-cart-action="remove"]').click();await page.locator('[data-cart-empty]:not([hidden])').waitFor({state:'visible'});
   assert.equal(await page.locator('[data-cart-list] article').count(),0);
@@ -122,6 +122,8 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   assert.deepEqual(apiErrors,[],'Live API errors');
   result.push({engine,width,height,listingToCartMs,transferMs,topGap:Math.round(geometry.shipping.y-geometry.toolbar.b),quantityWidth:Math.round(geometry.quantity.w),unitCents:initial,fourCents:four,goodsCents:goods,deliveryMethods:5,paymentMethods:4,pageErrors,realOrders:0,realPayments:0,status:'PASS'});
   console.log(JSON.stringify(result.at(-1)));
- }catch(error){console.log(JSON.stringify({engine,width,url:page.url(),title:await page.title(),body:(await page.locator("body").innerText().catch(()=>"")).slice(0,2000),apiErrors,pageErrors}));throw error}finally{await context.close();await browser.close()}
+ }catch(error){console.log(JSON.stringify({engine,width,url:page.url(),title:await page.title(),body:(await page.locator("body").innerText().catch(()=>"")).slice(0,2000),apiErrors,pageErrors}));failures.push({engine,width,error:String(error)});console.error(String(error))}finally{await context.close();await browser.close()}
 }
 console.log(JSON.stringify({scenarios:result.length,realOrders:0,realPayments:0,realEmails:0,results:result}));
+
+assert.deepEqual(failures,[], "One or more live scenarios failed");
