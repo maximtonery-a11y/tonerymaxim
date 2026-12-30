@@ -72,6 +72,10 @@ test('partial/disjoint models, mixed kind and specials cannot gain a misleading 
   const mixed=catalogVariantC([low,wrongPack]);
   assert.equal(mixed.info.get(wrongPack)?.badge,undefined);
   assert.equal(mixed.info.get(low)?.badge,undefined);
+  const partial={...pack(5,true,95.26,true),compatible_printers:[low.compatible_printers[0]]};
+  const restricted=catalogVariantC([low,partial]);
+  assert.equal(restricted.info.get(partial)?.badge,undefined);
+  assert.equal(restricted.info.get(low)?.badge,undefined);
 });
 test('renovated follows the same rules without changing original product positions or identities',()=>{
   const a=canon(1,'BK','Čierna','1350 strán',28,{product_type_key:'renovated'});
