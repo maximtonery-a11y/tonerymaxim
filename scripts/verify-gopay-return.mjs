@@ -218,8 +218,9 @@ try {
      const mobile=width<768;
      const {context,page,state}=await fixture(browser,width,{hasTouch:mobile,wallets:[{instrument:'GPAY'},{instrument:'APPLE_PAY'}],applePay,allowNewOfflineOrder:method==='invoice_org'});
      const advance=async (target)=>{
-       const sticky=page.locator('[data-bar-next]');
-       if(await sticky.isVisible())await sticky.click();else await page.locator(`[data-checkout-next="${target}"]`).click();
+       // Use the canonical inline action: the mobile sticky action is intentionally
+       // hidden when this button scrolls into view. Test sticky submit separately below.
+       await page.locator(`[data-checkout-next="${target}"]`).click();
      };
      const screenshot=async suffix=>{if(process.env.TM_CHECKOUT_SCREENSHOTS&&name==='chromium'&&width!==320)await page.screenshot({path:`${process.env.TM_CHECKOUT_SCREENSHOTS}/${width}-${method}-${suffix}.png`,fullPage:true,animations:'disabled'});};
      try{
