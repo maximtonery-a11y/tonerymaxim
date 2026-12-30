@@ -11,7 +11,7 @@ import PurchaseGuide from "./PurchaseGuide.astro";
 import { priorityBuyingGuide } from "../data/priority-buying-guides";
 import CatalogBenefits from "../components/CatalogBenefits.astro";
 import CatalogFilter from "./CatalogFilter.astro";
-import { purchaseHint } from "../lib/purchase-options";
+import { catalogVariantC, catalogVariantHint } from "../lib/catalog-variant-c";
 import CatalogInitialRows from "./CatalogInitialRows.astro";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { catalogStats, collectionJsonLd, type EntityLink, type TmProduct } from "../lib/seo-catalog";
@@ -108,9 +108,10 @@ const canonical = new URL(canonicalPath, SEO_ORIGIN).toString();
 const noindex = previewHost || notFound || products.length === 0;
 const buyingGuide = notFound ? undefined : priorityBuyingGuide(canonicalPath);
 const paginationPage = pagination ? Math.min(pagination.totalPages, Math.max(1, pagination.page)) : 1;
+const listing = catalogVariantC(products);
 const shownProducts = pagination
-  ? products.slice((paginationPage - 1) * pagination.pageSize, paginationPage * pagination.pageSize)
-  : products.slice(0, 80);
+  ? listing.products.slice((paginationPage - 1) * pagination.pageSize, paginationPage * pagination.pageSize)
+  : listing.products.slice(0, 80);
 const paginationUrl = (page: number) => page <= 1 ? pagination?.basePath || canonicalPath : `${pagination?.basePath || canonicalPath}?page=${page}`;
 const previousPage = pagination && paginationPage > 1 ? paginationUrl(paginationPage - 1) : "";
 const nextPage = pagination && paginationPage < pagination.totalPages ? paginationUrl(paginationPage + 1) : "";
@@ -351,7 +352,7 @@ const jsonLd = [
                 </div>}
                 <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a odoslanie</span><span>Cena s DPH</span></div>
                 <div class="catalog-list seo-catalog-list">
-                  <CatalogInitialRows products={shownProducts.map(p => ({...p, purchase_hint: purchaseHint(p,shownProducts)}))} />
+                  <CatalogInitialRows products={shownProducts.map(p => ({...p, catalog_variant: listing.info.get(p), purchase_hint: catalogVariantHint(p,shownProducts,listing.info.get(p))}))} />
                 </div>
                 {pagination && pagination.totalPages > 1 && (
                   <nav class="catalog-pagination" aria-label="Stránkovanie produktov">
