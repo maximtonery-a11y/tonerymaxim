@@ -4,7 +4,7 @@ import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { drumNotice, storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
-import { shippingWindow } from "./dispatch-message.js";
+import { catalogDelivery, netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
 (() => {
@@ -116,14 +116,13 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   function costPerPageHtml(product) {
     const pages = numericPageYield(product);
     const price = Number(product?.price || 0);
-    if (!pages || !Number.isFinite(price) || price <= 0) return "";
-    const value = (1000 * price / pages).toLocaleString("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return `<small class="tm-cost-per-page">${esc(value)} € / 1 000 strán</small>`;
+    const facts=pageCostFacts(price,pages);
+    return facts ? `<small class="tm-cost-per-page">${esc(facts.unit)}<span class="tm-page-cents">${esc(facts.cents)}</span></small>` : "";
   }
 
   const CART_KEY = "tm_cart_v1";
 
-  const CATALOG_CACHE_VERSION = "tm_catalog_v9_variant_c";
+  const CATALOG_CACHE_VERSION = "tm_catalog_v11_gold";
   const CATALOG_CACHE_TTL = 10 * 60 * 1000;
 
   let currentPage = 1;
@@ -377,11 +376,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   }
 
   function dispatchInfo(product) {
-    if (isAvailableNow(product)) return shippingWindow();
-    return {
-      title: "Odhad dodania",
-      detail: "3–10 pracovných dní",
-    };
+    return catalogDelivery(isAvailableNow(product));
   }
 
   function normalizePrinter(value) {
@@ -759,6 +754,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       const printers = getPrinters(product);
       const rating = productRating(product);
       const dispatch = dispatchInfo(product);
+      const net=netCatalogPrice(product.price);
       const photo = product.row_thumbnail || storefrontImage(productImageSrc(product.image, product), product.product_type_key, product.name);
       const row = document.createElement("article");
       const tip = product.purchase_hint;
@@ -775,7 +771,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           <div class="tm-row-type-copy">
             <span class="tm-type-badge">${esc(type.label)}</span>
             ${chip ? `<span class="tm-chip-variant tm-chip-variant--${esc(chip.key)}" title="${esc(chip.note)}">${esc(chip.label)}</span>` : ""}
-            ${variant?.badge ? `<span class="tm-variant-c-badge">★ ${esc(variant.badge)}</span>` : ""}
+            ${variant?.badge ? `<span class="tm-variant-c-badge">★ ODPORÚČAME · ${esc(variant.badge)}</span>` : ""}
             <p>${type.note}</p>
           </div>
         </div>
@@ -804,9 +800,10 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><path d="M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
                 <span class="tm-dispatch-copy" ${isAvailableNow(product) ? "data-instock-dispatch" : ""}>
                   <strong>${esc(dispatch.title)}</strong>
-                  <small>${esc(dispatch.detail)}</small>
+                  ${dispatch.detail ? `<small>${esc(dispatch.detail)}</small>` : ""}
                 </span>
               </span>
+              <span class="tm-catalog-eta"><small>Predpoklad doručenia</small><b>${esc(dispatch.estimate)}</b></span>
             </div>
           </div>
         </div>
@@ -814,7 +811,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         <div class="tm-row-buy">
           <span class="tm-stock-dot ${stockClass(product)}">${esc(stockText(product))}</span>
           <strong>${money(product.price)}${Number(product.price)>=29 ? '<small class="row-free">Doprava zdarma</small>' : ""}</strong>
-          <small>s DPH</small>
+          <small>s DPH${net!==null ? `<span class="tm-net-price">${money(net)} bez DPH</span>` : ""}</small>
           ${variant?.unitPrice ? `<small class="tm-cost-per-page">${esc(variant.unitPrice)}</small>` : costPerPageHtml(product)}
           ${lowestPriceHtml(product)}
           <button type="button" aria-label="Pridať do košíka ${esc(product.name)}">
@@ -881,6 +878,11 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   function showCount(data) {
     const n = Number(data.total);
+    document.querySelectorAll("[data-type-count]").forEach(node=>{
+      const count=data.type_counts?.[node.dataset.typeCount];
+      node.hidden=!Number.isSafeInteger(count);
+      node.textContent=node.hidden?"":count.toLocaleString("sk-SK");
+    });
     document.querySelector(".mobile-count").textContent = productCountLabel(n);
     document.querySelector(".catalog-hero h1").textContent=currentSearch ? 'Výsledky pre „'+currentSearch+'“' : 'Vyberte správnu náplň';
     document.querySelector(".catalog-hero .lead").textContent="Počet produktov "+Number(data.total).toLocaleString("sk-SK");
@@ -917,6 +919,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
     if (hasCachedProducts) {
       totalPages = Math.max(1, Number(cached.total_pages || 1));
+      showCount(cached);
       renderProducts(cached.products, cached.special_variants || []);
       updatePagination();
       status.textContent = "Produkty načítané z rýchlej cache. Aktualizujem...";
@@ -1002,6 +1005,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         if (initialData?.ok && Array.isArray(initialData.products)) {
           currentPage = Math.max(1, Number(initialData.page || 1));
           totalPages = Math.max(1, Number(initialData.total_pages || 1));
+          showCount(initialData);
           renderProducts(initialData.products, initialData.special_variants || []);
           updatePagination();
           updateFilterButtons();
@@ -1084,3 +1088,4 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initCatalog, { once: true });
   else initCatalog();
 })();
+

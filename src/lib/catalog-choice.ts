@@ -141,3 +141,21 @@ export function facetCounts(products: Product[]) {
     count,
   }));
 }
+
+
+// Counts are derived from the exact candidate set, never from a single page.
+export type CatalogTypeCounts = { all: number; compatible: number; original: number; renovated: number };
+export function catalogTypeCounts(products: Product[]): CatalogTypeCounts {
+  const counts: CatalogTypeCounts = { all: products.length, compatible:0, original:0, renovated:0 };
+  for (const product of products) {
+    const type = product.product_type_key;
+    if (type === "compatible" || type === "original" || type === "renovated") counts[type]++;
+  }
+  return counts;
+}
+export function catalogSelectableTypeCounts<T extends Product>(products: T[], selected: T[], params: URLSearchParams, refine: boolean) {
+  if (!refine || !parsePicks(params).type?.length) return catalogTypeCounts(selected);
+  const other = new URLSearchParams(params);
+  other.delete("type"); other.delete("sort");
+  return catalogTypeCounts(refineProducts(products, other));
+}

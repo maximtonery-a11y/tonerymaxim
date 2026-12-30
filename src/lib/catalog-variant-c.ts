@@ -78,23 +78,24 @@ function recommendation(a: Offer, rows: Offer[]): Partial<VariantCInfo> | undefi
   if (!comparable.length || comparable.some(b => stocked(b) && !dominates(a,b)) ||
       (a.colour === 'cmyk' && others.some(b => stocked(b) && !comparable.includes(b)))) return;
   const ref = comparable.filter(b => dominates(a,b)).sort((x,y) => x.pages[0]-y.pages[0] || x.cents-y.cents)[0];
-  if (!ref) return;
   const limited = comparable.some(b => !sameCoverage(a,b) || !sameChip(a,b) || !chipKey(a));
   const onlyStock = comparable.every(b => !stocked(b));
-  const betterUnavailable = comparable.some(b => !stocked(b) && !dominates(a,b));
+  const betterUnavailable = comparable.some(b => !stocked(b) && dominates(b,a));
+  if (betterUnavailable) return {badge:"VÝHODNÁ VOĽBA SKLADOM",title:onlyStock?"Dostupná skladová varianta":"Najnižšie náklady zo skladových variantov",text:"Rýchla expedícia bez čakania na naskladnenie.",verifyModel:limited};
+  if (!ref) return;
   if (a.colour === 'cmyk') {
     const gains = a.pages.map((y,i) => y-ref.pages[i]);
     if (gains.every(n => n > 0)) {
       const text = gains[1]===gains[2] && gains[2]===gains[3]
         ? 'Čierna +'+whole.format(gains[0])+' · každá farba +'+whole.format(gains[1])+' strán'
         : 'Čierna +'+whole.format(gains[0])+' · C +'+whole.format(gains[1])+' · M +'+whole.format(gains[2])+' · Y +'+whole.format(gains[3])+' strán';
-      return {badge:onlyStock||betterUnavailable?'NAJVÝHODNEJŠIA SADA SKLADOM':'NAJVÝHODNEJŠIA SADA',title:deltaText(a,ref),text};
+      return {badge:'NAJVÝHODNEJŠIA SADA',title:deltaText(a,ref),text};
     }
     return {badge:'NAJVÝHODNEJŠIA SADA SKLADOM',title:'Nižšie náklady na každú farbu',text:'Porovnanie deklarovanej výťažnosti všetkých 4 tonerov.'};
   }
   const gain = a.pages[0]-ref.pages[0];
   const saving = Math.floor((1-a.cents*ref.pages[0]/(ref.cents*a.pages[0]))*100+1e-8);
-  const badge = limited ? (a.basis==='ml'?'NAJNIŽŠIA CENA / ML':'NAJNIŽŠIA CENA / STR.')+(betterUnavailable?' SKLADOM':'') : onlyStock||betterUnavailable ? 'NAJVÝHODNEJŠIA SKLADOM' : 'NAJVÝHODNEJŠIA VOĽBA';
+  const badge = limited ? (a.basis==='ml'?'NAJNIŽŠIA CENA / ML':'NAJNIŽŠIA CENA / STR.') : 'NAJVÝHODNEJŠÍ';
   return {badge, title:gain>0?'O '+whole.format(gain)+(a.basis==='ml'?' ml viac · ':' strán viac · ')+deltaText(a,ref).toLocaleLowerCase('sk'):deltaText(a,ref),
     text:(saving>0?'O '+saving+' % nižšie náklady':'Nižšie náklady')+(a.basis==='ml'?' na ml':' na vytlačenú stranu')+' oproti '+ref.profile.code.toUpperCase(),
     verifyModel:limited};
@@ -163,3 +164,4 @@ export function catalogVariantHint(p: TmProduct, peers: Iterable<TmProduct>, inf
   const hint=purchaseHint(p,peers);
   return info?.recommendedGroup && !hint?.stockAlternative ? undefined : hint;
 }
+

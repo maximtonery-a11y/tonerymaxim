@@ -1,5 +1,5 @@
 import { displayChip } from "../../lib/product-chip.ts";
-import { refineProducts, facetCounts } from "../../lib/catalog-choice.ts";
+import { refineProducts, facetCounts, catalogSelectableTypeCounts, catalogTypeCounts } from "../../lib/catalog-choice.ts";
 import type { APIRoute } from "astro";
 import { explicitlyRequestsSpecialChipVariant, filterProducts, getProductsCache, isSpecialChipVariantProduct, jsonResponse, type TmProduct } from "../../lib/tm-products-cache.ts";
 
@@ -177,6 +177,9 @@ export const GET: APIRoute = async ({ url }) => {
       headers: { "Content-Type":"application/json", "Cache-Control":"no-store" }
     });
     const selected = refine ? refineProducts(visible, url.searchParams) : visible;
+    const typeCounts = !refine && type
+      ? catalogTypeCounts(filterProducts(productsCache.products, { search, brand, category, color, stock, printer }).filter(p => explicitSpecial || !isSpecialChipVariantProduct(p)))
+      : catalogSelectableTypeCounts(visible, selected, url.searchParams, refine);
     const listing = catalogVariantC(selected, Boolean(url.searchParams.get("sort")), Boolean(search));
     const mainFiltered = listing.products;
     const start = (page - 1) * perPage;
@@ -192,6 +195,7 @@ export const GET: APIRoute = async ({ url }) => {
       per_page: perPage,
       count: products.length,
       total: mainFiltered.length,
+      type_counts: typeCounts,
       total_pages: Math.max(1, Math.ceil(mainFiltered.length / perPage)),
       special_variants: [],
       filters: { search, brand, category, type, color, stock, printer },
@@ -213,3 +217,4 @@ export const GET: APIRoute = async ({ url }) => {
     return jsonResponse({ ok: false, error: error?.message || "Chyba produktovej cache" }, 500, "no-store");
   }
 };
+
