@@ -76,6 +76,67 @@ try {
   const engine=name==='webkit'?webkit:chromium;
   const browser=await engine.launch(name==='chromium'?{executablePath:process.env.TM_CHROMIUM_PATH,args:process.env.TM_CHROMIUM_ARGS?JSON.parse(process.env.TM_CHROMIUM_ARGS):['--no-sandbox']}:{});
   try{
+   // A2: run the real built cart and checkout at phone and PC widths, using only
+   // isolated fixture responses. Verify prices, visible controls and delivery estimates.
+   for(const width of (name==='chromium'?[320,390,1280]:[390,1280])){
+     const {context,page,state}=await fixture(browser,width,{hasTouch:width<768,discount:true});
+     try{
+       const start=Date.now();
+       await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
+       await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
+       const mobile=width<768;
+       const summary=page.locator(mobile?'[data-cart-a2-mobile-summary]':'[data-cart-summary]');
+       const estimate=summary.locator('[data-cart-a2-estimate]');
+       await page.locator('[data-cart-a2-progress]').waitFor({state:'visible'});
+       await estimate.waitFor({state:'visible'});
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,00'));
+       const readyMs=Date.now()-start;
+       assert.equal(money(await estimate.textContent()),2190);
+       assert.equal(money(await page.locator('[data-cart-a2-progress-current]').textContent()),1900);
+       assert.equal(await page.locator('[data-cart-a2-progress-value]').evaluate(el=>el.value),19);
+       assert.match(await page.locator('[data-cart-a2-progress-title]').textContent(),/10,00/);
+       assert.match(await page.locator('[data-cart-a2-options]').textContent(),/2,90.*3,90/);
+       for(const selector of ['[data-dispatch]','[data-arrival]','.cart-a2-type.compatible']){
+         const element=page.locator(selector).first();await element.waitFor({state:'visible'});assert.ok((await element.textContent()).trim());
+       }
+       const item=page.locator('[data-cart-list] article').first();
+       const quantity=item.locator('[data-cart-action="input"]');
+       const qtyBox=await item.locator('.cart-item-quantity').boundingBox();
+       const priceBox=await item.locator('.cart-item-total').boundingBox();
+       assert.ok(qtyBox&&priceBox);
+       assert.ok(qtyBox.x+qtyBox.width<=priceBox.x+1||qtyBox.y>=priceBox.y+priceBox.height-1||priceBox.y>=qtyBox.y+qtyBox.height-1,'A2 quantity and price must not overlap');
+       const action=page.locator(mobile?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button');
+       await action.waitFor({state:'visible'});
+       const ctaBox=await action.boundingBox();
+       assert.ok(ctaBox&&ctaBox.x>=-1&&ctaBox.x+ctaBox.width<=width+1&&ctaBox.height>=44,'A2 CTA must fit and be tappable');
+       if(mobile)assert.ok(ctaBox.y+ctaBox.height<=901,'mobile sticky checkout is initially within the viewport');
+       const overflow=await page.locator('.cart-layout').evaluate(el=>el.scrollWidth-el.clientWidth);
+       assert.ok(overflow<=2,'cart layout must not overflow horizontally: '+overflow);
+       await item.locator('[data-cart-action="plus"]').click();
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-title]')?.textContent.includes('Dopravu máte zdarma') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('34,20'));
+       assert.equal(await quantity.inputValue(),'2');
+       assert.equal(money(await estimate.textContent()),3420);
+       await item.locator('[data-cart-action="plus"]').click();
+       await page.waitForFunction(()=>document.querySelector('[data-cart-action="input"]')?.value==='3');
+       await item.locator('[data-cart-action="four"]').click();
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('57,00'));
+       assert.equal(await quantity.inputValue(),'4');
+       assert.equal(money(await estimate.textContent()),5700);
+       assert.match(await item.locator('.cart-a2-unit').textContent(),/15,00/);
+       assert.equal(await page.locator('[data-cart-a2-progress-value]').evaluate(el=>el.value),29);
+       await action.click();
+       await page.waitForURL('**/pokladna');
+       await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__ && document.querySelector('[data-summary-total]')?.textContent.includes('57,00'));
+       assert.equal(await page.locator('input[name="shipping"]').count(),5);
+       assert.equal(await page.locator('input[name="payment"]').count(),4);
+       await page.evaluate(()=>document.querySelector('[name="payment"][value="cod"]').click());
+       await page.waitForFunction(()=>document.querySelector('[data-summary-total]')?.textContent.includes('58,20'));
+       await page.evaluate(()=>document.querySelector('[name="payment"][value="gopay"]').click());
+       await page.waitForFunction(()=>document.querySelector('[data-summary-total]')?.textContent.includes('57,00'));
+       assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
+       reports.push(name+' '+width+'px: A2 cart ready '+readyMs+'ms, delivery/discounts/quantity/CTA, 5 delivery / 4 payment methods and COD reconciliation verified');
+     }finally{await context.close();}
+   }
    for(const width of [390,1280])for(const mode of ['CANCELED','TIMEOUTED','FAILED','CREATED','PAYMENT_METHOD_CHOSEN','PAID','UNKNOWN']){
      const {context,page,state}=await fixture(browser,width,{status:mode});
      try{

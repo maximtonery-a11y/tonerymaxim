@@ -872,6 +872,47 @@ function formatMoney(value) {
     }
   }
 
+  // Cart A2 presentation only: use the same verified merchandise total and threshold
+  // as the existing checkout. The minimum listed delivery rate is €2.90;
+  // no estimate is shown while benefits are pending or an item is unavailable.
+  function renderCartA2Amounts(totals, verified, hasUnavailable, hasItems) {
+    const root = document.querySelector(".cart-page.cart-a2");
+    if (!root) return;
+    const set = (selector, value) => root.querySelectorAll(selector).forEach(node => {
+      if (node.textContent !== value) node.textContent = value;
+    });
+    const show = (selector, visible) => root.querySelectorAll(selector).forEach(node => { node.hidden = !visible; });
+    const ready = hasItems && verified && !hasUnavailable;
+    show("[data-cart-a2-progress], [data-cart-a2-estimate-row]", ready);
+    show("[data-cart-a2-fulfilment]", hasItems && !hasUnavailable);
+    show("[data-cart-a2-mobile-summary], [data-cart-a2-expert]", hasItems);
+    root.classList.toggle("cart-a2-price-ready", ready);
+    if (!hasItems || !totals) return;
+    const { subtotal, total, missingForFreeShipping: gap } = totals;
+    set("[data-cart-a2-mobile-subtotal]", formatMoney(subtotal));
+    set("[data-cart-a2-mobile-goods]", formatMoney(total));
+    set("[data-cart-a2-mobile-goods-label]", verified ? "Za tovar s DPH" : "Pred osobnými zľavami");
+    const rows = root.querySelector("[data-cart-a2-mobile-discounts]");
+    if (rows) setMarkup(rows, discountRows(totals).filter(([label]) => verified || label === "Množstevná / sadová zľava")
+      .map(([label, amount]) => '<div class="summary-line summary-discount"><span>' + esc(label) + '</span><strong>−' + formatMoney(amount) + '</strong></div>').join(""));
+    set("[data-cart-a2-freight]", hasUnavailable ? "Skontrolujte dostupnosť" : !verified ? "Po overení zliav" : gap === 0 ? "Zadarmo" : "od 2,90 €");
+    set("[data-cart-a2-options]", !verified ? "Kuriér na adresu, výdajné miesto alebo box" : gap === 0 ? "Kuriér, výdajné miesta a boxy · doprava zdarma" : "Výdajné miesto / box od 2,90 € · kuriér od 3,90 €");
+    if (!ready) return;
+    set("[data-freight-cost]", gap === 0 ? "Zadarmo" : "od 2,90 €");
+    set("[data-cart-a2-progress-title]", gap === 0 ? "Dopravu máte zdarma" : "Do dopravy zdarma chýba " + formatMoney(gap));
+    set("[data-cart-a2-progress-current]", formatMoney(total));
+    const progress = root.querySelector("[data-cart-a2-progress-value]");
+    if (progress) progress.value = Math.min(29, Math.max(0, total));
+    set("[data-cart-a2-estimate]", formatMoney(total + (gap === 0 ? 0 : 2.90)));
+  }
+
+  function cartTypeBadge(item) {
+    const key = String(item?.product_type_key || item?.productTypeKey || "").toLowerCase();
+    const badges = { compatible: ["compatible", "Kompatibilný"], original: ["original", "Originálny"], renovated: ["renovated", "Renovovaný"] };
+    const badge = badges[key];
+    return Array.isArray(badge) ? '<span class="cart-a2-type ' + badge[0] + '">' + badge[1] + '</span>' : "";
+  }
+
   function renderCartPage() {
     const list = document.querySelector("[data-cart-list]");
     const empty = document.querySelector("[data-cart-empty]");
@@ -895,6 +936,7 @@ function formatMoney(value) {
 
     if (cart.length === 0) {
       displayOrder([]);
+      renderCartA2Amounts(null, false, false, false);
       document.querySelectorAll(".cart-page [data-guest-perks],.cart-page [data-member-perks],.cart-page [data-order-saving],.cart-page [data-paper-offer]").forEach(node => node.hidden = true);
       document.querySelector("[data-cart-benefits-status]").hidden = true;
       if (empty) empty.hidden = false;
@@ -946,6 +988,7 @@ function formatMoney(value) {
         </a>
 
         <div class="cart-item-main">
+          ${cartTypeBadge(item)}
           <a class="cart-item-title" href="${esc(productUrl(item))}">${esc(item.name)}</a>
           <div class="cart-item-sku">SKU: ${esc(item.sku)}</div>
           ${cartItemMetaHtml(item)}
@@ -967,12 +1010,14 @@ function formatMoney(value) {
           ${itemDiscount > 0 ? `<small class="cart-line-discount">Zľava ${Math.round(itemDiscountRate * 100)} % · -${formatMoney(itemDiscount)}</small>` : ``}
           ${itemDiscount > 0 ? `<del>${formatMoney(itemTotal)}</del>` : ``}
           <strong>${formatMoney(itemFinal)}</strong>
+          ${qty > 1 ? `<small class="cart-a2-unit">${formatMoney(itemFinal / qty)} / ks s DPH</small>` : ""}
         </div>
 
         ${!isPaperReward && !unavailable && (maxQty !== null && qty > maxQty || !isAvailableNow(item)) ? `<div class="order-delay" data-tm-dispatch-static>${esc(orderFulfilmentText(item, qty))}</div>` : ""}
         ${item === upgrade ? `<div class="order-bulk">
-          <span>Pri 4 ${/sada/i.test(item.name) ? "sadách" : "kusoch"} zaplatíte ako za 3 <b>−25 %</b></span>
-          <button type="button" data-cart-action="four" data-sku="${esc(item.sku)}">Zmeniť množstvo na 4</button></div>` : ""}
+          <div><span class="cart-a2-bulk-title">${qty === 3 ? `Za ${formatMoney(Math.max(0, Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4}) - itemFinal))} navyše získate 4. ${/sada/i.test(item.name) ? "sadu" : "kus"}` : "Pri 4 ks získate zľavu 25 %"}</span>
+          <small>4 ks · −25 % · ${formatMoney((Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4})) / 4)} / ks s DPH</small></div>
+          <button type="button" data-cart-action="four" data-sku="${esc(item.sku)}">Pridať ${4 - qty} ks</button></div>` : ""}
       `;
 
       list.appendChild(row);
@@ -988,6 +1033,7 @@ function formatMoney(value) {
     document.querySelector('[data-exit-discount]').textContent = '-' + formatMoney(totals.exitDiscount);
 
     displayOrder(hasUnavailable ? [] : cart, totals, verified, tmLoyalty);
+    renderCartA2Amounts(totals, verified, hasUnavailable, true);
     if (hasUnavailable) {
       document.querySelectorAll(".cart-page [data-order-saving],.cart-page [data-member-perks],.cart-page [data-guest-perks]").forEach(el => el.hidden = true);
       document.querySelector("[data-freight-cost]").textContent = "Skontrolujte dostupnosť";
@@ -1020,7 +1066,7 @@ function formatMoney(value) {
       couponBox.className = "summary-note coupon-note";
       couponBox.dataset.cartCouponBox = "";
       couponBox.innerHTML = couponFormMarkup();
-      summary.insertBefore(couponBox, summary.querySelector(".summary-total"));
+      summary.insertBefore(couponBox, summary.querySelector(".order-tax") || summary.querySelector(".summary-total"));
     }
 
     let loyaltyEl = document.querySelector("[data-cart-loyalty-line]");
