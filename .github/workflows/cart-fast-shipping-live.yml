@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 10
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
-      TM_EXPECT_FAST: '0'
+      TM_EXPECT_FAST: '1'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
