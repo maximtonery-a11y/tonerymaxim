@@ -16,7 +16,7 @@ jobs:
         shell: bash
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
-      TM_EXPECT_BPLUS: '0'
+      TM_EXPECT_BPLUS: '1'
     steps:
       - uses: actions/checkout@v6
         with:
