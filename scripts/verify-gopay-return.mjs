@@ -309,6 +309,7 @@ try {
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('86,99'));
        assert.equal(await qty(first),'1');assert.equal(await qty(other),'2');
        assert.equal(money(await other.locator('.cart-item-total strong').textContent()),3299);
+       assert.equal(money(await other.locator('.cart-a2-unit').textContent()),1650);
        assert.ok(await tier(other,2).evaluate(el=>el.classList.contains('is-active')));
        assert.match(await tier(other,2).textContent(),/Zľava uplatnená/);
        assert.match(await tier(other,4).locator('button').textContent(),/Pridať 2 ks/);
