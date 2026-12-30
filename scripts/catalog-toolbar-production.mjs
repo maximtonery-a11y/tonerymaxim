@@ -8,11 +8,12 @@ function measure(){
  return {outer:rect(p),count:rect(count),stock:rect(stock),sort:rect(sort),filter:filter?rect(filter):null,stockLabel:stock.textContent.trim(),sortValue:sort.value,maxOptionWidth:Math.max(...Array.from(sort.options,o=>ctx.measureText(o.textContent).width)),overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)};
 }
 const result=[];
-for (const [engine,browserType,width,height] of [["chromium",chromium,1920,900],["chromium",chromium,1440,900],["chromium",chromium,390,844],["chromium",chromium,320,720],["webkit",webkit,390,844]]){
+for (const [engine,browserType,width,height] of [["chromium",chromium,1920,900],["chromium",chromium,1440,900],["chromium",chromium,390,844],["chromium",chromium,320,720],["webkit",webkit,390,844],["chromium",chromium,320,720]]){
  const browser=await browserType.launch({headless:true});
  const ctx=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500,deviceScaleFactor:1});
  const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e.message).slice(0,200)));
  for(const path of ["/produkty?s=W1106","/tlaciarne/hp/hp-laser-107a"]){
+  let step="initial navigation";
   try{
    await page.goto(origin+path,{waitUntil:"domcontentloaded",timeout:30000});await page.locator(".tm-list-actions select").waitFor();
    await page.evaluate(()=>document.fonts.ready);
@@ -28,6 +29,7 @@ for (const [engine,browserType,width,height] of [["chromium",chromium,1920,900],
    if(width>=1024)assert.ok(sort.w>=185&&stock.w<=200&&count.w>=100&&Math.abs(stock.y-sort.y)<=1);
    await page.locator(".tm-variant-c-badge").first().waitFor({state:"visible"});
    assert.equal(await page.locator(".tm-variant-c-badge").first().evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(255, 211, 78)");
+   step="filters dialog";
    if(filter){
      await page.locator("[data-more-filters]").click();
      await page.locator("#choice-panel[open]").waitFor({state:"visible"});
@@ -35,19 +37,25 @@ for (const [engine,browserType,width,height] of [["chromium",chromium,1920,900],
      await page.locator("#choice-panel[open]").waitFor({state:"hidden"});
    }
    for(const value of ["cheap","stock",""]){
-     await page.locator(".tm-list-actions select").selectOption(value);
+     step="sort "+(value||"recommended");
+     // Model selects submit real forms and navigate; wait for committed new document,
+     // rather than transiently reading the old DOM after its select value updates.
+     if(path.startsWith("/tlaciarne/")) await Promise.all([page.waitForNavigation({waitUntil:"domcontentloaded",timeout:25000}),page.locator(".tm-list-actions select").selectOption(value)]);
+     else await page.locator(".tm-list-actions select").selectOption(value);
      await page.waitForFunction(v=>(new URL(location.href).searchParams.get("sort")||"")===v && document.querySelector(".tm-list-actions select")?.value===v,value,{timeout:15000});
      if(value==="")await page.locator(".tm-variant-c-badge").first().waitFor({state:"visible",timeout:15000});
    }
-   await page.locator(".tm-list-stock").click();
+   step="enable stock filter";
+   if(path.startsWith("/tlaciarne/"))await Promise.all([page.waitForNavigation({waitUntil:"domcontentloaded",timeout:25000}),page.locator(".tm-list-stock").click()]);else await page.locator(".tm-list-stock").click();
    await page.waitForFunction(()=>{const e=document.querySelector(".tm-list-stock");const rs=[...document.querySelectorAll(".catalog-list .tm-product-row")];return e?.classList.contains("is-active")&&rs.length>0&&rs.every(r=>r.querySelector(".tm-stock-dot.is-instock"));},{},{timeout:15000});
    const active=await page.locator(".tm-list-stock").evaluate(e=>getComputedStyle(e,"::before").content);
    assert.match(active,/✓/);
-   await page.locator(".tm-list-stock").click();
+   step="disable stock filter";
+   if(path.startsWith("/tlaciarne/"))await Promise.all([page.waitForNavigation({waitUntil:"domcontentloaded",timeout:25000}),page.locator(".tm-list-stock").click()]);else await page.locator(".tm-list-stock").click();
    await page.waitForFunction(()=>!document.querySelector(".tm-list-stock")?.classList.contains("is-active"),{},{timeout:15000});
    result.push({engine,width,path,status:"PASS",countWidth:Math.round(count.w),stockWidth:Math.round(stock.w),sortWidth:Math.round(sort.w),overflow:m.overflow,errors:errors.slice()});
    console.log(JSON.stringify(result.at(-1)));
-  }catch(e){result.push({engine,width,path,status:"FAIL",message:String(e.message).slice(0,850)});console.log(JSON.stringify(result.at(-1)));}
+  }catch(e){result.push({engine,width,path,status:"FAIL",step,message:String(e.message).slice(0,850),state:await page.evaluate(()=>({url:location.href,sort:document.querySelector(".tm-list-actions select")?.value,stock:document.querySelector(".tm-list-stock")?.className,rows:[...document.querySelectorAll(".catalog-list .tm-product-row .tm-stock-dot")].map(e=>e.innerText)})).catch(()=>null)});console.log(JSON.stringify(result.at(-1)));}
  }
  for(const [path,kind] of [["/produkty?s=TN2510&type=renovated","renovated"],["/produkty?s=LC527&type=compatible","compatible"]]){
   try{
