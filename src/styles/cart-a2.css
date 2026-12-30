@@ -702,3 +702,17 @@ body .page.cart-variant-b .cart-toolbar .pc-cart-progress {
   .cart-page.cart-bplus .cart-bplus-unit-price {font-size:15px}
   .cart-page.cart-bplus .cart-a2-bulk-title {font-size:12px}
 }
+
+/* Explicit solid CTA fill: the base storefront may apply its own gradient or
+   reset strong backgrounds. Keep the approved high-contrast color on both
+   actual click surfaces without modifying their behaviour. */
+.cart-page.cart-a2.cart-hybrid.cart-variant-b.cart-bplus .cart-summary a.checkout-button {
+  background:#007a4d;color:#fff;
+}
+.cart-page.cart-a2.cart-hybrid.cart-variant-b.cart-bplus .cart-summary a.checkout-button:hover {background:#00633f}
+@media(max-width:767px) {
+  .cart-page.cart-a2.cart-hybrid.cart-variant-b.cart-bplus .cart-mobile-sticky a.cart-mobile-sticky-checkout > strong {
+    background:#007a4d;color:#fff;
+  }
+}
+.cart-page.cart-a2.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(-n+2) > svg {color:#fff}
