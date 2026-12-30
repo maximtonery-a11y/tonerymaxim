@@ -14,7 +14,7 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
  // Safety: all final order/payment/email requests are denied, even if a test accidentally tries one.
  await context.route('**/*',async route=>{
   const u=new URL(route.request().url()),p=u.pathname;
-  if(u.origin===origin&&/(?:^|\/)(?:order-create|gopay-create|gopay-change-payment|gopay-notify|newsletter-subscribe|order-email|send-email)(?:\/|$)/i.test(p)){blocked++;return route.abort('blockedbyclient')}
+  if(u.origin===origin&&/(?:^|\/)(?:create-order|order-create|gopay-create|gopay-change-payment|gopay-notify|newsletter-subscribe|order-email|send-email)(?:\/|$)/i.test(p)){blocked++;return route.abort('blockedbyclient')}
   return route.continue();
  });
  page.on('pageerror',e=>pageErrors.push(e.message));
@@ -61,10 +61,19 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   const choose=async (name,code)=>{const radio=page.locator(`input[name="${name}"][value="${code}"]`);await page.locator(`label:has(input[name="${name}"][value="${code}"])`).click();assert.ok(await radio.isChecked())};
   const pay=(code)=>choose('payment',code);
   const ship=(code)=>choose('shipping',code);
+  const reachDelivery=async()=>{
+    if(mobile&&await page.locator('[data-checkout-next="delivery"]').isVisible()){
+      await page.locator('#email').fill('cart-smoke@example.invalid');
+      await page.locator('#phone').fill('000000000');
+      await page.locator('[data-checkout-next="delivery"]').click();
+    }
+    await page.locator('label:has(input[name="shipping"][value="dpd_courier"])').waitFor({state:'visible'});
+    console.log(JSON.stringify({step:'delivery available',engine,width}));
+  };
   const checkout=page.locator(mobile?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button');
   const initialGoods=cents(await page.locator(goodsSelector).textContent());assert.ok(initialGoods>0);
   await eqMoney(summary.locator('[data-cart-a2-estimate]'),initialGoods+(initialGoods>=2900?0:290));
-  await checkout.click();await page.waitForURL('**/pokladna');console.log(JSON.stringify({step:"checkout reached",engine,width}));await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
+  await checkout.click();await page.waitForURL('**/pokladna');console.log(JSON.stringify({step:"checkout reached",engine,width}));await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);await reachDelivery();
   await ship('dpd_courier');await pay('gopay');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:390));
   await ship('dpd_pickup');await pay('cod');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:290)+120);
   await pay('gopay');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:290));
@@ -79,7 +88,7 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   assert.equal(cents(await unit.textContent()),Math.round(four/4));
   await cartReady();
   const goods=cents(await page.locator(goodsSelector).textContent());assert.ok(goods>0);
-  started=Date.now();await checkout.click();await page.waitForURL('**/pokladna');console.log(JSON.stringify({step:"checkout reached",engine,width}));await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
+  started=Date.now();await checkout.click();await page.waitForURL('**/pokladna');console.log(JSON.stringify({step:"checkout reached",engine,width}));await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);await reachDelivery();
   await page.waitForFunction(()=>document.querySelectorAll('input[name="shipping"]').length===5&&document.querySelectorAll('input[name="payment"]').length===4);
   const transferMs=Date.now()-started;
   assert.equal(await page.locator('input[name="shipping"]').count(),5);
@@ -92,7 +101,18 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   await ship('dpd_pickup');await pay('cod');await untilMoney(page,'[data-summary-total]',goods+expectedShipping+120);
   await pay('gopay');await untilMoney(page,'[data-summary-total]',goods+expectedShipping);
   await pay('bank_prepaid');await untilMoney(page,'[data-summary-total]',goods+expectedShipping);
-  assert.ok(await page.locator('[data-submit-order]').isVisible());
+  if(mobile){
+    await ship('dpd_courier');
+    await page.locator('[data-checkout-next="billing"]').click();
+    for(const [name,value] of [['zip','97401'],['city','Banská Bystrica'],['address','Testovacia 0'],['first_name','Test'],['last_name','Objednavka']]){
+      await page.locator(`[name="${name}"]`).fill(value);
+    }
+    await page.locator('[data-checkout-next="summary"]').click();
+    await page.locator('[data-mobile-submit-order]').waitFor({state:'visible'});
+  }else{
+    assert.ok(await page.locator('[data-submit-order]').isVisible());
+  }
+  console.log(JSON.stringify({step:'final review available (never submitted)',engine,width}));
   // Return without placing an order; make the logged-out cart empty again.
   await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click();await page.waitForURL('**/kosik');await cartReady();console.log(JSON.stringify({step:"cart ready",engine,width}));
   const sameItem=page.locator(`[data-cart-list] article[data-sku="${sku}"]`).first();assert.equal(await sameItem.locator('[data-cart-action="input"]').inputValue(),'4');
