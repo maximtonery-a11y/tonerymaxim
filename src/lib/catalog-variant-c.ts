@@ -75,7 +75,8 @@ function recommendation(a: Offer, rows: Offer[]): Partial<VariantCInfo> | undefi
   // A set must beat every stocked comparable alternative on all 4 colours.
   // For singles, unknown/partial coverage receives a factual price/page tag only.
   const comparable = others.filter(b => a.colour !== 'cmyk' || sameCoverage(a,b) && sameChip(a,b) && Boolean(chipKey(a)));
-  if (!comparable.length || comparable.some(b => stocked(b) && !dominates(a,b))) return;
+  if (!comparable.length || comparable.some(b => stocked(b) && !dominates(a,b)) ||
+      (a.colour === 'cmyk' && others.some(b => stocked(b) && !comparable.includes(b)))) return;
   const ref = comparable.filter(b => dominates(a,b)).sort((x,y) => x.pages[0]-y.pages[0] || x.cents-y.cents)[0];
   if (!ref) return;
   const limited = comparable.some(b => !sameCoverage(a,b) || !sameChip(a,b) || !chipKey(a));
@@ -95,7 +96,7 @@ function recommendation(a: Offer, rows: Offer[]): Partial<VariantCInfo> | undefi
   const saving = Math.floor((1-a.cents*ref.pages[0]/(ref.cents*a.pages[0]))*100+1e-8);
   const badge = limited ? (a.basis==='ml'?'NAJNIŽŠIA CENA / ML':'NAJNIŽŠIA CENA / STR.')+(betterUnavailable?' SKLADOM':'') : onlyStock||betterUnavailable ? 'NAJVÝHODNEJŠIA SKLADOM' : 'NAJVÝHODNEJŠIA VOĽBA';
   return {badge, title:gain>0?'O '+whole.format(gain)+(a.basis==='ml'?' ml viac · ':' strán viac · ')+deltaText(a,ref).toLocaleLowerCase('sk'):deltaText(a,ref),
-    text:(saving>0?'O '+saving+' % nižšie náklady':'Nižšie náklady')+(a.basis==='ml'?' na ml':' na náplň / stranu')+' oproti '+ref.profile.code.toUpperCase(),
+    text:(saving>0?'O '+saving+' % nižšie náklady':'Nižšie náklady')+(a.basis==='ml'?' na ml':' na vytlačenú stranu')+' oproti '+ref.profile.code.toUpperCase(),
     verifyModel:limited};
 }
 function orderedColour(rows: Offer[]) {
