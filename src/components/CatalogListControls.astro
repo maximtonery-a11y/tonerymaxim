@@ -40,8 +40,8 @@ const tabs=[{key:"all",name:"Všetky"},{key:"compatible",name:"Kompatibilné"},{
     <div class="tm-list-actions">
       <strong class:list={["tm-list-count",{"mobile-count":!model}]} aria-live="polite">{total===null?"":productCountLabel(total)}</strong>
       {model ? (
-        <a class:list={["tm-list-stock",{"is-active":stockSelected}]} href={stockHref} aria-current={stockSelected?"true":undefined}>✓ Skladom</a>
-      ) : <button type="button" data-filter="stock" data-filter-value="instock" class:list={["tm-list-stock",{"is-active":stockSelected}]} aria-pressed={stockSelected?"true":"false"}>✓ Skladom</button>}
+        <a class:list={["tm-list-stock",{"is-active":stockSelected}]} href={stockHref} aria-current={stockSelected?"true":undefined}>Iba skladom</a>
+      ) : <button type="button" data-filter="stock" data-filter-value="instock" class:list={["tm-list-stock",{"is-active":stockSelected}]} aria-pressed={stockSelected?"true":"false"}>Iba skladom</button>}
       {!model && <div class="tm-list-more"><CatalogFilter /></div>}
       {model ? <form action={modelPath} method="get" class="tm-list-sort-form" data-model-sort-form>
         {activeType!=="all" && <input type="hidden" name="typ" value={activeType} />}
