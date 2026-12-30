@@ -98,7 +98,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       const instrument = pending.paymentCode === "applepay"
         ? "APPLE_PAY"
         : pending.paymentCode === "googlepay"
-          ? "GOOGLE_PAY"
+          ? "GPAY"
           : "PAYMENT_CARD";
       const paymentBody = {
       payer: {

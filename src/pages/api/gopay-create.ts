@@ -33,7 +33,7 @@ const SHIPPING: Record<string, { label: string; price: number }> = {
 const PAYMENT: Record<string, { label: string; price: number; gopayInstrument?: string }> = {
   gopay: { label: "Platba online GoPay", price: 0, gopayInstrument: "PAYMENT_CARD" },
   applepay: { label: "Apple Pay", price: 0, gopayInstrument: "APPLE_PAY" },
-  googlepay: { label: "Google Pay", price: 0, gopayInstrument: "GOOGLE_PAY" },
+  googlepay: { label: "Google Pay", price: 0, gopayInstrument: "GPAY" },
 };
 
 const VAT_RATE_PERCENT = 23;

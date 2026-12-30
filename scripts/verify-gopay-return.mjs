@@ -20,16 +20,18 @@ async function fixture(browser, width, options = {}) {
  /** @type {Record<string, any>} */
  const state = { create: 0, offline: 0, change: 0, benefits: 0, requests: [], status: 'CANCELED', last: null, preview: null, storedState: 'CREATED', errors: [], ...options };
  const cartItems=options.cartItems||[product];
- await context.addInitScript(({cartItems,empty,cartPreview}) => {
+ await context.addInitScript(({cartItems,empty,cartPreview,applePay}) => {
+   if(applePay !== undefined) Object.defineProperty(window,"ApplePaySession",{configurable:true,value:{canMakePayments:()=>applePay}});
    if(!localStorage.getItem('tm_fixture_seeded')){localStorage.clear();localStorage.setItem('tm_cart_v1',JSON.stringify(empty?[]:cartItems));localStorage.setItem('tm_fixture_seeded','1');}
    sessionStorage.setItem('tm_header_account_v1', JSON.stringify({ customer: { id:7 }, expiresAt:Date.now()+300000, ...(cartPreview ? {cartPreview:{...cartPreview,expiresAt:Date.now()+300000,welcome:cartPreview.welcome?{...cartPreview.welcome,expiresAt:Date.now()+300000}:null}} : {}) }));
- }, { cartItems, empty: options.empty, cartPreview:options.cartPreview });
+ }, { cartItems, empty: options.empty, cartPreview:options.cartPreview, applePay:options.applePay });
  const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
  await context.route('**/*', async route => {
    const req=route.request(), url=new URL(req.url());
    if(url.hostname==='gateway.example.invalid') return route.fulfill({contentType:'text/html',body:`<h1>Testovacia brána</h1><a id="return" href="${origin}/platba-dokoncena?id=1001">Vrátiť sa</a>`});
    if(url.origin!==origin) return route.fulfill({contentType:req.resourceType()==='script'?'application/javascript':'text/plain',body:''});
    if(!url.pathname.startsWith('/api/')) return route.continue();
+   if(url.pathname==='/api/gopay-methods')return json(route,{wallets:options.wallets||[]},options.walletError?503:200);
    if(url.pathname==='/api/cart-benefits'){
      state.benefits++;if(state.benefitsGate)await state.benefitsGate;
      if(state.benefitsError)return json(route,{ok:false,error:'Fixture unavailable'},503);
@@ -192,7 +194,7 @@ try {
        await page.waitForURL('**/pokladna');
        await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__ && document.querySelector('[data-summary-total]')?.textContent.includes('57,00'));
        assert.equal(await page.locator('input[name="shipping"]').count(),5);
-       assert.equal(await page.locator('input[name="payment"]').count(),4);
+       assert.equal(await page.locator('input[name="payment"]:enabled').count(),4);
        await page.evaluate(()=>document.querySelector('[name="payment"][value="cod"]').click());
        await page.waitForFunction(()=>document.querySelector('[data-summary-total]')?.textContent.includes('58,20'));
        await page.evaluate(()=>document.querySelector('[name="payment"][value="gopay"]').click());
@@ -200,6 +202,64 @@ try {
        assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
        reports.push(name+' '+width+'px: A2 cart ready '+readyMs+'ms, delivery/discounts/quantity/CTA, 5 delivery / 4 payment methods and COD reconciliation verified');
      }finally{await context.close();}
+   }
+   // Exercise the new customer-facing controls, not just the old form's programmatic submit.
+   for(const [width,method,pickup,company,applePay] of [[320,'googlepay',false,false,false],[390,'applepay',true,false,true],[1280,'googlepay',false,true,true],[1280,'invoice_org',true,true,false]]){
+     const mobile=width<768;
+     const {context,page,state}=await fixture(browser,width,{hasTouch:mobile,wallets:[{instrument:'GPAY'},{instrument:'APPLE_PAY'}],applePay,allowNewOfflineOrder:method==='invoice_org'});
+     const advance=async (target)=>{
+       const sticky=page.locator('[data-bar-next]');
+       if(await sticky.isVisible())await sticky.click();else await page.locator(`[data-checkout-next="${target}"]`).click();
+     };
+     const screenshot=async suffix=>{if(process.env.TM_CHECKOUT_SCREENSHOTS&&name==='chromium'&&width!==320)await page.screenshot({path:`${process.env.TM_CHECKOUT_SCREENSHOTS}/${width}-${method}-${suffix}.png`,fullPage:true,animations:'disabled'});};
+     try{
+       await page.goto(origin+'/pokladna');await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
+       await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
+       await page.locator('[data-wallet-option="googlepay"]').waitFor({state:'attached'});
+       await page.waitForFunction(()=>!document.querySelector('[data-wallet-option="googlepay"]').hidden);
+       assert.equal(await page.locator('[data-wallet-option="applepay"]').evaluate(el=>!el.hidden),applePay);
+       await page.locator('#email').fill('test@example.invalid');await page.locator('#phone').fill('+421900000000');
+       if(mobile){await screenshot('contact');await advance('delivery');}
+       await page.locator(`[data-shipping-group="${pickup?'pickup':'courier'}"]`).click();
+       if(pickup){
+         await page.locator('[data-open-pickup-widget]').click();
+         await page.locator('[data-dpd-modal]').waitFor({state:'visible'});
+         await page.evaluate(()=>window.postMessage({dpdWidget:{id:'SKFIXTURE',name:'Testovací box',street:'Test 1',zip:'97401',city:'Test',country:'SK'}},'*'));
+         await page.locator('[data-dpd-modal]').waitFor({state:'hidden'});
+         assert.match(await page.locator('[data-pickup-summary]').textContent(),/Testovací box/);
+       }
+       if(mobile){await screenshot('shipping');await advance('billing');}
+       await page.locator(`label:has(input[name="payment"][value="${method}"])`).click();
+       assert.ok(await page.locator(`input[name="payment"][value="${method}"]`).isChecked());
+       for(const tile of await page.locator('.checkout-payment-options .option-tile:visible').all()){
+         const radio=await tile.locator('input').boundingBox(),description=await tile.locator('span:not(.option-icon)').first().boundingBox(),price=await tile.locator('b').boundingBox();
+         assert.ok(radio&&description&&price&&radio.x+radio.width<=description.x+1&&description.x+description.width<=price.x+1,'Radio, label and price must not overlap');
+       }
+       if(mobile){const logo=await page.locator('.site-header > .site-logo-link').boundingBox(),safe=await page.locator('.checkout-header-safe').boundingBox();assert.ok(logo&&safe&&logo.x+logo.width<=safe.x+1,'Checkout header must not overlap');assert.ok(await page.locator('.tm-ai-assistant__launcher').isHidden());}
+       if(mobile){await screenshot('payment');await advance('billing');}
+       if(company){
+         await page.locator('[data-customer-type="company"]').click();
+         await page.locator('[name="ico"]').fill('12345678');await page.locator('[name="company"]').fill('Test s.r.o.');
+       }
+       for(const [field,value] of Object.entries({first_name:'Test',last_name:'Zákazník',address:'Test 1',city:'Test',zip:'97401'}))await page.locator(`[name="${field}"]`).fill(value);
+       if(pickup)assert.ok(await page.locator('#different_address').isHidden());
+       else assert.ok(await page.locator('#different_address').isVisible());
+       if(mobile){await screenshot('billing');await advance('summary');await page.locator('[data-checkout-review]').waitFor({state:'visible'});assert.match(await page.locator('[data-review-payment]').textContent(),method==='applepay'?/Apple Pay/:/Google Pay/);}
+       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=2,'Checkout overflow '+overflow+'px at '+width);
+       await page.locator('#terms').check();await screenshot('summary');
+       const stickySubmit=page.locator('[data-mobile-submit-order]');
+       if(mobile&&await stickySubmit.isVisible())await stickySubmit.click();else await page.locator('[data-submit-order]').click();
+       await page.waitForURL(method==='invoice_org'?'**/platba-dokoncena?**':'https://gateway.example.invalid/**');
+       assert.equal(state.create+state.offline,1);assert.equal(state.last.payment,method);assert.equal(state.last.shipping.method,pickup?'dpd_pickup':'dpd_courier');assert.equal(state.last.billing.companyEnabled,company);
+       if(pickup)assert.equal(state.last.shipping.pickup.pickup_id,'SKFIXTURE');
+       assert.deepEqual(state.errors,[]);
+       reports.push(`${name} ${width}px: actual step buttons, ${method}, ${pickup?'pickup':'courier'}, ${company?'company':'person'}, review and one synthetic order`);
+     }catch(error){console.error('Checkout redesign fixture',width,method,page.url(),state.errors,await page.evaluate(()=>({status:document.querySelector('[data-order-status]')?.textContent,invalid:[...document.querySelectorAll('.is-invalid')].map(e=>e.name),active:document.querySelector('.checkout-step.is-active')?.dataset.checkoutStep})));throw error;}
+     finally{await context.close();}
+   }
+   for(const width of [390,1280]){
+     const {context,page,state}=await fixture(browser,width,{walletError:true});
+     try{const response=page.waitForResponse(r=>r.url().includes('/api/gopay-methods'));await openCheckout(page);await response;assert.equal(await page.locator('input[name="payment"]:enabled').count(),4);await submit(page);await page.waitForURL('https://gateway.example.invalid/**');assert.equal(state.last.payment,'gopay');assert.equal(state.create,1);reports.push(`${name} ${width}: wallet API unavailable, existing GoPay checkout works`);}finally{await context.close();}
    }
    // Force the server's personal-discount response to stay unresolved. The
    // shipping meter must be useful before that response, without promising
