@@ -716,3 +716,10 @@ body .page.cart-variant-b .cart-toolbar .pc-cart-progress {
   }
 }
 .cart-page.cart-a2.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(-n+2) > svg {color:#fff}
+
+
+/* A local estimate must not look like confirmed free shipping. */
+.cart-page.cart-bplus .cart-a2-progress.cart-bplus-progress-provisional :is(.cart-a2-progress-title strong,.cart-a2-progress-label strong) {color:var(--a2-blue)}
+.cart-page.cart-bplus .cart-a2-progress.cart-bplus-progress-provisional progress {accent-color:var(--a2-blue)}
+.cart-page.cart-bplus .cart-a2-progress.cart-bplus-progress-provisional progress::-webkit-progress-value {background:var(--a2-blue)}
+.cart-page.cart-bplus .cart-a2-progress.cart-bplus-progress-provisional progress::-moz-progress-bar {background:var(--a2-blue)}
