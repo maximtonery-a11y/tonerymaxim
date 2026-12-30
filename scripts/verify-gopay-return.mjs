@@ -104,6 +104,13 @@ try {
        const qtyBox=await item.locator('.cart-item-quantity').boundingBox();
        const priceBox=await item.locator('.cart-item-total').boundingBox();
        assert.ok(qtyBox&&priceBox);
+       if(!mobile){
+         const cardBox=await item.boundingBox();
+         assert.ok(cardBox&&cardBox.x+cardBox.width-priceBox.x-priceBox.width<=25,
+           'A2 desktop price must align with the right edge, not leave an unused column');
+         assert.ok(Math.abs((qtyBox.x+qtyBox.width)-(priceBox.x+priceBox.width))<=4,
+           'A2 desktop quantity must align with the price');
+       }
        assert.ok(qtyBox.x+qtyBox.width<=priceBox.x+1||qtyBox.y>=priceBox.y+priceBox.height-1||priceBox.y>=qtyBox.y+qtyBox.height-1,'A2 quantity and price must not overlap');
        const action=page.locator(mobile?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button');
        await action.waitFor({state:'visible'});
