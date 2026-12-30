@@ -1,7 +1,7 @@
 # Variant C – produktové výpisy (30. 12. 2026)
 
 ## Rozsah, východisko a koordinácia
-Východisko main `961ddbd1f07d3ecf8bf12abffd833ae890a8c67d` (#231), záloha `backup/catalog-variant-c-20261230-961ddbd`. Použiť výhradne samostatnú vetvu. #233 (hybrid košíka) má odlišné 4 súbory; do jeho konverzácie pridaná koordinácia, preferujeme dokončenie jeho merge/deploy a živej kontroly najskôr. Neprepisovať zmeny košíka ani iných súbežných PR. Pred merge znovu overiť main, diff s #233 a aktuálne CI kombinovanej verzie.
+Pôvodné východisko main `961ddbd1f07d3ecf8bf12abffd833ae890a8c67d` (#231); po zlúčení #233 sa finálne PR zakladá na `1ee56c2e9442dbc0f4175ab1367072fd1a07b774`, všetkých osem dotknutých existujúcich blobov overených ako nezmenených. Záloha `backup/catalog-variant-c-20261230-1ee56c2`. Použiť výhradne samostatnú vetvu. #233 (hybrid košíka) má odlišné 4 súbory; do jeho konverzácie pridaná koordinácia, preferujeme dokončenie jeho merge/deploy a živej kontroly najskôr. Neprepisovať zmeny košíka ani iných súbežných PR. Pred merge znovu overiť main, diff s #233 a aktuálne CI kombinovanej verzie.
 
 Živý pôvodný výpis `/produkty?s=CRG-067` na PC: 28 ponúk; prvá kompatibilná sada 94,53 € na objednávku, druhá 95,26 € skladom; čierny štandard 26,19 € / 1350 strán bol pred 26,46 € / 3130 strán a farebné kapacity sa miešali. Pôvodná paleta zelená/modrá/oranžová zachovaná. Ide o zmenu prezentácie na výsledkoch vyhľadávania, API pre výpis a SEO/modelových stránkach, nie o zmenu zhôd vyhľadávania, skladov, cien, Woo, importu, obrázkov, košíka, platby, feedov či analytiky. Explicitné radenie zákazníka sa rešpektuje.
 
