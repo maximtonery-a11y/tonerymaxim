@@ -775,3 +775,19 @@ body .page.cart-variant-b .cart-toolbar .pc-cart-progress {
   .cart-page.cart-bplus .cart-bulk-tier-price span {font-size:10px}
   .cart-page.cart-bplus .order-bulk-tiers > .cart-hybrid-bulk-note {font-size:10px}
 }
+
+/* V3 – only goods, never an imagined shipping/payment total. */
+.cart-page.cart-hybrid .cart-v3-paper:not([hidden]){display:block;width:100%;margin:0 0 12px;padding:13px 15px;border:1.5px solid #e4be54;border-left:4px solid #c9940b;background:#fff5d5;color:#644600;text-align:left;border-radius:9px;font-size:14px;font-weight:750;min-height:48px}
+.cart-page.cart-hybrid .cart-v3-paper:not([hidden]):hover{background:#ffedb3}
+.cart-page.cart-hybrid .cart-summary .summary-total strong{font-size:clamp(23px,2.4vw,31px);color:var(--a2-navy)}
+.cart-page.cart-hybrid .order-freight{gap:7px;flex-wrap:wrap}
+.cart-page.cart-hybrid .order-freight [data-freight-cost]{text-align:right}
+@media(max-width:767px){
+ .cart-page.cart-hybrid.cart-a2-price-ready .cart-mobile-sticky-checkout .cart-a2-sticky-goods,
+ .cart-page.cart-hybrid .cart-mobile-sticky-checkout .cart-a2-sticky-goods{display:block;color:var(--a2-navy)}
+ .cart-page.cart-hybrid.cart-a2-price-ready .cart-mobile-sticky-checkout .cart-a2-sticky-goods span,
+ .cart-page.cart-hybrid .cart-mobile-sticky-checkout .cart-a2-sticky-goods span{display:block;font-size:24px;line-height:1.15;font-weight:850}
+ .cart-page.cart-hybrid .cart-a2-sticky-goods small{display:block;font-size:11px;font-weight:650;color:var(--a2-muted)}
+ .cart-page.cart-hybrid .cart-mobile-sticky-checkout [data-bar-freight]{display:none}
+ .cart-page.cart-hybrid .cart-a2-mobile-summary [data-cart-a2-freight]{text-align:right;white-space:normal}
+}

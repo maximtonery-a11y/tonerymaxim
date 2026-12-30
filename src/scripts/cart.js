@@ -861,7 +861,7 @@ function formatMoney(value) {
   function showPaper(cart, ready, totals) {
     const paper = stationery;
     const buttons = document.querySelectorAll("[data-paper-offer]");
-    const eligible = ready && totals.missingForFreeShipping > 0 && paper
+    const eligible = ready && totals.missingForFreeShipping > 0 && totals.missingForFreeShipping <= 6 && paper
       && !cart.some(item => item.sku === paper.sku || isPaperRewardCartItem(item));
     // Crossing €29 can cancel an accepted exit discount. Never recommend that trade.
     const projected = eligible && pricedCart([...cart, { ...paper, qty: 1 }]);
@@ -887,7 +887,6 @@ function formatMoney(value) {
     const ready = hasItems && verified && !hasUnavailable;
     const showProgress = hasItems && !hasUnavailable;
     show("[data-cart-a2-progress]", showProgress);
-    show("[data-cart-a2-estimate-row]", ready);
     show("[data-cart-a2-fulfilment]", hasItems && !hasUnavailable);
     show("[data-cart-a2-mobile-summary], [data-cart-a2-expert]", hasItems);
     root.classList.toggle("cart-a2-price-ready", ready);
@@ -895,12 +894,13 @@ function formatMoney(value) {
     const { subtotal, total, missingForFreeShipping: gap } = totals;
     set("[data-cart-a2-mobile-subtotal]", formatMoney(subtotal));
     set("[data-cart-a2-mobile-goods]", formatMoney(total));
+    set("[data-cart-sticky-caption]", verified ? "Za tovar s DPH" : "Pred osobnými zľavami");
     set("[data-cart-a2-mobile-goods-label]", verified ? "Za tovar s DPH" : "Pred osobnými zľavami");
     const rows = root.querySelector("[data-cart-a2-mobile-discounts]");
     if (rows) setMarkup(rows, discountRows(totals).filter(([label]) => verified || label === "Množstevná / sadová zľava")
       .map(([label, amount]) =>  '<div class="summary-line summary-discount"><span>' + esc(label) + (label.startsWith("Kupónová zľava") ? ' <button class="cart-hybrid-coupon-edit" type="button" data-cart-hybrid-coupon-edit aria-label="Zmeniť kupón">Zmeniť</button>' : '') + '</span><strong>−' + formatMoney(amount) + '</strong></div>').join(""));
-    set("[data-cart-a2-freight]", hasUnavailable ? "Skontrolujte dostupnosť" : !verified ? "Po overení zliav" : gap === 0 ? "Zadarmo" : "od 2,90 €");
-    set("[data-cart-a2-options]", !verified ? "Kuriér na adresu, výdajné miesto alebo box" : gap === 0 ? "Kuriér, výdajné miesta a boxy · doprava zdarma" : "Výdajné miesto / box od 2,90 € · kuriér od 3,90 €");
+    set("[data-cart-a2-freight]", hasUnavailable ? "Skontrolujte dostupnosť" : !verified ? "Po overení zliav" : gap === 0 ? "Zadarmo" : "Box 2,90 € · kuriér 3,90 €");
+    set("[data-cart-a2-options]", !verified ? "Výdajné miesto / box 2,90 € · kuriér 3,90 € (pred overením zliav)" : gap === 0 ? "Kuriér, výdajné miesta a boxy · doprava zdarma" : "Výdajné miesto / box 2,90 € · kuriér 3,90 €");
     if (showProgress) {
       // A pending manual code must not display the old coupon's preview.
       const preview = !verified && enteredCartCoupon === undefined ? readDrawerBenefits() : null;
@@ -927,8 +927,7 @@ function formatMoney(value) {
       }
     }
     if (!ready) return;
-    set("[data-freight-cost]", gap === 0 ? "Zadarmo" : "od 2,90 €");
-    set("[data-cart-a2-estimate]", formatMoney(total + (gap === 0 ? 0 : 2.90)));
+    set("[data-freight-cost]", gap === 0 ? "Zadarmo" : "Box 2,90 € · kuriér 3,90 €");
   }
 
   function cartTypeBadge(item) {

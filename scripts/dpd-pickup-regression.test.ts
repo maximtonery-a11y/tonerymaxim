@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { parseDpdDirectory, searchDpdDirectory } from "../src/lib/dpd-pickup-directory.ts";
 import { normalizeDpdPickup } from "../src/lib/dpd-pickup.ts";
 import { validateCheckoutRequest } from "../src/lib/checkout-validation.ts";
 import { dpdPickupRepairCandidate, dpdPickupRepairPatch, repairDpdPickupOrder, type PickupRepairOrder } from "../src/lib/dpd-pickup-repair.ts";
@@ -163,4 +164,25 @@ test("failed lookup makes no Woo writes", async () => {
   let writes = 0;
   const io = { lookupPoint: async () => { throw new Error("DPD unavailable"); }, readOrder: async () => oldOrder(), updateOrder: async () => { writes++; } };
   await assert.rejects(repairDpdPickupOrder(oldOrder(), io), /DPD unavailable/); assert.equal(writes, 0);
+});
+
+test("Official DPD Slovak directory filters shops, boxes and unusable results; normalization preserves the complete result", () => {
+  const base={ id:"SK10017",company:"Test výdajňa",street:"TRŇANSKÁ",house_number:"6",city:"ZVOLEN",postcode:"96001",country_id:703,pickup_allowed:1,pickup_network_type:"pickup_point",cod_allowed:1,latitude:48.58,longitude:19.1 };
+  const entries=parseDpdDirectory({status:"ok",data:{items:[base,{...base,id:"SK20224",company:"Test box",pickup_network_type:"dpd_box"},{...base,id:"SK11111",pickup_allowed:0},{...base,id:"CZ123",country_id:203},{...base,id:"SK99999",street:""}]}});
+  const shops=searchDpdDirectory(entries,"zvolen","pickup");
+  const boxes=searchDpdDirectory(entries,"960 01","box");
+  assert.equal(shops.count,1);assert.equal(boxes.count,1);
+  assert.equal(shops.points[0].id,"SK10017");assert.equal(boxes.points[0].id,"SK20224");
+  assert.equal(searchDpdDirectory(entries,"trnanska","pickup").count,1);
+  assert.equal(searchDpdDirectory(entries,"Bratislava","box").count,0);
+  for(const [result,mode] of [[shops,"dpd_pickup"],[boxes,"dpd_box"]] as const){
+    const normalized=normalizeDpdPickup(result.points[0],mode);
+    assert.equal(normalized.pickup_address,"TRŇANSKÁ 6");assert.equal(normalized.pickup_city,"ZVOLEN");
+    assert.equal(normalized.pickup_zip,"96001");assert.equal(normalized.pickup_country,"SK");
+    assert.equal(normalized.cod_allowed,true);
+    assert.equal(normalized.delivery_type,mode==="dpd_box"?"box":"pickup");
+    const validated=validateCheckoutRequest(checkout(normalized,mode,"cod"),new Set(["cod"])).pickup!;
+    assert.equal(validated.pickup_id,normalized.pickup_id);assert.equal(validated.pickup_address,normalized.pickup_address);
+  }
+  assert.throws(()=>parseDpdDirectory({status:"error",data:{items:[]}}));
 });
