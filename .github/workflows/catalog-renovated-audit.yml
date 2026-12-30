@@ -1,0 +1,19 @@
+name: Catalogue renovated and stock read-only audit
+on:
+  push:
+    branches: [test/catalog-renovated-audit-20261230]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/tm-browser" --no-save --no-audit --no-fund playwright@1.62.1
+      - name: Read public product metadata and render selected real cases; no checkout or writes
+        run: HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 660s node scripts/catalog-renovated-live-audit.mjs
