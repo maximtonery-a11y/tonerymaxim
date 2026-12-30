@@ -2308,19 +2308,27 @@ body :is(.catalog-page,.seo-catalog-page) .tm-list-type:not(.tm-list-type--all):
 body :is(.catalog-page,.seo-catalog-page) .tm-list-type.is-active {border-color:var(--catalog-type-accent); box-shadow:inset 0 0 0 1px var(--catalog-type-accent);}
 body :is(.catalog-page,.seo-catalog-page) .tm-list-type .tm-list-type-count {font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; flex:0 0 auto;}
 body :is(.catalog-page,.seo-catalog-page) .tm-list-type .tm-list-type-count[hidden] {display:none!important;}
-body :is(.catalog-page,.seo-catalog-page) .tm-list-actions {display:flex; align-items:center; gap:7px; min-width:0;}
-body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-count {display:block; flex:1 1 auto; min-width:0; font-size:15px; color:#0a2440; line-height:1.25;}
-body :is(.catalog-page,.seo-catalog-page) .tm-list-actions :is(.tm-list-stock,.tm-list-more > button,select) {
-  display:flex; align-items:center; justify-content:center; gap:5px; box-sizing:border-box;
-  width:100%; min-height:44px; min-width:0; padding:7px 10px; margin:0; border:1px solid #c8dcec;
-  border-radius:9px; background:#fff; color:#0c2945; text-decoration:none; font:inherit; font-size:13px;
-  font-weight:650; line-height:1.25; white-space:normal; position:static; transform:none; box-shadow:none; cursor:pointer;
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions {
+  display:grid; grid-template-columns:minmax(0,1fr) max-content max-content minmax(185px,205px);
+  align-items:center; gap:8px; min-width:0;
 }
-body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-stock {width:auto; flex:none;}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-controls--model .tm-list-actions {
+  grid-template-columns:minmax(0,1fr) max-content minmax(185px,205px);
+}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-count {display:block; min-width:0; font-size:15px; color:#0a2440; line-height:1.25; white-space:nowrap;}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions :where(.tm-list-stock,.tm-list-more > button,select) {
+  display:flex; align-items:center; justify-content:center; gap:5px; box-sizing:border-box;
+  min-height:44px; min-width:0; padding:7px 12px; margin:0; border:1px solid #c8dcec;
+  border-radius:9px; background:#fff; color:#0c2945; text-decoration:none; font:inherit; font-size:13px;
+  font-weight:650; line-height:1.25; white-space:nowrap; position:static; transform:none; box-shadow:none; cursor:pointer;
+}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions > :is(a,button).tm-list-stock {width:100%; min-width:112px;}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-stock.is-active::before {content:"✓"; font-weight:800;}
 body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-stock.is-active {border-color:#17945f; background:#edf9f2; color:#086443; box-shadow:inset 0 0 0 1px #17945f;}
-body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-more {flex:none; min-width:0;}
-body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-sort-form {margin:0; min-width:0;}
-body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-sort {width:auto;}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-more {min-width:0;}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-more > button {width:100%; min-width:110px;}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-sort-form {margin:0; min-width:0; width:100%;}
+body :is(.catalog-page,.seo-catalog-page) .tm-list-actions select {display:block; width:100%; min-width:0; text-align:left; padding-inline:12px 26px;}
 body :is(.catalog-page,.seo-catalog-page) .tm-list-controls :is(button,a,select):focus-visible {outline:2px solid #075790; outline-offset:2px;}
 @media (max-width:760px), (hover:none) and (pointer:coarse) {
   body :is(.catalog-page,.seo-catalog-page) .tm-list-controls {gap:8px; margin-bottom:9px;}
@@ -2333,13 +2341,22 @@ body :is(.catalog-page,.seo-catalog-page) .tm-list-controls :is(button,a,select)
   body :is(.catalog-page,.seo-catalog-page) .tm-list-controls > .catalog-perks svg {width:19px; flex:none;}
   body :is(.catalog-page,.seo-catalog-page) .tm-list-types {grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px;}
   body :is(.catalog-page,.seo-catalog-page) .tm-list-types .tm-list-type {grid-column:auto; font-size:12px; padding:5px 6px; min-height:44px;}
-  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions,
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-controls--model .tm-list-actions {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px;}
   body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-count {font-size:14px;}
-  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions :is(.tm-list-stock,.tm-list-sort,.tm-list-sort-form) {width:100%;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions > :is(a,button).tm-list-stock,
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-more > button {min-width:0; width:100%;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions select {padding-inline:8px 18px;font-size:12px;}
   body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-sort-form {grid-column:1/-1;}
   body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .filter-prefix {display:none;}
   body .seo-catalog-model-evolution[data-mobile-list] .seo-catalog-products .tm-list-controls {order:0;}
   body .catalog-page .catalog-main .tm-list-controls {order:0;}
+}
+
+@media(max-width:360px) {
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-controls:not(.tm-list-controls--model) .tm-list-actions {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-more {grid-column:1/2;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-sort {grid-column:2/3;padding-inline:5px 13px;font-size:11px;}
 }
 
 /* Gold listing: factual delivery window and secondary VAT / unit prices. */

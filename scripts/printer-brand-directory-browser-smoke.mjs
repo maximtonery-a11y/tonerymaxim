@@ -195,7 +195,31 @@ try {
     // both actual routes, the client filter renderer, semantic content and cart.
     const expectedTypes=['compatible','original','renovated'];
     const expectedColors=['rgb(237, 249, 242)','rgb(237, 245, 255)','rgb(255, 246, 233)'];
+    // Guard against the desktop stock control consuming the entire row, collapsing
+    // both the result count and sort to zero / native arrow width only.
+    const checkToolbar=async()=>{
+      const toolbar=await page.locator('.tm-list-actions').evaluate(el=>{
+        const box=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
+        const count=el.querySelector('.tm-list-count'),stock=el.querySelector('.tm-list-stock'),sort=el.querySelector('select'),filter=el.querySelector('.tm-list-more > button');
+        const sr=getComputedStyle(sort),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+        ctx.font=sr.fontWeight+' '+sr.fontSize+' '+sr.fontFamily;
+        const longest=Math.max(...Array.from(sort.options,o=>ctx.measureText(o.textContent).width));
+        return {outer:box(el),count:box(count),stock:box(stock),sort:box(sort),filter:filter?box(filter):null,longest,innerWidth:innerWidth,stockLabel:stock.textContent.trim(),sortText:sort.options[sort.selectedIndex].textContent};
+      });
+      const {outer,count,stock,sort,filter,longest}=toolbar;
+      assert.ok(count.w>=80 && stock.w>=80 && sort.w>=115 && sort.h>=44,`toolbar control collapsed at ${viewport.width}: ${JSON.stringify(toolbar)}`);
+      assert.ok(sort.w>=longest+24,`sort text clipped at ${viewport.width}: ${JSON.stringify(toolbar)}`);
+      assert.equal(toolbar.stockLabel,'Iba skladom');
+      for(const r of [count,stock,sort,filter].filter(Boolean))assert.ok(r.x>=outer.x-1&&r.right<=outer.right+1,`toolbar overflow at ${viewport.width}: ${JSON.stringify(toolbar)}`);
+      const controls=[count,stock,sort,filter].filter(Boolean);
+      for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){
+        const a=controls[i],b=controls[j];
+        assert.ok(a.right<=b.x+1||b.right<=a.x+1||a.bottom<=b.y+1||b.bottom<=a.y+1,`toolbar overlaps at ${viewport.width}: ${JSON.stringify(toolbar)}`);
+      }
+      if(viewport.width>=1024){assert.ok(sort.w>=185&&stock.w<=200&&count.w>=100);assert.ok(Math.abs(stock.y-sort.y)<=1);}
+    };
     const checkGroups=async (types=expectedTypes)=>{
+      await checkToolbar();
       const groups=page.locator('.catalog-list > .tm-mobile-product-group');
       const rows=page.locator('.catalog-list > .tm-product-row:not(.tm-product-row--skeleton)');
       await rows.first().waitFor({state:'visible'});
@@ -317,6 +341,7 @@ try {
     const startC=performance.now();
     assert.equal((await page.goto(vurl,{waitUntil:'domcontentloaded'})).status(),200);
     assert.equal(new URL(page.url()).pathname,'/produkty');
+    await checkToolbar();
     const vrows=page.locator('.catalog-list > .tm-product-row.tm-variant-c-layout');
     await vrows.first().waitFor({state:'visible'});
     assert.equal(await vrows.count(),6);
@@ -361,6 +386,7 @@ try {
     await stockFilter.click();
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===6);
     await page.locator('[data-sort]').selectOption('cheap');
+    await checkToolbar();
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('CRG-069BK'));
     assert.equal(await page.locator('.tm-variant-c-badge').count(),0,'explicit price sort is not overridden');
     await page.locator('[data-sort]').selectOption('');
