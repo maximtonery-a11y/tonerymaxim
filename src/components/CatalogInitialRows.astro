@@ -7,8 +7,8 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
 type Product = Record<string, any>;
 
-const catalogProps = Astro.props as { products?: Product[]; specialProducts?: Product[]; showSpecialAsProducts?: boolean };
-const { products = [], showSpecialAsProducts = false } = catalogProps;
+const catalogProps = Astro.props as { products?: Product[]; specialProducts?: Product[]; showSpecialAsProducts?: boolean; groupProducts?: boolean };
+const { products = [], showSpecialAsProducts = false, groupProducts = true } = catalogProps;
 
 const money = (value: unknown) => new Intl.NumberFormat("sk-SK", {
   style: "currency",
@@ -91,6 +91,7 @@ const desktopProductImage = (value: unknown) => {
 const printers = (product: Product) => Array.isArray(product.compatible_printers) ? product.compatible_printers.filter(Boolean) : [];
 const groupTitle = (key: string) => key === "compatible" ? "Kompatibilné" : key === "original" ? "Originálne" : key === "renovated" ? "Renovované" : "Ostatné produkty";
 let previousGroup = "";
+let previousSubgroup = "";
 // Špecializované produkty bez čipu, s OEM čipom a Hatona sa nesmú
 // podsúvať na stránke tlačiarne ani v bežnom katalógu. Pri ich výslovnom
 // vyhľadaní ich stránka pošle v `products` a zapne showSpecialAsProducts.
@@ -109,8 +110,11 @@ const specialGroups = [
   const type = typeData(product);
   const chip = displayChip(product);
   const productPrinters = printers(product);
-  const showGroup = type.key !== previousGroup;
+  const showGroup = groupProducts && type.key !== previousGroup;
   previousGroup = type.key;
+  const variant = product.catalog_variant;
+  const showSubgroup = groupProducts && variant?.groupKey && (showGroup || previousSubgroup !== variant.groupKey);
+  previousSubgroup = variant?.groupKey || "";
   const color = product.color || "Neuvedené";
   const capacity = product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené";
   const photo = catalogThumbnail(product.image) || storefrontImage(product.image, product.product_type_key, product.name);
@@ -118,11 +122,12 @@ const specialGroups = [
   const notice = drumNotice(product);
   const rating = productRating(product);
   const dispatch = dispatchInfo(product);
-  const pagePrice = costPerPage(product);
+  const pagePrice = variant?.unitPrice || costPerPage(product);
   return (
     <>
       {showGroup && <h2 class={`tm-mobile-product-group tm-mobile-product-group--${type.key}`}>{groupTitle(type.key)}</h2>}
-      <article class={`tm-product-row tm-product-row--${type.key}`}>
+      {showSubgroup && <h3 class={`tm-variant-c-subgroup tm-mobile-product-group--${type.key}`}><span>{variant.groupTitle}</span><small>{variant.count} {variant.count === 1 ? "variant" : variant.count < 5 ? "varianty" : "variantov"}</small></h3>}
+      <article class:list={[`tm-product-row tm-product-row--${type.key} tm-variant-c-layout`, {"tm-variant-c-recommended": Boolean(variant?.badge)}]}>
         <div class="tm-row-accent" aria-hidden="true"></div>
         <div class="tm-row-type">
           <div class="tm-row-symbol" aria-hidden="true">
@@ -131,6 +136,7 @@ const specialGroups = [
           <div class="tm-row-type-copy">
             <span class="tm-type-badge">{type.label}</span>
             {chip && <span class={`tm-chip-variant tm-chip-variant--${chip.key}`} title={chip.note}>{chip.label}</span>}
+            {variant?.badge && <span class="tm-variant-c-badge">★ {variant.badge}</span>}
             <p>{type.note}</p>
           </div>
         </div>
@@ -146,6 +152,7 @@ const specialGroups = [
             {notice && <small class="part-note">{notice}</small>}
             {tip && <a class="offer-link" data-alternative={tip.stockAlternative || undefined} href={'/produkt/'+encodeURIComponent(tip.slug)}><b>{tip.title} →</b> {tip.text}</a>}
           </h2>
+          {variant?.badge && <div class="tm-variant-c-reason"><b>{variant.title}</b><span>{variant.text}</span>{variant.verifyModel && <span class="tm-variant-c-check">Overte svoj model a údaj o čipe.</span>}</div>}
           {rating && <a class="item-stars" href={productDetailUrl(product)+"#recenzie"}>★ {rating.label}</a>}
           <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Overíme vhodnosť podľa modelu."}</p>
           <div class="tm-row-info-line">

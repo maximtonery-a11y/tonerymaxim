@@ -108,7 +108,7 @@ function slimProduct(product: TmProduct) {
 }
 
 import { catalogThumbnail } from "../../lib/catalog-thumbnail.ts";
-import { purchaseHint } from "../../lib/purchase-options.ts";
+import { catalogVariantC, catalogVariantHint } from "../../lib/catalog-variant-c.ts";
 export const GET: APIRoute = async ({ url }) => {
   try {
     const requestedSkus = [...new Set(cleanParam(url.searchParams.get("skus"))
@@ -176,10 +176,12 @@ export const GET: APIRoute = async ({ url }) => {
     if (facetRequest) return new Response(JSON.stringify({facets:facetCounts(visible)}), {
       headers: { "Content-Type":"application/json", "Cache-Control":"no-store" }
     });
-    const mainFiltered = refine ? refineProducts(visible, url.searchParams) : visible;
+    const selected = refine ? refineProducts(visible, url.searchParams) : visible;
+    const listing = catalogVariantC(selected, Boolean(url.searchParams.get("sort")), Boolean(search));
+    const mainFiltered = listing.products;
     const start = (page - 1) * perPage;
     const batch = mainFiltered.slice(start, start + perPage);
-    const products = batch.map(item => ({ ...slimProduct(item), row_thumbnail: catalogThumbnail(item.image), purchase_hint: purchaseHint(item,batch) }));
+    const products = batch.map(item => ({ ...slimProduct(item), row_thumbnail: catalogThumbnail(item.image), catalog_variant: listing.info.get(item), purchase_hint: catalogVariantHint(item,batch,listing.info.get(item)) }));
 
     const body = JSON.stringify({
       ok: true,

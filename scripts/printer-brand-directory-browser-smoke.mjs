@@ -44,6 +44,22 @@ products.push(canonModel,
   {...canonModel,id:1101,sku:'FIXTURE-CRG067-C',slug:'fixture-crg067-c',name:'Canon CRG-067BK čierny kompatibilný toner',price:19.90,product_type_key:'compatible',cartridge_brand:'toneryMAXIM'},
   {...canonModel,id:1102,sku:'FIXTURE-CRG067-R',slug:'fixture-crg067-r',name:'Canon CRG-067BK čierny renovovaný toner Patent Free',price:32.90,product_type_key:'renovated',cartridge_brand:'Abix'},
   {...canonModel,id:1103,sku:'FIXTURE-CANON-MF655CDW',slug:'fixture-canon-mf655cdw',name:'Canon i-SENSYS MF655CDW farebná laserová tlačiareň',price:299,product_type_key:'product',oem_codes:'',mpn:'MF655CDW'});
+// Independently scoped CRG-069 fixture to exercise Variant C without modifying the
+// existing three-type model fixture or its exact product counts.
+const c69=(id,code,color,capacity,price,stock=true,pack=false)=>({
+  ...canonModel,id,sku:'FIXTURE-C69-'+id,slug:'fixture-c69-'+id,
+  name:'Canon CRG-069'+code+' '+color+' '+(pack?'kompatibilná sada tonerov (4 ks)':'kompatibilný toner'),
+  color,capacity,page_yield:pack?'':capacity,yield_pages:pack?'':capacity,
+  price,stock_status:stock?'instock':'outofstock',stock_quantity:stock?10:0,
+  product_type_key:'compatible',cartridge_brand:'toneryMAXIM',
+  compatible_printers:['Canon i-SENSYS LBP673Cdw','Canon i-SENSYS MF754Cdw'],
+  oem_codes:'CRG-069'+code,mpn:'CRG-069'+code,description:'S čipom',
+});
+const c69set=(id,high,price,stock)=>c69(id,high?'H':'','CMYK',
+  'Čierna: '+(high?3130:1350)+' strán; Azúrová: '+(high?2350:1250)+' strán; Purpurová: '+(high?2350:1250)+' strán; Žltá: '+(high?2350:1250)+' strán',price,stock,true);
+products.push(c69set(1200,false,94.53,false),c69set(1201,true,95.26,true),
+  c69(1202,'BK','Čierna','1350 strán',26.19),c69(1203,'HBK','Čierna','3130 strán',26.46),
+  c69(1204,'C','Azúrová','1250 strán',26.22),c69(1205,'HC','Azúrová','2350 strán',26.46));
 const expected = brands.map(brand => brand === 'Develop' ? 'DEVELOP' : brand).sort();
 const dir = await mkdtemp(join(tmpdir(), 'tm-brand-browser-'));
 await writeFile(join(dir,'products.json'), JSON.stringify({ ok:true, version:4, generated_at:new Date().toISOString(), total:products.length, products }));
@@ -295,6 +311,58 @@ try {
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list .tm-product-row').length===1 && document.querySelectorAll('.catalog-list .tm-product-row--renovated').length===1);
     await checkGroups(['renovated']);
     console.log(`Catalogue evolution ${viewport.width}px: model + search, 3 type groups, palette, filters, visible SEO copy/canonical/JSON-LD, product buttons and synthetic cart passed`);
+    // Variant C: actual SSR and hydrated listing, complete groups, filter parity,
+    // target sizes and cart identity (disposable browser storage only).
+    const vurl=origin+'/produkty?s=CRG-069&brand=Canon';
+    const startC=performance.now();
+    assert.equal((await page.goto(vurl,{waitUntil:'domcontentloaded'})).status(),200);
+    assert.equal(new URL(page.url()).pathname,'/produkty');
+    const vrows=page.locator('.catalog-list > .tm-product-row.tm-variant-c-layout');
+    await vrows.first().waitFor({state:'visible'});
+    assert.equal(await vrows.count(),6);
+    const vname=async i=>vrows.nth(i).locator('.tm-row-main h2 a').first().textContent();
+    assert.match(await vname(0),/CRG-069H CMYK/);
+    assert.match(await vname(1),/CRG-069 CMYK/);
+    assert.match(await vname(2),/CRG-069HBK/);
+    assert.match(await vname(3),/CRG-069BK/);
+    assert.match(await vname(4),/CRG-069HC/);
+    assert.match(await vname(5),/CRG-069C/);
+    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/NAJVÝHODNEJŠIA SADA/);
+    assert.match(await vrows.first().locator('.tm-variant-c-reason').innerText(),/0,73/);
+    assert.equal(await page.locator('.tm-variant-c-subgroup').count(),3);
+    assert.equal(await vrows.nth(1).locator('.tm-variant-c-badge').count(),0);
+    for(const row of await vrows.all()){
+      assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'variant C row overflow');
+      const rect=await row.locator('.tm-row-buy button').boundingBox();
+      assert.ok(rect&&rect.height>=44&&rect.width>=44,'variant C CTA');
+      assert.ok(await row.locator('.tm-stock-dot').isVisible());
+      assert.ok(await row.locator('.tm-row-buy > strong').isVisible());
+      if(await row.locator('.tm-variant-c-reason').count()) {
+        const reason=await row.locator('.tm-variant-c-reason').boundingBox();
+        const title=await row.locator('.tm-row-main h2').boundingBox();
+        assert.ok(reason && title && reason.y>=title.y+title.height-1,'reason must not overlap title');
+      }
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+    console.log(`Variant C ${viewport.width}px: ${Math.round(performance.now()-startC)}ms to visible and checked listing (offline fixture)`);
+    await vrows.first().locator('.tm-row-buy button').click();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1201'&&Number(p.price)===95.26&&Number(p.qty)===1));
+    await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
+    const stockFilter=page.locator('.catalog-quick-filters [data-filter-value="instock"]');
+    assert.ok(await stockFilter.isVisible(),'stock filter visible');
+    await stockFilter.click();
+    await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===5);
+    assert.match(await vname(0),/CRG-069H CMYK/);
+    assert.equal(await page.locator('.catalog-list .is-backorder').count(),0);
+    await stockFilter.click();
+    await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===6);
+    await page.locator('[data-sort]').selectOption('cheap');
+    await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('CRG-069BK'));
+    assert.equal(await page.locator('.tm-variant-c-badge').count(),0,'explicit price sort is not overridden');
+    await page.locator('[data-sort]').selectOption('');
+    await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('069H CMYK'));
+    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/NAJVÝHODNEJŠIA SADA/);
+    console.log(`Variant C ${viewport.width}px: ordering, stock filter, cheapest sort, recommendation and cart identity passed`);
     await context.close();
   }
 }finally{

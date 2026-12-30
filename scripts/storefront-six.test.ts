@@ -72,3 +72,6 @@ test("only known square Woo exports use the 300px fallback", () => {
   for (const other of [url+"?new",url.replace("v7","v8"),url.replace(".store",".store.invalid"),url.replace(".jpg",".png"),"/images/logo.svg"])
     assert.equal(smallProductPhoto(other),undefined);
 });
+
+// Variant C shares the same release search test gate.
+import "./catalog-variant-c.test.ts";
