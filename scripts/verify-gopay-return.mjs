@@ -140,8 +140,8 @@ try {
          const control=await item.locator('.qty-control').boundingBox();
          const unitBox=await item.locator('.cart-a2-unit').boundingBox();
          assert.ok(control&&unitBox&&control.width>=111&&control.height>=44,'Mobile quantity controls are large and tappable');
-         assert.ok(Math.abs((control.x+control.width/2)-(unitBox.x+unitBox.width/2))<=3,'Unit price centered immediately under the quantity control');
-         assert.ok(unitBox.y>=control.y+control.height-1&&unitBox.y-control.y-control.height<=10,'Unit price stays with quantity');
+         assert.ok(Math.abs((control.x+control.width/2)-(unitBox.x+unitBox.width/2))<=3,'Unit price centered immediately under the quantity control '+JSON.stringify({name,width,control,unitBox}));
+         assert.ok(unitBox.y>=control.y+control.height-1&&unitBox.y-control.y-control.height<=10,'Unit price stays with quantity '+JSON.stringify({name,width,control,unitBox}));
        }
        assert.ok(qtyBox.x+qtyBox.width<=priceBox.x+1||qtyBox.y>=priceBox.y+priceBox.height-1||priceBox.y>=qtyBox.y+qtyBox.height-1,'A2 quantity and price must not overlap');
        const action=page.locator(mobile?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button');

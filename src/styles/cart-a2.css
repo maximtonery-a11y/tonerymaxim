@@ -559,15 +559,22 @@ body .page.cart-variant-b .cart-toolbar .pc-cart-progress {
   body .page.cart-variant-b .cart-toolbar {display:flex;flex-direction:column;align-items:stretch;gap:2px;margin-bottom:10px}
   body .page.cart-variant-b .cart-toolbar .pc-cart-progress {gap:5px}
   .cart-variant-b .cart-toolbar .cart-a2-back {min-height:28px;font-size:11.5px}
+  /* Both control and unit price must share the exact same flex-column width.
+     This intentionally overrides the older geometry at <=360px. */
   body .page.cart-page.cart-a2.cart-hybrid.cart-variant-b .cart-layout .cart-item .cart-item-quantity {
-    justify-self:start;justify-items:start;align-self:start;display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,132px);max-width:132px;padding-top:0;
+    justify-self:start;align-self:start;display:flex;flex-direction:column;align-items:stretch;
+    width:100%;min-width:0;max-width:132px;gap:4px;padding-top:0;
   }
   body .page.cart-page.cart-a2.cart-hybrid.cart-variant-b .cart-layout .cart-item .cart-item-quantity .qty-control {
-    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-self:start;
-    width:100%;min-width:0;max-width:132px;height:44px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-self:stretch;
+    box-sizing:border-box;width:100%!important;min-width:0!important;max-width:none!important;height:44px;
+    margin:0!important;
   }
   body .page.cart-page.cart-variant-b .cart-item-quantity .qty-control :is(button,input) {width:100%;min-width:0;height:100%}
-  body .page.cart-page.cart-variant-b .cart-item-quantity .cart-a2-unit {width:100%;text-align:center;justify-self:start}
+  body .page.cart-page.cart-a2.cart-hybrid.cart-variant-b .cart-layout .cart-item .cart-item-quantity .cart-a2-unit {
+    display:block;position:static;align-self:stretch;box-sizing:border-box;
+    width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important;text-align:center;
+  }
   .cart-page.cart-variant-b .cart-hybrid-secure-title {display:grid;grid-template-columns:16px minmax(0,1fr);gap:3px 6px}
   .cart-page.cart-variant-b .cart-hybrid-secure-title small {grid-column:2;display:block;margin:0;color:var(--a2-green-dark);font-weight:650}
   .cart-page.cart-variant-b .order-help {padding:13px}
