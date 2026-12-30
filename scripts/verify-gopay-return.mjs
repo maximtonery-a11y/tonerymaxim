@@ -31,6 +31,14 @@ async function fixture(browser, width, options = {}) {
    if(url.hostname==='gateway.example.invalid') return route.fulfill({contentType:'text/html',body:`<h1>Testovacia brána</h1><a id="return" href="${origin}/platba-dokoncena?id=1001">Vrátiť sa</a>`});
    if(url.origin!==origin) return route.fulfill({contentType:req.resourceType()==='script'?'application/javascript':'text/plain',body:''});
    if(!url.pathname.startsWith('/api/')) return route.continue();
+   if(url.pathname==='/api/dpd-pickup-points'){
+     const mode=url.searchParams.get("mode");
+     state.dpdMode=mode;
+     if(state.dpdFailure)return json(route,{ok:false},503);
+     const type=mode==="box"?"locker":"parcelshop";
+     const points=Array.from({length:18},(_,i)=>({id:"SKFIX"+i,name:type==="locker"?"Testovací box "+i:"Testovacie miesto "+i,type,location:{address:{street:"Test "+i,zip:"97401",city:"Test",country:"SK"},coordinates:{latitude:48.7,longitude:19.1}},paymentOptions:{codAllowed:true},pickupPointResult:"SKFIX"+i+", Test "+i+", 97401 Test SK"}));
+     return json(route,{ok:true,points,count:points.length});
+   }
    if(url.pathname==='/api/gopay-methods')return json(route,{wallets:options.wallets||[]},options.walletError?503:200);
    if(url.pathname==='/api/cart-benefits'){
      state.benefits++;if(state.benefitsGate)await state.benefitsGate;
@@ -58,7 +66,7 @@ async function fixture(browser, width, options = {}) {
      state.offline++;state.last=req.postDataJSON();state.requests.push(state.last);
      return json(route,{ok:true,orderId:999,orderNumber:'301002'});
    }
-   if(url.pathname==='/api/products')return json(route,{ok:true,products:[...cartItems,extra]});
+   if(url.pathname==='/api/products')return json(route,{ok:true,products:[...cartItems,extra,...(options.paper?[{...product,id:'991',sku:'9999999999999',slug:'kancelarsky-papier-a4-80g-500-harkov',name:'Kancelársky papier A4 (500 hárkov)',product_type_key:'accessory',price:6.88,stock_quantity:99}]:[])]});
    if(url.pathname==='/api/auth/me'||url.pathname==='/api/account/me')return json(route,{ok:true,customer:{id:7,email:'test@example.invalid'}});
    return json(route,{ok:true});
  });
@@ -71,6 +79,7 @@ async function openCheckout(page){
    for(const [name,value] of Object.entries({email:'test@example.invalid',phone:'+421900000000',first_name:'Test',last_name:'Zákazník',address:'Test 1',city:'Test',zip:'97401'})){
      const el=document.querySelector(`[name="${name}"]`);el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
    }
+   if(!document.querySelector('[name=shipping]:checked'))document.querySelector('[name=shipping][value=dpd_courier]').click();
    document.querySelector('#terms').checked=true;document.querySelector('#tm-cookie-reject')?.click();
  });
 }
@@ -90,12 +99,13 @@ try {
        await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
        const mobile=width<768;
        const summary=page.locator(mobile?'[data-cart-a2-mobile-summary]':'[data-cart-summary]');
-       const estimate=summary.locator('[data-cart-a2-estimate]');
+       const goods=summary.locator(width<768?'[data-cart-a2-mobile-goods]':'[data-cart-total]');
+       assert.equal(await page.locator('[data-cart-a2-estimate]').count(),0,'No order estimate before delivery selection');
        await page.locator('[data-cart-a2-progress]').waitFor({state:'visible'});
-       await estimate.waitFor({state:'visible'});
+       await goods.waitFor({state:'visible'});
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,00'));
        const readyMs=Date.now()-start;
-       assert.equal(money(await estimate.textContent()),2190);
+       assert.equal(money(await goods.textContent()),1900);
        assert.equal(money(await page.locator('[data-cart-a2-progress-current]').textContent()),1900);
        assert.equal(await page.locator('[data-cart-a2-progress-value]').evaluate(el=>el.value),19);
        assert.match(await page.locator('[data-cart-a2-progress-title]').textContent(),/10,00/);
@@ -179,13 +189,13 @@ try {
        await item.locator('[data-cart-action="plus"]').click();
        await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-title]')?.textContent.includes('Dopravu máte zdarma') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('34,20'));
        assert.equal(await quantity.inputValue(),'2');
-       assert.equal(money(await estimate.textContent()),3420);
+       assert.equal(money(await goods.textContent()),3420);
        await item.locator('[data-cart-action="plus"]').click();
        await page.waitForFunction(()=>document.querySelector('[data-cart-action="input"]')?.value==='3');
        await item.locator('[data-cart-action="four"]').click();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('57,00'));
        assert.equal(await quantity.inputValue(),'4');
-       assert.equal(money(await estimate.textContent()),5700);
+       assert.equal(money(await goods.textContent()),5700);
        assert.match(await item.locator('.cart-a2-unit').textContent(),/15,00/);
        assert.equal(await page.locator('[data-cart-a2-progress-value]').evaluate(el=>el.value),29);
        assert.ok(await page.locator('[data-cart-a2-progress-value]').isHidden(),'Earned free shipping removes redundant meter');
@@ -219,16 +229,20 @@ try {
        await page.waitForFunction(()=>!document.querySelector('[data-wallet-option="googlepay"]').hidden);
        assert.equal(await page.locator('[data-wallet-option="applepay"]').evaluate(el=>!el.hidden),applePay);
        await page.locator('#email').fill('test@example.invalid');await page.locator('#phone').fill('+421900000000');
-       if(mobile){await screenshot('contact');await advance('delivery');}
-       await page.locator(`[data-shipping-group="${pickup?'pickup':'courier'}"]`).click();
+       await screenshot('contact');await advance('delivery');
+       assert.equal(await page.locator('.checkout-shipping-options label:visible').count(),5,'All five carrier options visible');
+       assert.equal(await page.locator('.checkout-final-total').isVisible(),false);
+       assert.equal(await page.locator('[data-contact-estimate]').count(),0);
+       await page.locator(`label:has(input[name="shipping"][value="${pickup?'dpd_pickup':'dpd_courier'}"])`).click();
        if(pickup){
          await page.locator('[data-open-pickup-widget]').click();
          await page.locator('[data-dpd-modal]').waitFor({state:'visible'});
+         await page.locator('[data-dpd-view="map"]').click();
          await page.evaluate(()=>window.postMessage({dpdWidget:{id:'SKFIXTURE',name:'Testovací box',street:'Test 1',zip:'97401',city:'Test',country:'SK'}},'*'));
          await page.locator('[data-dpd-modal]').waitFor({state:'hidden'});
          assert.match(await page.locator('[data-pickup-summary]').textContent(),/Testovací box/);
        }
-       if(mobile){await screenshot('shipping');await advance('billing');}
+       await screenshot('shipping');await advance('billing');
        await page.locator(`label:has(input[name="payment"][value="${method}"])`).click();
        assert.ok(await page.locator(`input[name="payment"][value="${method}"]`).isChecked());
        for(const tile of await page.locator('.checkout-payment-options .option-tile:visible').all()){
@@ -236,7 +250,7 @@ try {
          assert.ok(radio&&description&&price&&radio.x+radio.width<=description.x+1&&description.x+description.width<=price.x+1,'Radio, label and price must not overlap');
        }
        if(mobile){const logo=await page.locator('.site-header > .site-logo-link').boundingBox(),safe=await page.locator('.checkout-header-safe').boundingBox();assert.ok(logo&&safe&&logo.x+logo.width<=safe.x+1,'Checkout header must not overlap');assert.ok(await page.locator('.tm-ai-assistant__launcher').isHidden());}
-       if(mobile){await screenshot('payment');await advance('billing');}
+       await screenshot('payment');await advance('billing');
        if(company){
          await page.locator('[data-customer-type="company"]').click();
          await page.locator('[name="ico"]').fill('12345678');await page.locator('[name="company"]').fill('Test s.r.o.');
@@ -244,7 +258,7 @@ try {
        for(const [field,value] of Object.entries({first_name:'Test',last_name:'Zákazník',address:'Test 1',city:'Test',zip:'97401'}))await page.locator(`[name="${field}"]`).fill(value);
        if(pickup)assert.ok(await page.locator('#different_address').isHidden());
        else assert.ok(await page.locator('#different_address').isVisible());
-       if(mobile){await screenshot('billing');await advance('summary');await page.locator('[data-checkout-review]').waitFor({state:'visible'});assert.match(await page.locator('[data-review-payment]').textContent(),method==='applepay'?/Apple Pay/:/Google Pay/);}
+       await screenshot('billing');await advance('summary');await page.locator('[data-checkout-review]').waitFor({state:'visible'});assert.match(await page.locator('[data-review-payment]').textContent(),method==='invoice_org'?/organizácie/:method==='applepay'?/Apple Pay/:/Google Pay/);
        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=2,'Checkout overflow '+overflow+'px at '+width);
        await page.locator('#terms').check();await screenshot('summary');
        const inlineSubmit=page.locator('[data-submit-order]');
@@ -271,6 +285,44 @@ try {
        reports.push(`${name} ${width}px: actual step buttons, ${method}, ${pickup?'pickup':'courier'}, ${company?'company':'person'}, review and one synthetic order`);
      }catch(error){console.error('Checkout redesign fixture',width,method,page.url(),state.errors,await page.evaluate(()=>({status:document.querySelector('[data-order-status]')?.textContent,invalid:[...document.querySelectorAll('.is-invalid')].map(e=>e.name),active:document.querySelector('.checkout-step.is-active')?.dataset.checkoutStep})));throw error;}
      finally{await context.close();}
+   }
+   // Verify the new native DPD list at both widths and both pickup modes,
+   // including scrollability, map switching, selected address and unchanged order payload.
+   for(const [width,mode] of [[320,"dpd_pickup"],[390,"dpd_box"],[1280,"dpd_pickup"],[1280,"dpd_box"]]){
+     const mobile=width<768;
+     const {context,page,state}=await fixture(browser,width,{hasTouch:mobile,allowNewOfflineOrder:true});
+     try{
+       await openCheckout(page);
+       await page.locator('[data-checkout-next="delivery"]').click();
+       await page.locator('label:has(input[name="shipping"][value="'+mode+'"])').click();
+       await page.locator('[data-open-pickup-widget]').click();
+       const modal=page.locator('[data-dpd-modal]');
+       await modal.waitFor({state:"visible"});
+       assert.ok(await modal.locator('[data-dpd-iframe]').isHidden());
+       await modal.locator('#checkout-dpd-query').fill('Test');
+       await modal.locator('[data-dpd-search] button').click();
+       const result=modal.locator('[data-dpd-point-id="SKFIX17"]');
+       await result.waitFor({state:"visible"});
+       assert.equal(state.dpdMode,mode==="dpd_box"?"box":"pickup");
+       assert.ok(await modal.locator('[data-dpd-list]').evaluate(e=>e.scrollHeight>e.clientHeight));
+       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth<=2));
+       await modal.locator('[data-dpd-view="map"]').click();
+       assert.ok(await modal.locator('[data-dpd-iframe]').isVisible());
+       await modal.locator('[data-dpd-view="list"]').click();
+       await result.click();
+       await modal.waitFor({state:"hidden"});
+       assert.match(await page.locator('[data-pickup-summary]').textContent(),/Test 17/);
+       assert.match(await page.locator('#DPDPickupPointResult').inputValue(),/SKFIX17/);
+       await page.locator('[data-checkout-next="billing"]').click();
+       await page.locator('label:has(input[name="payment"][value="cod"])').click();
+       await page.locator('[data-checkout-next="billing"]').click();await page.locator('[data-checkout-next="summary"]').click();
+       await page.locator('#terms').check();
+       await submit(page);await page.waitForURL('**/platba-dokoncena?**');
+       assert.equal(state.offline,1);assert.equal(state.last.shipping.method,mode);
+       assert.equal(state.last.shipping.pickup.pickup_id,"SKFIX17");assert.equal(state.last.shipping.pickup.pickup_address,"Test 17");
+       assert.equal(state.last.shipping.pickup.pickup_zip,"97401");assert.deepEqual(state.errors,[]);
+       reports.push(name+" "+width+" "+mode+": scrollable list, map fallback, selected data and one synthetic order");
+     }finally{await context.close();}
    }
    for(const width of [390,1280]){
      const {context,page,state}=await fixture(browser,width,{walletError:true});
@@ -299,7 +351,7 @@ try {
          const provisionalMs=Date.now()-start;
          assert.ok(await block.evaluate(el=>el.classList.contains('cart-bplus-progress-provisional')));
          assert.ok(!(await block.evaluate(el=>el.classList.contains('cart-bplus-free-earned'))));
-         assert.ok(await estimate.isHidden(),'No provisional final order estimate');
+         assert.equal(await estimate.count(),0,'No provisional final order estimate');
          assert.match(await caption.textContent(),scenario.cartPreview?/Odhad po zľavách/:/Pred osobnými zľavami/);
          if(scenario.initial===0)assert.match(await title.textContent(),/Odhad: doprava zdarma/);
          else{assert.match(await title.textContent(),/cca/);assert.equal(money(await title.textContent()),scenario.initial)}
@@ -308,18 +360,18 @@ try {
          // Delay beyond the normal first-render time, while keeping mutation paths blocked.
          await page.waitForTimeout(3000);
          assert.ok(await block.isVisible());
-         assert.ok(await estimate.isHidden());
+         assert.equal(await estimate.count(),0);
          release();
          if(scenario.benefitsError){
            await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-caption]')?.textContent.includes('neoverené'));
            assert.equal(money(await title.textContent()),scenario.final);
-           assert.ok(await estimate.isHidden());
+           assert.equal(await estimate.count(),0);
          }else{
            await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready'));
            assert.equal(money(await title.textContent()),scenario.final);
            assert.ok(!(await block.evaluate(el=>el.classList.contains('cart-bplus-progress-provisional'))));
            assert.equal(await caption.textContent(),'Doprava zdarma od 29 € po zľavách');
-           assert.ok(await estimate.isVisible());
+           assert.equal(await estimate.count(),0);
            assert.equal(await block.locator('progress').evaluate(el=>Math.round(el.value*100)),Math.min(2900,2900-scenario.final));
          }
          assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
@@ -420,6 +472,24 @@ try {
        reports.push(name+' '+width+'px: all independent 10% and 25% offers, limited stock disabled, exact checkout 156,54');
      }finally{await context.close();}
    }
+   for(const width of [390,1280]){
+     for(const [price,expected] of [[22.99,false],[23,true],[28.23,true],[29,false]]){
+       const {context,page,state}=await fixture(browser,width,{hasTouch:width<768,cartItems:[{...product,price}],paper:true});
+       try {
+         await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
+         await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
+         await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready'));
+         const offer=page.locator('[data-paper-offer]');
+         if(expected){
+           await offer.waitFor({state:'visible'});assert.match(await offer.textContent(),/6,88/);
+           await offer.click();await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-title]')?.textContent.includes('Dopravu máte zdarma'));
+           assert.ok(await offer.isHidden());assert.equal(await page.locator('[data-cart-list] article').count(),2);
+         }else assert.ok(await offer.isHidden());
+         assert.equal(state.create+state.offline,0);
+         reports.push(name+' '+width+'px paper '+price+': '+expected);
+       }finally{await context.close();}
+     }
+   }
    // Coupon and loyalty interactions on each breakpoint use the exact same
    // authoritative benefits API fixture; no real checkout or customer data.
    for(const width of [390,1280]) {
@@ -428,14 +498,15 @@ try {
        await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
        await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
        const summary=page.locator(width<768?'[data-cart-a2-mobile-summary]':'[data-cart-summary]');
-       const estimate=summary.locator('[data-cart-a2-estimate]');
+       const goods=summary.locator(width<768?'[data-cart-a2-mobile-goods]':'[data-cart-total]');
+       assert.equal(await page.locator('[data-cart-a2-estimate]').count(),0,'No order estimate before delivery selection');
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
-       assert.equal(money(await estimate.textContent()),2156);
+       assert.equal(money(await goods.textContent()),1866);
        const loyalty=summary.locator('[data-loyalty-toggle]');
        assert.ok(await loyalty.isChecked());
        await loyalty.uncheck();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,00'));
-       assert.equal(money(await estimate.textContent()),2190);
+       assert.equal(money(await goods.textContent()),1900);
        await loyalty.check();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
        const edit=summary.locator('[data-cart-hybrid-coupon-edit]');
@@ -444,13 +515,13 @@ try {
        await coupon.locator('[data-coupon-fields]').waitFor({state:'visible'});
        await coupon.locator('[data-coupon-choice]').click();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,66'));
-       assert.equal(money(await estimate.textContent()),2256);
+       assert.equal(money(await goods.textContent()),1966);
        await coupon.locator('[data-coupon-choice]').click();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
        await page.reload();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
        assert.ok(await loyalty.isChecked());
-       assert.equal(money(await estimate.textContent()),2156);
+       assert.equal(money(await goods.textContent()),1866);
        await page.locator(width<768?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button').click();
        await page.waitForURL('**/pokladna');
        await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__ && document.querySelector('[data-summary-total]')?.textContent.includes('22,56'));
