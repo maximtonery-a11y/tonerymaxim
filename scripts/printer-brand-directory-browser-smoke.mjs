@@ -233,6 +233,25 @@ try {
       assert.equal(estimate.size,12);
       assert.equal(estimate.weight,500);
     };
+    const checkParameterBlocks=async (row,hasCost=true)=>{
+      const meta=row.locator('.tm-row-meta'),color=row.locator('.tm-meta-color'),capacity=row.locator('.tm-yield');
+      assert.ok(await meta.isVisible()&&await color.isVisible()&&await capacity.isVisible(),'both specifications visible');
+      assert.equal(await meta.evaluate(el=>getComputedStyle(el).display),'grid');
+      const [m,c,y]=await Promise.all([meta.boundingBox(),color.boundingBox(),capacity.boundingBox()]);
+      for(const b of [c,y])assert.ok(b&&m&&b.x>=m.x-1&&b.x+b.width<=m.x+m.width+1&&b.y>=m.y-1&&b.y+b.height<=m.y+m.height+1,'specification inside block');
+      if(c.x<y.x-3)assert.ok(Math.abs((c.y+c.height/2)-(y.y+y.height/2))<=2,'aligned specification centers');
+      const cost=row.locator('.tm-cost-per-page');
+      if(hasCost){
+        assert.ok(await cost.isVisible(),'unit price visible on mobile and desktop');
+        const cents=cost.locator('.tm-page-cents');
+        assert.ok(await cents.isVisible(),'price per page visible');
+        const metrics=await cost.evaluate(el=>{const p=el.querySelector('.tm-page-cents');return {background:getComputedStyle(el).backgroundColor,unit:parseFloat(getComputedStyle(el).fontSize),perPage:parseFloat(getComputedStyle(p).fontSize)};});
+        assert.ok(metrics.perPage>metrics.unit,'cost per page primary');
+        assert.notEqual(metrics.background,'rgba(0, 0, 0, 0)');
+        const b=await cost.boundingBox(),cta=await row.locator('[data-add-to-cart]').boundingBox();
+        assert.ok(b&&cta&&!(Math.min(b.x+b.width,cta.x+cta.width)-Math.max(b.x,cta.x)>2&&Math.min(b.y+b.height,cta.y+cta.height)-Math.max(b.y,cta.y)>2),'unit cost does not overlap CTA');
+      }else assert.equal(await cost.count(),0,'no invented price per page for mixed CMYK capacity');
+    };
     const checkGroups=async (types=expectedTypes)=>{
       await checkToolbar();
       const groups=page.locator('.catalog-list > .tm-mobile-product-group');
@@ -246,6 +265,7 @@ try {
         assert.equal(await group.evaluate(el=>getComputedStyle(el).backgroundColor),expectedColors[expectedTypes.indexOf(type)]);
         assert.equal(await rows.nth(index).evaluate((el, key)=>el.classList.contains('tm-product-row--'+key),type),true);
         await checkDispatchTypography(rows.nth(index));
+        await checkParameterBlocks(rows.nth(index));
         const button=rows.nth(index).locator('.tm-row-buy button');
         assert.equal(await button.isEnabled(),true);
         const bounds=await button.boundingBox();
@@ -257,6 +277,7 @@ try {
     const modelUrl=origin+'/tlaciarne/brother/brother-dcp-l2532dw';
     assert.equal((await page.goto(modelUrl,{waitUntil:'domcontentloaded'})).status(),200);
     await checkGroups();
+    assert.match(await page.locator('.catalog-list .tm-product-row--compatible .tm-page-cents').innerText(),/0,41 centa za stranu/);
     assert.equal(await page.locator('.seo-model-facts').isVisible(),true);
     assert.match(await page.locator('.seo-model-facts').innerText(),/TN.?2421/);
     const ref=page.locator('#informacie-o-naplniach .seo-catalog-lead');
@@ -375,6 +396,7 @@ try {
     assert.equal(await vrows.nth(1).locator('.tm-variant-c-badge').count(),0);
     for(const row of await vrows.all()){
       await checkDispatchTypography(row);
+      await checkParameterBlocks(row,!(await row.locator('.tm-meta-color').innerText()).includes('CMYK'));
       assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'variant C row overflow');
       const rect=await row.locator('.tm-row-buy button').boundingBox();
       assert.ok(rect&&rect.height>=44&&rect.width>=44,'variant C CTA');
