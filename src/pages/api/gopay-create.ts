@@ -14,6 +14,7 @@ import { nextTmOrderNumber } from "../../lib/order-number";
 import { getOrCreateOrderNumber } from "../../lib/order-idempotency";
 import { getEnv as env, getGoPayAccessToken, getGoPayHost } from "../../lib/gopay-client";
 import { validateCheckoutRequest } from "../../lib/checkout-validation";
+import { recordHeurekaRefusal } from "../../lib/heureka-suppression.ts";
 import { makePaymentAccessToken, paymentReturnUrl } from "../../lib/payment-access";
 import { markCheckoutUnsubmitted, withCheckoutSubmission } from "../../lib/checkout-submission";
 
@@ -297,9 +298,13 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       termsAcceptedAt: checkout.termsAcceptedAt,
       heurekaConsent: checkout.heurekaConsent,
       heurekaConsentAt: checkout.heurekaConsentAt,
+      ...(checkout.heurekaPreference ? { heurekaPreference: checkout.heurekaPreference } : {}),
       customerId: session?.id || undefined,
       paymentAccessRequired: true,
     };
+
+    if (checkout.heurekaPreference?.refused) await recordHeurekaRefusal(checkout.contact.email, "checkout")
+      .catch(() => console.error("[TM reviews] Heureka refusal storage failed."));
 
     await profiler.measure("save-pending-gopay-order", () => savePendingGoPayOrder(pendingSource));
     cookies.set('tm_gopay_access', accessToken, {

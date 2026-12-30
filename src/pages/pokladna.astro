@@ -10,9 +10,12 @@ import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import { readCustomerSession } from "../lib/auth-session";
 import { getWooCustomerById } from "../lib/woo-client";
+import { HEUREKA_PREFERENCE_VERSION } from "../lib/heureka-preference.ts";
+import { heurekaOptOutReady } from "../lib/heureka-suppression.ts";
 
 export const prerender = false;
 
+const heurekaOptOut = await heurekaOptOutReady();
 const session = readCustomerSession(Astro.cookies);
 const checkoutCustomer = session ? await getWooCustomerById(session.id).catch(() => null) : null;
 const checkoutCustomerJson = JSON.stringify(checkoutCustomer ?? null)
@@ -76,6 +79,13 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <label>Email *<input id="email" name="email" type="email" autocomplete="email" required placeholder="vas@email.sk" /></label>
                 <label>Telefón *<input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+421 917 859 206" /></label>
               </div>
+              {heurekaOptOut && <div>
+              <label class="checkline heureka-consent-line">
+                <input id="heureka-refused" type="checkbox" data-policy={HEUREKA_PREFERENCE_VERSION} />
+                <span>Nechcem dostať e-mailový dotazník spokojnosti v rámci služby <strong>Overené zákazníkmi</strong> od Heureky. Ak políčko neoznačíte, môžeme Heureke odovzdať e-mail, číslo objednávky a identifikátory produktov na zaslanie dotazníka. Hodnotenie je dobrovoľné.</span>
+              </label>
+              <p><a href="/ochrana-osobnych-udajov#heureka" target="_blank" rel="noopener">Viac informácií o dotazníku a ochrane údajov</a>.</p>
+              </div>}
               <p class="contact-estimate" data-contact-estimate hidden></p>
               <button class="checkout-step-next" type="button" data-checkout-next="delivery">Pokračovať na dopravu a platbu <span aria-hidden="true">→</span></button>
               </div>
@@ -236,10 +246,10 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <div data-member-perks hidden><span data-earned></span></div>
               </div>
               <div class="summary-total"><span>Spolu s DPH</span><strong data-summary-total>0,00 €</strong></div>
-              <label class="checkline heureka-consent-line">
+              {!heurekaOptOut && <label class="checkline heureka-consent-line">
                 <input id="heureka-consent" type="checkbox" />
                 <span>Chcem dostať e-mailový dotazník spokojnosti zo služby <strong>Overené zákazníkmi</strong> od Heureky. Súhlas je dobrovoľný.</span>
-              </label>
+              </label>}
               <label class="checkline terms-line">
                 <input id="terms" type="checkbox" />
                 <span class="terms-copy">Potvrdzujem, že som sa oboznámil/a s <a href="/obchodne-podmienky" target="_blank" rel="noopener">obchodnými podmienkami</a> a <a href="/ochrana-osobnych-udajov" target="_blank" rel="noopener">zásadami ochrany osobných údajov</a>.</span>

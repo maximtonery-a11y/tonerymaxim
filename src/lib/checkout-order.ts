@@ -10,6 +10,8 @@ import { grantThankYouCoupon, markCouponUsed, thankYouCouponCode, type CouponRes
 import { registerIssuedCoupon } from "./coupon-registry";
 import { CheckoutProfiler } from "./checkout-profiler";
 import { sendHeurekaVerifiedOrder } from "./heureka-verified";
+import { mayAttemptHeureka, type HeurekaPreference } from "./heureka-preference.ts";
+import { recordHeurekaRefusal } from "./heureka-suppression.ts";
 import { withOrderIdempotency } from "./order-idempotency";
 import { canClaimPaperReward } from "./loyalty-rules";
 import { CALENDAR_SOURCE, calendarDiscountRate, calendarDiscountedUnitPrice } from "./calendar-catalog";
@@ -72,6 +74,7 @@ export type CheckoutOrderSource = {
   termsAcceptedAt?: string;
   heurekaConsent?: boolean;
   heurekaConsentAt?: string;
+  heurekaPreference?: HeurekaPreference;
   customerId?: number;
   wooOrderId?: number;
   wooOrderNumber?: string;
@@ -393,6 +396,7 @@ function orderSnapshot(source: CheckoutOrderSource, paymentTitle: string) {
     orderNote: source.orderNote || "",
     heurekaConsent: source.heurekaConsent === true,
     heurekaConsentAt: source.heurekaConsentAt || "",
+    ...(source.heurekaPreference ? { heurekaPreference: source.heurekaPreference } : {}),
     items: source.cart.map((item) => ({
       name: item.name,
       sku: item.sku,
@@ -454,6 +458,11 @@ function orderMeta(source: CheckoutOrderSource, paymentId: string, isCompany: bo
     { key: "tm_terms_accepted_at", value: String(source.termsAcceptedAt || "") },
     { key: "tm_heureka_consent", value: source.heurekaConsent === true ? "1" : "0" },
     { key: "tm_heureka_consent_at", value: String(source.heurekaConsentAt || "") },
+    ...(source.heurekaPreference ? [
+      { key: "tm_heureka_preference_version", value: source.heurekaPreference.version },
+      { key: "tm_heureka_refused", value: source.heurekaPreference.refused ? "1" : "0" },
+      { key: "tm_heureka_preference_at", value: source.heurekaPreference.recordedAt },
+    ] : []),
     { key: "tm_shipping_pickup", value: JSON.stringify(p.raw) },
     { key: "tm_shipping_pickup_id", value: p.id },
     { key: "tm_shipping_pickup_text", value: pickupText },
@@ -754,7 +763,10 @@ async function createWooOrderFromCheckoutInternal(source: CheckoutOrderSource, o
     throw new Error(`Papierovú vernostnú odmenu sa nepodarilo zaevidovať: ${error?.message || error}`);
   });
 
-  if (source.heurekaConsent === true && customerEmail) {
+  if (source.heurekaPreference?.refused && customerEmail) {
+    await recordHeurekaRefusal(customerEmail, "checkout").catch(() => console.error("[TM reviews] Heureka refusal storage failed."));
+  }
+  if (mayAttemptHeureka(source) && customerEmail) {
     const heureka = await profiler.measure("heureka-verified-order", () => sendHeurekaVerifiedOrder(source, Number(order?.id || 0))).catch((error) => {
       console.error("Heureka Overené zákazníkmi error:", error?.message || error);
       return { sent: false, reason: "request-failed" } as const;
