@@ -2577,6 +2577,7 @@ body .page.checkout-maxim .checkout-shipping-group .option-tile.compact small{fo
  .checkout-maxim .checkout-shipping-groups{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:920px), (hover:none) and (pointer:coarse){
+ .checkout-maxim .checkout-wrap{width:100%}
  .checkout-maxim .checkout-layout{grid-template-columns:minmax(0,1fr)}
  .checkout-maxim .checkout-form{grid-column:auto;grid-row:auto}
  .checkout-maxim .checkout-layout.is-reviewing .checkout-review{grid-column:auto;grid-row:auto;padding:14px}
@@ -2605,4 +2606,10 @@ body .page.checkout-maxim .checkout-shipping-group .option-tile.compact small{fo
  body .page.checkout-maxim .checkout-shipping-group .option-tile.compact strong{font-size:12px}
  .checkout-maxim .checkout-group-head strong{font-size:13px}
  .checkout-maxim .checkout-dpd-select{padding:8px 6px}
+}
+
+/* On narrow screens retain a clear caption for the guide price. */
+@media (max-width:920px), (hover:none) and (pointer:coarse){
+ .checkout-maxim .checkout-mobile-nav .checkout-guide-total{display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.15}
+ .checkout-maxim .checkout-guide-total small{display:block;font-size:10px}
 }
