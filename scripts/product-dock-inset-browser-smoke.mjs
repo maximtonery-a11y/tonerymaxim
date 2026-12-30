@@ -128,6 +128,21 @@ try {
                 assert.equal(parsePrice(await dock.locator('[data-dock-total]').innerText()),item.price);
                 assert.ok(await price.evaluate(el=>el.getBoundingClientRect().bottom < document.querySelector('[data-mobile-sticky-cart]').getBoundingClientRect().top),'price above the dock, without scrolling');
               }
+              if (!mobile) {
+                for (const [w,h] of [[1440,844],[1920,920],[1280,650]]) {
+                  await page.setViewportSize({width:w,height:h});
+                  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                  const g=await page.locator('.product-gallery').evaluate(el=>{
+                    const rect=selector=>{const r=el.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height};};
+                    const box=el.getBoundingClientRect();
+                    return {top:box.top,bottom:box.bottom,info:rect('.gallery-info'),badges:rect('.badge-row'),image:rect('.main-image'),meta:rect('.pc-meta'),value:rect('.tm-variant-wrap')};
+                  });
+                  assert.ok(g.info.top-g.top<=6, 'no empty area above brand and product type: '+w+' '+JSON.stringify(g));
+                  assert.ok(g.info.bottom<=g.badges.top+1 && g.badges.bottom<=g.image.top+1 && g.image.bottom<=g.meta.top+1 && g.meta.bottom<=g.value.top+1, 'desktop gallery order: brand, type, photo, warranty, value '+w+' '+JSON.stringify(g));
+                  assert.ok(g.image.height>=100 && g.value.bottom<=g.bottom+1 && g.bottom-g.value.bottom<=32, 'photo fills available space; recommendation is fully inside gallery '+w+' '+JSON.stringify(g));
+                }
+                await page.setViewportSize({width,height:844});
+              }
               const presets = page.locator('.tm-detail-quantities .pc-presets');
               if (item.product_type_key==='compatible') {
                 assert.equal(await presets.count(),1);

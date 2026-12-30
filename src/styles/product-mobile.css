@@ -594,8 +594,10 @@
 .tm-detail .tm-product-benefits small {font-size:12px;color:#566b7a}
 .tm-detail .tm-benefit-rating-link {color:#173b53;font-weight:750;text-decoration:none}
 @media(min-width:1024px) and (hover:hover) and (pointer:fine) {
-  .tm-detail[data-pc-detail] .product-gallery .tm-variant-wrap {order:4;margin:0 0 var(--space,10px)}
-  .tm-detail[data-pc-detail] .product-gallery .main-image {flex:0 1 auto}
+  /* The desktop gallery uses column-reverse: a negative order anchors the
+     recommendation below the photo and flexible image absorbs remaining height. */
+  .tm-detail[data-pc-detail] .product-gallery .tm-variant-wrap {order:-1;margin:0 0 var(--space,10px)}
+  .tm-detail[data-pc-detail] .product-gallery .main-image {flex:auto}
   .tm-detail[data-pc-detail] .purchase-panel {
     border-top:3px solid var(--detail-type-accent);
     background:white; align-content:start;
