@@ -129,6 +129,35 @@ async function checkCameraPromotion(page, origin, width, touch) {
   await page.goto(origin + '/produkty?s=TN-2421');
   assert.equal(await page.locator('[data-catalog-grid] .tm-photo-fallback').count(), 0);
 }
+// Follow the approved mobile shipping/payment phases and the same grouped
+// shipping control on PC. Do not bypass pickup validation or visible UI.
+async function selectCheckoutDeliveryAndPayment(page, shipping, payment) {
+  const mobile = await page.locator('[data-checkout-mobile-guide]').isVisible();
+  const summary = page.locator('[data-checkout-top-summary]');
+  if (mobile && await summary.getAttribute('aria-expanded') === 'true') await summary.click();
+  if (mobile && await page.locator('[data-checkout-step="delivery"].is-payment-phase').count()) {
+    await page.locator('[data-checkout-back]').click();
+  }
+  const pickup = shipping === 'dpd_pickup';
+  const group = page.locator(`[data-shipping-group="${pickup ? 'pickup' : 'courier'}"]`);
+  await group.click();
+  await page.locator(`label:has(input[name="shipping"][value="${shipping}"])`).click();
+  if (mobile) {
+    const advance = page.locator('[data-checkout-next="billing"]');
+    if (pickup) {
+      await advance.click();
+      await page.locator('[data-dpd-modal]').waitFor({state:'visible'});
+      assert.equal(await page.locator('[data-mobile-submit-order]').isVisible(), false, 'missing pickup blocks payment/review');
+      await page.evaluate(() => window.postMessage({dpdWidget: {id:'SKFIXTURE',name:'Testovacie výdajné miesto',street:'Test 1',zip:'97401',city:'Test',country:'SK'}}, '*'));
+      await page.locator('[data-dpd-modal]').waitFor({state:'hidden'});
+      assert.match(await page.locator('[data-pickup-summary]').textContent(), /Testovacie výdajné miesto/);
+    }
+    await advance.click();
+    await page.locator('[data-checkout-step="delivery"].is-payment-phase').waitFor();
+  }
+  await page.locator(`label:has(input[name="payment"][value="${payment}"])`).click();
+  if (mobile && await summary.getAttribute('aria-expanded') !== 'true') await summary.click();
+}
 async function amount(page, selector, expected) {
   const node = page.locator(selector);
   await node.waitFor({ state: 'visible' });
@@ -630,15 +659,12 @@ async function checkLayout(page, origin, [width, height, touch]) {
     await page.locator('#phone').fill('0900123456');
     await next.click();
   }
-  const toggle = page.locator('[data-mobile-summary-toggle]');
-  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   for (const [shipping, payment, net, tax, gross] of [
     ['dpd_courier', 'cod', 2325, 534, 2859],
     ['gls_courier', 'bank_prepaid', 2227, 512, 2739],
     ['dpd_pickup', 'gopay', 2146, 493, 2639],
   ]) {
-    await page.locator('label:has(input[name="shipping"][value="' + shipping + '"])').click();
-    await page.locator('label:has(input[name="payment"][value="' + payment + '"])').click();
+    await selectCheckoutDeliveryAndPayment(page, shipping, payment);
     await amount(page, '[data-summary-total]', gross);
     if (compact) {
       assert.equal(cents(await page.locator('[data-mobile-total]').textContent()), gross);
@@ -765,10 +791,7 @@ async function checkDiscountJourney(page, origin, guest) {
     await next.click();
     await page.locator('[data-checkout-step="delivery"].is-active').waitFor();
   }
-  const toggle = page.locator("[data-mobile-summary-toggle]");
-  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
-  await page.locator('label:has(input[name="shipping"][value="dpd_pickup"])').click();
-  await page.locator('label:has(input[name="payment"][value="gopay"])').click();
+  await selectCheckoutDeliveryAndPayment(page, "dpd_pickup", "gopay");
   await amount(page, "[data-summary-coupon]", -214);
   await amount(page, "[data-summary-shipping]", 290);
   await amount(page, "[data-summary-total]", 3127);
