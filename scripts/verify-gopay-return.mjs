@@ -32,7 +32,7 @@ async function fixture(browser, width, options = {}) {
    if(url.pathname==='/api/cart-benefits'){
      state.benefits++;if(state.benefitsGate)await state.benefitsGate;
      const body=req.postDataJSON();
-     return json(route,{ok:true,customerId:7,cartExit:state.exitArm ? {cartId:body.cartId,arm:state.exitArm,ticket:'fixture',until:Math.floor(Date.now()/1000)+604800} : null,loyalty:{ok:true,points:0,discountValue:0,paperReward:null},coupon:state.discount&&!body.couponDisabled?{ok:true,code:'TEST5',percent:5,scope:'compatible'}:null});
+     return json(route,{ok:true,customerId:7,cartExit:state.exitArm ? {cartId:body.cartId,arm:state.exitArm,ticket:'fixture',until:Math.floor(Date.now()/1000)+604800} : null,loyalty:{ok:true,points:state.points||0,discountValue:(state.points||0)/100,paperReward:null},coupon:state.discount&&!body.couponDisabled?{ok:true,code:'TEST5',percent:5,scope:'compatible'}:null});
    }
    if(url.pathname==='/api/gopay-create'){
      state.create++;state.last=req.postDataJSON();
@@ -78,7 +78,7 @@ try {
   try{
    // A2: run the real built cart and checkout at phone and PC widths, using only
    // isolated fixture responses. Verify prices, visible controls and delivery estimates.
-   for(const width of (name==='chromium'?[320,390,1280]:[390,1280])){
+   for(const width of (name==='chromium'?[320,390,768,1024,1280,1440]:[390,1280])){
      const {context,page,state}=await fixture(browser,width,{hasTouch:width<768,discount:true});
      try{
        const start=Date.now();
@@ -104,6 +104,19 @@ try {
        const qtyBox=await item.locator('.cart-item-quantity').boundingBox();
        const priceBox=await item.locator('.cart-item-total').boundingBox();
        assert.ok(qtyBox&&priceBox);
+       const cardBox=await item.boundingBox();
+       const deliveryBox=await page.locator('[data-cart-a2-fulfilment]').boundingBox();
+       assert.ok(cardBox&&deliveryBox&&deliveryBox.y+deliveryBox.height<=cardBox.y+1,'Hybrid delivery panel precedes products');
+       assert.equal(await page.locator('[data-cart-a2-fulfilment] [data-cart-a2-progress]').count(),1);
+       assert.ok(cardBox.x+cardBox.width-priceBox.x-priceBox.width<=25,'Hybrid price aligns to the right edge');
+       assert.ok(qtyBox.x+qtyBox.width<=priceBox.x+2,'Hybrid quantity and price are side by side');
+       const unit=await item.locator('.cart-a2-unit').textContent();
+       assert.match(unit,/20,00/);
+       const heading=await page.locator('.cart-layout > .cart-heading-row').boundingBox();
+       if(width>=1101) {
+         const summaryBox=await summary.boundingBox();
+         assert.ok(summaryBox&&Math.abs(summaryBox.y-deliveryBox.y)<=3&&heading.y<summaryBox.y,'Hybrid desktop summary aligns with delivery block');
+       }
        assert.ok(qtyBox.x+qtyBox.width<=priceBox.x+1||qtyBox.y>=priceBox.y+priceBox.height-1||priceBox.y>=qtyBox.y+qtyBox.height-1,'A2 quantity and price must not overlap');
        const action=page.locator(mobile?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button');
        await action.waitFor({state:'visible'});
@@ -135,6 +148,46 @@ try {
        await page.waitForFunction(()=>document.querySelector('[data-summary-total]')?.textContent.includes('57,00'));
        assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
        reports.push(name+' '+width+'px: A2 cart ready '+readyMs+'ms, delivery/discounts/quantity/CTA, 5 delivery / 4 payment methods and COD reconciliation verified');
+     }finally{await context.close();}
+   }
+   // Coupon and loyalty interactions on each breakpoint use the exact same
+   // authoritative benefits API fixture; no real checkout or customer data.
+   for(const width of [390,1280]) {
+     const {context,page,state}=await fixture(browser,width,{hasTouch:width<768,discount:true,points:34});
+     try {
+       await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
+       await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
+       const summary=page.locator(width<768?'[data-cart-a2-mobile-summary]':'[data-cart-summary]');
+       const estimate=summary.locator('[data-cart-a2-estimate]');
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
+       assert.equal(money(await estimate.textContent()),2156);
+       const loyalty=summary.locator('[data-loyalty-toggle]');
+       assert.ok(await loyalty.isChecked());
+       await loyalty.uncheck();
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,00'));
+       assert.equal(money(await estimate.textContent()),2190);
+       await loyalty.check();
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
+       const edit=summary.locator('[data-cart-hybrid-coupon-edit]');
+       await edit.click();
+       const coupon=summary.locator('[data-cart-coupon-box]');
+       await coupon.locator('[data-coupon-fields]').waitFor({state:'visible'});
+       await coupon.locator('[data-coupon-choice]').click();
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,66'));
+       assert.equal(money(await estimate.textContent()),2256);
+       await coupon.locator('[data-coupon-choice]').click();
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
+       await page.reload();
+       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
+       assert.ok(await loyalty.isChecked());
+       assert.equal(money(await estimate.textContent()),2156);
+       await page.locator(width<768?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button').click();
+       await page.waitForURL('**/pokladna');
+       await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__ && document.querySelector('[data-summary-total]')?.textContent.includes('22,56'));
+       await page.evaluate(()=>document.querySelector('[name="shipping"][value="dpd_pickup"]').click());
+       await page.waitForFunction(()=>document.querySelector('[data-summary-total]')?.textContent.includes('21,56'));
+       assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
+       reports.push(name+' '+width+'px: hybrid coupon edit/remove/re-enable, loyalty toggle and exact checkout total');
      }finally{await context.close();}
    }
    for(const width of [390,1280])for(const mode of ['CANCELED','TIMEOUTED','FAILED','CREATED','PAYMENT_METHOD_CHOSEN','PAID','UNKNOWN']){

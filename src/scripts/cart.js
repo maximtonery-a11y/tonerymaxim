@@ -509,21 +509,18 @@ import { setExitPreview, exitStateKey } from './cart-exit-state.js';
     return "is-instock";
   }
 
+  function cartStockHtml(item) {
+    return `<span class="cart-stock ${stockClass(item)}"><i></i>${esc(stockText(item))}</span>`;
+  }
+
   function cartItemMetaHtml(item) {
-    if (isCalendarCartItem(item)) {
-      return `
-        <div class="cart-item-meta" aria-label="Dostupnosť produktu">
-          <span class="cart-stock ${stockClass(item)}"><i></i>${esc(stockText(item))}</span>
-        </div>
-      `;
-    }
+    if (isCalendarCartItem(item)) return "";
     const warranty = String(item?.warranty || item?.zaruka || "24 mesiacov").trim();
     return `
       <div class="cart-item-meta" aria-label="Parametre produktu">
         <span>Farba: <strong>${esc(inferColor(item))}</strong></span>
         <span>Kapacita: <strong>${esc(inferCapacity(item))}</strong></span>
         <span>Záruka: <strong>${esc(warranty)}</strong></span>
-        <span class="cart-stock ${stockClass(item)}"><i></i>${esc(stockText(item))}</span>
       </div>
     `;
   }
@@ -894,7 +891,7 @@ function formatMoney(value) {
     set("[data-cart-a2-mobile-goods-label]", verified ? "Za tovar s DPH" : "Pred osobnými zľavami");
     const rows = root.querySelector("[data-cart-a2-mobile-discounts]");
     if (rows) setMarkup(rows, discountRows(totals).filter(([label]) => verified || label === "Množstevná / sadová zľava")
-      .map(([label, amount]) => '<div class="summary-line summary-discount"><span>' + esc(label) + '</span><strong>−' + formatMoney(amount) + '</strong></div>').join(""));
+      .map(([label, amount]) =>  '<div class="summary-line summary-discount"><span>' + esc(label) + (label.startsWith("Kupónová zľava") ? ' <button class="cart-hybrid-coupon-edit" type="button" data-cart-hybrid-coupon-edit aria-label="Zmeniť kupón">Zmeniť</button>' : '') + '</span><strong>−' + formatMoney(amount) + '</strong></div>').join(""));
     set("[data-cart-a2-freight]", hasUnavailable ? "Skontrolujte dostupnosť" : !verified ? "Po overení zliav" : gap === 0 ? "Zadarmo" : "od 2,90 €");
     set("[data-cart-a2-options]", !verified ? "Kuriér na adresu, výdajné miesto alebo box" : gap === 0 ? "Kuriér, výdajné miesta a boxy · doprava zdarma" : "Výdajné miesto / box od 2,90 € · kuriér od 3,90 €");
     if (!ready) return;
@@ -988,10 +985,12 @@ function formatMoney(value) {
         </a>
 
         <div class="cart-item-main">
-          ${cartTypeBadge(item)}
+          <div class="cart-hybrid-item-head">${cartTypeBadge(item)}${cartStockHtml(item)}</div>
           <a class="cart-item-title" href="${esc(productUrl(item))}">${esc(item.name)}</a>
-          <div class="cart-item-sku">SKU: ${esc(item.sku)}</div>
+          <div class="cart-item-sku">Kód: ${esc(item.sku)}</div>
           ${cartItemMetaHtml(item)}
+        </div>
+        <div class="cart-hybrid-item-actions">
           ${checkModel ? `<a class="order-check" href="${esc(path)}#overenie-tlaciarne">Overiť moju tlačiareň</a>` : ""}
           ${isPaperReward ? `<strong class="cart-line-discount">Automatická vernostná odmena</strong>` : `<button class="cart-remove" type="button" data-cart-action="remove" data-sku="${esc(item.sku)}">Odstrániť</button>`}
         </div>
@@ -1004,19 +1003,20 @@ function formatMoney(value) {
             <input type="number" min="1" max="${qtyMax}" value="${qty}" data-cart-action="input" data-sku="${esc(item.sku)}" data-reward-item="${isPaperReward}" aria-label="Množstvo" ${isPaperReward || unavailable ? "disabled" : ""}/>
             <button type="button" data-cart-action="plus" data-sku="${esc(item.sku)}" data-reward-item="${isPaperReward}" aria-label="Zvýšiť množstvo" ${isPaperReward || unavailable ? "disabled" : ""}>+</button>
           </div>
+          <small class="cart-a2-unit">${formatMoney(itemFinal / qty)} / ks s DPH</small>
         </div>
 
         <div class="cart-item-total">
           ${itemDiscount > 0 ? `<small class="cart-line-discount">Zľava ${Math.round(itemDiscountRate * 100)} % · -${formatMoney(itemDiscount)}</small>` : ``}
           ${itemDiscount > 0 ? `<del>${formatMoney(itemTotal)}</del>` : ``}
           <strong>${formatMoney(itemFinal)}</strong>
-          ${qty > 1 ? `<small class="cart-a2-unit">${formatMoney(itemFinal / qty)} / ks s DPH</small>` : ""}
+          <small class="cart-hybrid-tax-label">s DPH</small>
         </div>
 
         ${!isPaperReward && !unavailable && (maxQty !== null && qty > maxQty || !isAvailableNow(item)) ? `<div class="order-delay" data-tm-dispatch-static>${esc(orderFulfilmentText(item, qty))}</div>` : ""}
         ${item === upgrade ? `<div class="order-bulk">
-          <div><span class="cart-a2-bulk-title">${qty === 3 ? `Za ${formatMoney(Math.max(0, Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4}) - itemFinal))} navyše získate 4. ${/sada/i.test(item.name) ? "sadu" : "kus"}` : "Pri 4 ks získate zľavu 25 %"}</span>
-          <small>4 ks · −25 % · ${formatMoney((Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4})) / 4)} / ks s DPH</small></div>
+          <div><span class="cart-a2-bulk-title">${qty === 3 ? `Za ${formatMoney(Math.max(0, Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4}) - itemFinal))} navyše získate 4. ${/sada/i.test(item.name) ? "sadu" : "kus"}` : "4 ks · zľava 25 %"}</span>
+          <small>${formatMoney((Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4})) / 4)} / ks s DPH <span class="cart-hybrid-bulk-note">· pred osobnými zľavami</span></small></div>
           <button type="button" data-cart-action="four" data-sku="${esc(item.sku)}">Pridať ${4 - qty} ks</button></div>` : ""}
       `;
 
@@ -1090,7 +1090,7 @@ function formatMoney(value) {
     document.querySelectorAll("[data-cart-loyalty-box]").forEach((loyaltyBox) => {
       loyaltyBox.hidden = !tmLoyalty.ok || tmLoyalty.discountValue <= 0;
       if (!loyaltyBox.hidden) {
-        setMarkup(loyaltyBox, `<strong>Vernostné body</strong><span>Máte ${tmLoyalty.points} bodov = zľava ${formatMoney(tmLoyalty.discountValue)}.</span><label class="checkline loyalty-toggle-line"><input type="checkbox" data-loyalty-toggle ${tmLoyaltyApply ? "checked" : ""}> <span>Použiť vernostnú zľavu v tejto objednávke</span></label>`);
+        setMarkup(loyaltyBox, `<label class="checkline loyalty-toggle-line"><input type="checkbox" data-loyalty-toggle ${tmLoyaltyApply ? "checked" : ""}> <span>Použiť ${tmLoyalty.points} bodov (zľava ${formatMoney(tmLoyalty.discountValue)})</span></label>`);
       } else {
         setMarkup(loyaltyBox, "");
       }
@@ -1195,6 +1195,15 @@ function formatMoney(value) {
     if (blockedCheckout) {
       event.preventDefault();
       document.querySelector('[data-cart-unavailable-notice]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const couponEdit = event.target.closest("[data-cart-hybrid-coupon-edit]");
+    if (couponEdit) {
+      const box = couponEdit.closest(".cart-summary, .cart-a2-mobile-summary")?.querySelector("[data-cart-coupon-box]");
+      if (box) {
+        setCouponBoxExpanded(box, true);
+        box.querySelector("[data-coupon-input]")?.focus();
+      }
       return;
     }
     const couponToggle = event.target.closest("[data-coupon-toggle]");
