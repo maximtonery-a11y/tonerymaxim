@@ -26,13 +26,13 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   await page.goto(origin+'/produkty?s=TN-2421',{waitUntil:'domcontentloaded'});
   const reject=page.locator('#tm-cookie-reject');
   if(await reject.isVisible())await reject.click();
-  const add=page.locator(`[data-add-to-cart][data-sku="${sku}"]:visible`).first();
+  const add=page.getByRole("button",{name:"Pridať do košíka Brother TN-2421 čierny kompatibilný toner",exact:true});
   await add.waitFor({state:'visible'});
-  await add.click();
+  await add.click();console.log(JSON.stringify({step:"listing add clicked",engine,width}));
   const drawer=page.locator('[data-add-cart-drawer]:not([hidden])');
   await drawer.waitFor({state:'visible'});
   await drawer.locator('a[href="/kosik"]').click();
-  await page.waitForURL('**/kosik');await cartReady();
+  await page.waitForURL('**/kosik');await cartReady();console.log(JSON.stringify({step:"cart ready",engine,width}));
   const listingToCartMs=Date.now()-started;
   const item=page.locator(`[data-cart-list] article[data-sku="${sku}"]`).first();
   await item.waitFor({state:'visible'});
@@ -64,11 +64,11 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   const checkout=page.locator(mobile?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button');
   const initialGoods=cents(await page.locator(goodsSelector).textContent());assert.ok(initialGoods>0);
   await eqMoney(summary.locator('[data-cart-a2-estimate]'),initialGoods+(initialGoods>=2900?0:290));
-  await checkout.click();await page.waitForURL('**/pokladna');await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
+  await checkout.click();await page.waitForURL('**/pokladna');console.log(JSON.stringify({step:"checkout reached",engine,width}));await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
   await ship('dpd_courier');await pay('gopay');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:390));
   await ship('dpd_pickup');await pay('cod');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:290)+120);
   await pay('gopay');await untilMoney(page,'[data-summary-total]',initialGoods+(initialGoods>=2900?0:290));
-  await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click();await page.waitForURL('**/kosik');await cartReady();
+  await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click();await page.waitForURL('**/kosik');await cartReady();console.log(JSON.stringify({step:"cart ready",engine,width}));
   assert.equal(await item.locator('[data-cart-action="input"]').inputValue(),'1');
   await item.locator('[data-cart-action="plus"]').click();
   await untilMoney(page,`[data-cart-list] article[data-sku="${sku}"] .cart-item-total strong`,Math.round(initial*2*.9));
@@ -79,7 +79,7 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   assert.equal(cents(await unit.textContent()),Math.round(four/4));
   await cartReady();
   const goods=cents(await page.locator(goodsSelector).textContent());assert.ok(goods>0);
-  started=Date.now();await checkout.click();await page.waitForURL('**/pokladna');await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
+  started=Date.now();await checkout.click();await page.waitForURL('**/pokladna');console.log(JSON.stringify({step:"checkout reached",engine,width}));await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
   await page.waitForFunction(()=>document.querySelectorAll('input[name="shipping"]').length===5&&document.querySelectorAll('input[name="payment"]').length===4);
   const transferMs=Date.now()-started;
   assert.equal(await page.locator('input[name="shipping"]').count(),5);
@@ -94,7 +94,7 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   await pay('bank_prepaid');await untilMoney(page,'[data-summary-total]',goods+expectedShipping);
   assert.ok(await page.locator('[data-submit-order]').isVisible());
   // Return without placing an order; make the logged-out cart empty again.
-  await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click();await page.waitForURL('**/kosik');await cartReady();
+  await page.locator('a[href="/kosik"]').filter({hasText:'1. Košík'}).click();await page.waitForURL('**/kosik');await cartReady();console.log(JSON.stringify({step:"cart ready",engine,width}));
   const sameItem=page.locator(`[data-cart-list] article[data-sku="${sku}"]`).first();assert.equal(await sameItem.locator('[data-cart-action="input"]').inputValue(),'4');
   await sameItem.locator('[data-cart-action="remove"]').click();await page.locator('[data-cart-empty]:not([hidden])').waitFor({state:'visible'});
   assert.equal(await page.locator('[data-cart-list] article').count(),0);
@@ -102,6 +102,6 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   assert.deepEqual(apiErrors,[],'Live API errors');
   result.push({engine,width,height,listingToCartMs,transferMs,topGap:Math.round(geometry.shipping.y-geometry.toolbar.b),quantityWidth:Math.round(geometry.quantity.w),unitCents:initial,fourCents:four,goodsCents:goods,deliveryMethods:5,paymentMethods:4,pageErrors,realOrders:0,realPayments:0,status:'PASS'});
   console.log(JSON.stringify(result.at(-1)));
- }finally{await context.close();await browser.close()}
+ }catch(error){console.log(JSON.stringify({engine,width,url:page.url(),title:await page.title(),body:(await page.locator("body").innerText().catch(()=>"")).slice(0,2000),apiErrors,pageErrors}));throw error}finally{await context.close();await browser.close()}
 }
 console.log(JSON.stringify({scenarios:result.length,realOrders:0,realPayments:0,realEmails:0,results:result}));
