@@ -247,8 +247,23 @@ try {
        if(mobile){await screenshot('billing');await advance('summary');await page.locator('[data-checkout-review]').waitFor({state:'visible'});assert.match(await page.locator('[data-review-payment]').textContent(),method==='applepay'?/Apple Pay/:/Google Pay/);}
        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=2,'Checkout overflow '+overflow+'px at '+width);
        await page.locator('#terms').check();await screenshot('summary');
-       const stickySubmit=page.locator('[data-mobile-submit-order]');
-       if(mobile&&await stickySubmit.isVisible())await stickySubmit.click();else await page.locator('[data-submit-order]').click();
+       const inlineSubmit=page.locator('[data-submit-order]');
+       if(mobile){
+         const stickySubmit=page.locator('[data-mobile-submit-order]');
+         // The sticky purchase bar intentionally hides once the inline CTA is
+         // fully in view. Move to a deterministic scroll position before clicking,
+         // rather than sampling visibility while the review scroll is animating.
+         await inlineSubmit.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+         await page.waitForFunction(()=>document.querySelector('[data-checkout-mobile-sticky]').classList.contains('in-place'));
+         await stickySubmit.waitFor({state:'hidden'});
+         assert.ok(await inlineSubmit.isVisible());
+         if(width===320)await inlineSubmit.click();
+         else {
+           await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+           await stickySubmit.waitFor({state:'visible'});
+           await stickySubmit.click();
+         }
+       }else await inlineSubmit.click();
        await page.waitForURL(method==='invoice_org'?'**/platba-dokoncena?**':'https://gateway.example.invalid/**');
        assert.equal(state.create+state.offline,1);assert.equal(state.last.payment,method);assert.equal(state.last.shipping.method,pickup?'dpd_pickup':'dpd_courier');assert.equal(state.last.billing.companyEnabled,company);
        if(pickup)assert.equal(state.last.shipping.pickup.pickup_id,'SKFIXTURE');
