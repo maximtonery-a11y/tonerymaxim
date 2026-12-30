@@ -583,3 +583,136 @@ body .page.cart-variant-b .cart-toolbar .pc-cart-progress {
   .cart-page.cart-variant-b .cart-b-help-grid > a {font-size:11.5px}
   .cart-page.cart-variant-b .cart-b-help-grid > a small {font-size:10.5px}
 }
+
+
+/* B+ approved 30 Dec 2026: cart-only color hierarchy.
+   Green = action/availability, gold = actual savings, blue = delivery/support,
+   amber = delayed fulfillment. Checkout and shared components are not restyled. */
+.cart-page.cart-a2.cart-hybrid.cart-variant-b.cart-bplus {
+  --a2-navy:#102c45;--a2-green:#007a4d;--a2-green-dark:#007a4d;
+  --a2-green-bg:#e7f5ed;--a2-blue:#1458a5;--a2-blue-bg:#e9f3ff;
+  --a2-line:#d7e1e9;--a2-muted:#526679;--cart-gold:#f3c54a;
+  --cart-gold-bg:#fff4cf;--cart-gold-text:#614000;--cart-gold-border:#e1be61;
+  --cart-amber:#8c4700;--cart-amber-bg:#fff1db;
+  background:#f4f7fa;
+}
+.cart-page.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(-n+2) {
+  align-items:center;border-left:3px solid var(--a2-green);background:var(--a2-green-bg);
+}
+.cart-page.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(2) {
+  border-left-color:var(--a2-blue);background:var(--a2-blue-bg);
+}
+.cart-page.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(-n+2) > svg {
+  box-sizing:border-box;width:32px;height:32px;flex:0 0 32px;padding:7px;
+  color:#fff;background:var(--a2-green);border-radius:8px;
+}
+.cart-page.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(2) > svg {background:var(--a2-blue)}
+.cart-page.cart-bplus .cart-a2-fulfilment .order-perks.cart-bplus-delayed > div:first-child {
+  background:var(--cart-amber-bg);border-left-color:var(--cart-amber);
+}
+.cart-page.cart-bplus .cart-a2-fulfilment .order-perks.cart-bplus-delayed [data-dispatch] {color:var(--cart-amber)}
+.cart-page.cart-bplus .cart-a2-fulfilment .order-perks.cart-bplus-delayed > div:first-child > svg {background:var(--cart-amber)}
+.cart-page.cart-bplus .cart-a2-progress.cart-bplus-free-earned :is(progress,.cart-a2-progress-label) {display:none}
+.cart-page.cart-bplus .cart-a2-progress.cart-bplus-free-earned .cart-a2-progress-title {margin:0}
+.cart-page.cart-bplus .cart-a2-progress.cart-bplus-free-earned .cart-a2-progress-title strong {font-size:16px}
+.cart-page.cart-bplus .cart-a2-type.original {background:#e9f3ff;color:#1458a5}
+.cart-page.cart-bplus .cart-a2-type.renovated {background:#fff1db;color:#8c4700}
+.cart-page.cart-bplus .cart-hybrid-item-head .cart-stock.is-backorder {color:var(--cart-amber)}
+.cart-page.cart-bplus .cart-item .order-delay {background:var(--cart-amber-bg);color:var(--cart-amber)}
+.cart-page.cart-bplus .cart-item .order-bulk {
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--cart-gold-border);
+  border-left:4px solid var(--cart-gold);border-radius:8px;background:var(--cart-gold-bg);color:var(--cart-gold-text);
+}
+.cart-page.cart-bplus .cart-bplus-offer-icon {
+  width:33px;height:33px;flex:0 0 33px;padding:7px;box-sizing:border-box;border-radius:8px;
+  background:var(--cart-gold);color:var(--cart-gold-text);stroke:currentColor;fill:none;stroke-width:1.6;
+}
+.cart-page.cart-bplus .order-bulk > div {flex:1 1 160px;min-width:0}
+.cart-page.cart-bplus .cart-a2-bulk-title {font-size:14px;line-height:1.3}
+.cart-page.cart-bplus .order-bulk small {line-height:1.35}
+.cart-page.cart-bplus .cart-bplus-unit-price {font-size:19px;line-height:1.25;color:var(--a2-navy);font-weight:800}
+.cart-page.cart-bplus .cart-hybrid-bulk-note {color:var(--cart-gold-text);font-size:11px;font-weight:400}
+.cart-page.cart-bplus .order-bulk button {
+  background:var(--cart-gold);border:1px solid #d6ad3e;color:var(--a2-navy);
+  min-height:44px;padding:9px 13px;border-radius:7px;flex:none;white-space:nowrap;
+}
+.cart-page.cart-bplus .order-bulk button:hover {background:#e9b837}
+.cart-page.cart-bplus [data-order-saving]:not([hidden]) {
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:9px 12px;background:var(--cart-gold-bg);border:1px solid #edda9c;color:var(--cart-gold-text);
+}
+.cart-page.cart-bplus [data-order-saving] strong {color:var(--a2-navy);font-size:16px;flex:none}
+.cart-page.cart-bplus .cart-summary .checkout-button:hover {background:#00633f}
+.cart-page.cart-bplus .cart-hybrid-secure-title small {color:var(--a2-green);font-weight:700}
+.cart-page.cart-bplus .order-help h2 > svg {background:var(--a2-blue);color:#fff;width:37px;height:37px}
+.cart-page.cart-bplus .order-help .cart-b-help-grid {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 10px;
+}
+.cart-page.cart-bplus .cart-b-help-grid .cart-bplus-rating {
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:5px 12px;padding:9px 11px;background:#fffaea;border:1px solid #f0dba1;border-radius:8px;
+}
+.cart-page.cart-bplus .cart-bplus-rating-values {
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;min-width:0;max-width:100%;
+}
+.cart-page.cart-bplus .cart-bplus-rating [data-shop-stars] {color:#986000;font-size:17px;letter-spacing:1px;line-height:1.2}
+.cart-page.cart-bplus .cart-bplus-rating [data-shop-score] {font-size:16px;color:var(--a2-navy);white-space:nowrap}
+.cart-page.cart-bplus .cart-bplus-rating [data-shop-detail] {font-size:11px;line-height:1.35;color:var(--a2-muted);font-weight:400;white-space:normal}
+.cart-page.cart-bplus .cart-bplus-rating-link {font-size:12px;font-weight:700}
+.cart-page.cart-bplus .cart-b-help-grid > section,
+.cart-page.cart-bplus .cart-b-help-grid > .cart-b-help-claim {
+  grid-column:auto;background:none;border:0;border-radius:0;padding:0 8px 0 0;
+  display:grid;grid-template-columns:20px minmax(0,1fr);align-content:start;align-items:start;gap:8px;min-width:0;
+}
+.cart-page.cart-bplus .cart-b-help-grid > .cart-b-help-contact,
+.cart-page.cart-bplus .cart-b-help-grid > .cart-b-help-claim {border-left:1px solid var(--a2-line);padding-left:9px}
+.cart-page.cart-bplus .cart-b-help-grid svg {color:var(--a2-blue)}
+.cart-page.cart-bplus .cart-b-help-grid strong {font-size:12.5px}
+.cart-page.cart-bplus .cart-b-help-grid :is(section,.cart-b-help-claim) small {display:block;font-size:11px;color:var(--a2-muted);font-weight:400;margin:3px 0 0}
+.cart-page.cart-bplus .cart-bplus-claim-link {display:block;color:var(--a2-blue);font-weight:700;margin:5px 0 0}
+.cart-page.cart-bplus .cart-b-help-grid .cart-b-help-links {gap:0 7px}
+.cart-page.cart-bplus .cart-b-phone-number {display:inline}
+.cart-page.cart-bplus .cart-b-phone-action {display:none}
+.cart-page.cart-bplus .cart-hybrid-rewards {background:#fff}
+@container(max-width:590px) {
+  .cart-page.cart-bplus .cart-bplus-offer-icon {display:none}
+  .cart-page.cart-bplus .order-help .cart-b-help-grid {grid-template-columns:minmax(0,1fr);gap:0}
+  .cart-page.cart-bplus .cart-b-help-grid .cart-bplus-rating {margin-bottom:4px}
+  .cart-page.cart-bplus .cart-b-help-grid > section,
+  .cart-page.cart-bplus .cart-b-help-grid > .cart-b-help-claim {grid-column:1/-1;padding:10px 0;border:0;border-bottom:1px solid var(--a2-line);gap:9px}
+  .cart-page.cart-bplus .cart-b-help-grid > .cart-b-help-claim {border-bottom:0;padding-bottom:0}
+}
+@media(max-width:767px) {
+  .cart-page.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(-n+2) {padding:8px 6px;gap:6px}
+  .cart-page.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(-n+2) > svg {width:27px;height:27px;flex:0 0 27px;padding:5px}
+  .cart-page.cart-bplus .cart-item .order-bulk {gap:8px;padding:10px 8px}
+  .cart-page.cart-bplus .cart-a2-bulk-title {font-size:12.5px}
+  .cart-page.cart-bplus .cart-bplus-unit-price {font-size:17px}
+  .cart-page.cart-bplus .cart-hybrid-bulk-note {font-size:10px}
+  .cart-page.cart-bplus .order-bulk button {font-size:12px;padding:9px;min-height:44px}
+  .cart-page.cart-bplus .order-help h2 {font-size:15px}
+  .cart-page.cart-bplus .order-help h2 > svg {width:34px;height:34px}
+  .cart-page.cart-bplus .cart-bplus-rating [data-shop-stars] {font-size:15px}
+  .cart-page.cart-bplus .cart-bplus-rating [data-shop-score] {font-size:16px}
+  .cart-page.cart-bplus .cart-bplus-rating-link {font-size:11.5px}
+  .cart-page.cart-bplus .cart-b-help-grid strong {font-size:13px}
+}
+@media(max-width:360px) {
+  .cart-page.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(-n+2) > svg {width:23px;height:23px;flex-basis:23px;padding:4px}
+  .cart-page.cart-bplus .cart-bplus-unit-price {font-size:15px}
+  .cart-page.cart-bplus .cart-a2-bulk-title {font-size:12px}
+}
+
+/* Explicit solid CTA fill: the base storefront may apply its own gradient or
+   reset strong backgrounds. Keep the approved high-contrast color on both
+   actual click surfaces without modifying their behaviour. */
+.cart-page.cart-a2.cart-hybrid.cart-variant-b.cart-bplus .cart-summary a.checkout-button {
+  background:#007a4d;color:#fff;
+}
+.cart-page.cart-a2.cart-hybrid.cart-variant-b.cart-bplus .cart-summary a.checkout-button:hover {background:#00633f}
+@media(max-width:767px) {
+  .cart-page.cart-a2.cart-hybrid.cart-variant-b.cart-bplus .cart-mobile-sticky a.cart-mobile-sticky-checkout > strong {
+    background:#007a4d;color:#fff;
+  }
+}
+.cart-page.cart-a2.cart-bplus .cart-a2-fulfilment .order-perks > div:nth-child(-n+2) > svg {color:#fff}

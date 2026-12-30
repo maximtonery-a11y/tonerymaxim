@@ -897,6 +897,7 @@ function formatMoney(value) {
     if (!ready) return;
     set("[data-freight-cost]", gap === 0 ? "Zadarmo" : "od 2,90 €");
     set("[data-cart-a2-progress-title]", gap === 0 ? "Dopravu máte zdarma" : "Do dopravy zdarma chýba " + formatMoney(gap));
+    root.querySelector("[data-cart-a2-progress]")?.classList.toggle("cart-bplus-free-earned", gap === 0);
     set("[data-cart-a2-progress-current]", formatMoney(total));
     const progress = root.querySelector("[data-cart-a2-progress-value]");
     if (progress) progress.value = Math.min(29, Math.max(0, total));
@@ -1015,8 +1016,9 @@ function formatMoney(value) {
 
         ${!isPaperReward && !unavailable && (maxQty !== null && qty > maxQty || !isAvailableNow(item)) ? `<div class="order-delay" data-tm-dispatch-static>${esc(orderFulfilmentText(item, qty))}</div>` : ""}
         ${item === upgrade ? `<div class="order-bulk">
-          <div><span class="cart-a2-bulk-title">${qty === 3 ? `Za ${formatMoney(Math.max(0, Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4}) - itemFinal))} navyše získate 4. ${/sada/i.test(item.name) ? "sadu" : "kus"}` : "4 ks · zľava 25 %"}</span>
-          <small>${formatMoney((Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4})) / 4)} / ks s DPH <span class="cart-hybrid-bulk-note">· pred osobnými zľavami</span></small></div>
+          <svg class="cart-bplus-offer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v4H2zm2 4v9h16v-9M12 8v13M12 8C1 8 6-5 12 8c6-13 11 0 0 0"/></svg>
+          <div><span class="cart-a2-bulk-title">${qty === 3 ? `Za ${formatMoney(Math.max(0, Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4}) - itemFinal))} navyše získate 4. ${/sada/i.test(item.name) ? "sadu" : "kus"}` : `Pri 4 ks ušetríte ${formatMoney(quantityLineDiscount({...item, qty: 4}))}`}</span>
+          <small><strong class="cart-bplus-unit-price">${formatMoney((Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4})) / 4)} / ks s DPH</strong> <span class="cart-hybrid-bulk-note">−25 % · pred osobnými zľavami</span></small></div>
           <button type="button" data-cart-action="four" data-sku="${esc(item.sku)}">Pridať ${4 - qty} ks</button></div>` : ""}
       `;
 
@@ -1351,3 +1353,4 @@ function formatMoney(value) {
     hideAddCartDrawer,
   };
 })();
+

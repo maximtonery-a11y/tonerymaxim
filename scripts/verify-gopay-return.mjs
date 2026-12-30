@@ -19,10 +19,11 @@ async function fixture(browser, width, options = {}) {
  const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch:options.hasTouch || false, serviceWorkers: 'block' });
  /** @type {Record<string, any>} */
  const state = { create: 0, offline: 0, change: 0, benefits: 0, requests: [], status: 'CANCELED', last: null, preview: null, storedState: 'CREATED', errors: [], ...options };
- await context.addInitScript(({product,empty}) => {
-   if(!localStorage.getItem('tm_fixture_seeded')){localStorage.clear();localStorage.setItem('tm_cart_v1',JSON.stringify(empty?[]:[product]));localStorage.setItem('tm_fixture_seeded','1');}
+ const cartItems=options.cartItems||[product];
+ await context.addInitScript(({cartItems,empty}) => {
+   if(!localStorage.getItem('tm_fixture_seeded')){localStorage.clear();localStorage.setItem('tm_cart_v1',JSON.stringify(empty?[]:cartItems));localStorage.setItem('tm_fixture_seeded','1');}
    sessionStorage.setItem('tm_header_account_v1', JSON.stringify({ customer: { id:7 }, expiresAt:Date.now()+300000 }));
- }, { product, empty: options.empty });
+ }, { cartItems, empty: options.empty });
  const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
  await context.route('**/*', async route => {
    const req=route.request(), url=new URL(req.url());
@@ -54,7 +55,7 @@ async function fixture(browser, width, options = {}) {
      state.offline++;state.last=req.postDataJSON();state.requests.push(state.last);
      return json(route,{ok:true,orderId:999,orderNumber:'301002'});
    }
-   if(url.pathname==='/api/products')return json(route,{ok:true,products:[product,extra]});
+   if(url.pathname==='/api/products')return json(route,{ok:true,products:[...cartItems,extra]});
    if(url.pathname==='/api/auth/me'||url.pathname==='/api/account/me')return json(route,{ok:true,customer:{id:7,email:'test@example.invalid'}});
    return json(route,{ok:true});
  });
@@ -134,6 +135,19 @@ try {
        for(const selector of ['[data-ask-tomas]','a[href^="mailto:"]','a[href^="tel:"]','a[href="/reklamacia-online"]','a[href*="heureka.sk"]']) {
          const control=help.locator(selector);assert.ok(await control.isVisible(),'Visible support control '+selector);
        }
+       // B+: test the real built styles and dynamically derived money, not a mockup.
+       const style=(locator,prop)=>locator.evaluate((el,p)=>getComputedStyle(el)[p],prop);
+       const gold=item.locator('.order-bulk');
+       assert.match(await gold.locator('.cart-a2-bulk-title').textContent(),/Pri 4 ks ušetríte 20,00/);
+       assert.match(await gold.locator('.cart-bplus-unit-price').textContent(),/15,00/);
+       assert.equal(await style(gold,'backgroundColor'),'rgb(255, 244, 207)');
+       assert.equal(await style(gold.locator('button'),'backgroundColor'),'rgb(243, 197, 74)');
+       const saving=summary.locator('[data-order-saving]');
+       assert.equal(money(await saving.locator('strong').textContent()),100);
+       assert.equal(await style(saving,'backgroundColor'),'rgb(255, 244, 207)');
+       assert.equal(await help.locator('.cart-bplus-rating [data-shop-score]').count(),1);
+       assert.equal(await help.locator('.cart-bplus-rating [data-shop-detail]').count(),1);
+       assert.equal(await style(page.locator('.order-perks > div').first(),'borderLeftColor'),'rgb(0, 122, 77)');
        const helpMetrics=await help.evaluate(el=>[...el.children].map(c=>({scroll:c.scrollWidth,client:c.clientWidth,right:c.getBoundingClientRect().right})));
        assert.ok(helpMetrics.every(c=>c.scroll<=c.client+2&&c.right<=width+1),'Support tiles must fit');
        if(mobile){
@@ -146,6 +160,7 @@ try {
        assert.ok(qtyBox.x+qtyBox.width<=priceBox.x+1||qtyBox.y>=priceBox.y+priceBox.height-1||priceBox.y>=qtyBox.y+qtyBox.height-1,'A2 quantity and price must not overlap');
        const action=page.locator(mobile?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button');
        await action.waitFor({state:'visible'});
+       assert.equal(await style(mobile?action.locator(':scope > strong'):action,'backgroundColor'),'rgb(0, 122, 77)');
        const ctaBox=await action.boundingBox();
        assert.ok(ctaBox&&ctaBox.x>=-1&&ctaBox.x+ctaBox.width<=width+1&&ctaBox.height>=44,'A2 CTA must fit and be tappable');
        if(mobile)assert.ok(ctaBox.y+ctaBox.height<=901,'mobile sticky checkout is initially within the viewport');
@@ -163,6 +178,8 @@ try {
        assert.equal(money(await estimate.textContent()),5700);
        assert.match(await item.locator('.cart-a2-unit').textContent(),/15,00/);
        assert.equal(await page.locator('[data-cart-a2-progress-value]').evaluate(el=>el.value),29);
+       assert.ok(await page.locator('[data-cart-a2-progress-value]').isHidden(),'Earned free shipping removes redundant meter');
+       assert.ok(await page.locator('[data-cart-a2-progress-title]').isVisible(),'Earned shipping still visible');
        await action.click();
        await page.waitForURL('**/pokladna');
        await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__ && document.querySelector('[data-summary-total]')?.textContent.includes('57,00'));
@@ -174,6 +191,31 @@ try {
        await page.waitForFunction(()=>document.querySelector('[data-summary-total]')?.textContent.includes('57,00'));
        assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
        reports.push(name+' '+width+'px: A2 cart ready '+readyMs+'ms, delivery/discounts/quantity/CTA, 5 delivery / 4 payment methods and COD reconciliation verified');
+     }finally{await context.close();}
+   }
+   // Mixed product types: a delayed product must not receive green dispatch or
+   // a bulk offer; product type badges remain independently identifiable.
+   for(const width of [390,1280]){
+     const original={...product,id:'890',sku:'FIXTURE-ORIGINAL',name:'Originálny toner',product_type_key:'original',product_type_label:'ORIGINÁLNY',price:30};
+     const renovated={...product,id:'891',sku:'FIXTURE-RENOVATED',name:'Renovovaný toner',product_type_key:'renovated',product_type_label:'RENOVOVANÝ',stock_status:'onbackorder',stock_quantity:0,price:25};
+     const {context,page,state}=await fixture(browser,width,{hasTouch:width<768,cartItems:[product,original,renovated]});
+     try {
+       await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
+       await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
+       await page.locator('.cart-a2-price-ready').waitFor({state:'visible'});
+       await page.locator('.order-perks.cart-bplus-delayed').waitFor({state:'visible'});
+       assert.match(await page.locator('[data-dispatch]').textContent(),/po naskladnení/);
+       assert.equal(await page.locator('.order-perks > div').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 241, 219)');
+       for(const [type,background] of [['compatible','rgb(231, 245, 237)'],['original','rgb(233, 243, 255)'],['renovated','rgb(255, 241, 219)']]){
+         const badge=page.locator('.cart-a2-type.'+type);
+         assert.ok(await badge.isVisible());
+         assert.equal(await badge.evaluate(el=>getComputedStyle(el).backgroundColor),background);
+       }
+       assert.equal(await page.locator('[data-cart-list] article[data-sku="FIXTURE-ORIGINAL"] .order-bulk').count(),0);
+       assert.equal(await page.locator('[data-cart-list] article[data-sku="FIXTURE-RENOVATED"] .order-bulk').count(),0);
+       assert.ok(await page.locator('.cart-layout').evaluate(el=>el.scrollWidth-el.clientWidth)<=2);
+       assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
+       reports.push(name+' '+width+'px: B+ mixed types, delayed dispatch amber, no incompatible quantity offers');
      }finally{await context.close();}
    }
    // Coupon and loyalty interactions on each breakpoint use the exact same
@@ -493,4 +535,5 @@ try {
  }
  console.log(JSON.stringify({ok:true,checks:reports.length,reports,realOrders:0,realPayments:0,emails:0}));
 }finally{globalThis.fetch=savedFetch;server.closeAllConnections();await new Promise(r=>server.close(r));}
+
 

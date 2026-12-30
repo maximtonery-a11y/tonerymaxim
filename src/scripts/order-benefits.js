@@ -62,6 +62,9 @@ export function orderBenefits(root, format) {
     write("[data-freight-cost]", !verified ? "Po overení zliav" : gap === 0 ? "Zadarmo" : "Box od 2,90 € · kuriér 3,90 €");
     refresh = () => {
       const info = orderWindow(cart, prepaid);
+      if (root.classList?.contains("cart-bplus")) {
+        strip.classList.toggle("cart-bplus-delayed", info.dispatch === "Odošleme po naskladnení");
+      }
       write("[data-dispatch]", info.dispatch);
       write("[data-dispatch-info]", info.detail);
       writeArrival(prepaid && info.arrival === "Doručenie po odoslaní" ? info.option : info.arrival);
@@ -75,7 +78,16 @@ export function orderBenefits(root, format) {
     const saved = Math.round((subtotal - total) * 100) / 100;
     root.querySelectorAll("[data-order-saving]").forEach(node => {
       node.hidden = !verified || saved <= 0;
-      node.textContent = !node.hidden ? "Na tovare ušetríte " + format(saved) : "";
+      if (!node.hidden && root.classList?.contains("cart-bplus")) {
+        // Split the already verified amount for emphasis; preserve text and arithmetic.
+        const label = document.createElement("span");
+        label.textContent = "Na tovare ušetríte ";
+        const amount = document.createElement("strong");
+        amount.textContent = format(saved);
+        node.replaceChildren(label, amount);
+      } else {
+        node.textContent = !node.hidden ? "Na tovare ušetríte " + format(saved) : "";
+      }
     });
     root.querySelectorAll("[data-guest-perks]").forEach(node => {
       node.hidden = !verified || loyalty.ok;
@@ -91,4 +103,5 @@ export function orderBenefits(root, format) {
     }
   };
 }
+
 
