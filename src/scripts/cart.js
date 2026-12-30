@@ -994,8 +994,9 @@ function formatMoney(value) {
       const unitPrice = (total, count) => Math.round(Math.round(total * 100) / count) / 100;
       const bulkTier = (target, range, action) => {
         const rate = quantityDiscountRate({ ...item, qty: target });
-        const unit = unitPrice(Number(item.price || 0) * target - quantityLineDiscount({ ...item, qty: target }), target);
         const active = target === 4 ? qty >= 4 : qty >= 2 && qty < 4;
+        const pricedQty = active ? qty : target;
+        const unit = unitPrice(Number(item.price || 0) * pricedQty - quantityLineDiscount({ ...item, qty: pricedQty }), pricedQty);
         const available = availableForTier(target);
         const reached = qty >= target;
         const status = !available ? (unavailable || !isAvailableNow(item) ? "Nedostupné ihneď" : "Nedostatok na sklade") : active ? "✓ Zľava uplatnená" : reached ? "Máte vyššiu zľavu" : "";
