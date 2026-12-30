@@ -27,3 +27,5 @@ jobs:
       - run: npm install --prefix "$RUNNER_TEMP/tm-browser" --no-save --no-audit --no-fund playwright@1.62.1
       - name: Live isolated guest shopping (no real orders or payments)
         run: HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 500s node scripts/cart-bplus-live.mjs
+
+# Repeat production smoke for timing variability; no storefront changes.
