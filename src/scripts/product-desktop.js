@@ -14,27 +14,34 @@ function element(tag, className, text) {
   return node;
 }
 
-function quantityControls(panel, product, { qtyInput, bulk }, signal) {
-  const group = element("div", "pc-quantities");
+export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
+  const group = element("div", "pc-quantities tm-detail-quantities");
   const pack = /\bsada\b|\bmultipack\b/i.test(product.name);
   const presets = element("div", "pc-presets");
+  presets.setAttribute("role", "group");
+  presets.setAttribute("aria-label", "Množstevné zľavy");
   const total = element("div", "pc-total");
   total.setAttribute("aria-live", "polite");
   const unit = (n) =>
     pack ? (n === 1 ? "sada" : n < 5 ? "sady" : "sád") : "ks";
   if (bulk) {
-    group.append(
-      element("strong", "", pack ? "Počet sád" : "Množstvo"),
-      presets,
+    const heading = element("div", "tm-quantity-heading");
+    heading.append(
+      element("strong", "", "Množstevné zľavy"),
+      element("small", "tm-quantity-motivation", "Čím viac, tým výhodnejšie"),
+      element("small", "tm-unit-rounding", "Jednotkové ceny sú zaokrúhlené."),
     );
-    for (const n of [1, 2, 4]) {
-      const button = element("button", "", n + " " + unit(n));
+    group.append(heading, presets);
+    // Display the rounded price per piece / set, not the line total.
+    // The existing lineEstimate continues to determine the actual order estimate.
+    const cents = Math.round(Number(product.price) * 100);
+    for (const [n, rate, count] of [[1, 0, "1"], [2, 10, "2–3"], [4, 25, "4+"]]) {
+      const button = element("button", "");
       button.append(
-        element(
-          "span",
-          "",
-          n === 1 ? "Bežná cena" : n === 2 ? "−10 %" : "−25 %",
-        ),
+        element("span", "tm-tier-count", count + " " + unit(n)),
+        element("span", "tm-tier-discount", n === 1 ? "Bežná cena" : "−" + rate + " %"),
+        element("strong", "tm-tier-unit", euros(Math.round(cents * (100 - rate) / 100))),
+        element("small", "tm-tier-caption", pack ? "za sadu s DPH" : "za kus s DPH"),
       );
       button.dataset.count = String(n);
       button.addEventListener("click", () => {
@@ -50,14 +57,14 @@ function quantityControls(panel, product, { qtyInput, bulk }, signal) {
     for (const btn of presets.children)
       btn.setAttribute(
         "aria-pressed",
-        String(Number(btn.dataset.count) === qty),
+        String(Number(btn.dataset.count) === (qty >= 4 ? 4 : qty >= 2 ? 2 : 1)),
       );
     const label = pack ? (qty === 1 ? "sadu" : unit(qty)) : unit(qty);
     total.replaceChildren(
       element("span", "", "Spolu za " + qty + " " + label),
       element("strong", "", euros(gross - discount)),
     );
-    if (discount) total.lastChild.prepend(element("del", "", euros(gross)));
+    if (discount) total.append(element("small", "tm-line-savings", "Ušetríte " + euros(discount)));
   }
   qtyInput.addEventListener("input", refresh, { signal });
   qtyInput.addEventListener(
@@ -195,31 +202,20 @@ export function setupDesktopDetail(root, product, options) {
     const galleryInfo = create(element("div","gallery-info"));
     galleryInfo.append(element("b","",brand || product.product_type_label),element("span","",q("[data-pack][data-brand]")?.dataset.pack || (product.sku ? "Kód " + product.sku : "")));
     q(".product-gallery").prepend(galleryInfo);
-    // A printer change can replace the offer link. Restore the current pair on mobile.
-    const jump = q(".jump-to-alternatives");
-    if (jump) {
-      const offer = create(element("div", "pc-offer"));
-      const slot = document.createComment("");
-      jump.before(slot);
-      gallery.append(offer);
-      offer.append(jump);
-      const detail = q(".offer-detail");
-      if (detail) offer.append(detail);
-      tasks.push(() => slot.replaceWith(...offer.childNodes));
-    }
+    // Move the entire recommendation panel with the live comparison link.
+    const value = q(".tm-variant-wrap");
+    if (value) move(value, gallery);
+    else if (q(".jump-to-alternatives")) move(q(".jump-to-alternatives"), gallery);
     move(q(".bundle-value"), gallery);
     const hint = create(element("strong", "pc-fit"));
     q(".compat-preview")?.prepend(hint);
     const check = q(".compat-preview");
     const regional = q(".region-check");
-    const quantity = create(
-      quantityControls(panel, product, options, controller.signal),
-    );
-    q(".qty-row").before(quantity);
     move(q(".delivery-box"), panel, q(".qty-row"));
     move(q(".no-vat"), q(".price-row"));
     const services = create(element("div", "pc-services"));
     hero.after(services);
+    move(q(".tm-safe-payment"), services);
     move(q("[data-delivery-gap]"), q(".delivery-method"));
     const actions = create(element("div", "pc-actions"));
     q(".delivery-box").after(actions);

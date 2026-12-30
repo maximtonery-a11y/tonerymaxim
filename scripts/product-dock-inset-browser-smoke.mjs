@@ -15,7 +15,14 @@ const product = {
   image: '/images/tm-product-placeholder-box.jpg', stock_status: 'instock', stock_quantity: 20,
   page_yield: '1 500 strán', color: 'CMYK', compatible_printers: ['Samsung Xpress C430'],
 };
-await writeFile(join(dir, 'products.json'), JSON.stringify({ ok: true, version: 4, total: 1, generated_at: new Date().toISOString(), products: [product] }));
+const detailProducts = ['compatible','original','renovated'].map((type, i) => ({
+  ...product, id: 501+i, sku: 'DETAIL-FIXTURE-'+i, slug: 'fixture-canon-067h-'+type,
+  name: 'Canon CRG-067HBK čierny '+['kompatibilný','originálny','renovovaný'][i]+' toner',
+  product_brand: 'Canon', product_type_key:type, product_type_label:['Kompatibilný','Originálny','Renovovaný'][i],
+  price:[26.46,113.22,50.41][i], color:'Čierna', page_yield:'3 130 strán', stock_quantity:70,
+  compatible_printers:['Canon i-SENSYS MF655CDW','Canon i-SENSYS MF657CDW'],
+}));
+await writeFile(join(dir, 'products.json'), JSON.stringify({ ok: true, version: 4, total: 4, generated_at: new Date().toISOString(), products: [product,...detailProducts] }));
 const shim = join(dir, 'offline.mjs');
 await writeFile(shim, `import os from 'node:os'; os.networkInterfaces=()=>({lo:[{address:'127.0.0.1',netmask:'255.0.0.0',family:'IPv4',mac:'00:00:00:00:00:00',internal:true,cidr:'127.0.0.1/8'}]}); globalThis.fetch=async()=>{throw new Error('Offline dock fixture blocks external requests')};`);
 const port = Number(process.env.TM_DOCK_TEST_PORT || 4400);
@@ -92,6 +99,55 @@ try {
           assert.equal(await page.locator('[data-mobile-sticky-cart]').isVisible(),false,'purchase confirmation takes precedence');
           console.log(JSON.stringify({engine:name,width,usable_ms:usableMs,observations,quantityAndCart:true}));
         } finally { await context.close(); }
+      }
+      if (name==='chromium') {
+        // Check the three product identities plus quantities on the same real built page.
+        const parsePrice = value => Number(value.replace(/[^0-9,]/g,'').replace(',','.'));
+        for (const width of [320,390,1440]) {
+          const mobile = width<761;
+          const context = await browser.newContext({viewport:{width,height:844},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
+          await context.route('**/*', route => new URL(route.request().url()).origin === origin && !['/api/order-create','/api/gopay-create'].includes(new URL(route.request().url()).pathname) ? route.continue() : route.abort());
+          const page = await context.newPage();
+          try {
+            for (const item of detailProducts) {
+              await page.goto(origin+'/produkt/'+item.slug,{waitUntil:'domcontentloaded'});
+              const reject = page.locator('#tm-cookie-reject');
+              if (await reject.isVisible()) await reject.click();
+              const price = page.locator('.purchase-panel .price-row > strong');
+              await price.waitFor({state:'visible'});
+              await page.locator('.tm-detail-quantities').waitFor({state:'visible'});
+              const value = page.locator('.tm-variant-wrap > :is(.jump-to-alternatives,.tm-variant-static):visible');
+              await value.waitFor({state:'visible'});
+              assert.match(await value.innerText(),item.product_type_key==='original'?/Originál je originál/:item.product_type_key==='renovated'?/Druhý život kazety/:/kompatibiln|Odporúčame/i);
+              assert.equal(parsePrice(await price.innerText()),item.price);
+              assert.equal(await page.locator('.tm-product-benefits').count(),1);
+              await page.evaluate(()=>window.scrollTo(0,0));
+              if (mobile) {
+                const dock = page.locator('[data-mobile-sticky-cart].is-visible');
+                await dock.waitFor({state:'visible'});
+                assert.equal(parsePrice(await dock.locator('[data-dock-total]').innerText()),item.price);
+                assert.ok(await price.evaluate(el=>el.getBoundingClientRect().bottom < document.querySelector('[data-mobile-sticky-cart]').getBoundingClientRect().top),'price above the dock, without scrolling');
+              }
+              const presets = page.locator('.tm-detail-quantities .pc-presets');
+              if (item.product_type_key==='compatible') {
+                assert.equal(await presets.count(),1);
+                const tiles=presets.locator('button');
+                assert.deepEqual(await tiles.locator('.tm-tier-unit').allInnerTexts().then(xs=>xs.map(parsePrice)),[26.46,23.81,19.85]);
+                await presets.locator('[data-count="2"]').click();
+                assert.equal(await page.locator('[data-qty]').inputValue(),'2');
+                assert.equal(parsePrice(await page.locator('.tm-detail-quantities .pc-total strong').innerText()),47.63);
+                await presets.locator('[data-count="4"]').click();
+                assert.equal(await page.locator('[data-qty]').inputValue(),'4');
+                assert.equal(parsePrice(await page.locator('.tm-detail-quantities .pc-total strong').innerText()),79.38);
+                if (mobile) assert.equal(parsePrice(await page.locator('[data-dock-total]').innerText()),79.38);
+                await page.locator('[data-qty-plus]').click();
+                assert.equal(await presets.locator('[data-count="4"]').getAttribute('aria-pressed'),'true');
+              } else assert.equal(await presets.count(),0);
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+2),'no horizontal page overflow');
+              console.log(JSON.stringify({detail:item.product_type_key,width,priceAndLayout:true,unitPricing:item.product_type_key==='compatible'}));
+            }
+          } finally { await context.close(); }
+        }
       }
       const desktop=await browser.newContext({viewport:{width:1440,height:900}});
       try{const p=await desktop.newPage();await desktop.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());await p.goto(origin+'/produkt/'+product.slug);await p.locator('[data-add-main]').waitFor();assert.equal(await p.locator('[data-mobile-sticky-cart]').isVisible(),false);}

@@ -57,8 +57,12 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
   const lowest = ranked.length && unit(ranked[0]) === unit(current) && unit(ranked.at(-1)) > unit(current);
   const reason = document.createElement('b');
   reason.className = 'offer-reason';
-  if (ranked.length && kind === 'renovated') reason.textContent = 'Renováciou sa znova využilo telo kazety';
+  // Put the current product's identity first, while preserving all verified
+  // savings, stock details and direct alternative links from the comparison.
+  if (kind === 'original') reason.textContent = 'Originál je originál · priamo od výrobcu';
+  else if (kind === 'renovated') reason.textContent = 'Druhý život kazety · ekologická voľba';
   else if (lowest && kind === 'compatible') reason.textContent = 'Odporúčame · najnižšia cena za stranu v porovnaní';
+  else if (kind === 'compatible') reason.textContent = 'Výhodná kompatibilná alternatíva';
   else if (preferred && ranked.length) reason.textContent = 'Lacnejšia tlač · ' + labels[preferred.dataset.kind].toLowerCase() + ' toner';
   if (reason.textContent) link.append(reason);
 
@@ -97,8 +101,13 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
         ? printCost(current) + ' namiesto ' + printCost(original) + '. Rovnaká výťažnosť ' + number.format(Number(current.dataset.pages)) + ' strán.'
         : original.querySelector('h3').textContent + ' · ' + euro.format(price(original) / 100);
     } else {
-      title.textContent = printCost(current);
-      info.textContent = 'Výpočet podľa deklarovanej výťažnosti pri kúpe jedného kusu.';
+      title.textContent = ranked.length && unit(current) > 0 ? printCost(current) :
+        kind === 'original' ? 'Originálny spotrebný materiál' :
+        kind === 'renovated' ? 'Opätovné využitie tela kazety' :
+        'Kompatibilná alternatíva k originálu';
+      info.textContent = ranked.length && unit(current) > 0
+        ? 'Výpočet podľa deklarovanej výťažnosti pri kúpe jedného kusu.'
+        : 'Porovnajte cenu a dostupné parametre jednotlivých variantov.';
     }
     link.classList.add('has-saving');
     link.append(title, info);
