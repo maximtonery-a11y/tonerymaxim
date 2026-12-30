@@ -34,8 +34,8 @@ const title = "Pokladňa | ToneryMaxim.sk";
   </head>
 
   <body>
-    <div class="page checkout-page">
-      <Header />
+    <div class="page checkout-page checkout-maxim">
+      <Header checkoutMode />
 
       <main class="wrap checkout-wrap">
         <nav class="checkout-progress" aria-label="Priebeh objednávky">
@@ -46,14 +46,14 @@ const title = "Pokladňa | ToneryMaxim.sk";
 
         <div class="checkout-mobile-guide" data-checkout-mobile-guide aria-live="polite" hidden>
           <div>
-            <span data-checkout-mobile-step-label>Krok 1 z 3</span>
-            <strong data-checkout-mobile-step-title>Kontakt</strong>
+            <strong data-checkout-mobile-step-title>Kontaktné údaje</strong>
+            <span data-checkout-mobile-step-label>Krok 1 zo 4</span>
           </div>
-          <div class="checkout-mobile-guide-track" data-checkout-mobile-progress-track role="progressbar" aria-label="Dokončenie údajov objednávky" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><i data-checkout-mobile-progress></i></div>
+          <div class="checkout-mobile-nav"><button type="button" data-checkout-back>← Košík</button><a href="tel:+421917859206">Pomoc</a></div>
+          <div class="checkout-mobile-guide-track" data-checkout-mobile-progress-track role="progressbar" aria-label="Dokončenie údajov objednávky" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><i data-checkout-mobile-progress></i></div>
           <small>Vyplňte aktuálny krok a pokračujte tlačidlom nižšie.</small>
         </div>
 
-        <OrderBenefits checkout />
         <div class="checkout-empty" data-checkout-empty hidden>
           <h1>Košík je prázdny</h1>
           <p>Pred pokračovaním do pokladne pridajte produkt do košíka.</p>
@@ -61,21 +61,32 @@ const title = "Pokladňa | ToneryMaxim.sk";
         </div>
 
         <div class="checkout-layout" data-checkout-form hidden>
+          <button class="checkout-top-summary" type="button" data-checkout-top-summary aria-controls="checkout-order-summary" aria-expanded="false"><span>Objednávka · <span data-checkout-item-count></span><i aria-hidden="true">⌄</i></span><span class="checkout-top-price"><small data-top-total-caption>Odhad s DPH</small><strong data-checkout-top-total>0,00 €</strong></span></button>
+          <div class="checkout-review" data-checkout-review hidden>
+            <h2>Skontrolujte údaje</h2>
+            <div class="checkout-review-row"><div><strong>Kontakt</strong><span data-review-contact></span></div><button type="button" data-review-edit="contact">Upraviť</button></div>
+            <div class="checkout-review-row"><div><strong>Doručenie</strong><span data-review-shipping></span><small data-review-eta></small></div><button type="button" data-review-edit="delivery">Upraviť</button></div>
+            <div class="checkout-review-row"><div><strong>Platba</strong><span data-review-payment></span></div><button type="button" data-review-edit="payment">Upraviť</button></div>
+            <div class="checkout-review-row"><div><strong>Fakturačné údaje</strong><span data-review-billing></span><small data-review-address></small></div><button type="button" data-review-edit="billing">Upraviť</button></div>
+          </div>
           <form class="checkout-form" onsubmit="return false;">
             <section class="checkout-card checkout-step is-active" data-checkout-step="contact">
               <div class="section-head" data-checkout-step-head>
                 <span>1</span>
                 <div>
-                  <h2>Kontakt</h2>
-                  <p data-contact-subtitle>Nákup bez registrácie. Účet si môžete vytvoriť až po objednávke.</p>
+                  <h2>Kontaktné údaje</h2>
+                  <p class="checkout-contact-status" data-contact-subtitle>✓ Nakupujete bez registrácie</p>
                 </div>
               </div>
 
               <div class="checkout-step-body">
               <div class="form-grid two">
-                <label>Email *<input id="email" name="email" type="email" autocomplete="email" required placeholder="vas@email.sk" /></label>
+                <label>E-mail *<input id="email" name="email" type="email" autocomplete="email" required placeholder="vas@email.sk" /></label>
                 <label>Telefón *<input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+421 917 859 206" /></label>
               </div>
+              <p class="checkout-field-help">E-mail na potvrdenie objednávky, telefón pre dopravcu.</p>
+              <div class="checkout-login" data-checkout-login><div><strong>Už máte účet?</strong><small>Údaje doplníme z účtu.</small></div><a href="/prihlasenie?next=%2Fpokladna">Prihlásiť sa →</a></div>
+              <div class="checkout-contact-delivery"><div><strong data-contact-dispatch></strong></div><div><strong data-contact-arrival></strong></div></div>
               <p class="contact-estimate" data-contact-estimate hidden></p>
               <button class="checkout-step-next" type="button" data-checkout-next="delivery">Pokračovať na dopravu a platbu <span aria-hidden="true">→</span></button>
               </div>
@@ -86,15 +97,21 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <span>2</span>
                 <div>
                   <h2>Doprava a platba</h2>
-                  <p>Najprv vyberte spôsob doručenia a platby. Fakturačné údaje doplníte až potom.</p>
+                  
                 </div>
               </div>
 
               <div class="checkout-step-body">
               <div class="delivery-payment-grid">
-                <div>
-                  <h3 class="subsection-title">Doprava</h3>
-                  <div class="option-stack">
+                <div data-delivery-part="shipping">
+                  <h3 class="subsection-title">Spôsob doručenia</h3>
+                  <OrderBenefits checkout />
+                  <div class="checkout-shipping-mode" role="group" aria-label="Typ doručenia">
+                    <button type="button" data-shipping-group="pickup" aria-pressed="false"><strong>Výdajné miesto / box</strong><small data-group-pickup-price>od 2,90 €</small></button>
+                    <button type="button" data-shipping-group="courier" aria-pressed="true"><strong>Kuriér na adresu</strong><small data-group-courier-price>od 3,90 €</small></button>
+                  </div>
+                  <div class="checkout-carrier-caption">Vyberte dopravcu</div>
+                  <div class="option-stack checkout-shipping-options">
                     <label class="option-tile compact"><input type="radio" name="shipping" value="dpd_courier" checked /><span class="option-icon">🚚</span><span><strong>DPD kuriér na adresu</strong><small>Doručenie 1–2 pracovné dni</small></span><b data-shipping-option-price>3,90 €</b></label>
                     <label class="option-tile compact"><input type="radio" name="shipping" value="dpd_pickup" /><span class="option-icon">📍</span><span><strong>DPD Pickup</strong><small>Výdajné miesto podľa výberu</small></span><b data-shipping-option-price>2,90 €</b></label>
                     <label class="option-tile compact"><input type="radio" name="shipping" value="dpd_box" /><span class="option-icon">📦</span><span><strong>DPD Pickup Box</strong><small>Vyzdvihnutie v boxe alebo Pickup mieste</small></span><b data-shipping-option-price>2,90 €</b></label>
@@ -113,14 +130,17 @@ const title = "Pokladňa | ToneryMaxim.sk";
                   <input id="GLSPickupPointResult" type="hidden" name="gls_pickup_result" />
                 </div>
 
-                <div>
-                  <h3 class="subsection-title">Platba</h3>
-                  <div class="option-stack">
-                    <label class="option-tile compact"><input type="radio" name="payment" value="gopay" checked /><span class="option-icon">💳</span><span><strong>Platba online GoPay</strong><small>Platba kartou alebo podporovanou online metódou</small></span><b>0 €</b></label>
+                <div data-delivery-part="payment">
+                  <h3 class="subsection-title" id="checkout-payment-heading">Spôsob platby</h3>
+                  <div class="option-stack checkout-payment-options">
+                    <label class="option-tile compact checkout-wallet" data-wallet-option="googlepay" hidden><input type="radio" name="payment" value="googlepay" disabled /><span class="option-icon" aria-hidden="true">G</span><span><strong><img data-wallet-logo alt="" hidden />Google Pay</strong><small>Online cez GoPay</small></span><b>Zdarma</b></label>
+                    <label class="option-tile compact checkout-wallet" data-wallet-option="applepay" hidden><input type="radio" name="payment" value="applepay" disabled /><span class="option-icon" aria-hidden="true">Pay</span><span><strong><img data-wallet-logo alt="" hidden />Apple Pay</strong><small>Online cez GoPay</small></span><b>Zdarma</b></label>
+                    <label class="option-tile compact"><input type="radio" name="payment" value="gopay" checked /><span class="option-icon">💳</span><span><strong>Platba kartou</strong><small>Visa · Mastercard · ďalšie metódy GoPay</small></span><b>Zdarma</b></label>
                     <label class="option-tile compact"><input type="radio" name="payment" value="cod" /><span class="option-icon">💶</span><span><strong>Dobierka</strong><small>Platba pri prevzatí zásielky</small></span><b>+ 1,20 €</b></label>
-                    <label class="option-tile compact"><input type="radio" name="payment" value="bank_prepaid" /><span class="option-icon">🏦</span><span><strong>Platba prevodným príkazom vopred</strong><small>Expedícia po prijatí úhrady</small></span><b>0 €</b></label>
-                    <label class="option-tile compact"><input type="radio" name="payment" value="invoice_org" /><span class="option-icon">🏛️</span><span><strong>Prevodný príkaz pre organizácie a firmy</strong><small>Školy, obce, mestá, štátne organizácie a firmy</small></span><b>0 €</b></label>
+                    <label class="option-tile compact"><input type="radio" name="payment" value="bank_prepaid" /><span class="option-icon">🏦</span><span><strong>Bankový prevod</strong><small>Expedícia po prijatí úhrady</small></span><b>Zdarma</b></label>
+                    <label class="option-tile compact"><input type="radio" name="payment" value="invoice_org" /><span class="option-icon">🏛️</span><span><strong>Pre firmy a organizácie</strong><small>Školy, obce, mestá, štátne organizácie a firmy</small></span><b>Zdarma</b></label>
                   </div>
+                  <p class="checkout-payment-help" data-wallet-note>🔒 Platba prebieha v zabezpečenej bráne GoPay.</p>
                 </div>
               </div>
               <button class="checkout-step-next" type="button" data-checkout-next="billing">Pokračovať na fakturačné údaje <span aria-hidden="true">→</span></button>
@@ -137,11 +157,15 @@ const title = "Pokladňa | ToneryMaxim.sk";
               </div>
 
               <div class="checkout-step-body">
-              <label class="checkline"><input id="company_enabled" type="checkbox" /> Nakupujem na firmu</label>
+              <div class="checkout-customer-type" role="group" aria-label="Typ zákazníka">
+                <button type="button" data-customer-type="person" aria-pressed="true">Súkromná osoba</button>
+                <button type="button" data-customer-type="company" aria-pressed="false">Firma / organizácia</button>
+              </div>
+              <label class="checkout-company-native checkline"><input id="company_enabled" type="checkbox" /> Nakupujem na firmu</label>
 
               <div class="company-box" data-company-box hidden>
                 <div class="ico-row">
-                  <label>IČO<input name="ico" inputmode="numeric" autocomplete="off" placeholder="12345678" /></label>
+                  <label>IČO *<input name="ico" inputmode="numeric" autocomplete="off" placeholder="12345678" /></label>
                   <button type="button" data-load-company>Načítať firmu</button>
                 </div>
 
@@ -150,20 +174,18 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <div class="form-grid three">
                   <label>DIČ<input name="dic" autocomplete="off" /></label>
                   <label>IČ DPH<input name="icdph" autocomplete="off" /></label>
-                  <label>Názov firmy<input name="company" autocomplete="organization" /></label>
+                  <label>Názov firmy *<input name="company" autocomplete="organization" /></label>
                 </div>
               </div>
 
-              <div class="form-grid two">
-                <label>PSČ *<input name="zip" inputmode="numeric" autocomplete="postal-code" required placeholder="97405" /></label>
-                <label>Mesto / obec *<input name="city" autocomplete="address-level2" required placeholder="Zadajte mesto alebo obec" /></label>
-              </div>
-
-              <label>Ulica a číslo *<input name="address" autocomplete="street-address" required placeholder="Ulica a číslo domu" /></label>
-
-              <div class="form-grid two">
+              <div class="form-grid two checkout-person-fields">
                 <label>Meno *<input name="first_name" autocomplete="given-name" required /></label>
                 <label>Priezvisko *<input name="last_name" autocomplete="family-name" required /></label>
+              </div>
+              <label>Ulica a číslo *<input name="address" autocomplete="street-address" required placeholder="Ulica a číslo domu" /></label>
+              <div class="form-grid two checkout-city-fields">
+                <label>PSČ *<input name="zip" inputmode="numeric" autocomplete="postal-code" required placeholder="97405" /></label>
+                <label>Mesto / obec *<input name="city" autocomplete="address-level2" required placeholder="Zadajte mesto alebo obec" /></label>
               </div>
 
               <section class="checkout-saved-addresses" data-checkout-saved-addresses hidden>
@@ -211,18 +233,18 @@ const title = "Pokladňa | ToneryMaxim.sk";
             </section>
           </form>
 
-          <aside class="checkout-summary">
+          <aside class="checkout-summary" id="checkout-order-summary">
             <div class="summary-sticky">
-              <h2>Súhrn objednávky</h2>
+              <h2>Súhrn objednávky <a href="/kosik">Upraviť košík</a></h2>
               <p class="summary-note" data-checkout-benefits-status hidden role="status">Osobné zľavy ešte overujeme…</p>
               <button class="checkout-mobile-summary-toggle" type="button" data-mobile-summary-toggle aria-expanded="false">
-                <span>Objednávka</span>
+                <span>Súhrn objednávky</span>
                 <strong data-mobile-summary-total>0,00 €</strong>
               </button>
               <CartExitOffer />
               <div class="checkout-items" data-checkout-items></div>
               <div class="free-shipping-box" data-free-shipping></div>
-              <div class="summary-line"><span>Tovar</span><strong data-summary-subtotal>0,00 €</strong></div>
+              <div class="summary-line"><span>Tovar pred zľavami</span><strong data-summary-subtotal>0,00 €</strong></div>
               <div class="summary-line summary-discount" data-summary-discount-line hidden><span>Množstevná / sadová zľava</span><strong data-summary-discount>-0,00 €</strong></div>
               <div class="summary-line"><span data-summary-shipping-label>Doprava</span><strong data-summary-shipping>0,00 €</strong></div>
               <div class="summary-line"><span data-summary-payment-label>Platba</span><strong data-summary-payment>0,00 €</strong></div>
@@ -249,7 +271,7 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <span data-secure-payment-note>🔒 Bezpečná online platba cez GoPay</span>
                 <a href="tel:+421917859206">☎ Pomoc: +421 917 859 206</a>
               </div>
-              <div class="trust-mini"><span>✓ 17 rokov skúseností</span><span>✓ 30 000+ objednávok</span><span>✓ Overené zákazníkmi</span></div>
+              <div class="trust-mini checkout-trust"><strong>Nakupujete u špecialistov na tonery</strong><span>✓ Overenie kompatibility · <a href="tel:+421917859206">Poradiť sa</a></span><span>✓ <a href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">Overené recenzie na Heureke</a></span><span>✓ 7 % na ďalší nákup kompatibilných tonerov</span></div>
               <div class="order-status" data-order-status></div>
             </div>
           </aside>

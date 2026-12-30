@@ -67,6 +67,8 @@ export function orderBenefits(root, format) {
       }
       write("[data-dispatch]", info.dispatch);
       write("[data-dispatch-info]", info.detail);
+      write("[data-contact-dispatch]", info.dispatch);
+      write("[data-contact-arrival]", prepaid && info.arrival === "Doručenie po odoslaní" ? info.option : info.arrival);
       writeArrival(prepaid && info.arrival === "Doručenie po odoslaní" ? info.option : info.arrival);
       write("[data-order-eta]", prepaid ? info.dispatch : info.arrival);
       root.querySelectorAll('input[name="shipping"]').forEach(input => {

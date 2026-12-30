@@ -22,7 +22,7 @@ export async function chromiumLabelCamera() {
   } catch (error) { await rm(directory, { recursive: true, force: true }); throw error; }
 }
 
-function installVideoFixture() {
+function installVideoFixture({ freshSource = false } = {}) {
   if (location.pathname !== '/hladat-fotkou' || window.labelCameraTest) return;
   const resuming = history.state?.tmResumeCamera > Date.now();
   if (!resuming) sessionStorage.removeItem('testCameraScene');
@@ -113,18 +113,31 @@ function installVideoFixture() {
     draw();
     const stream = canvas.captureStream(8), track = stream.getVideoTracks()[0];
     const timer = setInterval(() => { draw(); track.requestFrame?.(); }, 120);
-    window.addEventListener('pagehide', () => { clearInterval(timer); track.stop(); canvas.remove(); }, { once: true });
-    return { stream, refresh: () => { draw(); track.requestFrame?.(); } };
+    const nativeStop = track.stop.bind(track);
+    let stopped = false;
+    const close = () => {
+      if (stopped) return;
+      stopped = true;
+      clearInterval(timer); nativeStop(); canvas.remove();
+      window.removeEventListener('pagehide', close);
+    };
+    window.addEventListener('pagehide', close, { once: true });
+    return { stream, close, refresh: () => { draw(); track.requestFrame?.(); } };
   }
   // The virtual device stays available while individual camera sessions are released.
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { async getUserMedia(constraints) {
     fixture.calls.push(constraints);
     if (fixture.mode === 'deny') throw new DOMException('test', 'NotAllowedError');
     if (fixture.mode === 'defer') await new Promise(resolve => { fixture.allow = resolve; });
-    source ||= makeCameraSource();
-    const camera = await source;
+    // WebKit's synthetic canvas clone can abort playback even with a live
+    // track. Give every simulated camera request its own canvas/real video
+    // track, just as a newly opened capture device would. Other engines keep
+    // their established clone-based fixture. Do not stub video.play or OCR.
+    if (!freshSource) source ||= makeCameraSource();
+    const camera = await (freshSource ? makeCameraSource() : source);
     camera.refresh();
-    const session = camera.stream.clone();
+    const session = freshSource ? camera.stream : camera.stream.clone();
+    if (freshSource) await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     camera.refresh();
     const [track] = session.getVideoTracks();
     Object.defineProperty(track,'getCapabilities',{value:()=>({focusMode:['continuous']})});
@@ -132,7 +145,7 @@ function installVideoFixture() {
     const capture = { started: performance.now() };
     fixture.captures.push(capture);
     const stopTrack = track.stop.bind(track);
-    track.stop = () => { capture.ended ??= performance.now(); stopTrack(); };
+    track.stop = () => { capture.ended ??= performance.now(); if (freshSource) camera.close(); else stopTrack(); };
     fixture.tracks.push(...session.getVideoTracks());
     return session;
   } } });
@@ -147,7 +160,7 @@ export async function verifyLiveCamera(page, origin, nativeCamera) {
     assert.match(await page.locator('h1').innerText(), /P1102/i);
     console.log('Native camera → HP LaserJet P1102 printer offers OK (no shutter or confirmation)');
   }
-  await page.addInitScript(installVideoFixture);
+  await page.addInitScript(installVideoFixture, { freshSource: !nativeCamera });
   const searches = [], uploads = [], workers = [];
   const request = r => {
     const url = new URL(r.url());
