@@ -22,9 +22,20 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
     await page.getByRole('button',{name:p.name,exact:true}).click();
     await page.locator('[data-add-cart-drawer]:not([hidden])').waitFor({state:'visible'});
   }
+  const start=Date.now();
   await page.locator('[data-add-cart-drawer]:not([hidden]) a[href="/kosik"]').click();await page.waitForURL('**/kosik');
   await page.locator('.cart-a2-price-ready').waitFor({state:'visible'});
   const row=sku=>page.locator('[data-cart-list] article[data-sku="'+sku+'"]');
+  for(const p of products)await row(p.sku).waitFor({state:'visible'});
+  const readyMs=Date.now()-start;
+  if(process.env.TM_EXPECT_TWO_TIERS==='0'){
+    const bulkCount=await page.locator('[data-cart-list] .order-bulk').count();
+    assert.equal(bulkCount,1);
+    assert.equal(await page.locator('[data-cart-list] [data-cart-action="two"]').count(),0);
+    assert.equal(blocked,0);assert.deepEqual(pageErrors,[]);assert.deepEqual(actualErrors,[]);
+    console.log(JSON.stringify({engine,width,readyMs,bulkCount,offers10Percent:0,status:'BASELINE_PASS'}));
+    continue;
+  }
   const offers=page.locator('[data-cart-list] .order-bulk-tiers');
   assert.equal(await offers.count(),2);
   const initial=[];
@@ -56,6 +67,6 @@ for(const [engine,btype,width,height] of [['chromium',chromium,390,844],['chromi
   await page.locator(width<768?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button').click();await page.waitForURL('**/pokladna');await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
   assert.equal(await page.locator('input[name="shipping"]').count(),5);assert.equal(await page.locator('input[name="payment"]').count(),4);
   assert.equal(blocked,0);assert.deepEqual(pageErrors,[]);assert.deepEqual(actualErrors,[]);
-  console.log(JSON.stringify({engine,width,initial,offersBefore:4,offersAfter:4,active25Percent:2,independent:true,freeShipping:true,realOrders:0,realPayments:0,status:'PASS'}));
+  console.log(JSON.stringify({engine,width,readyMs,initial,offersBefore:4,offersAfter:4,active25Percent:2,independent:true,freeShipping:true,realOrders:0,realPayments:0,status:'PASS'}));
  }finally{await context.close();await browser.close()}
 }
