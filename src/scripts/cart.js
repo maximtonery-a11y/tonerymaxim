@@ -746,6 +746,15 @@ function formatMoney(value) {
     return benefitStatus === "pending" ? "Osobné zľavy ešte overujeme…" : "Osobné zľavy sa nepodarilo overiť. Zobrazená cena zahŕňa množstevnú zľavu.";
   }
 
+  // The account-scoped display preview is never written to the order or used
+  // as a verified total. Use the same cent-precise calculation in both views.
+  function previewCartTotals(cart, preview) {
+    return cartGoodsTotals(cart, cartPricing(cart),
+      () => preview.coupon ? percentageCouponDiscount(cart, preview.coupon.percent, preview.coupon.scope || "all") : 0,
+      (amount) => localStorage.getItem("tm_loyalty_apply") === "0" ? 0
+        : redeemableLoyaltyDiscount(preview.discountValue, preview.discountValue, amount));
+  }
+
   function renderAddCartSummary(drawer) {
     const cart = readCart();
     if (!drawer) return;
@@ -756,12 +765,7 @@ function formatMoney(value) {
     let html = line("V košíku", `${count} ${count === 1 ? "produkt" : count >= 2 && count <= 4 ? "produkty" : "produktov"}`);
     const preview = benefitStatus === "ready" ? null : readDrawerBenefits();
     const previewCoupon = preview?.coupon;
-    const totals = preview
-      ? cartGoodsTotals(cart, cartPricing(cart),
-        () => previewCoupon ? percentageCouponDiscount(cart, previewCoupon.percent, previewCoupon.scope || "all") : 0,
-        (amount) => localStorage.getItem("tm_loyalty_apply") === "0" ? 0
-          : redeemableLoyaltyDiscount(preview.discountValue, preview.discountValue, amount))
-      : pricedCart(cart);
+    const totals = preview ? previewCartTotals(cart, preview) : pricedCart(cart);
     const discounts = discountRows(totals, preview ? previewCoupon : tmCoupon);
     if (discounts.length) html += line("Tovar pred zľavami", formatMoney(totals.subtotal));
     for (const [label, amount] of discounts) html += line(label, "-" + formatMoney(amount));
@@ -869,10 +873,11 @@ function formatMoney(value) {
     }
   }
 
-  // Cart A2 presentation only: use the same verified merchandise total and threshold
-  // as the existing checkout. The minimum listed delivery rate is €2.90;
-  // no estimate is shown while benefits are pending or an item is unavailable.
-  function renderCartA2Amounts(totals, verified, hasUnavailable, hasItems) {
+  // Cart A2 presentation only. Show the shipping threshold immediately using
+  // local prices and a valid account-scoped preview, when available. It is
+  // explicitly provisional until the exact benefits arrive; checkout and final
+  // shipping estimates still use only verified totals.
+  function renderCartA2Amounts(totals, verified, hasUnavailable, hasItems, cart = []) {
     const root = document.querySelector(".cart-page.cart-a2");
     if (!root) return;
     const set = (selector, value) => root.querySelectorAll(selector).forEach(node => {
@@ -880,7 +885,9 @@ function formatMoney(value) {
     });
     const show = (selector, visible) => root.querySelectorAll(selector).forEach(node => { node.hidden = !visible; });
     const ready = hasItems && verified && !hasUnavailable;
-    show("[data-cart-a2-progress], [data-cart-a2-estimate-row]", ready);
+    const showProgress = hasItems && !hasUnavailable;
+    show("[data-cart-a2-progress]", showProgress);
+    show("[data-cart-a2-estimate-row]", ready);
     show("[data-cart-a2-fulfilment]", hasItems && !hasUnavailable);
     show("[data-cart-a2-mobile-summary], [data-cart-a2-expert]", hasItems);
     root.classList.toggle("cart-a2-price-ready", ready);
@@ -894,13 +901,33 @@ function formatMoney(value) {
       .map(([label, amount]) =>  '<div class="summary-line summary-discount"><span>' + esc(label) + (label.startsWith("Kupónová zľava") ? ' <button class="cart-hybrid-coupon-edit" type="button" data-cart-hybrid-coupon-edit aria-label="Zmeniť kupón">Zmeniť</button>' : '') + '</span><strong>−' + formatMoney(amount) + '</strong></div>').join(""));
     set("[data-cart-a2-freight]", hasUnavailable ? "Skontrolujte dostupnosť" : !verified ? "Po overení zliav" : gap === 0 ? "Zadarmo" : "od 2,90 €");
     set("[data-cart-a2-options]", !verified ? "Kuriér na adresu, výdajné miesto alebo box" : gap === 0 ? "Kuriér, výdajné miesta a boxy · doprava zdarma" : "Výdajné miesto / box od 2,90 € · kuriér od 3,90 €");
+    if (showProgress) {
+      // A pending manual code must not display the old coupon's preview.
+      const preview = !verified && enteredCartCoupon === undefined ? readDrawerBenefits() : null;
+      const progressTotals = preview ? previewCartTotals(cart, preview) : totals;
+      const progressGap = progressTotals.missingForFreeShipping;
+      const progressTotal = progressTotals.total;
+      const block = root.querySelector("[data-cart-a2-progress]");
+      block?.classList.toggle("cart-bplus-progress-provisional", !verified);
+      block?.classList.toggle("cart-bplus-free-earned", verified && progressGap === 0);
+      if (verified) {
+        set("[data-cart-a2-progress-title]", progressGap === 0 ? "Dopravu máte zdarma" : "Do dopravy zdarma chýba " + formatMoney(progressGap));
+        set("[data-cart-a2-progress-caption]", "Doprava zdarma od 29 € po zľavách");
+      } else {
+        set("[data-cart-a2-progress-title]", progressGap === 0 ? "Odhad: doprava zdarma" : "Do dopravy zdarma chýba cca " + formatMoney(progressGap));
+        set("[data-cart-a2-progress-caption]", benefitStatus === "error"
+          ? "Odhad · osobné zľavy neoverené"
+          : preview ? "Odhad po zľavách · overujeme" : "Pred osobnými zľavami · overujeme");
+      }
+      set("[data-cart-a2-progress-current]", formatMoney(progressTotal));
+      const progress = root.querySelector("[data-cart-a2-progress-value]");
+      if (progress) {
+        progress.value = Math.min(29, Math.max(0, progressTotal));
+        progress.setAttribute("aria-label", verified ? "Suma po zľavách do dopravy zdarma" : "Predbežná suma do dopravy zdarma");
+      }
+    }
     if (!ready) return;
     set("[data-freight-cost]", gap === 0 ? "Zadarmo" : "od 2,90 €");
-    set("[data-cart-a2-progress-title]", gap === 0 ? "Dopravu máte zdarma" : "Do dopravy zdarma chýba " + formatMoney(gap));
-    root.querySelector("[data-cart-a2-progress]")?.classList.toggle("cart-bplus-free-earned", gap === 0);
-    set("[data-cart-a2-progress-current]", formatMoney(total));
-    const progress = root.querySelector("[data-cart-a2-progress-value]");
-    if (progress) progress.value = Math.min(29, Math.max(0, total));
     set("[data-cart-a2-estimate]", formatMoney(total + (gap === 0 ? 0 : 2.90)));
   }
 
@@ -1035,7 +1062,7 @@ function formatMoney(value) {
     document.querySelector('[data-exit-discount]').textContent = '-' + formatMoney(totals.exitDiscount);
 
     displayOrder(hasUnavailable ? [] : cart, totals, verified, tmLoyalty);
-    renderCartA2Amounts(totals, verified, hasUnavailable, true);
+    renderCartA2Amounts(totals, verified, hasUnavailable, true, cart);
     if (hasUnavailable) {
       document.querySelectorAll(".cart-page [data-order-saving],.cart-page [data-member-perks],.cart-page [data-guest-perks]").forEach(el => el.hidden = true);
       document.querySelector("[data-freight-cost]").textContent = "Skontrolujte dostupnosť";
@@ -1353,4 +1380,5 @@ function formatMoney(value) {
     hideAddCartDrawer,
   };
 })();
+
 

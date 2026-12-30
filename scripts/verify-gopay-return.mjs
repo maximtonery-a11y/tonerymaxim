@@ -20,10 +20,10 @@ async function fixture(browser, width, options = {}) {
  /** @type {Record<string, any>} */
  const state = { create: 0, offline: 0, change: 0, benefits: 0, requests: [], status: 'CANCELED', last: null, preview: null, storedState: 'CREATED', errors: [], ...options };
  const cartItems=options.cartItems||[product];
- await context.addInitScript(({cartItems,empty}) => {
+ await context.addInitScript(({cartItems,empty,cartPreview}) => {
    if(!localStorage.getItem('tm_fixture_seeded')){localStorage.clear();localStorage.setItem('tm_cart_v1',JSON.stringify(empty?[]:cartItems));localStorage.setItem('tm_fixture_seeded','1');}
-   sessionStorage.setItem('tm_header_account_v1', JSON.stringify({ customer: { id:7 }, expiresAt:Date.now()+300000 }));
- }, { cartItems, empty: options.empty });
+   sessionStorage.setItem('tm_header_account_v1', JSON.stringify({ customer: { id:7 }, expiresAt:Date.now()+300000, ...(cartPreview ? {cartPreview:{...cartPreview,expiresAt:Date.now()+300000,welcome:cartPreview.welcome?{...cartPreview.welcome,expiresAt:Date.now()+300000}:null}} : {}) }));
+ }, { cartItems, empty: options.empty, cartPreview:options.cartPreview });
  const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
  await context.route('**/*', async route => {
    const req=route.request(), url=new URL(req.url());
@@ -32,6 +32,7 @@ async function fixture(browser, width, options = {}) {
    if(!url.pathname.startsWith('/api/')) return route.continue();
    if(url.pathname==='/api/cart-benefits'){
      state.benefits++;if(state.benefitsGate)await state.benefitsGate;
+     if(state.benefitsError)return json(route,{ok:false,error:'Fixture unavailable'},503);
      const body=req.postDataJSON();
      return json(route,{ok:true,customerId:7,cartExit:state.exitArm ? {cartId:body.cartId,arm:state.exitArm,ticket:'fixture',until:Math.floor(Date.now()/1000)+604800} : null,loyalty:{ok:true,points:state.points||0,discountValue:(state.points||0)/100,paperReward:null},coupon:state.discount&&!body.couponDisabled?{ok:true,code:'TEST5',percent:5,scope:'compatible'}:null});
    }
@@ -90,7 +91,7 @@ try {
        const estimate=summary.locator('[data-cart-a2-estimate]');
        await page.locator('[data-cart-a2-progress]').waitFor({state:'visible'});
        await estimate.waitFor({state:'visible'});
-       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,00'));
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,00'));
        const readyMs=Date.now()-start;
        assert.equal(money(await estimate.textContent()),2190);
        assert.equal(money(await page.locator('[data-cart-a2-progress-current]').textContent()),1900);
@@ -173,7 +174,7 @@ try {
        await item.locator('[data-cart-action="plus"]').click();
        await page.waitForFunction(()=>document.querySelector('[data-cart-action="input"]')?.value==='3');
        await item.locator('[data-cart-action="four"]').click();
-       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('57,00'));
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('57,00'));
        assert.equal(await quantity.inputValue(),'4');
        assert.equal(money(await estimate.textContent()),5700);
        assert.match(await item.locator('.cart-a2-unit').textContent(),/15,00/);
@@ -192,6 +193,57 @@ try {
        assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
        reports.push(name+' '+width+'px: A2 cart ready '+readyMs+'ms, delivery/discounts/quantity/CTA, 5 delivery / 4 payment methods and COD reconciliation verified');
      }finally{await context.close();}
+   }
+   // Force the server's personal-discount response to stay unresolved. The
+   // shipping meter must be useful before that response, without promising
+   // free delivery or publishing a provisional order total.
+   for(const width of [390,1280]){
+     for(const scenario of [
+       {label:'no account preview',product,initial:900,final:1000,points:0},
+       {label:'account preview',product,initial:1034,final:1034,points:34,cartPreview:{discountValue:.34,welcome:{percent:5,scope:'compatible'}}},
+       {label:'threshold correction',product:{...product,price:30},initial:0,final:50,points:0},
+       {label:'failed benefits',product,initial:900,final:900,points:0,benefitsError:true},
+     ]){
+       let release;const gate=new Promise(resolve=>{release=resolve});
+       const {context,page,state}=await fixture(browser,width,{hasTouch:width<768,cartItems:[scenario.product],discount:true,points:scenario.points,cartPreview:scenario.cartPreview,benefitsGate:gate,benefitsError:scenario.benefitsError});
+       try{
+         const start=Date.now();
+         await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
+         const block=page.locator('[data-cart-a2-progress]');
+         const title=block.locator('[data-cart-a2-progress-title]');
+         const caption=block.locator('[data-cart-a2-progress-caption]');
+         const estimate=page.locator(width<768?'[data-cart-a2-mobile-summary] [data-cart-a2-estimate-row]':'[data-cart-summary] [data-cart-a2-estimate-row]');
+         await block.waitFor({state:'visible',timeout:2500});
+         const provisionalMs=Date.now()-start;
+         assert.ok(await block.evaluate(el=>el.classList.contains('cart-bplus-progress-provisional')));
+         assert.ok(!(await block.evaluate(el=>el.classList.contains('cart-bplus-free-earned'))));
+         assert.ok(await estimate.isHidden(),'No provisional final order estimate');
+         assert.match(await caption.textContent(),scenario.cartPreview?/Odhad po zľavách/:/Pred osobnými zľavami/);
+         if(scenario.initial===0)assert.match(await title.textContent(),/Odhad: doprava zdarma/);
+         else{assert.match(await title.textContent(),/cca/);assert.equal(money(await title.textContent()),scenario.initial)}
+         assert.ok(await block.locator('progress').isVisible());
+         assert.equal(await block.locator('progress').evaluate(el=>Math.round(el.value*100)),Math.min(2900,2900-scenario.initial));
+         // Delay beyond the normal first-render time, while keeping mutation paths blocked.
+         await page.waitForTimeout(3000);
+         assert.ok(await block.isVisible());
+         assert.ok(await estimate.isHidden());
+         release();
+         if(scenario.benefitsError){
+           await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-caption]')?.textContent.includes('neoverené'));
+           assert.equal(money(await title.textContent()),scenario.final);
+           assert.ok(await estimate.isHidden());
+         }else{
+           await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready'));
+           assert.equal(money(await title.textContent()),scenario.final);
+           assert.ok(!(await block.evaluate(el=>el.classList.contains('cart-bplus-progress-provisional'))));
+           assert.equal(await caption.textContent(),'Doprava zdarma od 29 € po zľavách');
+           assert.ok(await estimate.isVisible());
+           assert.equal(await block.locator('progress').evaluate(el=>Math.round(el.value*100)),Math.min(2900,2900-scenario.final));
+         }
+         assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
+         reports.push(name+' '+width+'px shipping '+scenario.label+': provisional '+provisionalMs+'ms, API held 3000ms, corrected safely');
+       }finally{release();await context.close();}
+     }
    }
    // Mixed product types: a delayed product must not receive green dispatch or
    // a bulk offer; product type badges remain independently identifiable.
@@ -227,26 +279,26 @@ try {
        await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
        const summary=page.locator(width<768?'[data-cart-a2-mobile-summary]':'[data-cart-summary]');
        const estimate=summary.locator('[data-cart-a2-estimate]');
-       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
        assert.equal(money(await estimate.textContent()),2156);
        const loyalty=summary.locator('[data-loyalty-toggle]');
        assert.ok(await loyalty.isChecked());
        await loyalty.uncheck();
-       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,00'));
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,00'));
        assert.equal(money(await estimate.textContent()),2190);
        await loyalty.check();
-       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
        const edit=summary.locator('[data-cart-hybrid-coupon-edit]');
        await edit.click();
        const coupon=summary.locator('[data-cart-coupon-box]');
        await coupon.locator('[data-coupon-fields]').waitFor({state:'visible'});
        await coupon.locator('[data-coupon-choice]').click();
-       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,66'));
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('19,66'));
        assert.equal(money(await estimate.textContent()),2256);
        await coupon.locator('[data-coupon-choice]').click();
-       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
        await page.reload();
-       await page.waitForFunction(()=>document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('18,66'));
        assert.ok(await loyalty.isChecked());
        assert.equal(money(await estimate.textContent()),2156);
        await page.locator(width<768?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button').click();
@@ -535,5 +587,6 @@ try {
  }
  console.log(JSON.stringify({ok:true,checks:reports.length,reports,realOrders:0,realPayments:0,emails:0}));
 }finally{globalThis.fetch=savedFetch;server.closeAllConnections();await new Promise(r=>server.close(r));}
+
 
 
