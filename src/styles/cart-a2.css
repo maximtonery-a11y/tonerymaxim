@@ -723,3 +723,55 @@ body .page.cart-variant-b .cart-toolbar .pc-cart-progress {
 .cart-page.cart-bplus .cart-a2-progress.cart-bplus-progress-provisional progress {accent-color:var(--a2-blue)}
 .cart-page.cart-bplus .cart-a2-progress.cart-bplus-progress-provisional progress::-webkit-progress-value {background:var(--a2-blue)}
 .cart-page.cart-bplus .cart-a2-progress.cart-bplus-progress-provisional progress::-moz-progress-bar {background:var(--a2-blue)}
+
+/* Per-product tiers: the same two price options on wide and narrow carts.
+   The 25% option keeps the approved warm gold offer colour. */
+.cart-page.cart-bplus .cart-item .order-bulk.order-bulk-tiers {
+  display:block;padding:0;border:0;background:transparent;color:var(--a2-navy);
+  margin-top:4px;
+}
+.cart-page.cart-bplus .order-bulk-tiers > .cart-bulk-tier-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.cart-page.cart-bplus .cart-bulk-tier {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading action" "price action";
+  align-items:center;gap:3px 8px;min-width:0;padding:9px 10px;
+  border:1px solid #b9daca;border-radius:8px;background:#edf8f2;
+}
+.cart-page.cart-bplus .cart-bulk-tier-4 {border-color:var(--cart-gold-border);background:var(--cart-gold-bg)}
+.cart-page.cart-bplus .cart-bulk-tier-heading {
+  grid-area:heading;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:800;
+}
+.cart-page.cart-bplus .cart-bulk-tier-heading strong {color:#006344}
+.cart-page.cart-bplus .cart-bulk-tier-4 .cart-bulk-tier-heading strong {color:var(--cart-gold-text)}
+.cart-page.cart-bplus .cart-bulk-tier-price {grid-area:price;min-width:0;line-height:1.3}
+.cart-page.cart-bplus .cart-bulk-tier-price span {font-size:11px;color:var(--a2-muted)}
+.cart-page.cart-bplus .cart-bulk-tier button,.cart-page.cart-bplus .cart-bulk-tier-status {grid-area:action}
+.cart-page.cart-bplus .cart-bulk-tier-2 button {background:#fff;border-color:#76b99a;color:#006344}
+.cart-page.cart-bplus .cart-bulk-tier-2 button:hover {background:#dcf4e7}
+.cart-page.cart-bplus .cart-bulk-tier.is-active {border-color:#007a4d;box-shadow:inset 0 0 0 1px #007a4d}
+.cart-page.cart-bplus .cart-bulk-tier-status {font-size:11px;font-weight:700;color:var(--a2-muted);line-height:1.25}
+.cart-page.cart-bplus .cart-bulk-tier.is-active .cart-bulk-tier-status {color:#006344}
+.cart-page.cart-bplus .cart-bulk-tier.is-limited {border-style:dashed}
+.cart-page.cart-bplus .order-bulk-tiers > .cart-hybrid-bulk-note {margin:5px 1px 0;color:var(--a2-muted);font-size:11px;font-weight:400}
+@container(max-width:590px) {
+  .cart-page.cart-bplus .cart-bulk-tier {
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "price" "action";
+    padding:8px;gap:5px;align-content:start;
+  }
+  .cart-page.cart-bplus .cart-bulk-tier button {width:100%;padding:7px 5px}
+  .cart-page.cart-bplus .cart-bulk-tier-status {min-height:44px;display:flex;align-items:center}
+}
+@media(max-width:767px) {
+  .cart-page.cart-bplus .cart-bulk-tier {
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "price" "action";
+    padding:8px;gap:5px;align-content:start;
+  }
+  .cart-page.cart-bplus .cart-bulk-tier button {width:100%;padding:7px 5px}
+  .cart-page.cart-bplus .cart-bulk-tier-status {min-height:44px;display:flex;align-items:center}
+}
+@media(max-width:360px) {
+  .cart-page.cart-bplus .cart-bulk-tier-heading {font-size:12px;gap:4px}
+  .cart-page.cart-bplus .cart-bulk-tier-price span {font-size:10px}
+  .cart-page.cart-bplus .order-bulk-tiers > .cart-hybrid-bulk-note {font-size:10px}
+}

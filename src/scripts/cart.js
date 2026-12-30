@@ -978,18 +978,34 @@ function formatMoney(value) {
     const renderKey = JSON.stringify(cart);
     if (list.dataset.cartRenderKey !== renderKey) {
     list.innerHTML = "";
-    // At most one upgrade. Prefer the line closest to the next tier.
-    const upgrade = cart.filter(item => {
-      const limit = stockLimit(item);
-      return !cartProductUnavailable(item) && !isPaperRewardCartItem(item) && !isCalendarCartItem(item) &&
-        cleanQty(item.qty) < 4 && isAvailableNow(item) && (limit === null || limit >= 4) &&
-        quantityDiscountRate({ ...item, qty: 4 }) === 0.25;
-    }).sort((a,b) => cleanQty(b.qty) - cleanQty(a.qty))[0];
+    // Each eligible line receives its own offer, regardless of other cart items.
     cart.forEach((item) => {
       const isPaperReward = isPaperRewardCartItem(item);
       const unavailable = !isPaperReward && cartProductUnavailable(item);
       const qty = cleanQty(item.qty);
       const maxQty = stockLimit(item);
+      const showBulkTiers = !isPaperReward && !isCalendarCartItem(item) &&
+        quantityDiscountRate({ ...item, qty: 2 }) === 0.10 &&
+        quantityDiscountRate({ ...item, qty: 4 }) === 0.25;
+      const availableForTier = target => !unavailable && isAvailableNow(item) &&
+        (maxQty === null || maxQty >= target);
+      // Round the actual line total in integer cents before dividing by quantity.
+      // This avoids binary floating-point half-cent display differences.
+      const unitPrice = (total, count) => Math.round(Math.round(total * 100) / count) / 100;
+      const bulkTier = (target, range, action) => {
+        const rate = quantityDiscountRate({ ...item, qty: target });
+        const active = target === 4 ? qty >= 4 : qty >= 2 && qty < 4;
+        const pricedQty = active ? qty : target;
+        const unit = unitPrice(Number(item.price || 0) * pricedQty - quantityLineDiscount({ ...item, qty: pricedQty }), pricedQty);
+        const available = availableForTier(target);
+        const reached = qty >= target;
+        const status = !available ? (unavailable || !isAvailableNow(item) ? "Nedostupné ihneď" : "Nedostatok na sklade") : active ? "✓ Zľava uplatnená" : reached ? "Máte vyššiu zľavu" : "";
+        return `<div class="cart-bulk-tier cart-bulk-tier-${target}${active && available ? ' is-active' : ''}${!available ? ' is-limited' : ''}" data-bulk-tier="${target}">
+          <div class="cart-bulk-tier-heading"><span>${range}</span><strong>−${Math.round(rate * 100)} %</strong></div>
+          <div class="cart-bulk-tier-price"><strong class="cart-bplus-unit-price">${formatMoney(unit)}</strong><span> / ks s DPH</span></div>
+          ${available && !reached ? `<button type="button" data-cart-action="${action}" data-sku="${esc(item.sku)}" aria-label="Pridať ${target - qty} ks – ${esc(item.name)}">Pridať ${target - qty} ks</button>` : `<span class="cart-bulk-tier-status">${status}</span>`}
+        </div>`;
+      };
       const qtyMax = 99;
       const itemTotal = Number(item.price || 0) * qty;
       const itemDiscountRate = quantityDiscountRate(item);
@@ -1031,7 +1047,7 @@ function formatMoney(value) {
             <input type="number" min="1" max="${qtyMax}" value="${qty}" data-cart-action="input" data-sku="${esc(item.sku)}" data-reward-item="${isPaperReward}" aria-label="Množstvo" ${isPaperReward || unavailable ? "disabled" : ""}/>
             <button type="button" data-cart-action="plus" data-sku="${esc(item.sku)}" data-reward-item="${isPaperReward}" aria-label="Zvýšiť množstvo" ${isPaperReward || unavailable ? "disabled" : ""}>+</button>
           </div>
-          <small class="cart-a2-unit">${formatMoney(itemFinal / qty)} / ks s DPH</small>
+          <small class="cart-a2-unit">${formatMoney(unitPrice(itemFinal, qty))} / ks s DPH</small>
         </div>
 
         <div class="cart-item-total">
@@ -1042,11 +1058,13 @@ function formatMoney(value) {
         </div>
 
         ${!isPaperReward && !unavailable && (maxQty !== null && qty > maxQty || !isAvailableNow(item)) ? `<div class="order-delay" data-tm-dispatch-static>${esc(orderFulfilmentText(item, qty))}</div>` : ""}
-        ${item === upgrade ? `<div class="order-bulk">
-          <svg class="cart-bplus-offer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v4H2zm2 4v9h16v-9M12 8v13M12 8C1 8 6-5 12 8c6-13 11 0 0 0"/></svg>
-          <div><span class="cart-a2-bulk-title">${qty === 3 ? `Za ${formatMoney(Math.max(0, Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4}) - itemFinal))} navyše získate 4. ${/sada/i.test(item.name) ? "sadu" : "kus"}` : `Pri 4 ks ušetríte ${formatMoney(quantityLineDiscount({...item, qty: 4}))}`}</span>
-          <small><strong class="cart-bplus-unit-price">${formatMoney((Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4})) / 4)} / ks s DPH</strong> <span class="cart-hybrid-bulk-note">−25 % · pred osobnými zľavami</span></small></div>
-          <button type="button" data-cart-action="four" data-sku="${esc(item.sku)}">Pridať ${4 - qty} ks</button></div>` : ""}
+        ${showBulkTiers ? `<div class="order-bulk order-bulk-tiers" aria-label="Množstevné zľavy">
+          <div class="cart-bulk-tier-grid">
+            ${bulkTier(2, "2–3 ks", "two")}
+            ${bulkTier(4, "4+ ks", "four")}
+          </div>
+          <small class="cart-hybrid-bulk-note">Jednotkové ceny zaokrúhlené · pred osobnými zľavami</small>
+        </div>` : ""}
       `;
 
       list.appendChild(row);
@@ -1287,9 +1305,16 @@ function formatMoney(value) {
     const action = cartButton.dataset.cartAction;
     const sku = cartButton.dataset.sku;
 
-    if (action === "four") {
+    if (action === "two" || action === "four") {
       const item = readCart().find(entry => entry.sku === sku && !isPaperRewardCartItem(entry));
-      if (item && item.qty < 4 && quantityDiscountRate({ ...item, qty: 4 }) === 0.25) updateQty(sku, 4);
+      const target = action === "two" ? 2 : 4;
+      const rate = target === 2 ? 0.10 : 0.25;
+      if (item && !isCalendarCartItem(item) && !cartProductUnavailable(item) &&
+          isAvailableNow(item) && cleanQty(item.qty) < target &&
+          quantityDiscountRate({ ...item, qty: target }) === rate) {
+        const limit = stockLimit(item);
+        if (limit === null || limit >= target) updateQty(sku, target);
+      }
       renderCartPage();
       return;
     }
