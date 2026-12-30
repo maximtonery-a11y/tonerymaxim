@@ -186,3 +186,46 @@
 
 .cart-a2 .cart-content:has([data-cart-empty]:not([hidden])) .cart-a2-reward {display:none!important}
 @media(max-width:767px){.cart-page.cart-a2 .cart-mobile-sticky > a {height:auto;min-height:56px}}
+
+/* A2 desktop alignment after the live smoke. The shared desktop cart rules
+   otherwise retain an implicit fourth column and leave an empty right edge.
+   Keep the product information across the price/quantity rows. */
+@media(min-width:768px) {
+  .cart-page.cart-a2 .cart-layout .cart-item {
+    grid-template-columns:92px minmax(0,1fr) minmax(126px,160px);
+    grid-template-rows:auto auto;
+    gap:8px 14px;
+    align-items:start;
+    padding:16px;
+  }
+  .cart-page.cart-a2 .cart-layout .cart-item-image {
+    grid-column:1;grid-row:1/3;
+    width:92px;height:92px;align-self:start;
+  }
+  .cart-page.cart-a2 .cart-layout .cart-item-main {
+    grid-column:2;grid-row:1/3;min-width:0;align-self:start;
+  }
+  .cart-page.cart-a2 .cart-layout .cart-item-meta {
+    display:flex;flex-flow:row wrap;gap:4px 12px;align-items:center;margin:5px 0;
+  }
+  .cart-page.cart-a2 .cart-layout .cart-item-meta > span {
+    flex:0 1 auto;width:auto;max-width:100%;margin:0;padding:2px 0;
+    overflow-wrap:anywhere;line-height:1.35;
+  }
+  .cart-page.cart-a2 .cart-layout .cart-item-total {
+    grid-column:3;grid-row:1;justify-self:end;align-self:start;
+    width:100%;min-width:0;margin:0;padding:0;text-align:right;
+  }
+  .cart-page.cart-a2 .cart-layout .cart-item-total strong {
+    font-size:clamp(21px,1.8vw,25px);
+  }
+  .cart-page.cart-a2 .cart-layout .cart-item-quantity {
+    grid-column:3;grid-row:2;justify-self:end;align-self:start;
+    width:auto;margin:0;
+  }
+  .cart-page.cart-a2 .cart-layout .cart-item-price {display:none!important}
+  .cart-page.cart-a2 .cart-layout .cart-item :is(.order-bulk,.order-delay) {grid-column:1/-1}
+}
+.cart-page.cart-a2 .cart-a2-fulfilment .order-perks [data-freight] {
+  display:none;
+}
