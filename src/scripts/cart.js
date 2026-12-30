@@ -978,18 +978,15 @@ function formatMoney(value) {
     const renderKey = JSON.stringify(cart);
     if (list.dataset.cartRenderKey !== renderKey) {
     list.innerHTML = "";
-    // At most one upgrade. Prefer the line closest to the next tier.
-    const upgrade = cart.filter(item => {
-      const limit = stockLimit(item);
-      return !cartProductUnavailable(item) && !isPaperRewardCartItem(item) && !isCalendarCartItem(item) &&
-        cleanQty(item.qty) < 4 && isAvailableNow(item) && (limit === null || limit >= 4) &&
-        quantityDiscountRate({ ...item, qty: 4 }) === 0.25;
-    }).sort((a,b) => cleanQty(b.qty) - cleanQty(a.qty))[0];
+    // Each eligible line receives its own offer, regardless of other cart items.
     cart.forEach((item) => {
       const isPaperReward = isPaperRewardCartItem(item);
       const unavailable = !isPaperReward && cartProductUnavailable(item);
       const qty = cleanQty(item.qty);
       const maxQty = stockLimit(item);
+      const canUpgrade = !unavailable && !isPaperReward && !isCalendarCartItem(item) &&
+        qty < 4 && isAvailableNow(item) && (maxQty === null || maxQty >= 4) &&
+        quantityDiscountRate({ ...item, qty: 4 }) === 0.25;
       const qtyMax = 99;
       const itemTotal = Number(item.price || 0) * qty;
       const itemDiscountRate = quantityDiscountRate(item);
@@ -1042,7 +1039,7 @@ function formatMoney(value) {
         </div>
 
         ${!isPaperReward && !unavailable && (maxQty !== null && qty > maxQty || !isAvailableNow(item)) ? `<div class="order-delay" data-tm-dispatch-static>${esc(orderFulfilmentText(item, qty))}</div>` : ""}
-        ${item === upgrade ? `<div class="order-bulk">
+        ${canUpgrade ? `<div class="order-bulk">
           <svg class="cart-bplus-offer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v4H2zm2 4v9h16v-9M12 8v13M12 8C1 8 6-5 12 8c6-13 11 0 0 0"/></svg>
           <div><span class="cart-a2-bulk-title">${qty === 3 ? `Za ${formatMoney(Math.max(0, Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4}) - itemFinal))} navyše získate 4. ${/sada/i.test(item.name) ? "sadu" : "kus"}` : `Pri 4 ks ušetríte ${formatMoney(quantityLineDiscount({...item, qty: 4}))}`}</span>
           <small><strong class="cart-bplus-unit-price">${formatMoney((Number(item.price || 0) * 4 - quantityLineDiscount({...item, qty: 4})) / 4)} / ks s DPH</strong> <span class="cart-hybrid-bulk-note">−25 % · pred osobnými zľavami</span></small></div>
