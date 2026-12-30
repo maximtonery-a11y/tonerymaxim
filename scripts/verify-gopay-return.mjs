@@ -270,6 +270,50 @@ try {
        reports.push(name+' '+width+'px: B+ mixed types, delayed dispatch amber, no incompatible quantity offers');
      }finally{await context.close();}
    }
+   // Two independent eligible lines receive their own actual unit-price offers.
+   // Limited stock and a line already at the 25% tier must not receive offers.
+   for(const width of [390,1280]){
+     const second={...product,id:'887',sku:'FIXTURE-SECOND',name:'Druhý kompatibilný toner',price:18.33,stock_quantity:20};
+     const limited={...product,id:'888',sku:'FIXTURE-LIMITED',name:'Obmedzený kompatibilný toner',price:10,stock_quantity:3};
+     const atTier={...product,id:'889',sku:'FIXTURE-AT-TIER',name:'Kompatibilný toner v zľave',price:8,qty:4};
+     const {context,page,state}=await fixture(browser,width,{hasTouch:width<768,cartItems:[product,second,limited,atTier]});
+     try{
+       await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
+       await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
+       await page.locator('.cart-a2-price-ready').waitFor({state:'visible'});
+       const row=sku=>page.locator('[data-cart-list] article[data-sku="'+sku+'"]');
+       const first=row(product.sku), other=row(second.sku);
+       const qty=item=>item.locator('[data-cart-action="input"]').inputValue();
+       const offers=page.locator('[data-cart-list] .order-bulk');
+       assert.equal(await offers.count(),2);
+       for(const [item, saving, unit] of [[first,'20,00',1500],[other,'18,33',1375]]){
+         await item.locator('.order-bulk').waitFor({state:'visible'});
+         assert.ok((await item.locator('.cart-a2-bulk-title').textContent()).includes('Pri 4 ks ušetríte '+saving));
+         assert.equal(money(await item.locator('.cart-bplus-unit-price').textContent()),unit);
+         assert.match(await item.locator('[data-cart-action="four"]').textContent(),/Pridať 3 ks/);
+       }
+       assert.equal(await row(limited.sku).locator('.order-bulk').count(),0);
+       assert.equal(await row(atTier.sku).locator('.order-bulk').count(),0);
+       await other.locator('[data-cart-action="four"]').click();
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('108,99'));
+       assert.equal(await qty(first),'1');assert.equal(await qty(other),'4');
+       assert.equal(money(await other.locator('.cart-item-total strong').textContent()),5499);
+       assert.equal(await other.locator('.order-bulk').count(),0);
+       assert.equal(await first.locator('.order-bulk').count(),1);
+       assert.equal(await offers.count(),1);
+       await first.locator('[data-cart-action="four"]').click();
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('148,99'));
+       assert.equal(await qty(first),'4');assert.equal(await qty(other),'4');
+       assert.equal(money(await first.locator('.cart-item-total strong').textContent()),6000);
+       assert.equal(money(await other.locator('.cart-item-total strong').textContent()),5499);
+       assert.equal(await offers.count(),0);
+       await page.locator(width<768?'[data-cart-mobile-sticky] .cart-mobile-sticky-checkout':'[data-cart-summary] .checkout-button').click();
+       await page.waitForURL('**/pokladna');
+       await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__ && document.querySelector('[data-summary-total]')?.textContent.includes('148,99'));
+       assert.equal(state.create,0);assert.equal(state.offline,0);assert.deepEqual(state.errors,[]);
+       reports.push(name+' '+width+'px: two independent bulk offers, limited stock excluded, exact checkout 148,99');
+     }finally{await context.close();}
+   }
    // Coupon and loyalty interactions on each breakpoint use the exact same
    // authoritative benefits API fixture; no real checkout or customer data.
    for(const width of [390,1280]) {
