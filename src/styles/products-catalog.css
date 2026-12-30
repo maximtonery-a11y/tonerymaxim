@@ -2397,3 +2397,23 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-lay
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-row-buy > button {grid-area:10/3/13/-1;}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-lowest-price {grid-area:13/1/14/-1;}
 }
+
+/* Dispatch is the primary promise; the delivery window is an estimate. */
+body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout :is(.tm-dispatch-copy,.tm-catalog-eta) {
+  font-family:inherit; font-style:normal; letter-spacing:0; gap:2px;
+}
+body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-dispatch-copy :is(strong,small) {
+  display:block; font-family:inherit; font-size:14px; font-weight:700;
+  line-height:1.3; color:#0b2440; margin:0; letter-spacing:0;
+}
+body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-catalog-eta :is(small,b) {
+  display:block; font-family:inherit; font-size:12px; font-weight:500;
+  line-height:1.35; color:#516574; margin:0; letter-spacing:0;
+}
+@media(min-width:1024px) and (hover:hover) and (pointer:fine) {
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-dispatch-copy :is(strong,small) {font-size:15px;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-catalog-eta b {text-wrap:balance;}
+}
+@media(max-width:760px) {
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-catalog-eta {margin-top:3px;}
+}

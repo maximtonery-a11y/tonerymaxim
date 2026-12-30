@@ -218,6 +218,21 @@ try {
       }
       if(viewport.width>=1024){assert.ok(sort.w>=185&&stock.w<=200&&count.w>=100);assert.ok(Math.abs(stock.y-sort.y)<=1);}
     };
+    const checkDispatchTypography=async row=>{
+      const style=await row.evaluate(el=>{
+        const values=s=>{const node=el.querySelector(s);if(!node)return null;const c=getComputedStyle(node);return {size:parseFloat(c.fontSize),weight:Number(c.fontWeight),font:c.fontFamily,color:c.color};};
+        return {dispatch:values('.tm-dispatch-copy strong'),date:values('.tm-dispatch-copy small'),estimate:values('.tm-catalog-eta small'),window:values('.tm-catalog-eta b')};
+      });
+      const {dispatch,date,estimate,window}=style;
+      assert.ok(dispatch&&estimate&&window,'shipping text visible in both listing routes');
+      assert.ok(dispatch.size>estimate.size&&dispatch.weight>estimate.weight,'dispatch is the primary information');
+      assert.equal(dispatch.weight,700);
+      if(date)assert.deepEqual(date,dispatch,'dispatch date uses the same typography as the primary title');
+      assert.deepEqual(window,estimate,'delivery estimate and date use matching secondary typography');
+      assert.equal(dispatch.font,estimate.font,'one typeface');
+      assert.equal(estimate.size,12);
+      assert.equal(estimate.weight,500);
+    };
     const checkGroups=async (types=expectedTypes)=>{
       await checkToolbar();
       const groups=page.locator('.catalog-list > .tm-mobile-product-group');
@@ -230,6 +245,7 @@ try {
         assert.equal(await group.isVisible(),true,`${viewport.width}px group ${type}`);
         assert.equal(await group.evaluate(el=>getComputedStyle(el).backgroundColor),expectedColors[expectedTypes.indexOf(type)]);
         assert.equal(await rows.nth(index).evaluate((el, key)=>el.classList.contains('tm-product-row--'+key),type),true);
+        await checkDispatchTypography(rows.nth(index));
         const button=rows.nth(index).locator('.tm-row-buy button');
         assert.equal(await button.isEnabled(),true);
         const bounds=await button.boundingBox();
@@ -358,6 +374,7 @@ try {
     assert.equal(await page.locator('.tm-variant-c-subgroup').count(),3);
     assert.equal(await vrows.nth(1).locator('.tm-variant-c-badge').count(),0);
     for(const row of await vrows.all()){
+      await checkDispatchTypography(row);
       assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'variant C row overflow');
       const rect=await row.locator('.tm-row-buy button').boundingBox();
       assert.ok(rect&&rect.height>=44&&rect.width>=44,'variant C CTA');
