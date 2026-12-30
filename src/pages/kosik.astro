@@ -7,6 +7,7 @@ import Header from "../components/Header.astro";
 import "../styles/footer.css";
 import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
+import "../styles/cart-a2.css";
 
 const title = "Košík | ToneryMaxim.sk";
 ---
@@ -20,7 +21,7 @@ const title = "Košík | ToneryMaxim.sk";
   </head>
 
   <body>
-    <div class="page cart-page">
+    <div class="page cart-page cart-a2">
       <Header />
 
       <main class="wrap cart-layout">
@@ -34,9 +35,16 @@ const title = "Košík | ToneryMaxim.sk";
               <h1>Váš košík</h1>
               <p>Skontrolujte produkty v košíku a pokračujte bezpečne do pokladne.</p>
             </div>
-            <a href="#vyhody-uctu" class="order-back" data-guest-perks hidden>5 % za registráciu ↓</a>
+            <a href="/produkty" class="cart-a2-back">Pokračovať v nákupe</a>
           </div>
-          <OrderBenefits />
+          <section class="cart-a2-progress" data-cart-a2-progress hidden aria-label="Doprava zdarma">
+            <div class="cart-a2-progress-title">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V5h12v12H9m6-9h4l3 5v4h-1m-6 0h2"/><circle cx="7" cy="17" r="2"/><circle cx="19" cy="17" r="2"/></svg>
+              <div><strong data-cart-a2-progress-title></strong><small>Doprava zdarma od 29 € po zľavách</small></div>
+            </div>
+            <progress max="29" value="0" data-cart-a2-progress-value aria-label="Suma po zľavách do dopravy zdarma"></progress>
+            <div class="cart-a2-progress-label"><strong data-cart-a2-progress-current></strong><span>29 €</span></div>
+          </section>
 
           <div class="cart-empty" data-cart-empty hidden>
             <h2>Košík je prázdny</h2>
@@ -45,11 +53,27 @@ const title = "Košík | ToneryMaxim.sk";
           </div>
 
           <div class="cart-list" data-cart-list></div>
+          <div class="cart-a2-fulfilment" data-cart-a2-fulfilment hidden>
+            <OrderBenefits />
+            <p class="cart-a2-options"><strong>DPD / GLS</strong><span data-cart-a2-options></span><small>Spôsob dopravy vyberiete v ďalšom kroku.</small></p>
+          </div>
           <div class="summary-note" data-cart-benefits-status role="status" hidden>
             <span></span>
             <button type="button" class="coupon-toggle" data-cart-retry-discounts hidden>Skúsiť znova</button>
           </div>
 
+          <p class="cart-a2-expert-line" data-cart-a2-expert hidden>✓ Špecialisti na tonery · pomôžeme overiť kompatibilitu</p>
+          <section class="cart-a2-mobile-summary" data-cart-a2-mobile-summary hidden aria-label="Súhrn objednávky">
+            <h2>Súhrn objednávky</h2>
+            <div class="summary-line"><span>Tovar pred zľavami</span><strong data-cart-a2-mobile-subtotal></strong></div>
+            <div data-cart-a2-mobile-discounts></div>
+            <div class="summary-line cart-a2-mobile-goods"><span data-cart-a2-mobile-goods-label>Za tovar s DPH</span><strong data-cart-a2-mobile-goods></strong></div>
+            <div class="summary-line"><span>Doprava</span><strong data-cart-a2-freight></strong></div>
+            <div class="cart-a2-estimate" data-cart-a2-estimate-row hidden>
+              <div><strong>Odhad spolu od</strong><small>S najlacnejšou dopravou · s DPH, bez dobierky</small></div>
+              <strong data-cart-a2-estimate></strong>
+            </div>
+          <div class="order-mobile-saving" data-order-saving hidden></div>
           <form class="cart-mobile-coupon summary-note coupon-note" data-cart-coupon-box hidden>
             <button class="coupon-toggle" type="button" data-coupon-toggle aria-expanded="false">
               <span data-coupon-toggle-label>Máte zľavový kupón?</span>
@@ -66,11 +90,20 @@ const title = "Košík | ToneryMaxim.sk";
 
           <div class="cart-mobile-loyalty summary-note loyalty-note" data-cart-loyalty-box hidden></div>
 
-          <p class="order-reward-mobile">Po dokončení objednávky získate <strong>7 % na ďalší nákup kompatibilných tonerov.</strong></p>
+          <details class="cart-mobile-breakdown" data-cart-mobile-breakdown hidden>
+            <summary>Rozpis ceny s DPH <strong data-cart-breakdown-total></strong></summary>
+            <dl data-cart-breakdown-discounts hidden></dl>
+            <dl><div><dt>Základ bez DPH</dt><dd data-cart-breakdown-net></dd></div>
+              <div><dt>DPH 23 %</dt><dd data-cart-breakdown-vat></dd></div></dl>
+          </details>
+
           <div class="order-mobile-fees">
             <span data-mobile-freight></span> Dobierka +1,20 €. Pri prevode odosielame po prijatí platby.
             <button type="button" class="order-paper" data-paper-offer hidden></button>
           </div>
+            <div class="cart-a2-secure"><strong>Bezpečná online platba GoPay</strong><small>Dobierka +1,20 € · bankový prevod · nákup bez registrácie</small></div>
+          </section>
+          <p class="order-reward-mobile cart-a2-reward">Po dokončení objednávky získate <strong>7 % na ďalší nákup kompatibilných tonerov.</strong></p>
           <section class="order-account" id="vyhody-uctu" data-guest-perks hidden>
             <div><strong>5 % na prvý nákup po registrácii</strong>
               <p>Platí 30 dní. Získate aj vernostné body, uložené tlačiarne, faktúry a možnosť zopakovať objednávku.</p>
@@ -82,32 +115,27 @@ const title = "Košík | ToneryMaxim.sk";
             <a href="/ucet/odmeny">Moje odmeny</a>
           </section>
           <CartExitOffer />
-          <div class="order-mobile-saving" data-order-saving hidden></div>
-          <details class="cart-mobile-breakdown" data-cart-mobile-breakdown hidden>
-            <summary>Rozpis ceny s DPH <strong data-cart-breakdown-total></strong></summary>
-            <dl data-cart-breakdown-discounts hidden></dl>
-            <dl><div><dt>Základ bez DPH</dt><dd data-cart-breakdown-net></dd></div>
-              <div><dt>DPH 23 %</dt><dd data-cart-breakdown-vat></dd></div></dl>
-          </details>
-
           <div class="cart-action-slot">
             <div class="cart-mobile-sticky" data-cart-mobile-sticky hidden>
-              <a class="cart-mobile-sticky-checkout" href="/pokladna" aria-label="Pokračovať do pokladne">
+              <a class="cart-mobile-sticky-checkout" href="/pokladna" aria-label="Pokračovať do pokladne – doprava a platba">
                 <div class="cart-bar-price">
-                  <div>Za tovar <span data-cart-mobile-total>0,00 €</span></div>
+                  <div class="cart-a2-sticky-estimate" data-cart-a2-estimate-row hidden><small>Odhad spolu od</small><span data-cart-a2-estimate></span></div>
+                  <div class="cart-a2-sticky-goods">Za tovar <span data-cart-mobile-total>0,00 €</span></div>
                   <small data-bar-freight></small>
                 </div>
-                <strong>Pokračovať do pokladne</strong>
+                <strong>Doprava a platba</strong>
               </a>
+              <p class="cart-a2-sticky-safe">GoPay · dobierka · nákup bez registrácie</p>
             </div>
           </div>
           <section class="order-help" id="pomoc-s-vyberom">
-            <h2>Nie ste si istí výberom náplne?</h2>
-            <p>Pri produkte si overte model tlačiarne alebo sa s nami poraďte pred nákupom.</p>
+            <h2>Nakupujete u špecialistov na tonery</h2>
+            <p>Pomôžeme overiť kompatibilitu. Na e-mail odpovieme do 24 hodín. Reklamáciu podáte online aj bez registrácie.</p>
             <div><button type="button" data-ask-tomas>Poradiť sa s AI Tomášom</button>
               <a href="mailto:info@tonerymaxim.sk">Napísať e-mail</a>
               <a href="tel:+421917859206">+421 917 859 206</a>
-              <a href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">Recenzie na Heureke ↗</a></div>
+              <a href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">Overené recenzie na Heureke ↗</a>
+              <a href="/reklamacia-online">Online reklamácia</a></div>
           </section>
         </section>
 
@@ -122,21 +150,25 @@ const title = "Košík | ToneryMaxim.sk";
           <div class="summary-note order-freight">
             <strong>Doprava</strong><span data-freight-cost></span>
           </div>
-          <p class="order-fees">Dobierka +1,20 €. Pri prevode odosielame po prijatí platby.</p>
           <button type="button" class="order-paper" data-paper-offer hidden></button>
+          <div class="summary-total">
+            <span>Za tovar s DPH</span>
+            <strong data-cart-total>0,00 €</strong>
+          </div>
+
+          <div class="cart-a2-estimate" data-cart-a2-estimate-row hidden>
+            <div><strong>Odhad spolu od</strong><small>S najlacnejšou dopravou · s DPH, bez dobierky</small></div>
+            <strong data-cart-a2-estimate></strong>
+          </div>
+          <div data-order-saving hidden></div>
+          <a href="/pokladna" class="checkout-button" aria-label="Pokračovať do pokladne – doprava a platba">Pokračovať k doprave a platbe</a>
+          <div class="cart-a2-secure"><strong>Bezpečná online platba GoPay</strong><small>Dobierka +1,20 € · bankový prevod · nákup bez registrácie</small></div>
+          <p class="order-fees">Dobierka +1,20 €. Pri prevode odosielame po prijatí platby.</p>
           <details class="order-tax">
             <summary>Rozpis DPH</summary>
             <div class="summary-line"><span>Základ bez DPH</span><strong data-cart-net></strong></div>
             <div class="summary-line"><span>DPH 23 %</span><strong data-cart-vat></strong></div>
           </details>
-          <div class="summary-total">
-            <span>Spolu s DPH</span>
-            <strong data-cart-total>0,00 €</strong>
-          </div>
-
-          <div data-order-saving hidden></div>
-          <a href="/pokladna" class="checkout-button">Pokračovať do pokladne</a>
-          <p class="order-assurance">Bezpečná platba cez GoPay · Možnosť dobierky</p>
           <button class="clear-cart" type="button" data-cart-action="clear">Vyprázdniť košík</button>
         </aside>
       </main>
