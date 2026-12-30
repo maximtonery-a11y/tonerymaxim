@@ -248,7 +248,7 @@ try {
         const metrics=await cost.evaluate(el=>{const p=el.querySelector('.tm-page-cents');return {background:getComputedStyle(el).backgroundColor,unit:parseFloat(getComputedStyle(el).fontSize),perPage:parseFloat(getComputedStyle(p).fontSize)};});
         assert.ok(metrics.perPage>metrics.unit,'cost per page primary');
         assert.notEqual(metrics.background,'rgba(0, 0, 0, 0)');
-        const b=await cost.boundingBox(),cta=await row.locator('[data-add-to-cart]').boundingBox();
+        const b=await cost.boundingBox(),cta=await row.locator('.tm-row-buy button').boundingBox();
         assert.ok(b&&cta&&!(Math.min(b.x+b.width,cta.x+cta.width)-Math.max(b.x,cta.x)>2&&Math.min(b.y+b.height,cta.y+cta.height)-Math.max(b.y,cta.y)>2),'unit cost does not overlap CTA');
       }else assert.equal(await cost.count(),0,'no invented price per page for mixed CMYK capacity');
     };
