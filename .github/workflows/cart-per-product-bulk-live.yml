@@ -1,0 +1,21 @@
+name: Cart two quantity tiers live comparison
+on:
+  push:
+    branches: [test/cart-per-product-bulk-live-20261230]
+permissions:
+  contents: read
+jobs:
+  live-readiness:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      TM_EXPECT_TWO_TIERS: '0'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/tm-browser" --no-save --no-audit --no-fund playwright@1.62.1
+      - run: HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" timeout --verbose --kill-after=15s 150s node scripts/cart-per-product-bulk-live.mjs
