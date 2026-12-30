@@ -148,7 +148,7 @@ export type CatalogTypeCounts = { all: number; compatible: number; original: num
 export function catalogTypeCounts(products: Product[]): CatalogTypeCounts {
   const counts: CatalogTypeCounts = { all: products.length, compatible:0, original:0, renovated:0 };
   for (const product of products) {
-    const type = product.product_type_key;
+    const type: unknown = product.product_type_key;
     if (type === "compatible" || type === "original" || type === "renovated") counts[type]++;
   }
   return counts;

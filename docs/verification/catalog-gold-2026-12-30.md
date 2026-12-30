@@ -7,3 +7,5 @@ Scope: shared top controls (type counts from entire eligible list, stock and sor
  
 Local isolated unit tests 7/7, Astro parser for five templates no diagnostics, JS syntax passed. Complete project/type/build and browser suites gated by Release checks. Production readiness, real mobile rendering and performance measurement remain **NEOVERENÉ** until exact-head CI and post-release smoke. Compare same W1106/CRG-067/model and filters, actual add-to-cart SKU with guest basket, no real order/payments. 
 Rollback: targeted revert of only this PR, explicit redeploy of previous verified image/commit via existing Coolify process; do not reset main and discard changes from other work.
+
+Initial Release checks 52747762831 caught implicit any index in type counts and a transient detached-node computed-style assertion after cache refresh. Corrected strict type and browser assertion waits for connected current DOM; no production change. Native VAT passed, first 320px model transitions and gold listing geometry passed before transient assertion. Re-run all gates on new head.

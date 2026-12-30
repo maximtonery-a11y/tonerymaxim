@@ -328,8 +328,7 @@ try {
     assert.match(await vname(4),/CRG-069HC/);
     assert.match(await vname(5),/CRG-069C/);
     assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
-    assert.equal(await vrows.first().locator('.tm-variant-c-badge').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 211, 78)');
-    assert.equal(await vrows.first().locator('.tm-variant-c-reason').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 246, 214)');
+    await page.waitForFunction(()=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor==='rgb(255, 211, 78)'&&getComputedStyle(reason).backgroundColor==='rgb(255, 246, 214)'});
     assert.match(await vrows.first().locator('.tm-variant-c-reason').innerText(),/0,73/);
     assert.equal(await page.locator('.tm-variant-c-subgroup').count(),3);
     assert.equal(await vrows.nth(1).locator('.tm-variant-c-badge').count(),0);
@@ -367,8 +366,7 @@ try {
     await page.locator('[data-sort]').selectOption('');
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('069H CMYK'));
     assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
-    assert.equal(await vrows.first().locator('.tm-variant-c-badge').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 211, 78)');
-    assert.equal(await vrows.first().locator('.tm-variant-c-reason').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 246, 214)');
+    await page.waitForFunction(()=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor==='rgb(255, 211, 78)'&&getComputedStyle(reason).backgroundColor==='rgb(255, 246, 214)'});
     console.log(`Variant C ${viewport.width}px: ordering, stock filter, cheapest sort, recommendation and cart identity passed`);
     await context.close();
   }

@@ -14,7 +14,7 @@ interface Props {
   modelPath?: string;
   typeHref?: (type: string) => string;
 }
-const {mode,total,counts,activeType="all",stockSelected=false,stockHref,sort="",modelPath,typeHref}=Astro.props;
+const {mode,total,counts,activeType="all",stockSelected=false,stockHref,sort="",modelPath,typeHref}=Astro.props as Props;
 const model=mode==="model";
 const tabs=[{key:"all",name:"Všetky"},{key:"compatible",name:"Kompatibilné"},{key:"original",name:"Originálne"},{key:"renovated",name:"Renovované"}] as const;
 ---
