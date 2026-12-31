@@ -802,3 +802,6 @@ body .page.cart-variant-b .cart-toolbar .pc-cart-progress {
 @media(max-width:767px) {
   .cart-page.cart-bplus .cart-bulk-tier {grid-template-areas:"heading" "price" "total" "action"}
 }
+
+.cart-page.cart-variant-b .cart-b-help-grid .cart-b-help-links { flex-direction:column; align-items:flex-start; gap:5px; }
+.cart-page.cart-variant-b .cart-b-help-grid .cart-b-help-links a { overflow-wrap:anywhere; }
