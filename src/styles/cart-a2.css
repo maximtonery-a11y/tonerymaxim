@@ -805,3 +805,5 @@ body .page.cart-variant-b .cart-toolbar .pc-cart-progress {
 
 .cart-page.cart-variant-b .cart-b-help-grid .cart-b-help-links { flex-direction:column; align-items:flex-start; gap:5px; }
 .cart-page.cart-variant-b .cart-b-help-grid .cart-b-help-links a { overflow-wrap:anywhere; }
+
+.cart-page.cart-bplus .cart-pack-contents {display:block;color:#076447;line-height:1.35;font-size:14px;margin:4px 0}

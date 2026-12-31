@@ -427,7 +427,13 @@ try {
       }
       const shortcut=row.locator('.tm-row-quantity');
       await shortcut.waitFor({state:'visible'});
-      assert.match(await shortcut.locator('summary').innerText(),/2–3 ks −10 %.*4\+ ks −25 %/);
+      const tiers = await shortcut.locator('summary > span').evaluateAll(nodes => nodes.map(n => ({
+        text:n.textContent, bg:getComputedStyle(n).backgroundColor, x:n.getBoundingClientRect().x,
+        right:n.getBoundingClientRect().right, fits:n.scrollWidth<=n.clientWidth+1
+      })));
+      assert.deepEqual(tiers.map(t=>t.text), ['2–3 ks −10 %','4+ ks −25 %']);
+      assert.ok(tiers.every(t=>t.fits) && tiers[0].right+4<=tiers[1].x);
+      assert.notEqual(tiers[0].bg, tiers[1].bg);
       assert.equal(await shortcut.evaluate(el=>el.open),false);
       const geometry=await row.evaluate(el=>{
         const buy=el.querySelector('.tm-row-buy > button'), promo=el.querySelector('.tm-row-quantity');
@@ -792,15 +798,15 @@ try {
       const control=back.locator('.tm-pc-quantity');
       assert.ok(await control.locator('[data-pc-qty="4"]').isEnabled());
       await control.locator('[data-pc-qty="4"]').click();
-      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'4 ks');
+      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'4 sady');
       assert.match(await back.locator('[data-pc-total]').innerText(),/283,59/);
       await control.locator('[data-pc-step="1"]').click();
-      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks');
+      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 sád');
       await back.locator('.tm-row-buy > button').click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1200'&&Number(p.price)===94.53&&Number(p.qty)===5));
       await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
       const close=page.locator('.add-cart-close');if(await close.isVisible())await close.click();
-      for(const width of [761,900,1024,1280,1363,1760,1920]){
+      for(const width of [761,900,961,1000,1023,1024,1280,1363,1760,1920]){
         await page.setViewportSize({width,height:1000});
         for(const row of await vrows.all()){
           if(width>=1024)await checkCompactCard(row,'desktop variant '+width);

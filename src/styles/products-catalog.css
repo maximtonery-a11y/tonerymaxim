@@ -682,6 +682,10 @@
   }
 }
 
+/* The catalogue no longer has a sidebar. Do not leave its only child in
+   the legacy 250px column between the tablet and desktop breakpoints. */
+.catalog-layout > .catalog-main:only-child {grid-column:1/-1}
+
 @media (max-width: 960px) {
   .catalog-layout {
     grid-template-columns: 1fr;
@@ -2633,16 +2637,27 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-lay
    Quantity selection expands only after an explicit request. */
 body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout > .tm-row-quantity {
   grid-column:1/-1;grid-row:15;min-width:0;margin:2px 0 0;
-  border:1px solid #e8d5a5;border-radius:8px;background:#fff8e6;color:#64470d;
+  border-top:1px solid #dfe8ef;padding-top:6px;color:#23455f;
   font-size:12px;line-height:1.3;
 }
 .tm-row-quantity > summary {
-  display:flex;justify-content:space-between;align-items:center;gap:4px 8px;flex-wrap:wrap;
-  padding:6px 9px;min-height:44px;cursor:pointer;list-style:none;font-weight:700;
+  display:flex;align-items:stretch;gap:7px;min-height:44px;
+  cursor:pointer;list-style:none;font-weight:650;
 }
 .tm-row-quantity > summary::-webkit-details-marker {display:none}
-.tm-row-quantity > summary b {color:#8a5904}
-.tm-row-quantity > summary > strong {color:#075787;white-space:nowrap}
+.tm-row-quantity > summary > span {
+  flex:1 1 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:1px 5px;padding:4px 2px;white-space:nowrap;border:1px solid;border-radius:8px;
+}
+.tm-row-quantity > summary .tm-tier-standard {background:#edf8f2;border-color:#acdcca;color:#006344}
+.tm-row-quantity > summary .tm-tier-best {background:#fff4cf;border-color:#ecc45c;color:#754800}
+.tm-row-quantity > summary b {font-weight:800;font-size:15px}
+.tm-row-quantity > summary > strong {display:flex;align-items:center;gap:4px;color:#075787;white-space:nowrap;padding:0 3px}
+.tm-row-quantity > summary i {line-height:1;font-style:normal;font-size:19px}
+.tm-row-quantity[open] > summary i {transform:rotate(90deg)}
+@media(max-width:399px) {
+  .tm-row-quantity > summary > span {flex-direction:column}
+}
 .tm-row-quantity-controls {display:flex;align-items:center;gap:6px;padding:6px 9px;flex-wrap:wrap}
 .tm-row-quantity-controls select {flex:1;min-width:0;max-width:100%;min-height:44px;border:1px solid #b8cbd8;border-radius:6px;background:white;color:#123048;font:inherit;padding:5px}
 .tm-row-quantity-controls button {min-height:44px;border:0;border-radius:7px;background:#087f4c;color:white;font:inherit;font-weight:750;padding:6px 12px;cursor:pointer}
@@ -2800,6 +2815,8 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] .tm-pc-quantity-options {display:grid;grid-template-columns:minmax(90px,1.25fr) repeat(2,minmax(0,1fr))}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] :is(.tm-pc-stepper,.tm-pc-tier) {max-width:none}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] .tm-pc-stepper {grid-template-columns:24px minmax(0,1fr) 24px}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-pack] .tm-pc-stepper output {white-space:normal;text-align:center;line-height:1.15}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-pack] .tm-pc-tier {padding-inline:1px}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier b {font:inherit;color:#79500a;font-weight:700}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier[aria-pressed="true"] {border-color:#168a54;background:#e7f7ed;color:#086648}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier[aria-pressed="true"] b {color:#086648}
@@ -2820,4 +2837,23 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
 @media(min-width:761px) and (hover:hover) and (pointer:fine) {
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-hp-warning {display:block;color:#a55217;font:inherit;font-size:13px;font-weight:600;line-height:1.35;letter-spacing:0;margin-top:3px}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-free:not([hidden]) {display:block;grid-area:2/2/3/3;text-align:center;color:#086648;font-size:13px;font-weight:650;line-height:1.35}
+}
+
+/* Keep the dispatch date intact even when the day and date need two lines. */
+body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-dispatch-copy[data-instock-dispatch] small {display:inline-block;white-space:nowrap}
+@media(min-width:761px) and (hover:hover) and (pointer:fine) {
+  .tm-variant-c-reason > .tm-variant-c-check {display:block}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs[data-long-color] > :is(span:first-child,.tm-pc-color) {
+    grid-column:1/-1;justify-content:flex-start;
+  }
+}
+@media(min-width:761px) and (max-width:1320px) and (hover:hover) and (pointer:fine) {
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs {
+    grid-template-columns:minmax(0,1fr);row-gap:4px;
+  }
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs > :is(span,b) {grid-column:1/-1}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs > b,
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs[data-pc-wide-capacity] > b:nth-child(4) {
+    justify-content:flex-start;text-align:left;margin:0 0 4px;
+  }
 }

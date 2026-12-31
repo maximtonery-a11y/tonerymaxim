@@ -969,7 +969,6 @@ body.has-gls-modal {
   body:has(.checkout-page) {
     background: #f3fbff;
     overflow-x: hidden;
-    padding-bottom: 98px;
   }
 
   .checkout-page {
@@ -1606,9 +1605,6 @@ body.has-checkout-submit-overlay {
 }
 
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-width: 980px) {
-  body:has(.checkout-page) {
-    padding-bottom: 88px;
-  }
 
   .checkout-wrap {
     padding-top: calc(8px + var(--checkout-mobile-guide-height, 64px));
@@ -2404,7 +2400,7 @@ body .page.checkout-maxim .checkout-card-brands .checkout-gopay{color:#155da6}
 @media (max-width:920px), (hover:none) and (pointer:coarse){
   /* The reserve belongs after support/footer rather than between cards. */
   .checkout-maxim .checkout-wrap{padding-bottom:12px!important}
-  .checkout-maxim .checkout-mobile-footer{padding:0 12px calc(88px + env(safe-area-inset-bottom,0px));margin:0;font-size:12px;font-weight:550;line-height:1.4}
+  .checkout-maxim .checkout-mobile-footer{padding:0 12px calc(14px + var(--checkout-bar-height, calc(76px + env(safe-area-inset-bottom,0px))));margin:0;font-size:12px;font-weight:550;line-height:1.4}
   .checkout-maxim .checkout-layout{gap:10px}
   .checkout-maxim .checkout-specialist{order:4;grid-column:auto;padding:14px;gap:12px}
   .checkout-maxim .checkout-specialist-head{align-items:flex-start}
@@ -2416,6 +2412,9 @@ body .page.checkout-maxim .checkout-card-brands .checkout-gopay{color:#155da6}
   .checkout-maxim .checkout-specialist-grid>div:last-child{padding-bottom:0}
   .checkout-maxim .checkout-specialist-grid strong{font-size:14px}
   .checkout-maxim .checkout-specialist-grid small{font-size:13px}
+  .checkout-maxim .checkout-specialist-links a[href^="tel:"] {
+    flex-direction:column;align-items:flex-start;justify-content:center;white-space:nowrap;
+  }
   .checkout-maxim .checkout-specialist-grid :is(button,a){display:inline-flex;align-items:center;min-height:32px;font-size:13px}
   .checkout-maxim .checkout-mobile-nav{gap:8px}
   .checkout-maxim .checkout-mobile-nav :is(button,a){min-height:36px}

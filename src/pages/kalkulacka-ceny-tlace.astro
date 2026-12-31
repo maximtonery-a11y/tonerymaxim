@@ -28,11 +28,31 @@ const noindex=["tonerymaxim.info","www.tonerymaxim.info"].includes(Astro.url.hos
 </InfoPageShell></main><Footer showTrust={false}/><FloatingAdvisor/></div>
 <script>
   const root=document.querySelector<HTMLElement>('[data-print-calculator]');
-  const read=(selector:string)=>Number(root?.querySelector<HTMLInputElement>(selector)?.value||0);
+  const read = (selector: string) => {
+    const value = root?.querySelector<HTMLInputElement>(selector)?.valueAsNumber;
+    return value && Number.isFinite(value) && value > 0 ? value : 0;
+  };
   const money=(value:number)=>new Intl.NumberFormat('sk-SK',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
   const page=(value:number)=>`${value.toLocaleString('sk-SK',{minimumFractionDigits:4,maximumFractionDigits:4})} € (${(value*100).toLocaleString('sk-SK',{minimumFractionDigits:value<.01?2:1,maximumFractionDigits:value<.01?2:1})} centa)`;
   const write=(selector:string,value:string)=>{const element=root?.querySelector<HTMLElement>(selector);if(element)element.textContent=value;};
-  function render(){if(!root)return;const ap=read('[data-a-price]'),ay=read('[data-a-yield]'),bp=read('[data-b-price]'),by=read('[data-b-yield]'),volume=read('[data-volume]');const a=ay>0?ap/ay:0,b=by>0?bp/by:0;write('[data-a-page]',a?page(a):'—');write('[data-b-page]',b?page(b):'—');write('[data-a-month]',a&&volume?`${money(a*volume)} mesačne`:'— mesačne');write('[data-b-month]',b&&volume?`${money(b*volume)} mesačne`:'— mesačne');const diff=Math.abs(a-b)*volume;write('[data-saving]',a&&b&&volume?money(diff):'—');write('[data-saving-year]',a&&b&&volume?`${money(diff*12)} ročne`:'— ročne');write('[data-saving-label]',a===b?'rovnaké orientačné náklady':`${a<b?'Variant A':'Variant B'} je lacnejší mesačne`);}
+  function render() {
+    const volume = read('[data-volume]');
+    function variant(id: string) {
+      const rate = read(`[data-${id}-price]`) / read(`[data-${id}-yield]`);
+      const valid = Number.isFinite(rate) && rate > 0;
+      const cost = rate * volume;
+      const monthly = valid && cost > 0 && Number.isFinite(cost) ? cost : 0;
+      write(`[data-${id}-page]`, valid ? page(rate) : '—');
+      write(`[data-${id}-month]`, monthly ? `${money(monthly)} mesačne` : '— mesačne');
+      return monthly;
+    }
+    const a = variant('a'), b = variant('b');
+    const diff = Math.abs(a - b);
+    write('[data-saving]', a && b ? money(diff) : '—');
+    write('[data-saving-year]', a && b ? `${money(diff * 12)} ročne` : '— ročne');
+    write('[data-saving-label]', !a || !b ? 'Zadajte kladné ceny, výťažnosti a počet strán.'
+      : a === b ? 'rovnaké orientačné náklady' : `${a < b ? 'Variant A' : 'Variant B'} je lacnejší mesačne`);
+  }
   root?.querySelectorAll('input').forEach(input=>input.addEventListener('input',render));render();
 </script></body></html>
 <style>

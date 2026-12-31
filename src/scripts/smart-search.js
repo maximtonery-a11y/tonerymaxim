@@ -173,6 +173,11 @@
   }
 
   function itemTemplate(item, section, query) {
+    // Put the distinguishing colour before a long parenthesized OEM code.
+    const title = String(item.title || "");
+    const displayTitle = section === "products"
+      ? title.replace(/(\([A-Z0-9./-]+\))\s+((?:purpurov|azúrov|čiern|žlt|modr|červen|ružov|siv)[ýyáéea]|cyan|magenta|yellow|black)(?=\s|$)/iu, "$2 $1")
+      : title;
     const type = item.type || "";
     const image = item.image
       ? `<span class="tm-smart-thumb"><img src="${esc(item.image)}" alt="" loading="lazy"></span>`
@@ -185,7 +190,7 @@
       <a class="tm-smart-item ${type ? `tm-smart-item--${esc(type)}` : ""}" href="${esc(item.url || "/produkty?s=" + encodeURIComponent(query))}" data-smart-result="${esc(section)}">
         ${image}
         <span class="tm-smart-copy">
-          <span>${highlight(item.title || "", query)}</span>
+          <span title="${esc(title)}">${highlight(displayTitle, query)}</span>
           ${item.subtitle ? `<small>${highlight(item.subtitle, query)}</small>` : ""}
         </span>
         <span class="tm-smart-side">
@@ -463,7 +468,7 @@
       if (!link) return;
       trackSearch("search_select",link.dataset.smartResult==="products"?"product":link.dataset.smartResult==="printers"?"printer":"other");
       if (link.dataset.smartResult === "products") {
-        const title = link.querySelector(".tm-smart-copy > span")?.textContent || "";
+        const title = link.querySelector(".tm-smart-copy > span")?.title || "";
         try {
           sessionStorage.setItem("tm_last_product_click", JSON.stringify({ title, time: Date.now() }));
         } catch {}

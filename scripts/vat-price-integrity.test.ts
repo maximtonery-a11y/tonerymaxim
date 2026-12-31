@@ -1,3 +1,4 @@
+import { isPack, unitLabel, packContents } from '../src/lib/purchase-units.ts';
 import { isPaperRewardCartItem } from '../src/scripts/paper-reward-cart.js';
 import { offerGoodsTotals } from '../src/scripts/cart-exit-totals.js';
 import test, { after } from 'node:test';
@@ -64,7 +65,7 @@ function checkoutHarness() {
   node('input[name="shipping"]:checked').value = 'dpd_courier'; node('input[name="payment"]:checked').value = 'cod';
   const scope: any = { document: { querySelector: node, querySelectorAll: () => [], createElement: () => new Element() },
     displayOrder(items: unknown[]) { node("[data-order-perks]").hidden = !items.length; },
-    offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
+    isPack, unitLabel, packContents, offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
     readCart: () => cart, URL, window: { location: { origin: 'https://shop.example.invalid' } }, cartGoodsTotals, discountedGrossLine, grossVatTotals,
     tmLoyalty: { ok: false, discountValue: 0 }, tmLoyaltyApply: false, couponDiscountForTotal: () => 0, loyaltyDiscountForTotal: () => 0,
     syncCouponBoxes() {}, orderFulfilmentText: () => 'Skladom' };

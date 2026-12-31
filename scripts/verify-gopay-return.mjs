@@ -233,6 +233,21 @@ try {
        await page.locator('[data-wallet-option="googlepay"]').waitFor({state:'attached'});
        await page.waitForFunction(()=>!document.querySelector('[data-wallet-option="googlepay"]').hidden);
        assert.equal(await page.locator('[data-wallet-option="applepay"]').evaluate(el=>!el.hidden),applePay);
+       if (mobile) {
+         // The safe area can resize the fixed bar without changing its content.
+         const checkReserve = () => page.waitForFunction(() => {
+           const bar = document.querySelector('[data-checkout-mobile-sticky]');
+           const footer = document.querySelector('.checkout-mobile-footer');
+           const gap = parseFloat(getComputedStyle(footer).paddingBottom) - bar.offsetHeight;
+           return bar.offsetHeight > 0 && gap >= 10 && gap <= 20 && parseFloat(getComputedStyle(document.body).paddingBottom) === 0;
+         }, null, { timeout: 5000 });
+         await checkReserve();
+         const dock = page.locator('[data-checkout-mobile-sticky]');
+         await dock.evaluate(el => el.style.setProperty('padding-bottom', '38px', 'important'));
+         await checkReserve();
+         await dock.evaluate(el => el.style.removeProperty('padding-bottom'));
+         await checkReserve();
+       }
        await page.locator('#email').fill('test@example.invalid');await page.locator('#phone').fill('+421900000000');
        const support=page.locator(mobile?'.checkout-mobile-nav [data-ask-tomas]':'.checkout-header-safe [data-ask-tomas]');
        await support.click();

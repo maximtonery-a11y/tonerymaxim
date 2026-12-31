@@ -1,4 +1,5 @@
 ---
+import { isPack } from "../lib/purchase-units.ts";
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { catalogThumbnail } from "../lib/catalog-thumbnail";
 import { drumNotice, storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
@@ -184,7 +185,7 @@ const specialGroups = [
         </div>
         <div class="tm-row-buy">
           <strong><span data-pc-unit>{money(product.price)}</span>{Number(product.price)>=29 && <small class="row-free">Doprava zdarma</small>}</strong>
-          <small>s DPH<span class="tm-pc-per-unit"> / ks</span>{net !== null && <span class="tm-net-price">{money(net)} bez DPH</span>}</small>
+          <small>s DPH<span class="tm-pc-per-unit"> / {isPack(product) ? "sada" : "ks"}</span>{net !== null && <span class="tm-net-price">{money(net)} bez DPH</span>}</small>
           {pagePrice && <small class="tm-cost-per-page">{pagePrice}{!variant?.unitPrice && pageFacts && <span class="tm-page-cents">{pageFacts.cents}</span>}</small>}
           {hasLowestPriceReference(product) && <small class="tm-lowest-price">Najnižšia cena za posledných 30 dní: <b>{money(product.lowest_price_30d)}</b></small>}
           <button type="button" data-add-to-cart

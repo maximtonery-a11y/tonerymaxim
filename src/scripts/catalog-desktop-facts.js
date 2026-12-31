@@ -42,6 +42,7 @@ export function desktopCatalogFactsHtml(product, swatch) {
   const fallback = !facts && product.catalog_variant?.unitPrice;
   const wideCapacity = /CMYK/i.test(color) || /[\r\n;]/.test(displayCapacity);
   return '<div class="tm-pc-specs"' + (facts ? ' data-pc-pages="' + pages + '"' : '') +
+    (String(color).length > 8 ? ' data-long-color' : '') +
     (wideCapacity ? ' data-pc-wide-capacity' : '') + '>' +
     '<span>Farba</span><b class="tm-pc-color">' + colorValue + '</b>' +
     '<span>Výťažnosť</span><b>' + value + '</b>' +

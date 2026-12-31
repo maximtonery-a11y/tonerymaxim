@@ -1,3 +1,5 @@
+import { isPack, unitLabel } from "./purchase-units.ts";
+
 export const ORDER_DELIVERY_LABEL = "Predpokladané dodanie 3–10 pracovných dní";
 
 type ProductLike = Record<string, any> | null | undefined;
@@ -43,8 +45,13 @@ export function orderFulfilmentText(product: ProductLike, requestedQuantity: unk
       ? Math.max(0, Math.floor(parsedStock))
       : 0;
 
-  if (stock <= 0) return `${requested} ks na objednávku · dodanie 3–10 pracovných dní`;
-  if (requested <= stock) return `Skladom ${stock} ks`;
+  const unit = (qty: number) => unitLabel(isPack(product), qty);
+  if (stock <= 0) return `${requested} ${unit(requested)} na objednávku · dodanie 3–10 pracovných dní`;
+  if (requested <= stock) return `Skladom ${stock} ${unit(stock)}`;
+  if (isPack(product)) {
+    const rest = requested - stock;
+    return `Skladom ${stock} ${unit(stock)} · ${rest} ${unitLabel(true, rest, true)} dodáme do 3–10 pracovných dní`;
+  }
   if (requested - stock === 1) return `${stock} ks skladom · zostávajúci 1 ks dodáme do 3–10 pracovných dní`;
   return `${stock} ks skladom · zostávajúce ${requested - stock} ks dodáme do 3–10 pracovných dní`;
 }

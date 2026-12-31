@@ -1,3 +1,4 @@
+import { isPack, unitLabel, packContents } from '../src/lib/purchase-units.ts';
 import { offerGoodsTotals } from '../src/scripts/cart-exit-totals.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ function harness() {
   const noop = () => {};
   const scope = { document: { querySelector: node, querySelectorAll: () => [], createElement: () => new Node() },
     displayOrder(items: unknown[]) { node("[data-order-perks]").hidden = !items.length; },
-    offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
+    isPack, unitLabel, packContents, offerGoodsTotals, tmCoupon: null, exitAssignment: null, tmBenefitsReady: false, setExitPreview() {},
     readCart: () => cart, window: { location: { origin: 'https://www.tonerymaxim.sk' } }, URL,
     tmLoyalty: { ok: false, discountValue: 0 }, tmLoyaltyApply: false, cartGoodsTotals, discountedGrossLine, grossVatTotals,
     couponDiscountForTotal: () => 0, loyaltyDiscountForTotal: () => 0, syncCouponBoxes: noop,
@@ -60,6 +61,7 @@ test('empty → populated → empty hides every order surface and preserves real
   assert.equal(h.node('[data-checkout-items]').children.length, 1);
   assert.equal(h.node('[data-summary-subtotal]').textContent.replace(/\s/g, ''), '225,60€');
   assert.equal(h.node('[data-summary-total]').textContent.replace(/\s/g, ''), '203,04€');
+  assert.equal(h.node('[data-checkout-item-count]').textContent, "3 sady");
   h.setCart([]);
   h.render();
   assert.equal(h.node('[data-checkout-empty]').hidden, false);
