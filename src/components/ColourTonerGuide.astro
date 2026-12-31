@@ -1,0 +1,60 @@
+---
+import type { ColourGuide } from '../lib/colour-toner-guide';
+interface Props { guide: ColourGuide }
+const { options, printer, currentId } = Astro.props.guide;
+const names = options.map(o => o.series).join(' alebo ');
+---
+<section class="colour-guide" data-colour-guide={options.length} aria-labelledby="colour-title">
+  <h2 id="colour-title">{options.length > 1 ? `${names}?` : `Sada ${names} a jednotlivé farby`}{printer && ` Tonery pre ${printer}`}</h2>
+  {options.length > 1 && <p>Pri častej tlači porovnajte cenu za 1 000 strán rovnakej farby. Ak sa vám míňa iba jedna farba, môžete ju kúpiť samostatne.</p>}
+  {options.map(o => (
+    <div class="range">
+      <div class="pack">
+        <div>
+          <a href={o.href} aria-current={currentId === o.id ? 'page' : undefined}>{o.brand} {o.series} · sada CMYK</a>
+          <small>{[o.capacity, '4 tonery', o.chip].filter(Boolean).join(' · ')}</small>
+        </div>
+        <div class="amount"><b>{o.price}</b><small>{o.stock}</small></div>
+      </div>
+      <table>
+        <caption>Samostatné kompatibilné tonery {o.series}</caption>
+        <thead><tr><th scope="col">Farba a kód</th><th scope="col">Výťažnosť</th><th scope="col">Cena za kus</th><th scope="col">Za 1 000 strán</th></tr></thead>
+        <tbody>
+          {o.rows.map(item => (
+            <tr class:list={{ active: item.id === currentId }}>
+              <th scope="row"><a href={item.href} aria-current={item.id === currentId ? 'page' : undefined}>{item.code}</a><small>{item.colour}{item.chip && ' · s čipom'}</small></th>
+              <td>{item.yield}<small>strán</small></td>
+              <td>{item.price}<small>{item.stock}</small></td>
+              <td><b>{item.perThousand}</b></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ))}
+  <p class="note">Orientačná cena za 1 000 strán vychádza z ceny samostatného tonera s DPH a jeho udávanej výťažnosti. Skutočná spotreba závisí od pokrytia stránky. Výťažnosti farieb v sade sa nesčítavajú.</p>
+</section>
+<style>
+  .colour-guide{margin:24px 0;max-width:920px;color:#18324b;line-height:1.45;text-align:left}
+  .colour-guide h2{margin:0 0 8px;font-size:clamp(18px,2vw,22px);line-height:1.3}
+  .colour-guide p{margin:8px 0;font-size:15px}
+  .range{margin:14px 0;border:1px solid #d5e1ec;border-radius:12px;overflow:hidden;background:#fff}
+  .pack{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px;background:#edf6ff;font-size:16px}
+  .amount{text-align:right}
+  .colour-guide a{font-weight:700;color:#075899;text-decoration:underline;text-underline-offset:3px}
+  .colour-guide table{width:100%;margin:0;border-collapse:collapse;font-size:14px;table-layout:fixed}
+  .colour-guide caption{font-weight:650;text-align:left;padding:10px 12px 0}
+  .colour-guide :is(th,td){text-align:right;padding:8px 12px;vertical-align:middle;border:0;border-bottom:1px solid #e6edf4}
+  .colour-guide th:first-child{text-align:left;width:32%}
+  .colour-guide thead th{color:#40556a;font-size:13px;font-weight:600}
+  .active{background:#f1faf6}
+  .colour-guide small,.colour-guide .note{display:block;color:#465c70;font-weight:400;font-size:13px}
+  @media(max-width:640px){
+    .colour-guide table,.pack{font-size:13px}
+    .colour-guide :is(th,td){padding:8px 3px;overflow-wrap:anywhere}
+    .colour-guide th:first-child{width:32%;padding-left:6px}
+    .colour-guide :is(th,td):last-child{padding-right:6px}
+    .colour-guide thead th,.colour-guide small{font-size:11px}
+    .pack,.colour-guide caption{padding:9px 6px}
+  }
+</style>

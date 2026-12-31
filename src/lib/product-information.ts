@@ -1,3 +1,4 @@
+import { verifiedSetCodes } from './colour-toner-ranges.ts';
 import { chipEvidence } from './product-chip.ts';
 import { isAlternativeCartridge, storefrontBrand } from './product-publication-policy.ts';
 import sanitizeHtml from 'sanitize-html';
@@ -88,11 +89,13 @@ export function colourYields(capacity: string, codes: string[], product?: Produc
   // A true four-colour set can use a common capacity or the compact BK/C/M/Y
   // notation. Require explicit CMYK set identity and four unambiguous colour
   // references before expanding a shared capacity.
-  const uniqueCodes = codes.filter((code, i, all) => all.findIndex(other => keyOf(other) === keyOf(code)) === i);
+  const verified = product && verifiedSetCodes(product, codes);
+  const uniqueCodes = verified ?? codes.filter((code, i, all) => all.findIndex(other => keyOf(other) === keyOf(code)) === i);
   const hp = uniqueCodes.filter(code => /^W\d{3}[0-3][AX]$/i.test(code));
   const hpGroups = new Set(hp.map(code => code.slice(0, 4).toUpperCase() + code.at(-1)?.toUpperCase()));
   const colourCode = (colour: typeof colours[number]) => {
     const suffixIndex = colours.indexOf(colour);
+    if (verified) return verified[suffixIndex];
     const matching = hp.length === 4 && hpGroups.size === 1
       ? hp.filter(code => Number(code[4]) === [0, 1, 3, 2][suffixIndex])
       : uniqueCodes.filter(code => colour.suffix.test(code));
