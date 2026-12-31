@@ -144,9 +144,23 @@ export async function verifyStoreServices(request, origin, responsive) {
       await visible('.delivery-box .delivery-estimate', 'Spolu s dopravou');
       await visible('.delivery-box small:last-of-type', 'Odhad bez osobných zliav');
       assert.equal(await page.locator('.pc-services small').count(), 0);
-      const positions = await page.locator('.purchase-status > *').evaluateAll(nodes =>
-        nodes.map(node => node.getBoundingClientRect().top));
-      assert.ok(positions[0] < positions[1] && positions[1] < positions[2]);
+      // Mobile has the same stock status beside the price, rather than a
+      // duplicate line in the dispatch panel. Check the visible ordering, not
+      // the hidden duplicate's zero-size bounding box.
+      if (mobile) {
+        const stock = page.locator('.price-row .tm-mobile-stock');
+        const duplicate = page.locator('.purchase-status > strong');
+        await visible('.price-row .tm-mobile-stock', 'Skladom');
+        assert.equal(await stock.innerText(), await duplicate.textContent());
+        assert.equal(await duplicate.isVisible(), false);
+        const positions = await page.locator('.detail-hero-card').evaluate(el =>
+          ['.price-row .tm-mobile-stock', '.purchase-status [data-tm-dispatch-message]', '.purchase-status [data-eta]', '.main-image'].map(selector=>el.querySelector(selector).getBoundingClientRect().top));
+        assert.ok(positions[0] < positions[1] && positions[1] < positions[2] && positions[2] < positions[3], 'mobile stock, dispatch, ETA, image: '+positions);
+      } else {
+        const positions = await page.locator('.purchase-status > *').evaluateAll(nodes =>
+          nodes.map(node => node.getBoundingClientRect().top));
+        assert.ok(positions[0] < positions[1] && positions[1] < positions[2]);
+      }
       await visible('.purchase-status [data-tm-dispatch-message] b', 'Odošleme');
       if (mobile) await page.locator('[data-decision] .mobile-facts').evaluate(el => { el.open = true; });
       await visible('[data-decision] dl.by-tone', 'W2193X');

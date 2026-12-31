@@ -118,8 +118,33 @@ try {
               await page.locator('.tm-detail-quantities').waitFor({state:'visible'});
               const value = page.locator('.tm-variant-wrap > :is(.jump-to-alternatives,.tm-variant-static):visible');
               await value.waitFor({state:'visible'});
-              assert.match(await value.innerText(),item.product_type_key==='original'?/Originál je originál/:item.product_type_key==='renovated'?/Druhý život kazety/:/kompatibiln|Odporúčame/i);
+              assert.match(await value.innerText(),item.product_type_key==='original'?/Originál je originál/:item.product_type_key==='renovated'?/Druhý život kazety|lacnejší oproti originálu/:/kompatibiln|Odporúčame|lacnejší oproti originálu/i);
               assert.equal(parsePrice(await price.innerText()),item.price);
+              assert.equal(await page.locator('[data-qty]').inputValue(),'1','never preselect a larger quantity');
+              const compactSaving = page.locator('.tm-compact-original-saving');
+              if (await compactSaving.count()) {
+                const expected = Math.floor((113.22 - item.price) * 100 / 113.22);
+                assert.match(await compactSaving.innerText(),new RegExp('O '+expected+' % lacnejší oproti originálu'));
+                assert.equal(await compactSaving.getAttribute('href'),'#alternativy');
+              }
+              if (mobile) {
+                const order=await page.locator('.detail-hero-card').evaluate(el=>{
+                  const box=s=>el.querySelector(s).getBoundingClientRect();
+                  return {price:box('.price-row').bottom,dispatch:box('.purchase-status').top,
+                    dispatchEnd:box('.purchase-status').bottom,image:box('.main-image').top,
+                    imageEnd:box('.main-image').bottom,quantity:box('.tm-detail-quantities').top,
+                    quantityEnd:box('.tm-detail-quantities').bottom,links:box('.tm-detail-quick-links').top};
+                });
+                assert.ok(order.price<=order.dispatch && order.dispatchEnd<=order.image && order.imageEnd<=order.quantity && order.quantityEnd<=order.links, 'mobile purchase hierarchy '+JSON.stringify(order));
+                const models=page.locator('.tm-quick-compatible');
+                if(await models.count()){
+                  await models.click();
+                  await page.locator('[data-compat-modal]').waitFor({state:'visible'});
+                  await page.locator('[data-close-compatible]').click();
+                  await page.locator('[data-compat-modal]').waitFor({state:'hidden'});
+                }
+              }
+
               assert.equal(await page.locator('.tm-product-benefits').count(),1);
               await page.evaluate(()=>window.scrollTo(0,0));
               if (mobile) {
@@ -147,13 +172,15 @@ try {
               if (item.product_type_key==='compatible') {
                 assert.equal(await presets.count(),1);
                 const tiles=presets.locator('button');
-                assert.deepEqual(await tiles.locator('.tm-tier-unit').allInnerTexts().then(xs=>xs.map(parsePrice)),[26.46,23.81,19.85]);
+                assert.deepEqual(await tiles.locator('.tm-tier-unit').allInnerTexts().then(xs=>xs.map(parsePrice)),[26.46,23.82,19.85]);
                 await presets.locator('[data-count="2"]').click();
                 assert.equal(await page.locator('[data-qty]').inputValue(),'2');
                 assert.equal(parsePrice(await page.locator('.tm-detail-quantities .pc-total strong').innerText()),47.63);
+                assert.match(await page.locator('.tm-line-savings').innerText(),/23,82.*Ušetríte 5,29/);
                 await presets.locator('[data-count="4"]').click();
                 assert.equal(await page.locator('[data-qty]').inputValue(),'4');
                 assert.equal(parsePrice(await page.locator('.tm-detail-quantities .pc-total strong').innerText()),79.38);
+                assert.match(await page.locator('.tm-line-savings').innerText(),/19,85.*Ušetríte 26,46/);
                 if (mobile) assert.equal(parsePrice(await page.locator('[data-dock-total]').innerText()),79.38);
                 await page.locator('[data-qty-plus]').click();
                 assert.equal(await presets.locator('[data-count="4"]').getAttribute('aria-pressed'),'true');

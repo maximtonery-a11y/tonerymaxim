@@ -16,6 +16,7 @@ function element(tag, className, text) {
 
 export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
   const group = element("div", "pc-quantities tm-detail-quantities");
+  group.id = "mnozstevne-zlavy";
   const pack = /\bsada\b|\bmultipack\b/i.test(product.name);
   const presets = element("div", "pc-presets");
   presets.setAttribute("role", "group");
@@ -28,19 +29,17 @@ export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
     const heading = element("div", "tm-quantity-heading");
     heading.append(
       element("strong", "", "Množstevné zľavy"),
-      element("small", "tm-quantity-motivation", "Čím viac, tým výhodnejšie"),
       element("small", "tm-unit-rounding", "Jednotkové ceny sú zaokrúhlené."),
     );
     group.append(heading, presets);
     // Display the rounded price per piece / set, not the line total.
     // The existing lineEstimate continues to determine the actual order estimate.
-    const cents = Math.round(Number(product.price) * 100);
     for (const [n, rate, count] of [[1, 0, "1"], [2, 10, "2–3"], [4, 25, "4+"]]) {
       const button = element("button", "");
       button.append(
         element("span", "tm-tier-count", count + " " + unit(n)),
         element("span", "tm-tier-discount", n === 1 ? "Bežná cena" : "−" + rate + " %"),
-        element("strong", "tm-tier-unit", euros(Math.round(cents * (100 - rate) / 100))),
+        element("strong", "tm-tier-unit", euros(Math.round(lineEstimate(product.price, n, true).total / n))),
         element("small", "tm-tier-caption", pack ? "za sadu s DPH" : "za kus s DPH"),
       );
       button.dataset.count = String(n);
@@ -54,17 +53,23 @@ export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
   group.append(total);
   function refresh() {
     const { qty, gross, discount } = lineEstimate(product.price, qtyInput.value, bulk);
-    for (const btn of presets.children)
-      btn.setAttribute(
-        "aria-pressed",
-        String(Number(btn.dataset.count) === (qty >= 4 ? 4 : qty >= 2 ? 2 : 1)),
-      );
+    for (const btn of presets.children) {
+      const target = Number(btn.dataset.count);
+      const active = target === (qty >= 4 ? 4 : qty >= 2 ? 2 : 1);
+      const pricedQty = active ? qty : target;
+      const estimate = lineEstimate(product.price, pricedQty, bulk);
+      btn.setAttribute("aria-pressed", String(active));
+      btn.querySelector(".tm-tier-unit").textContent = euros(Math.round(estimate.total / pricedQty));
+    }
     const label = pack ? (qty === 1 ? "sadu" : unit(qty)) : unit(qty);
     total.replaceChildren(
       element("span", "", "Spolu za " + qty + " " + label),
       element("strong", "", euros(gross - discount)),
     );
-    if (discount) total.append(element("small", "tm-line-savings", "Ušetríte " + euros(discount)));
+    if (discount) {
+      total.append(element("small", "tm-line-savings",
+        euros(Math.round((gross - discount) / qty)) + (pack ? " / sada" : " / ks") + " · Ušetríte " + euros(discount)));
+    }
   }
   qtyInput.addEventListener("input", refresh, { signal });
   qtyInput.addEventListener(
@@ -213,6 +218,7 @@ export function setupDesktopDetail(root, product, options) {
     const regional = q(".region-check");
     move(q(".delivery-box"), panel, q(".qty-row"));
     move(q(".no-vat"), q(".price-row"));
+    move(q(".purchase-status"), panel, q(".price-row").nextSibling);
     const services = create(element("div", "pc-services"));
     hero.after(services);
     move(q(".tm-safe-payment"), services);

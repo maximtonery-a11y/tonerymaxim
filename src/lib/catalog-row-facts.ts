@@ -7,7 +7,7 @@ const dateLabel = (iso: string) => {
   return `${d}. ${m}. ${y}`;
 };
 export function catalogDelivery(stocked: boolean, date = new Date()) {
-  if (!stocked) return { title:"Po naskladnení", detail:"", estimate:"3–10 pracovných dní" };
+  if (!stocked) return { title:"3–10 pracovných dní", detail:"", estimate:"3–10 pracovných dní" };
   const window = shippingWindow(date);
   return { title:window.title, detail:window.detail, estimate:`${dateLabel(window.arrivalFrom)} – ${dateLabel(window.arrivalTo)}` };
 }

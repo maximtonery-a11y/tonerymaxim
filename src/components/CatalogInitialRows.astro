@@ -3,6 +3,7 @@ import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { catalogThumbnail } from "../lib/catalog-thumbnail";
 import { drumNotice, storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { catalogDelivery, netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
+import { catalogQuantityHtml } from "../scripts/catalog-quantity.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability";
 
 type Product = Record<string, any>;
@@ -193,6 +194,7 @@ const specialGroups = [
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h16l-2 8H7zM5 6 4 3H2M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"></path></svg>Do košíka
           </button>
         </div>
+        <Fragment set:html={catalogQuantityHtml(product)} />
       </article>
     </>
   );

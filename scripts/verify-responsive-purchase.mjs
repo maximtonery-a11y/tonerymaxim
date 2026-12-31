@@ -449,7 +449,15 @@ async function checkLayout(page, origin, [width, height, touch]) {
     }
     await fits(page.locator('.comparison-card, .comparison-action, .comparison-facts dd, .comparison-button'));
     if (id === 31) {
-      assert.match(await page.locator('.offer-reason').innerText(), /najnižšia cena za stranu/);
+      // A matched original at 32 € and current 10 € justify a conservative
+      // 68% saving. The full alternative information stays in the comparison.
+      const compact = page.locator('.tm-compact-original-saving');
+      assert.equal(await compact.getAttribute('href'), '#alternativy');
+      assert.match(await compact.innerText(), /O 68 % lacnejší oproti originálu/);
+      assert.equal(await compact.locator('.offer-reason').count(), 0);
+      assert.ok(await page.locator('[data-alternative-id="32"]').isVisible());
+      assert.equal(await page.locator('[data-alternative-id="32"]').getAttribute('data-original-saving'), '22');
+      assert.equal(await page.locator('[data-alternative-id="32"]').getAttribute('data-pages'), await page.locator('.viewed').getAttribute('data-pages'));
       const quantity = page.locator('[data-qty]');
       if (width === 390) {
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

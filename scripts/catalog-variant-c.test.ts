@@ -104,7 +104,7 @@ test("gold price and delivery facts: gross unchanged, shared VAT rounding, no in
   assert.equal(pageCostFacts(95.26,0),null);
   const date=new Date("2026-12-30T12:30:00+01:00");
   assert.match(catalogDelivery(true,date).estimate,/5. 1. 2027.*7. 1. 2027/);
-  assert.equal(catalogDelivery(false,date).estimate,"3–10 pracovných dní");
+  assert.deepEqual(catalogDelivery(false,date),{title:"3–10 pracovných dní",detail:"",estimate:"3–10 pracovných dní"});
 });
 test("shared type counts are computed before pagination and keep other filters",()=>{
   const a=canon(1,"BK","Čierna","1350 strán",26.19), b={...a,id:2,product_type_key:"original"}, c={...a,id:3,stock_status:"outofstock"};
