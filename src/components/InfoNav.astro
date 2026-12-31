@@ -25,6 +25,7 @@ const items = [
     <span class="info-sidebar-label">Centrum pomoci</span>
     <strong>Zákaznícka podpora</strong>
     <nav>
+      <a class="tm-support-ai" href="/poradna" data-ask-tomas><i aria-hidden="true">?</i><span>AI Tomáš</span><small>Pomoc s nákupom a výberom náplne</small></a>
       {items.map((item) => (
         <a href={item.href} class={`${active === item.href ? "is-active" : ""} ${item.group === "online" ? "is-online-form" : ""}`.trim()}>
           <i aria-hidden="true">{item.icon}</i>

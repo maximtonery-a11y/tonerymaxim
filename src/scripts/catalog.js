@@ -664,9 +664,9 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
             <h2>Nenašli ste správny toner alebo náplň?</h2>
             <p>Je možné, že produkt máme pod iným označením alebo ho vieme zabezpečiť. Pošlite nám označenie náplne alebo presný model tlačiarne.</p>
             <div class="tm-no-results-contact">
-              <a href="tel:+421917859206">☎ +421 917 859 206</a>
-              <a href="mailto:info@tonerymaxim.sk">✉ info@tonerymaxim.sk</a>
-              <span>Po–Pi 9:00–15:00</span>
+              <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
+              <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>
+              <a href="tel:+421917859206">+421 917 859 206 <small class="tm-support-phone-hours">Pracovné dni 9:00–15:00</small></a>
             </div>
             <div class="tm-no-results-alternative" data-no-results-alternative hidden></div>
           </div>

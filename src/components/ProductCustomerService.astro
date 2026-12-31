@@ -121,12 +121,13 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
     </div>
     <aside aria-label="Zákaznícka podpora a hodnotenie obchodu">
       <div class="contact">
-        <div class="top"><div class="headset"><Icon name="help"/></div><div><h3>Potrebujete poradiť?</h3><span>Po – Pi &nbsp; 9.00 – 15.00</span></div></div>
+        <div class="top"><div class="headset"><Icon name="help"/></div><div><h3>Potrebujete poradiť?</h3><span>AI Tomáš a osobná pomoc</span></div></div>
         <p>{printer ? "Stačí nám model tlačiarne alebo fotka štítku. Pomôžeme vám s výberom." : "Pošlite nám označenie produktu. Radi vám poradíme s výberom."}</p>
         <p>{service.email}</p>
         <div class="calls">
-          <a href="tel:+421917859206"><Icon name="phone"/>+421 917 859 206</a>
+          <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
           <a href="mailto:info@tonerymaxim.sk"><Icon name="mail"/>info@tonerymaxim.sk</a>
+          <a href="tel:+421917859206"><Icon name="phone"/><span>+421 917 859 206<small class="tm-support-phone-hours">Pracovné dni 9:00–15:00</small></span></a>
         </div>
       </div>
       <div class="review">
@@ -201,8 +202,9 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
     .contact { padding: 16px; }
     .contact p { display: none; }
     .top { justify-content: center; }
-    .calls { margin-top: 12px; display: flex; align-items: center; gap: 12px; }
-    .calls a { flex: 1; }
+    .calls { margin-top: 12px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: 8px; }
+    .calls a:first-child { grid-column:1/-1; }
+    .calls a { min-width:0; }
     .calls a:last-child { margin: 0; }
   }
   @media (max-width: 880px), (hover: none) and (pointer: coarse) {

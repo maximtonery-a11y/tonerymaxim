@@ -148,6 +148,10 @@ try {
        for(const selector of ['[data-ask-tomas]','a[href^="mailto:"]','a[href^="tel:"]','a[href="/reklamacia-online"]','a[href*="heureka.sk"]']) {
          const control=help.locator(selector);assert.ok(await control.isVisible(),'Visible support control '+selector);
        }
+       const supportOrder=await help.evaluate(el=>Array.from(el.querySelectorAll('[data-ask-tomas],a[href^="mailto:"],a[href^="tel:"]')).map(a=>a.hasAttribute('data-ask-tomas')?'ai':a.href.startsWith('mailto:')?'email':'phone'));
+       assert.deepEqual(supportOrder,['ai','email','phone']);
+       assert.match(await help.locator('a[href^="mailto:"]').textContent(),/info@tonerymaxim\.sk/);
+       assert.match(await help.locator('a[href^="tel:"]').textContent(),/Pracovné dni 9:00–15:00/);
        // B+: test the real built styles and dynamically derived money, not a mockup.
        const style=(locator,prop)=>locator.evaluate((el,p)=>getComputedStyle(el)[p],prop);
        const offer=item.locator('.order-bulk-tiers');
@@ -230,6 +234,14 @@ try {
        await page.waitForFunction(()=>!document.querySelector('[data-wallet-option="googlepay"]').hidden);
        assert.equal(await page.locator('[data-wallet-option="applepay"]').evaluate(el=>!el.hidden),applePay);
        await page.locator('#email').fill('test@example.invalid');await page.locator('#phone').fill('+421900000000');
+       const support=page.locator(mobile?'.checkout-mobile-nav [data-ask-tomas]':'.checkout-header-safe [data-ask-tomas]');
+       await support.click();
+       await page.locator('[data-ai-panel]').waitFor({state:'visible'});
+       assert.equal(new URL(page.url()).pathname,'/pokladna');
+       await page.locator('[data-ai-close]').click();
+       await page.locator('[data-ai-panel]').waitFor({state:'hidden'});
+       assert.equal(await page.locator('#email').inputValue(),'test@example.invalid');
+       assert.equal(await page.locator('#phone').inputValue(),'+421900000000');
        await screenshot('contact');await advance('delivery');
        assert.equal(await page.locator('.checkout-shipping-options label:visible').count(),5,'All five carrier options visible');
        assert.equal(await page.locator('.checkout-final-total').isVisible(),false);
@@ -250,6 +262,10 @@ try {
          const radio=await tile.locator('input').boundingBox(),description=await tile.locator('span:not(.option-icon)').first().boundingBox(),price=await tile.locator('b').boundingBox();
          assert.ok(radio&&description&&price&&radio.x+radio.width<=description.x+1&&description.x+description.width<=price.x+1,'Radio, label and price must not overlap');
        }
+       const checkoutHelp=page.locator('.checkout-specialist-grid');
+       assert.deepEqual(await checkoutHelp.evaluate(el=>Array.from(el.querySelectorAll('[data-ask-tomas],a[href^="mailto:"],a[href^="tel:"]')).map(a=>a.hasAttribute('data-ask-tomas')?'ai':a.href.startsWith('mailto:')?'email':'phone')),['ai','email','phone']);
+       assert.match(await checkoutHelp.locator('a[href^="mailto:"]').textContent(),/info@tonerymaxim\.sk/);
+       assert.match(await checkoutHelp.locator('a[href^="tel:"]').textContent(),/Pracovné dni 9:00–15:00/);
        if(mobile){const logo=await page.locator('.site-header > .site-logo-link').boundingBox(),safe=await page.locator('.checkout-header-safe').boundingBox();assert.ok(logo&&safe&&logo.x+logo.width<=safe.x+1,'Checkout header must not overlap');assert.ok(await page.locator('.tm-ai-assistant__launcher').isHidden());}
        await screenshot('payment');await advance('billing');
        if(company){
@@ -566,7 +582,10 @@ try {
        else if(mode==='UNKNOWN'){
          await page.locator('[data-title]').getByText('Stav platby sa nepodarilo overiť.').waitFor();
          assert.equal(await page.locator('.tm26-strip:visible,.tm26-facts:visible,.tm26-total:visible').count(),0);
-         assert.ok(await page.locator('.tm26-verify-help a').isVisible());
+         const returnHelp=page.locator('.tm26-verify-help');
+         assert.ok(await returnHelp.locator('[data-ask-tomas]').isVisible(),'AI Tomáš first for help with unknown payment state');
+         assert.ok(await returnHelp.locator('a[href="/kontakt"]').isVisible(),'Direct human support remains accessible');
+         assert.equal(await returnHelp.locator('a').first().getAttribute('data-ask-tomas'),'');
        }
        else{
          await page.locator('[data-gopay-change]').click();

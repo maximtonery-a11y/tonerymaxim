@@ -492,3 +492,7 @@
   /* The common mobile footer includes both contact methods and copyright. */
   .page :is(.product-mobile-help-area,.catalog-mobile-help-area,.cart-mobile-help,.cart-mobile-footer) { display:none !important; }
 }
+
+.footer-support-actions a[href^="tel:"] { flex-direction:column; justify-content:center; padding-block:5px; }
+.footer-support-actions .tm-support-phone-hours { min-height:0; padding:0; border:0; border-radius:0; background:none; font-size:12px; font-weight:500; color:inherit; }
+.footer-support-actions .tm-support-ai { color:#006743; border-color:#cde8d9; background:#edf8f2; }
