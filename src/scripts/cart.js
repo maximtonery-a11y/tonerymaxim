@@ -1308,7 +1308,10 @@ function formatMoney(value) {
 
     if (event.target.closest("[data-ask-tomas]")) {
       const launcher = document.querySelector("[data-ai-toggle]");
-      if (launcher && launcher.getAttribute("aria-expanded") !== "true") launcher.click();
+      if (launcher) {
+        event.preventDefault();
+        if (launcher.getAttribute("aria-expanded") !== "true") launcher.click();
+      }
       return;
     }
     if (event.target.closest("[data-paper-offer]:not([hidden])") && stationery) {
