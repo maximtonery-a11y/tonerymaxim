@@ -806,7 +806,7 @@ try {
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1200'&&Number(p.price)===94.53&&Number(p.qty)===5));
       await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
       const close=page.locator('.add-cart-close');if(await close.isVisible())await close.click();
-      for(const width of [761,900,1024,1280,1363,1760,1920]){
+      for(const width of [761,900,961,1000,1023,1024,1280,1363,1760,1920]){
         await page.setViewportSize({width,height:1000});
         for(const row of await vrows.all()){
           if(width>=1024)await checkCompactCard(row,'desktop variant '+width);

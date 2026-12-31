@@ -682,6 +682,10 @@
   }
 }
 
+/* The catalogue no longer has a sidebar. Do not leave its only child in
+   the legacy 250px column between the tablet and desktop breakpoints. */
+.catalog-layout > .catalog-main:only-child {grid-column:1/-1}
+
 @media (max-width: 960px) {
   .catalog-layout {
     grid-template-columns: 1fr;
@@ -2811,6 +2815,8 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] .tm-pc-quantity-options {display:grid;grid-template-columns:minmax(90px,1.25fr) repeat(2,minmax(0,1fr))}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] :is(.tm-pc-stepper,.tm-pc-tier) {max-width:none}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] .tm-pc-stepper {grid-template-columns:24px minmax(0,1fr) 24px}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-pack] .tm-pc-stepper output {white-space:normal;text-align:center;line-height:1.15}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-pack] .tm-pc-tier {padding-inline:1px}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier b {font:inherit;color:#79500a;font-weight:700}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier[aria-pressed="true"] {border-color:#168a54;background:#e7f7ed;color:#086648}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier[aria-pressed="true"] b {color:#086648}
