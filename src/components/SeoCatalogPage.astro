@@ -360,7 +360,7 @@ const jsonLd = [
                   <a href={`/produkty?category=${filterCategory}&stock=instock&refine=1`}>Iba skladom</a>
                   <CatalogFilter />
                 </div>}
-                <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť, odoslanie a doručenie</span><span>Cena</span></div>
+                <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a doručenie</span><span>Cena a nákup</span></div>
                 <div class="catalog-list seo-catalog-list">
                   <CatalogInitialRows groupProducts={!modelSort} products={shownProducts.map(p => ({...p, catalog_variant: listing.info.get(p), purchase_hint: catalogVariantHint(p,shownProducts,listing.info.get(p))}))} />
                 </div>
