@@ -329,6 +329,32 @@ try {
       if(first)assert.ok(after.top+after.cta.bottom<=Math.min(viewport.height,700),debug+' first CTA below usable 700px phone viewport');
       console.log(`Compact card ${viewport.width}px ${label}: CTA y within card ${before.cta.bottom}→${after.cta.bottom}px; card height ${before.height}→${after.height}px; absolute CTA bottom ${after.top+after.cta.bottom}px`);
     };
+    async function checkQuantityShortcut(row, quantity) {
+      const shortcut=row.locator('.tm-row-quantity');
+      await shortcut.waitFor({state:'visible'});
+      assert.match(await shortcut.locator('summary').innerText(),/2–3 ks −10 %.*4\+ ks −25 %/);
+      assert.equal(await shortcut.evaluate(el=>el.open),false);
+      const geometry=await row.evaluate(el=>{
+        const buy=el.querySelector('.tm-row-buy > button'), promo=el.querySelector('.tm-row-quantity');
+        const origin=el.getBoundingClientRect().top;
+        const before=buy.getBoundingClientRect().bottom-origin;
+        promo.style.display='none';
+        const without=buy.getBoundingClientRect().bottom-el.getBoundingClientRect().top;
+        promo.style.removeProperty('display');
+        return {before,without,promo:promo.getBoundingClientRect().top-origin};
+      });
+      assert.ok(geometry.promo>=geometry.before-2 && geometry.before<=geometry.without+2,'quantity shortcut must not move existing CTA '+JSON.stringify(geometry));
+      await shortcut.locator('summary').click();
+      assert.equal(await shortcut.locator('select').inputValue(),'1');
+      assert.match(await shortcut.locator('option[value="2"]').textContent(),/22,30/);
+      assert.match(await shortcut.locator('option[value="4"]').textContent(),/37,17/);
+      await shortcut.locator('select').selectOption(String(quantity));
+      await shortcut.locator('[data-catalog-bulk-add]').click();
+      await page.waitForFunction(q=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-TN2421-C' && Number(p.price)===12.39 && Number(p.qty)===q),quantity);
+      const close=page.locator('.add-cart-close');
+      if(await close.isVisible())await close.click();
+      assert.equal(await shortcut.evaluate(el=>el.open),false);
+    }
     const checkGroups=async (types=expectedTypes)=>{
       await checkToolbar();
       const groups=page.locator('.catalog-list > .tm-mobile-product-group');
@@ -366,6 +392,17 @@ try {
     await page.locator('.catalog-list .tm-product-row--compatible .tm-row-buy button').click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-TN2421-C' && Number(p.price)===12.39 && Number(p.qty)===1));
     await page.evaluate(()=>{localStorage.removeItem('tm_cart_v1');});
+    const drawerClose=page.locator('.add-cart-close');
+    if(await drawerClose.isVisible())await drawerClose.click();
+    assert.equal(await page.locator('.tm-product-row--original .tm-row-quantity,.tm-product-row--renovated .tm-row-quantity').count(),0);
+    await checkQuantityShortcut(page.locator('.catalog-list .tm-product-row--compatible'),4);
+    await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
+    const cartTier=page.locator('.cart-item[data-sku="FIXTURE-TN2421-C"] [data-bulk-tier="4"]');
+    await cartTier.waitFor({state:'visible'});
+    assert.match(await cartTier.locator('.cart-bulk-tier-total').innerText(),/4 ks spolu 37,17.*Úspora 12,39/s);
+    await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
+    await page.goto(modelUrl,{waitUntil:'domcontentloaded'});
+    await checkGroups();
     // Real navigation (not just synthetic clicks) must preserve the shared
     // top geometry, complete filter labels, product count and SEO reference.
     const checkModelTransitions=async (url, {guide=false, device=false}={})=>{
@@ -564,6 +601,9 @@ try {
       await page.waitForFunction(()=>document.querySelectorAll('.catalog-list .tm-product-row').length===3);
       await checkGroups();
       assert.ok(await page.locator('[data-filter-active]').isHidden());
+      await checkQuantityShortcut(page.locator('.catalog-list .tm-product-row--compatible'),2);
+      await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
+
     }
     console.log(`Catalogue evolution ${viewport.width}px: model + search, 3 type groups, palette, filters, visible SEO copy/canonical/JSON-LD, product buttons and synthetic cart passed`);
     // Variant C: actual SSR and hydrated listing, complete groups, filter parity,

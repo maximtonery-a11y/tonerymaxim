@@ -5,6 +5,7 @@ import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { drumNotice, storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { catalogDelivery, netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
+import { catalogQuantityHtml } from "./catalog-quantity.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
 (() => {
@@ -317,10 +318,10 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     return "/produkty";
   }
 
-  function addToCart(product) {
+  function addToCart(product, quantity = 1) {
     if (window.ToneryMaximCart && typeof window.ToneryMaximCart.addToCart === "function") {
-      window.ToneryMaximCart.addToCart(product);
-      if (typeof window.ToneryMaximCart.showAddCartDrawer === "function") window.ToneryMaximCart.showAddCartDrawer(product);
+      const cartProduct = { ...product, qty: quantity };
+      if (window.ToneryMaximCart.addToCart(cartProduct)?.added && typeof window.ToneryMaximCart.showAddCartDrawer === "function") window.ToneryMaximCart.showAddCartDrawer(cartProduct);
       return;
     }
 
@@ -329,7 +330,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     const existing = cart.find((item) => String(item.id) === id);
 
     if (existing) {
-      existing.qty = Number(existing.qty || 1) + 1;
+      existing.qty = Math.min(99, Number(existing.qty || 1) + quantity);
       existing.url = existing.url && existing.url !== "#" ? existing.url : cartProductUrl(product);
       existing.slug = existing.slug || product.slug || "";
       existing.color = existing.color || product.color || "";
@@ -349,7 +350,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         image: product.image || "",
         url: cartProductUrl(product),
         slug: product.slug || "",
-        qty: 1,
+        qty: quantity,
         product_type_key: product.product_type_key || "",
         product_type_label: product.product_type_label || product.product_type_detail_label || "",
         color: product.color || "",
@@ -824,6 +825,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h16l-2 8H7zM5 6 4 3H2M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>Do košíka
           </button>
         </div>
+        ${catalogQuantityHtml(product)}
       `;
 
       row.querySelector("[data-open-printers]")?.addEventListener("click", () => openPrinterModal(product));
@@ -837,7 +839,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       row.querySelector(".tm-row-buy button").addEventListener("click", () => {
         const btn = row.querySelector(".tm-row-buy button");
 
-        addToCart(product);
+        addToCart(product, Math.max(1, Math.min(4, Number(btn.dataset.catalogQuantity) || 1)));
         btn.classList.add("added");
         btn.textContent = "Pridané ✓";
         setTimeout(() => {

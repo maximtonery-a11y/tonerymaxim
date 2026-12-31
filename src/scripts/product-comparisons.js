@@ -44,7 +44,7 @@ function renderCosts(chart, ranked, current) {
 
 function updateJump(link, eligible, count, stockPick, current, ranked) {
   link.replaceChildren();
-  link.classList.remove('has-saving');
+  link.classList.remove('has-saving', 'tm-compact-original-saving');
   link.parentElement.querySelector('.offer-detail')?.remove();
   const kind = current.dataset.kind;
   const cheaperPrint = ranked.filter(c => unit(c) < unit(current) && Number(c.dataset.saving) > 0);
@@ -54,6 +54,19 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
       || (kind === 'original' && lowerCost.find(c => c.dataset.kind === 'renovated'))
     : null;
   const original = eligible.find(c => c.dataset.originalSaving);
+  // Only an already verified like-for-like original reference may justify a
+  // percentage saving. Use the actual base prices, independent of quantity.
+  const percent = original && price(original) > price(current) && price(current) > 0
+    ? Math.floor((price(original) - price(current)) * 100 / price(original)) : 0;
+  if (percent > 0 && (kind === 'compatible' || kind === 'renovated')) {
+    link.classList.add('has-saving', 'tm-compact-original-saving');
+    const title = document.createElement('strong');
+    title.textContent = 'O ' + percent + ' % lacnejší oproti originálu';
+    const action = document.createElement('span');
+    action.textContent = 'Porovnať ›';
+    link.append(title, action);
+    return;
+  }
   const lowest = ranked.length && unit(ranked[0]) === unit(current) && unit(ranked.at(-1)) > unit(current);
   const reason = document.createElement('b');
   reason.className = 'offer-reason';

@@ -995,13 +995,16 @@ function formatMoney(value) {
         const rate = quantityDiscountRate({ ...item, qty: target });
         const active = target === 4 ? qty >= 4 : qty >= 2 && qty < 4;
         const pricedQty = active ? qty : target;
-        const unit = unitPrice(Number(item.price || 0) * pricedQty - quantityLineDiscount({ ...item, qty: pricedQty }), pricedQty);
+        const savings = quantityLineDiscount({ ...item, qty: pricedQty });
+        const lineTotal = Math.round((Number(item.price || 0) * pricedQty - savings) * 100) / 100;
+        const unit = unitPrice(lineTotal, pricedQty);
         const available = availableForTier(target);
         const reached = qty >= target;
         const status = !available ? (unavailable || !isAvailableNow(item) ? "Nedostupné ihneď" : "Nedostatok na sklade") : active ? "✓ Zľava uplatnená" : reached ? "Máte vyššiu zľavu" : "";
         return `<div class="cart-bulk-tier cart-bulk-tier-${target}${active && available ? ' is-active' : ''}${!available ? ' is-limited' : ''}" data-bulk-tier="${target}">
           <div class="cart-bulk-tier-heading"><span>${range}</span><strong>−${Math.round(rate * 100)} %</strong></div>
           <div class="cart-bulk-tier-price"><strong class="cart-bplus-unit-price">${formatMoney(unit)}</strong><span> / ks s DPH</span></div>
+          <div class="cart-bulk-tier-total"><b>${pricedQty} ks spolu ${formatMoney(lineTotal)}</b><small>Úspora ${formatMoney(savings)}</small>${available && lineTotal >= 29 ? '<small>Hranica dopravy zdarma dosiahnutá pred osobnými zľavami.</small>' : ''}</div>
           ${available && !reached ? `<button type="button" data-cart-action="${action}" data-sku="${esc(item.sku)}" aria-label="Pridať ${target - qty} ks – ${esc(item.name)}">Pridať ${target - qty} ks</button>` : `<span class="cart-bulk-tier-status">${status}</span>`}
         </div>`;
       };
@@ -1259,6 +1262,20 @@ function formatMoney(value) {
       return;
     }
 
+    const bulkAdd = event.target.closest("[data-catalog-bulk-add]");
+    if (bulkAdd) {
+      const row = bulkAdd.closest(".tm-product-row");
+      const details = bulkAdd.closest(".tm-row-quantity");
+      const primary = row?.querySelector(".tm-row-buy > button");
+      const quantity = Number(details?.querySelector("select")?.value);
+      if (primary && !primary.disabled && Number.isInteger(quantity) && quantity >= 1 && quantity <= 4) {
+        primary.dataset.catalogQuantity = String(quantity);
+        try { primary.click(); } finally { delete primary.dataset.catalogQuantity; }
+        details.open = false;
+        details.querySelector("select").selectedIndex = 0;
+      }
+      return;
+    }
     const addButton = event.target.closest("[data-add-to-cart]");
     if (addButton) {
       const product = {
@@ -1268,7 +1285,7 @@ function formatMoney(value) {
         image: addButton.dataset.image,
         url: addButton.dataset.url,
         slug: addButton.dataset.slug || "",
-        qty: 1,
+        qty: Math.max(1, Math.min(4, Number(addButton.dataset.catalogQuantity) || 1)),
         product_type_key: addButton.dataset.productTypeKey || addButton.dataset.type || "",
         product_type_label: addButton.dataset.productTypeLabel || "",
         series_pack_key: addButton.dataset.seriesPackKey,

@@ -931,7 +931,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
         <aside class="purchase-panel">
           <span class="vat-label">Cena s DPH</span>
-          <div class="price-row"><strong>${money(product.price)}</strong><span>s DPH</span>
+          <div class="price-row"><strong>${money(product.price)}</strong><span>s DPH${hasCompatibleBulkDiscount(product) ? " / ks" : ""}</span>
             <span class="tm-mobile-stock ${isProductInStock(product) ? "is-available" : "is-unavailable"}">${esc(stockText(product))}</span>
             <small class="tm-mobile-vat">bez DPH ${moneyPlain(priceWithoutVat)} €</small>
             ${shortYield && shortYield.length <= 78 ? '<span class="mobile-yield">' + esc(shortYield) + '</span>' : ""}
@@ -1235,6 +1235,21 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
     }
 
     const ratingBar = root.querySelector(".tm-rate");
+    if (ratingBar || printers.length) {
+      const links = document.createElement("div");
+      links.className = "tm-detail-quick-links";
+      if (ratingBar) ratingBar.before(links);
+      else root.querySelector(".product-info").append(links);
+      if (printers.length && root.querySelector("[data-compat-modal]")) {
+        const models = document.createElement("button");
+        models.type = "button";
+        models.className = "tm-quick-compatible";
+        models.setAttribute("data-show-compatible", "");
+        models.textContent = "Vhodné pre " + printers.length + (printers.length === 1 ? " tlačiareň" : printers.length < 5 ? " tlačiarne" : " tlačiarní") + " ›";
+        links.append(models);
+      }
+      if (ratingBar) links.append(ratingBar);
+    }
     if (ratingBar) {
       const hash = location.hash;
       let token = "";
