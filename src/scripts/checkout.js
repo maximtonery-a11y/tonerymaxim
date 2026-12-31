@@ -2317,7 +2317,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         observer.observe(header);
         if (trustBar) observer.observe(trustBar);
         observer.observe(guide);
-        if (bar) observer.observe(bar);
+        if (bar) observer.observe(bar, { box: "border-box" });
         observing = true;
       }
       schedule();
