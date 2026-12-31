@@ -2702,12 +2702,15 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-variant-c-reason > b {display:block;font-weight:650}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .item-stars {grid-area:auto;font:inherit;font-size:12px}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs {
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:start;align-content:start;column-gap:8px;row-gap:10px;
+    display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto);align-items:start;align-content:start;column-gap:8px;row-gap:10px;
     text-align:left;padding-top:5px;font-size:13px;font-weight:500;color:#53677a;
   }
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs b {
     color:#132c45;font-family:inherit;font-size:14px;font-weight:650;line-height:1.35;text-align:right;min-width:0;max-width:100%;white-space:pre-line;overflow-wrap:anywhere;
   }
+  /* Mixed-colour capacity needs the full column, not the label's space. */
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs[data-pc-wide-capacity] > :is(span:nth-child(3),b:nth-child(4)) {grid-column:1/-1}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs[data-pc-wide-capacity] > b:nth-child(4) {text-align:left;margin-top:-5px}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-color {display:flex;align-items:center;justify-content:flex-end;gap:7px}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-color i {display:block;flex:0 0 13px;width:13px;height:13px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px #0001}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-spec-divider {grid-column:1/-1;border-top:1px solid #e3eaee;margin:0}
@@ -2769,6 +2772,11 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier {
     flex:1 1 72px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;box-sizing:border-box;min-width:0;max-width:130px;width:auto;min-height:44px;height:auto;padding:4px;margin:0;border:1px solid #e4d8b7;border-radius:7px;box-shadow:none;background:#fffaf0;color:#132c45;font-family:inherit;font-size:12px;font-weight:650;line-height:1.25;white-space:nowrap;
   }
+  /* Keep the two bulk tiers together, with the quantity label above the row. */
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] {grid-template-columns:minmax(0,1fr)}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] .tm-pc-quantity-options {display:grid;grid-template-columns:minmax(90px,1.25fr) repeat(2,minmax(0,1fr))}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] :is(.tm-pc-stepper,.tm-pc-tier) {max-width:none}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-quantity[data-pc-bulk="1"] .tm-pc-stepper {grid-template-columns:24px minmax(0,1fr) 24px}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier b {font:inherit;color:#79500a;font-weight:700}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier[aria-pressed="true"] {border-color:#168a54;background:#e7f7ed;color:#086648}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-tier[aria-pressed="true"] b {color:#086648}
