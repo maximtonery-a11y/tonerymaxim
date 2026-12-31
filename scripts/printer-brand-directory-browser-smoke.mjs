@@ -341,12 +341,13 @@ try {
         });
         if(!baseline)baseline=geometry;
         for(const field of Object.keys(baseline)){
-          if(mobile && ['facts','summary'].includes(field))continue; // now intentionally below the variable-length offer list
+          if(mobile && field==='facts')continue; // now intentionally below the variable-length offer list
           assert.ok(Math.abs(geometry[field]-baseline[field])<=2,`${viewport.width}px ${type} ${field}: ${JSON.stringify({baseline,geometry})}`);
         }
         const listBottom=await page.locator('.seo-catalog-list').evaluate(el=>el.getBoundingClientRect().bottom+scrollY);
         if(mobile){
-          assert.ok(geometry.facts>=listBottom-1 && geometry.summary>=listBottom-1,'facts and service accessible below offers');
+          assert.ok(geometry.facts>=listBottom-1,'model facts accessible below offers');
+          assert.ok(geometry.summary<geometry.firstGroup,'compact support remains before offers');
           const jump=page.locator('.seo-model-compact-jump');
           assert.ok(await jump.isVisible());assert.equal(await jump.getAttribute('href'),'#tm-model-facts');
           const firstRow=await page.locator('.catalog-list .tm-product-row').first().evaluate(el=>el.getBoundingClientRect().top+scrollY);

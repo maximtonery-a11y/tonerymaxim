@@ -839,8 +839,8 @@ body .seo-model-supplement:not(:has(article, aside)) { display: none; }
   body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-more { min-height: 44px; }
 }
 
-/* Phones: show the offers immediately, retain full model and service facts
-   below the product list, and provide a direct anchor to those facts. */
+/* Phones: retain the visible service disclosure before offers and keep full
+   model facts below the offers, with a direct anchor above them. */
 .seo-model-compact-jump {display:none;}
 @media(max-width:760px) {
   body main.seo-catalog-model-evolution[data-mobile-list]:has(.seo-catalog-list .tm-product-row) .seo-model-compact-jump {
@@ -851,5 +851,4 @@ body .seo-model-supplement:not(:has(article, aside)) { display: none; }
   body main.seo-catalog-model-evolution[data-mobile-list]:has(.seo-catalog-list .tm-product-row) .seo-model-facts {
     order:-4; margin:4px 14px; scroll-margin-top:74px;
   }
-  body main.seo-catalog-model-evolution[data-mobile-list]:has(.seo-catalog-list .tm-product-row) .seo-model-service-disclosure {order:-3;}
 }
