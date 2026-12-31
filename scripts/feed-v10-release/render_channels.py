@@ -317,7 +317,8 @@ def gpt_description(r,full=False):
     return description(r,10000 if full else 5000)
 
 def row_gpt(r,full=False):
-    base={"item_id":r["id"],"title":r["title"][:150] if not full else r["title"],"description":gpt_description(r,full),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
+    title=r["title"] if full else r.get("listing_overrides",{}).get("gpt_direct",{}).get("title",r["title"][:150])
+    base={"item_id":r["id"],"title":title,"description":gpt_description(r,full),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
     if full:base.update({"sku":r["sku"],"product_type":r["type"],"printer_brand":r["printer_brand"],"search_codes":r["search_codes"],"color":r["color"],"capacity":r["capacity"],"price_eur":f"{cents(r['price']):.2f}","stock_quantity":r["stock_quantity"],"delivery_estimate":r["delivery_estimate"],"compatible_printers":" | ".join(r["models"]),"printer_count":len(r["models"]),"image_is_placeholder":str(not image_ok(r["image"]) or bool(r["source_control"].get("visual_placeholder"))).lower(),"warranty":r["warranty"],"shipping":ORIGIN+"/doprava-a-platba","claims":ORIGIN+"/reklamacia-online","as_of":r["source_generation"],"email_response_hours":24,"delivery_options":"DPD, GLS – kuriér, výdajné miesta a boxy","chip":r["chip"],"chip_limitation":r["chip_limitation"],"compatibility_restriction":r["restriction"],"pack_contents":r["pack_contents"],"estimated_dispatch_date":r["dispatch"],"estimated_delivery_from":r["delivery_from"],"estimated_delivery_to":r["delivery_to"],"support_help":ORIGIN+"/poradna/kategoria/riesenie-problemov","store_reviews":"https://obchody.heureka.sk/tonerymaxim-sk/recenze/"})
     return base
 
@@ -369,6 +370,9 @@ def initialize_new_product(r,policy_sample,identifier_absence_confirmed=False):
     if not r["google"] and category and channel_brand(r) and r["availability"]=="in_stock":
         qualifier={"compatible":"Kompatibilný","renovated":"Renovovaný","original":""}[r["type"]]
         title=(qualifier+" "+r["title"]).strip()[:150]
+        # Both listing and Google receive values from the same initializer.
+        r.setdefault("listing",{"title":listing_title(r,title),"category":category,
+                                "product_type":r["type"]+" > "+r["material"]})
         r["google"]={"id":r["id"],"title":title,"structured_title":"","approved_description":"","image_override":"","additional_images":[],"category":category,"product_type":r["type"]+" > "+r["material"],"condition":r["condition"],"brand":r["brand"],"gtin":r["gtin"],"mpn":r["mpn"],"identifier_exists":identifier_status(r),"color":r["color"],"destinations":["Shopping_ads"],"details":[],"shipping":deepcopy(policy_sample["google"]["shipping"]),"labels":[r["type"],r["material"],"organic-only","oem-other","free-shipping" if cents(r["price"])>=29 else "paid-shipping"]}
     # Heureka is INDEPENDENT of Google UPI: match by category and exact name.
     # Only map known toner/ink classes; do not guess component subcategories.
@@ -387,12 +391,31 @@ def candidate(r,channel):
     if channel=="dsa":return bool(r["dsa"] and r["availability"]=="in_stock")
     raise ValueError(channel)
 
+def listing_title(row, title):
+    """Preserve the historical qualifier and length of a mapped listing."""
+    prefix={"compatible":"Kompatibilný","renovated":"Renovovaný"}.get(row["type"])
+    if prefix and not norm(title).startswith(norm(prefix)[:-1]):
+        title=prefix+" "+title
+    return title[:150]
+
+def default_listing(row):
+    # For unmapped components use the original card title without a qualifier.
+    return {"title":row["title"][:150],
+            "category":{"toner":"356","ink":"356","drum":"5259"}.get(row["material"],""),
+            "product_type":row["material"]}
+
+def listing_for(row,channel):
+    # No mutable Google mapping or other output is an input to a CSV.
+    if channel not in ("meta","microsoft"):
+        raise ValueError("Unsupported CSV channel")
+    fields=row.get("listing") or default_listing(row)
+    patch=row.get("listing_overrides",{}).get(channel,{})
+    return {**fields,**patch}
+
 def channel_csv(r,channel):
-    # Conservative preview: only actual verified catalogue maker, no inferred
-    # OEM MPN for alternatives, no unsupported offer/country/account claims.
-    q=r["google"] or {}
-    title=q.get("structured_title") or q.get("title") or r["title"]
-    result={"id":r["id"],"title":title[:150],"description":description(r),"link":r["url"],"image_link":r["image"],"availability":"in stock","condition":r["condition"],"price":money(r["regular_price"]),"sale_price":money(r["sale_price"]) if r["sale_price"] else "","brand":channel_brand(r),"gtin":r["gtin"],"mpn":r["mpn"],"google_product_category":q.get("category") or {"toner":"356","ink":"356","drum":"5259"}.get(r["material"],""),"product_type":q.get("product_type") or r["material"]}
+    fields=listing_for(r,channel)
+    title=fields["title"]
+    result={"id":r["id"],"title":title[:150],"description":description(r),"link":r["url"],"image_link":r["image"],"availability":"in stock","condition":r["condition"],"price":money(r["regular_price"]),"sale_price":money(r["sale_price"]) if r["sale_price"] else "","brand":channel_brand(r),"gtin":r["gtin"],"mpn":r["mpn"],"google_product_category":fields["category"],"product_type":fields["product_type"]}
     if channel=="microsoft":result["identifier_exists"]={"yes":"TRUE","no":"FALSE","":""}[identifier_status(r)]
     return result
 

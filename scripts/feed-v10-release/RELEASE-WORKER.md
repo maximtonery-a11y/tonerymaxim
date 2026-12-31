@@ -16,3 +16,27 @@ One Woo snapshot and one renderer produce all eight channel-specific files. The 
 - The worker writes latest-extra-review.json privately after each successful core cycle. Before first activation, capture the **existing** full CSV and DSA feed with current Woo generation to private /state/extra-baseline/chatgpt-product-feed-full.csv and /state/extra-baseline/dsa-page-feed.csv; review counts, actual IDs, URLs, effective price, availability and DSA labels. Meta and Microsoft require a verified account baseline if there is an existing import, otherwise the review explicitly indicates a new channel with no prior baseline. Do not copy data into Git.
 - After exact reviewed digest and native-platform verification, set TM_FEED_V10_EXTRA_INITIAL_APPROVAL to the current extra review digest, TM_FEED_V10_EXTRA_AUTO_PUBLISH=1 on the worker. Then independently opt in to file names in TM_FEED_V10_PUBLIC_CHANNELS on web: chatgpt-product-feed-full.csv, dsa-page-feed.csv, meta-feed.csv, microsoft-feed.txt. Existing public URLs remain in use. Verify actual import after enabling; external acceptance is not implied by local checks.
 - No separate supplier connection. Both release groups require the current Woo cache/source timestamp, source digest, exact certified file hash and freshness. Clearing each opt-in reverts just that channel (or disables new URLs). Never schedule campaigns or modify pricing through this rollout.
+
+## SK listing isolation
+The immutable historical policy doubles as an upgrade input. To physically split it,
+use a separate networkless validation container with the current source, inputs and
+release state mounted read-only and a private empty 0700 scratch folder. Run
+`python -m v10_release.listings --woo /woo --inputs /inputs --state /state --target /scratch/channel-policy.json`.
+This writes a new policy only after the current source and all eight candidate file
+hashes match the certified releases. It never publishes or requests a sync.
+Use the checked copy with unchanged evidence files and the new worker only.
+Retain the original inputs and worker together for rollback. Never give the split
+policy to the legacy worker. No customer data or policy files belong in Git.
+
+The registry entry selected by Woo ID and SKU holds one shared listing
+(title with original provenance, category, product_type). Historical Google
+settings retain the approved ID, exclusions, labels, shipping and images.
+Use listing_overrides keyed by google, meta, microsoft or gpt_direct for reviewed
+differences only. Each entry requires a reason, the exact woo_identity_sha256
+from woo_identity_digest and sparse fields (title, numeric category code,
+product_type, title only for gpt_direct). The Google title inherits the original
+source type. Never change its provenance via an override. Recheck the entry
+if identity or supplier changes. Prices, stock and technical facts always come
+from the shared record. Empty overrides retain all existing values. Check the
+private review queue and final serialized files before switching any policy.
+The first comparison after upgrading resets internal product fingerprints once.
