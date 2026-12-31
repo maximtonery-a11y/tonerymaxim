@@ -8,10 +8,10 @@ const groups = [
 ---
 <footer class="shop-foot">
   <h2>Potrebujete poradiť?</h2>
-  <p>Volajte v pracovné dni od 9.00 do 15.00.</p>
   <div class="reach">
-    <a href="tel:+421917859206" aria-label="Zavolať +421 917 859 206"><Icon name="phone" /> Zavolať</a>
-    <a href="mailto:info@tonerymaxim.sk"><Icon name="mail" /> Napísať e-mail</a>
+    <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
+    <a href="mailto:info@tonerymaxim.sk"><Icon name="mail" /> info@tonerymaxim.sk</a>
+    <a href="tel:+421917859206"><Icon name="phone" /><span>+421 917 859 206<small class="tm-support-phone-hours">Pracovné dni 9:00–15:00</small></span></a>
   </div>
   {groups.map(group => (
     <details>
@@ -47,7 +47,7 @@ const groups = [
   h2 { color:white; font-size:21px; margin:0; letter-spacing:-.5px; }
   p,small { color:#d5e8f7; margin:4px 0 0; font-size:13px; }
   a,summary,button { display:flex; align-items:center; gap:9px; color:white; text-decoration:none; min-height:44px; font-weight:700; cursor:pointer; }
-  .reach { display:grid; grid-template-columns:1fr 1.15fr; gap:10px; margin:16px 0; }
+  .reach { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin:16px 0; }
   .reach a,button { justify-content:center; border-radius:11px; border:1px solid #8eabbf; font-size:clamp(12px,3.55vw,15px); gap:6px; }
   .reach a:first-child,button { background:white; color:#073454; }
   details,nav { border-top:1px solid #ffffff40; }
