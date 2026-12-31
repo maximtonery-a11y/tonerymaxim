@@ -202,8 +202,9 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
     .contact { padding: 16px; }
     .contact p { display: none; }
     .top { justify-content: center; }
-    .calls { margin-top: 12px; display: flex; align-items: center; gap: 12px; }
-    .calls a { flex: 1; }
+    .calls { margin-top: 12px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: 8px; }
+    .calls a:first-child { grid-column:1/-1; }
+    .calls a { min-width:0; }
     .calls a:last-child { margin: 0; }
   }
   @media (max-width: 880px), (hover: none) and (pointer: coarse) {
