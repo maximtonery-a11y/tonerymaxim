@@ -257,7 +257,7 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
                 </div>
               </div>
 
-              <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť, odoslanie a doručenie</span><span>Cena</span></div>
+              <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a doručenie</span><span>Cena a nákup</span></div>
               <div data-catalog-grid class="catalog-list">
                 {(query || printerSelection) && initialCatalog?.count === 0 && !initialCatalog.special_variants?.length && showPhotoSearch(Astro.url) && <p><PhotoSearchFallback /></p>}
                 {initialCatalog && <CatalogInitialRows products={initialCatalog.products} groupProducts={!clean("sort")} specialProducts={initialCatalog.special_variants || []} showSpecialAsProducts={Boolean(initialFilters.search && /bez[ -]?(?:č|c)ipu|no[ -]?chip|oem[ -]?(?:č|c)ip|hatona/i.test(initialFilters.search))} />}

@@ -3,7 +3,8 @@ import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { catalogThumbnail } from "../lib/catalog-thumbnail";
 import { drumNotice, storefrontImage, illustration, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { catalogDelivery, netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
-import { catalogQuantityHtml } from "../scripts/catalog-quantity.js";
+import { catalogQuantityHtml, desktopCatalogQuantityHtml } from "../scripts/catalog-quantity.js";
+import { desktopCatalogFactsHtml, desktopCatalogueNameHtml } from "../scripts/catalog-desktop-facts.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability";
 
 type Product = Record<string, any>;
@@ -130,6 +131,7 @@ const specialGroups = [
       {showSubgroup && <h3 class={`tm-variant-c-subgroup tm-mobile-product-group--${type.key}`}><span>{variant.groupTitle}</span><small>{variant.count} {variant.count === 1 ? "variant" : variant.count < 5 ? "varianty" : "variantov"}</small></h3>}
       <article class:list={[`tm-product-row tm-product-row--${type.key} tm-variant-c-layout tm-compact-mobile-card`, {"tm-variant-c-recommended": Boolean(variant?.badge), "tm-grouped-type": groupProducts && ["compatible","original","renovated"].includes(type.key)}]}>
         <div class="tm-row-accent" aria-hidden="true"></div>
+        <div class="tm-row-identity">
         <div class="tm-row-type">
           <div class="tm-row-symbol" aria-hidden="true">
             {type.iconImage ? <img src={type.iconImage} alt="" loading="lazy" decoding="async" fetchpriority="low" /> : <span>•</span>}
@@ -149,11 +151,11 @@ const specialGroups = [
           {illustration(photo) && <small class="tm-illustration">Ilustračné</small>}
         </a>
         <div class="tm-row-main">
-          <h2 aria-label={tip || notice ? product.name : undefined}><a href={productDetailUrl(product)}>{product.name}</a>
+          <h2 aria-label={tip || notice ? product.name : undefined}><a href={productDetailUrl(product)}><Fragment set:html={desktopCatalogueNameHtml(product.name)} /></a>
             {notice && <small class="part-note">{notice}</small>}
             {tip && <a class="offer-link" data-alternative={tip.stockAlternative || undefined} href={'/produkt/'+encodeURIComponent(tip.slug)}><b>{tip.title} →</b> {tip.text}</a>}
           </h2>
-          {variant?.badge && <div class="tm-variant-c-reason"><b>{variant.title}</b><span>{variant.text}</span>{variant.verifyModel && <span class="tm-variant-c-check">Overte svoj model a údaj o čipe.</span>}</div>}
+          {variant?.badge && <div class="tm-variant-c-reason" data-pc-stock-reason={variant.title === "Dostupná skladová varianta" && !variant.verifyModel || undefined}><b>{variant.title}</b><span>{variant.text}</span>{variant.verifyModel && <span class="tm-variant-c-check">Overte svoj model a údaj o čipe.</span>}</div>}
           {rating && <a class="item-stars" href={productDetailUrl(product)+"#recenzie"}>★ {rating.label}</a>}
           <p class="tm-row-printers">{productPrinters.length ? productPrinters.slice(0, 4).join(", ") : "Overíme vhodnosť podľa modelu."}</p>
           <div class="tm-row-info-line">
@@ -164,6 +166,13 @@ const specialGroups = [
             </div>
             <div class="tm-row-compat">
               {productPrinters.length ? <button type="button" data-open-printers>{printerCountLabel(productPrinters.length)}</button> : <a class="tm-fit-help" href="/kontakt">Pomoc s výberom</a>}
+            </div>
+          </div>
+        </div>
+        </div>
+        <Fragment set:html={desktopCatalogFactsHtml(product, colorHex(color))} />
+        <div class="tm-row-delivery">
+          <span class={`tm-stock-dot ${stockClass(product)}`}>{stockText(product)}</span>
               <span class="tm-dispatch">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"></path><path d="M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path></svg>
                 <span class="tm-dispatch-copy" data-instock-dispatch={isAvailableNow(product) || undefined}>
@@ -172,13 +181,10 @@ const specialGroups = [
                 </span>
               </span>
               <span class="tm-catalog-eta"><small>Predpoklad doručenia</small><b>{dispatch.estimate}</b></span>
-            </div>
-          </div>
         </div>
         <div class="tm-row-buy">
-          <span class={`tm-stock-dot ${stockClass(product)}`}>{stockText(product)}</span>
-          <strong>{money(product.price)}{Number(product.price)>=29 && <small class="row-free">Doprava zdarma</small>}</strong>
-          <small>s DPH{net !== null && <span class="tm-net-price">{money(net)} bez DPH</span>}</small>
+          <strong><span data-pc-unit>{money(product.price)}</span>{Number(product.price)>=29 && <small class="row-free">Doprava zdarma</small>}</strong>
+          <small>s DPH<span class="tm-pc-per-unit"> / ks</span>{net !== null && <span class="tm-net-price">{money(net)} bez DPH</span>}</small>
           {pagePrice && <small class="tm-cost-per-page">{pagePrice}{!variant?.unitPrice && pageFacts && <span class="tm-page-cents">{pageFacts.cents}</span>}</small>}
           {hasLowestPriceReference(product) && <small class="tm-lowest-price">Najnižšia cena za posledných 30 dní: <b>{money(product.lowest_price_30d)}</b></small>}
           <button type="button" data-add-to-cart
@@ -193,6 +199,9 @@ const specialGroups = [
             aria-label={`Pridať do košíka ${product.name}`}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h16l-2 8H7zM5 6 4 3H2M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"></path></svg>Do košíka
           </button>
+          <span class="tm-pc-total" data-pc-total hidden></span>
+          {Number(product.price)>=29 && <span class="tm-pc-free">Doprava zdarma</span>}
+          <Fragment set:html={desktopCatalogQuantityHtml(product)} />
         </div>
         <Fragment set:html={catalogQuantityHtml(product)} />
       </article>

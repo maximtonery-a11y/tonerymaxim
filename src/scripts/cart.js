@@ -1,3 +1,4 @@
+import { catalogSelectedQuantity, installDesktopCatalogQuantity } from "./catalog-quantity.js";
 import { previewAttributes } from "./product-previews.js";
 import { orderBenefits } from "./order-benefits.js";
 import { purchaseBar } from "./mobile-purchase-bar.js";
@@ -13,6 +14,7 @@ import { offerGoodsTotals } from './cart-exit-totals.js';
 import { setExitPreview, exitStateKey } from './cart-exit-state.js';
 
 (() => {
+  installDesktopCatalogQuantity();
   purchaseBar(document.querySelector("[data-cart-mobile-sticky]"), document.querySelector(".cart-action-slot"));
   const TM_PRODUCT_PLACEHOLDER_IMAGE = "/images/tm-product-placeholder-box.jpg";
 
@@ -1285,7 +1287,7 @@ function formatMoney(value) {
         image: addButton.dataset.image,
         url: addButton.dataset.url,
         slug: addButton.dataset.slug || "",
-        qty: Math.max(1, Math.min(4, Number(addButton.dataset.catalogQuantity) || 1)),
+        qty: catalogSelectedQuantity(addButton),
         product_type_key: addButton.dataset.productTypeKey || addButton.dataset.type || "",
         product_type_label: addButton.dataset.productTypeLabel || "",
         series_pack_key: addButton.dataset.seriesPackKey,

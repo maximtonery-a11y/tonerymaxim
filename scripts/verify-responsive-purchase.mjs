@@ -829,6 +829,43 @@ async function checkDiscountJourney(page, origin, guest) {
   }
 }
 
+// The desktop checkout must not observe or update the hidden mobile guide.
+// Exercise the real CSS breakpoint and verify that the guide resumes correct
+// placement on mobile and stops updating when returning to desktop.
+async function checkCheckoutGuideResize(page, width, height) {
+  const guide = page.locator("[data-checkout-mobile-guide]");
+  await guide.waitFor({ state: "attached" });
+  assert.equal(await guide.isVisible(), false);
+  assert.deepEqual(await guide.evaluate(el => [
+    el.style.getPropertyValue("--checkout-mobile-guide-top"),
+    document.documentElement.style.getPropertyValue("--checkout-mobile-guide-height"),
+  ]), ["", ""], "hidden desktop guide must not measure or write mobile offsets");
+
+  try {
+    for (const mobileWidth of [390, 430]) {
+      await page.setViewportSize({ width: mobileWidth, height: 844 });
+      await guide.waitFor({ state: "visible" });
+      await page.waitForFunction(() => {
+        const guide = document.querySelector("[data-checkout-mobile-guide]");
+        const header = document.querySelector(".checkout-page .site-header");
+        if (!guide || !header) return false;
+        const bounds = guide.getBoundingClientRect();
+        const headerEnd = Math.max(header.getBoundingClientRect().bottom,
+          header.querySelector(".tm-trust-bar")?.getBoundingClientRect().bottom || 0);
+        return bounds.height > 0 && bounds.top >= headerEnd - 1
+          && guide.style.getPropertyValue("--checkout-mobile-guide-top") === Math.ceil(headerEnd) + "px"
+          && document.documentElement.style.getPropertyValue("--checkout-mobile-guide-height") === Math.ceil(bounds.height) + "px";
+      });
+    }
+  } finally {
+    await page.setViewportSize({ width, height });
+  }
+  await guide.waitFor({ state: "hidden" });
+  // Leave the desktop layout and checkout totals intact; no 0px height rewrite.
+  assert.ok(parseInt(await page.evaluate(() => document.documentElement.style.getPropertyValue("--checkout-mobile-guide-height")), 10) > 0);
+  await amount(page, "[data-summary-total]", 3127);
+}
+
 async function checkSearchWarmup(page, origin, interruptFirst) {
   const warmUrl = origin + '/api/smart-search?q=__tm_warm__';
   if (interruptFirst) {
@@ -966,6 +1003,7 @@ async function verifyEngine(origin, engine, configurations, options) {
         }
         await checkLayout(page, origin, layout);
         if (width === 390 || width === 1280) await checkDiscountJourney(page, origin, width === 390);
+        if (width === 1280) await checkCheckoutGuideResize(page, width, height);
         assert.deepEqual(unexpected, []);
         console.log(`${engine.name()} ${width}×${height} OK: alternatives, cart, reorder, VAT and checkout`);
       } catch (error) {
