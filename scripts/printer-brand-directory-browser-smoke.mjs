@@ -302,6 +302,35 @@ try {
         assert.ok(b&&cta&&!(Math.min(b.x+b.width,cta.x+cta.width)-Math.max(b.x,cta.x)>2&&Math.min(b.y+b.height,cta.y+cta.height)-Math.max(b.y,cta.y)>2),'unit cost does not overlap CTA');
       }else assert.equal(await cost.count(),0,'no invented price per page for mixed CMYK capacity');
     };
+    // Measure rendered text (not just grid item boxes, which can hide label overflow).
+    const checkDesktopPolish=async (row,label)=>{
+      const layout=await row.evaluate(el=>{
+        const box=n=>{const b=n.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height};};
+        const textBox=n=>{const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom};};
+        const specs=el.querySelector('.tm-pc-specs');
+        const pairs=[...specs.children].filter(n=>n.tagName==='SPAN').map(n=>({label:n.textContent,caption:textBox(n),value:textBox(n.nextElementSibling)}));
+        const qty=el.querySelector('.tm-pc-quantity[data-pc-bulk="1"]');
+        const options=qty?.querySelector('.tm-pc-quantity-options');
+        return {pairs,specs:box(specs),wide:specs.hasAttribute('data-pc-wide-capacity'),bulk:options?{label:box(qty.querySelector('.tm-pc-quantity-label')),options:box(options),buttons:[...options.children].map(box),overflow:[options,...options.querySelectorAll('.tm-pc-stepper,output,.tm-pc-tier')].some(n=>n.scrollWidth>n.clientWidth+1)}:null};
+      });
+      for(const {label:caption,caption:a,value:b} of layout.pairs){
+        assert.ok(a.right+6<=b.left || a.bottom+3<=b.top,label+' overlapping specification '+caption+' '+JSON.stringify(layout));
+        for(const r of [a,b])assert.ok(r.left>=layout.specs.left-1&&r.right<=layout.specs.right+1,label+' specification text outside column '+caption);
+      }
+      if(layout.wide){const {caption,value}=layout.pairs.find(p=>p.label==='Výťažnosť');assert.ok(value.top>=caption.bottom+3,label+' mixed capacity must use its own line');}
+      if(layout.bulk){
+        const {label:caption,options,buttons,overflow}=layout.bulk;
+        assert.equal(buttons.length,3,label+' stepper and both tiers');
+        assert.ok(caption.bottom<=options.top+1,label+' quantity label above controls');
+        assert.ok(!overflow,label+' quantity control text overflow '+JSON.stringify(layout.bulk));
+        for(const [i,b] of buttons.entries()){
+          assert.ok(Math.abs(b.top-buttons[0].top)<=1&&Math.abs(b.bottom-buttons[0].bottom)<=1,label+' quantity tiers must stay aligned');
+          assert.ok(b.height>=44&&b.width>=44,label+' usable quantity targets');
+          if(i)assert.ok(b.left>=buttons[i-1].right+4,label+' quantity controls overlap');
+        }
+        assert.ok(buttons.at(-1).right<=options.right+1,label+' all controls within purchase column');
+      }
+    };
     // Toggle only the new CSS class in the same built app, same data, browser,
     // viewport and fonts. This reproduces the previous class-independent layout;
     // no mutation of live pages, product data, or cart logic.
@@ -353,6 +382,7 @@ try {
         assert.ok(desktop.price.right<=desktop.cta.left+2,label+' price CTA overlap');
         assert.ok(desktop.qty&&desktop.qty.top>=desktop.cta.bottom-2,label+' quantity beneath purchase');
         assert.ok(!desktop.old,label+' mobile full-width promo hidden');
+        await checkDesktopPolish(row,label);
         return;
       }
       const debug=JSON.stringify({label,before,after});
@@ -753,9 +783,12 @@ try {
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1200'&&Number(p.price)===94.53&&Number(p.qty)===5));
       await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
       const close=page.locator('.add-cart-close');if(await close.isVisible())await close.click();
-      for(const width of [1024,1280,1760,1920]){
+      for(const width of [761,900,1024,1280,1363,1760,1920]){
         await page.setViewportSize({width,height:1000});
-        for(const row of await vrows.all())await checkCompactCard(row,'desktop variant '+width);
+        for(const row of await vrows.all()){
+          if(width>=1024)await checkCompactCard(row,'desktop variant '+width);
+          else await checkDesktopPolish(row,'desktop variant '+width);
+        }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'desktop page overflow '+width);
       }
       await page.setViewportSize(viewport);
