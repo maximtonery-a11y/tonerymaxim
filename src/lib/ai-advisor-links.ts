@@ -1,3 +1,4 @@
+import { XEROX_REGION_SLUG, XEROX_IDENTIFY_SLUG, XEROX_CODES_SLUG, XEROX_ERROR_SLUG } from '../data/xerox-region-advice.ts';
 import { HP_TONER_HELP_LABEL, HP_TONER_HELP_PATH } from './hp-toner-help.ts';
 
 export type AiAdvisorLink = { label: string; url: string };
@@ -7,6 +8,11 @@ export type AiAdvisorLink = { label: string; url: string };
 export function advisorLinks(advisor: { intent?: unknown; faq?: unknown; sources?: unknown } | null | undefined): AiAdvisorLink[] {
   const intent = String(advisor?.intent || '');
   const faq = String(advisor?.faq || '');
+  if (faq === 'xerox-region' || faq === 'xerox-region-error') return [
+    ...(faq === 'xerox-region-error' ? [{label:'Xerox nerozpoznáva toner',url:'/poradna/'+XEROX_ERROR_SLUG}] : [{label:'Východná a západná norma Xerox',url:'/poradna/'+XEROX_REGION_SLUG}]),
+    {label:'Ako zistiť región tlačiarne',url:'/poradna/'+XEROX_IDENTIFY_SLUG},
+    {label:'Prehľad kódov Xerox EEU / WEU',url:'/poradna/'+XEROX_CODES_SLUG},
+  ];
   const guideLinks = new Map<string, [string,string]>([
     ['strazca-vymeny',['Strážca výmeny tonera','/toner-bez-starosti']],
     ['opakovat-objednavku',['Moje objednávky','/ucet/objednavky']],

@@ -1,3 +1,4 @@
+import { xeroxRegionAnswer } from './xerox-region-advisor.ts';
 import { directGuide, guideIds, findGuide } from './ai-grounding/service-guides.ts';
 import { productPageYield } from './ai-page-yield.ts';
 import { isGeneralProductTypeComparison } from './ai-product-type-question.ts';
@@ -529,6 +530,8 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
   const isContextualProductFollowUp = originalMessage !== rawMessage && hasProductCodeOrModel(originalMessage);
   if (!rawMessage) return { answer: ['Napíšte model tlačiarne, označenie toneru alebo otázku.'], products: [], groups: [], intent: 'empty' };
 
+  const xeroxAdvice=await xeroxRegionAnswer(rawMessage,page);
+  if(xeroxAdvice)return xeroxAdvice;
   const classified = classifyIntent(originalMessage);
 
   // Check every percentage and every inflection, including „zľavový kód“.

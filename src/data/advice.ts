@@ -1,3 +1,4 @@
+import { xeroxRegionAdvice } from "./xerox-region-advice.ts";
 import { additionalAdviceArticles } from "./advice-extra.ts";
 import type { AdviceCategorySlug } from "./advice-categories";
 
@@ -388,6 +389,7 @@ export const adviceArticles: AdviceArticle[] = [
     category: categoryBySlug[article.slug] || "vyber-naplne",
   })),
   ...additionalAdviceArticles,
+  ...xeroxRegionAdvice,
 ];
 
 export function findAdviceArticle(slug: unknown): AdviceArticle | undefined {

@@ -62,6 +62,8 @@ export function directGuide(question:string) {
   return guide && guide.answer.length && guide.answer.every(Boolean) ? guide : undefined;
 }
 const topics: [string,RegExp][] = [
+  ['xerox-region',/\b(?:eeu|weu)\b|\b(?:vychodn|zapadn)\w* norm\w*|(?:xerox.*region|region.*xerox)/],
+  ['xerox-region-error',/(?:xerox.*(?:chyb\w* 42|region mismatch|nespravny region|nerozpozn|nepozna)|(?:chyb\w* 42|region mismatch|nespravny region|nerozpozn|nepozna).*xerox)/],
   ['ceska-republika',/\b(?:cesk|praha|brno|cr\b|cz\b)/],
   ['doprava-osobny-odber',/osobn\w* (?:odber|vyzdvih)/],
   ['expedicia-kedy-posleme',/odosl|exped|poslete|odosiel/],

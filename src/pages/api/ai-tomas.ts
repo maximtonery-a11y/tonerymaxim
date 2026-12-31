@@ -263,6 +263,19 @@ export const POST: APIRoute = async ({ request }) => {
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:chat.answer.join(' ')}].slice(-20);
       return respond({ok:true,route:chatRoute,advisor:chat,commerce,state,action:null},{headers:{'Cache-Control':'no-store'}});
     }
+    if(!read&&!protectedAction&&!guidedQuantity&&!guidedType){
+      const {isXeroxRegionQuestion,xeroxRegionAnswer}=await import('../../lib/xerox-region-advisor.ts');
+      if(isXeroxRegionQuestion(rawMessage,page)){
+        const advisor=await xeroxRegionAnswer(rawMessage,page);
+        if(advisor){
+          state.pendingQuestion=null;state.pendingProductQuestion=null;state.selectedProductId=null;
+          state.checkoutDraft={...state.checkoutDraft,guidedQuantity:null,guidedSet:null,printerConflict:null};
+          state.lastIntent='ADVICE';
+          state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:advisor.answer.join(' ')}].slice(-20);
+          return respond({ok:true,route:{intents:['ADVICE'],productQuery:null,needsProducts:false},advisor,commerce:null,state,action:null},{headers:{'Cache-Control':'no-store'}});
+        }
+      }
+    }
     if(!read&&reminderFollowup){
       const answer=['Áno. V účte otvorte Moje tlačiarne a pri danej tlačiarni kliknite na „Vypnúť strážcu“. Ďalšie upozornenia prestanú chodiť. Uložená tlačiareň aj história zostanú zachované.'];
       state.history=[...state.history,{role:'user' as const,content:rawMessage},{role:'assistant' as const,content:answer[0]}].slice(-20);

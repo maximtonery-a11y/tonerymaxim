@@ -1,51 +1,48 @@
 ---
-import { regionalOptions, printerGuides } from "../lib/xerox-region";
-import { showPhotoSearch, PHOTO_SEARCH_PATH } from "../lib/photo-search-promo";
+import { regionalOptions } from "../lib/xerox-region";
+import { XEROX_REGION_SLUG, XEROX_IDENTIFY_SLUG } from "../data/xerox-region-advice";
 const { product, catalog } = Astro.props;
 const match = regionalOptions(product, catalog);
-const guides = printerGuides(product);
 const east = match?.region === "EEU";
 ---
 {match && <><template id="tm-region"><section class="region-check" data-region={match.region} data-code={match.own} data-options={JSON.stringify(match.options)} aria-label="Región kazety">
-  <strong>Overte verziu tonera</strong> · {east ? 'Východná' : 'Západná'} norma ({match.region})
-  <p>{match.own ? <>Používali ste v tejto tlačiarni toner s kódom <b>{match.own}</b>?</> : <>Overte pri každej farbe, či posledná funkčná kazeta patrí do regiónu <b>{match.region}</b>.</>}</p>
-  {match.own && <div class="region-actions">
-    <button type="button" data-code-yes>Áno, kód sedí</button>
-    <button type="button" data-code-other>Mám iný kód</button>
-  </div>}
-  <form hidden data-region-form>
-    <label>Kód z funkčnej kazety<input maxlength="24" autocomplete="off" required placeholder={match.own}/></label>
-    <button type="submit">Overiť</button>
-  </form>
+  <strong>{east ? 'Východná' : 'Západná'} norma ({match.region})</strong>
+  <p>{match.own ? <>Ak vám v tlačiarni fungoval toner <b>{match.own}</b>, región sedí.</> : <>Pre túto sadu zvoľte rovnaký región ako pri posledných funkčných kazetách.</>}</p>
+  <nav class="region-help-links" aria-label="Pomoc s výberom regiónu">
+    <a href={'/poradna/' + XEROX_REGION_SLUG}>Čo znamená EEU / WEU?</a>
+    <a href={'/poradna/' + XEROX_IDENTIFY_SLUG}>Ako zistiť región?</a>
+  </nav>
+  <div class="region-tools">
+  <a href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
+  <details class="region-verify" hidden={!match.own}>
+    <summary>Overiť kód tonera</summary>
+    {match.own && <div class="region-actions">
+      <button type="button" data-code-yes>Áno, kód sedí</button>
+      <button type="button" data-code-other>Mám iný kód</button>
+    </div>}
+    <form hidden data-region-form>
+      <label>Kód z funkčnej kazety<input maxlength="24" autocomplete="off" required placeholder={match.own}/></label>
+      <button type="submit">Overiť</button>
+    </form>
+  </details>
+  </div>
   <div role="status"></div>
   <a hidden data-other-toner></a>
-  <details>
-    <summary>Ako to zistím na tlačiarni?</summary>
-    <p>Rovnaký model môže používať rôzne regionálne verzie tonera. Samotná krajina nákupu ani sériové číslo nestačia.</p>
-    {guides.map(guide => <div data-guide-models={JSON.stringify(guide.models)}>
-      <b>{[...new Set(guide.models.map(name => name.replace(/^Xerox /i,"").replace(/(\d)[a-z]+$/i,"$1")))].join(" / ")}</b>
-      <p>{guide.steps}</p>
-      <small>{guide.direct
-        ? "Číslo regiónu si nechajte overiť spolu s modelom. Nezadávajte ho ako kód kazety."
-        : "Tento postup nemusí ukázať región. Ak nájdete objednávací kód, porovnajte ho s poslednou funkčnou kazetou."}</small>
-    </div>)}
-    <p>Bez kódu nám pošlite presný model a výrez s označením kazety alebo regiónu. Sieťové údaje a sériové číslo zakryte.</p>
-    <a href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a> · <a href="/kontakt">Napísať podpore</a>
-  </details>
-  {showPhotoSearch(Astro.url) && <a href={PHOTO_SEARCH_PATH+'#skenovat'}>Odfotiť pôvodný toner</a>}
 </section></template>
 <style is:inline>
-.tm-detail .detail-hero-card .product-info > .region-check{grid-column:1/-1;background:#fff7e7;color:#714607;padding:12px 14px;border:1px solid #f4d39b;border-radius:12px;line-height:1.4;font-size:15px;min-width:0}
+.tm-detail .detail-hero-card .product-info > .region-check{grid-column:1/-1;background:#f8fafc;color:#22374d;padding:10px 12px;border:1px solid #dce5ed;border-radius:12px;line-height:1.4;font-size:15px;min-width:0}
 .tm-detail .region-check[data-state="ok"]{background:#edf9f2!important;color:#085737!important;border-color:#94dabc!important}
 .tm-detail .region-check[data-state="wrong"]{background:#fff1ed!important;color:#972e1e!important}
-.region-check [data-guide-models]{border-top:1px solid #dcd9c8;padding:10px 0}.region-check [data-guide-models] small{font-size:14px}.region-check p{margin:4px 0}.region-check :is(a,summary,button){font:inherit;font-weight:650;color:#074f7c;cursor:pointer}
-.region-check :is(details,a){display:inline-block;margin-right:10px;font-size:14px}
-.region-check details[open]{display:block}.region-check [hidden]{display:none}
+.region-check p{margin:3px 0 5px}
+.region-check :is(a,summary,button){font:inherit;font-weight:650;color:#074f7c;cursor:pointer}
+.region-check :is(.region-help-links,.region-tools){display:flex;flex-wrap:wrap;column-gap:12px;row-gap:0;font-size:14px}
+.region-check :is(.region-help-links,.region-tools) a{padding:3px 0;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.region-check .region-tools{align-items:baseline}.region-check details[open]{flex:1 1 100%}.region-check details{font-size:14px}.region-check summary{padding:3px 0}.region-check [hidden]{display:none}
 .region-check .region-actions,.region-check form:not([hidden]){display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:6px 0}
 .region-check button,.region-check input{border:1px solid #c5d5e0;border-radius:9px;background:white;padding:7px 10px;min-height:40px}
 .region-check input{display:block;width:100%;font-size:16px}.region-check label{min-width:0;flex:1}
 .region-check [role=status]:not(:empty){font-weight:650;margin:6px 0}
 .tm-detail .product-info:has(.region-check:not([data-state="ok"])) .compat-preview:has([data-model-confirmed]){background:#f0f7fc!important;border-color:#cfe2f3!important}
 .tm-detail[data-pc-detail] .product-info:has(.region-check) .compat-preview [data-model-confirmed]{display:block}
-@media(max-width:760px){.product-detail-body .tm-detail .detail-hero-card .product-info > .region-check{order:-5;font-size:14px;padding:10px 12px}.region-check :is(a,summary){padding:5px 0}}
+@media(max-width:760px){.product-detail-body .tm-detail .detail-hero-card .product-info > .region-check{order:-5;font-size:14px;padding:10px 12px}}
 </style></>}
