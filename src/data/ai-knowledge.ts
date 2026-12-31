@@ -113,7 +113,7 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     answer: [
       'Najskôr skontrolujte detail sledovania zásielky, miesto odovzdania, schránku alebo bezpečné miesto a overte prevzatie u členov domácnosti či susedov.',
       'Potom čo najskôr kontaktujte dopravcu uvedeného v sledovaní a požiadajte o preverenie GPS alebo záznamu o odovzdaní. Číslo zásielky posielajte dopravcovi, nie do voľnej správy AI.',
-      'Ak zásielku nenájdete, kontaktujte ToneryMAXIM na info@tonerymaxim.sk alebo +421 917 859 206 a uveďte číslo objednávky. Pomôžeme prípad riešiť s dopravcom.',
+      'Ak zásielku nenájdete, kontaktujte ToneryMAXIM na info@tonerymaxim.sk alebo +421 917 859 206 v pracovné dni od 9:00 do 15:00 a uveďte číslo objednávky. Pomôžeme prípad riešiť s dopravcom.',
     ],
   },
   {
@@ -447,7 +447,7 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     triggers: ['cislo karty', 'platobna karta', 'cvv', 'cvc', 'pin karty', 'heslo do banky', 'mam ti napisat heslo', 'mozem ti poslat kartu'],
     answer: [
       'Do AI chatu neposielajte citlivé alebo zbytočné osobné údaje, najmä číslo platobnej karty, CVC/CVV, PIN, heslá, rodné číslo ani prihlasovacie údaje do banky.',
-      'Pri bežnom poradenstve sem neposielajte ani celú adresu, IBAN či číslo objednávky. Ak je na vybavenie prípadu potrebná identifikácia, použite radšej zákaznícky účet, e-mail info@tonerymaxim.sk alebo telefón +421 917 859 206.',
+      'Pri bežnom poradenstve sem neposielajte ani celú adresu, IBAN či číslo objednávky. Ak je na vybavenie prípadu potrebná identifikácia, použite radšej zákaznícky účet, e-mail info@tonerymaxim.sk alebo telefón +421 917 859 206 v pracovné dni od 9:00 do 15:00.',
       'ToneryMAXIM tieto citlivé platobné údaje nepotrebuje a číslo platobnej karty ani CVC neuchováva.',
     ],
   },
@@ -492,7 +492,7 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     triggers: ['storno objednavky', 'stornovat objednavku', 'stornovat', 'zrusit objednavku', 'zrus mi objednavku', 'chcem zrusit objednavku', 'zmena objednavky pred expediciou'],
     answer: [
       'O storno objednávky môžete požiadať pred jej expedíciou. Objednávku za vás priamo v chate nezruším ani nezmením.',
-      'Kontaktujte nás čo najskôr na info@tonerymaxim.sk alebo +421 917 859 206. Ak už bola zásielka odovzdaná dopravcovi, postupuje sa podľa pravidiel pre odstúpenie od zmluvy alebo vrátenie tovaru.',
+      'Kontaktujte nás čo najskôr na info@tonerymaxim.sk alebo +421 917 859 206 v pracovné dni od 9:00 do 15:00. Ak už bola zásielka odovzdaná dopravcovi, postupuje sa podľa pravidiel pre odstúpenie od zmluvy alebo vrátenie tovaru.',
       'Ak bola objednávka zaplatená online a storno potvrdíme, refundáciu odošleme bez zbytočného odkladu rovnakým spôsobom platby. Pripísanie na účet potom závisí od banky a platobnej brány.',
     ],
   },
