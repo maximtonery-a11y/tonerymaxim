@@ -63,6 +63,8 @@ interface Props {
   productFirst?: boolean;
   productTypeFilters?: boolean;
   modelTypeCounts?: CatalogTypeCounts;
+  modelUnfilteredCounts?: CatalogTypeCounts;
+  modelInStockCounts?: CatalogTypeCounts;
   modelHasOffers?: boolean;
   availability?: { count: number; selected: boolean; href: string };
   commerceBenefits?: CommerceBenefit[];
@@ -97,6 +99,8 @@ const {
   productFirst = false,
   productTypeFilters = false,
   modelTypeCounts,
+  modelUnfilteredCounts,
+  modelInStockCounts,
   modelHasOffers = false,
   availability,
   commerceBenefits = [],
@@ -239,7 +243,7 @@ const jsonLd = [
             {printerPhoto && <img class="selected-printer-photo" src={printerPhoto} width="84" height="66" loading="lazy" decoding="async" alt="" />}
             <h1>{heading}</h1>
             {compactModel ? (
-              <div class="seo-model-facts">
+              <div class="seo-model-facts" id="tm-model-facts" tabindex="-1">
                 {modelFacts.length > 0 && <dl>
                   {modelFacts.map(fact => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
                 </dl>}
@@ -249,7 +253,8 @@ const jsonLd = [
             {!compactModel && buyingGuide && <PurchaseGuide guide={buyingGuide} answerShown />}
             {compactModel && (
               <details class="seo-model-service-disclosure">
-                <summary>Pomoc, reklamácie a doprava · e-mail do 24 hodín</summary>
+                <summary><span class="seo-model-service-desktop-label">Pomoc, reklamácie a doprava · e-mail do 24 hodín</span><span class="seo-model-service-phone-label">Parametre a pomoc · e-mail do 24 hodín</span></summary>
+                {shownProducts.length > 0 && <a class="seo-model-compact-jump" href="#tm-model-facts">Parametre náplní a kompatibilita ↓</a>}
                 {modelSupport ? (
                   <p class="seo-model-service-summary" data-model-service-evidence>
                     Pri nákupe v ToneryMAXIM:{" "}
@@ -331,7 +336,7 @@ const jsonLd = [
         <section class="seo-catalog-products" id="produkty">
           <div class="wrap">
             {compactModel ? (
-              <CatalogListControls mode="model" total={products.length} counts={modelTypeCounts} activeType={activeType} stockSelected={Astro.url.searchParams.get("skladom") === "1"} stockHref={availability?.href} sort={modelSort} modelPath={canonicalPath} typeHref={modelFilterHref} />
+              <CatalogListControls mode="model" total={products.length} counts={modelTypeCounts} unfilteredCounts={modelUnfilteredCounts} inStockCounts={modelInStockCounts} activeType={activeType} stockSelected={Astro.url.searchParams.get("skladom") === "1"} stockHref={availability?.href} sort={modelSort} modelPath={canonicalPath} typeHref={modelFilterHref} />
             ) : (
             <div class="seo-section-heading">
               <div>

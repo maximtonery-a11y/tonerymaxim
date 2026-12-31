@@ -426,6 +426,9 @@ async function checkLayout(page, origin, [width, height, touch]) {
     await page.goto(origin + productPath + id, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-add-main]').waitFor();
     if (id === 41) {
+      // Fixtures have no reviews; rating remains possible through the dialog.
+      assert.equal(await page.locator('.tm-rate .star-pick').count(),0);
+      assert.ok(await page.locator('[data-write-review-open]').isVisible());
       if (width !== 390) await page.locator('#tm-cookie-reject').click();
       await checkPrinterFit(page, origin);
       if (width === 390) await checkPrinterJourney(page, origin);
@@ -480,7 +483,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
       assert.match(await first.locator('[data-best]').innerText(), /Najnižšia cena za kus aj za stranu/);
       assert.equal(await page.locator('[data-alternative-id="33"] [data-best]').innerText(), 'Najvýhodnejší skladom');
       const teaser = await page.locator('.jump-to-alternatives').innerText();
-      assert.match(teaser, /Ušetríte 22,00/);
+      assert.match(teaser, /Pri kúpe alternatívy: Ušetríte 22,00/);
       assert.match(teaser, /Na objednávku.*3–10/);
       assert.match(teaser, /Ušetríte 9,00/);
     }

@@ -880,9 +880,9 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
 
           <h1 id="product-heading">${esc(product.name)}</h1>
           ${Number(product.price)>0 && !/kalendár/i.test(product.name) ? `<div class="tm-rate">
-            <div class="star-pick" role="group" aria-label="Ohodnotiť produkt">
-              ${[1,2,3,4,5].map(n=>`<button type="button" data-pick="${n}" style="--fill:${Math.max(0,Math.min(1,(rating?.average||0)-n+1))*100}%" aria-label="${n} z 5">☆</button>`).join("")}
-            </div>
+            ${rating ? `<div class="star-pick" role="group" aria-label="Ohodnotiť produkt">
+              ${[1,2,3,4,5].map(n=>`<button type="button" data-pick="${n}" style="--fill:${Math.max(0,Math.min(1,rating.average-n+1))*100}%" aria-label="${n} z 5">☆</button>`).join("")}
+            </div>` : ""}
             ${rating ? `<button class="item-stars" type="button" data-read-reviews>${esc(rating.label)}</button>` : ""}
             <button type="button" data-write-review-open>${rating ? "Ohodnotiť produkt" : '<span class="no-review-label">Zatiaľ bez hodnotenia · </span>Ohodnotiť' }</button>
           </div>` : ""}

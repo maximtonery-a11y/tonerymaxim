@@ -491,6 +491,28 @@ try {
        }finally{await context.close();}
      }
    }
+   // A coupon choice with the native hidden attribute must not render when
+   // no coupon exists (both responsive layouts, and checkout).
+   for(const width of [390,1280]) {
+     const {context,page,state}=await fixture(browser,width,{hasTouch:width<768,discount:false});
+     try {
+       await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
+       await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
+       await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready'));
+       const choices=page.locator('[data-cart-coupon-box] [data-coupon-choice]');
+       assert.ok(await choices.count()>0);
+       for(const choice of await choices.all()){
+         assert.notEqual(await choice.getAttribute('hidden'),null);
+         assert.ok(await choice.isHidden(),'No inactive coupon removal action');
+       }
+       await page.goto(origin+'/pokladna',{waitUntil:'domcontentloaded'});
+       await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
+       const summaryChoices=page.locator('[data-summary-coupon-box] [data-coupon-choice]');
+       for(const choice of await summaryChoices.all())assert.ok(await choice.isHidden());
+       assert.equal(state.create+state.offline,0);
+       reports.push(name+' '+width+'px: no inactive coupon action on cart or checkout');
+     }finally{await context.close();}
+   }
    // Coupon and loyalty interactions on each breakpoint use the exact same
    // authoritative benefits API fixture; no real checkout or customer data.
    for(const width of [390,1280]) {

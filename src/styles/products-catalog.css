@@ -2470,3 +2470,66 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-lay
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-row-meta {grid-area:4/2/5/-1;}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-row-buy .tm-cost-per-page {grid-area:5/2/6/-1; margin:2px 0;}
 }
+
+/* Compact phone intro: keep all purchase benefits accessible without a tall
+   four-cell panel. Desktop and the approved product-card grid stay unchanged. */
+.tm-list-perks-details {display:none;}
+@media(max-width:760px) {
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-controls > .catalog-perks {
+    display:block; padding:0; border-radius:9px; background:#f0faf5; border-color:#c8e5d6;
+  }
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-controls > .catalog-perks > div {display:none!important;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-controls .tm-list-perks-details {display:block;}
+  .tm-list-perks-details summary {
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    min-height:44px; padding:4px 10px; cursor:pointer; list-style:none; color:#086443;
+  }
+  .tm-list-perks-details summary::-webkit-details-marker {display:none;}
+  .tm-list-perks-details summary > span:first-child {min-width:0;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-perks-details summary strong {display:block;color:#086443; font-size:12px;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-perks-details summary small {display:block;font-size:11px;}
+  .tm-perks-more {flex:none; display:flex; align-items:center; gap:5px; font-size:11px; font-weight:650;}
+  .tm-perks-more::after {content:""; width:6px; height:6px; flex:none; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(45deg); margin:0 2px 3px;}
+  .tm-list-perks-details[open] .tm-perks-more::after {transform:rotate(225deg);margin:3px 2px 0;}
+  .tm-list-perks-details summary:focus-visible {outline:2px solid #075790;outline-offset:2px;}
+  .tm-list-perks-expanded {list-style:none;padding:0 10px 6px;margin:0;}
+  .tm-list-perks-expanded li {padding:7px 0;border-top:1px solid #d5e7db;}
+  .tm-list-perks-expanded :is(strong,small) {display:block;}
+}
+
+
+/* Shared phone toolbar. Keep the desktop controls and no-script model links
+   intact; the compact button is enabled only when the model dialog is ready. */
+.tm-filter-phone-label,
+.tm-model-filter-more {display:none;}
+.tm-filter-active[hidden] {display:none!important;}
+#choice-panel.tm-model-filter-dialog[open] {grid-template-rows:auto minmax(0,1fr);}
+#choice-panel [data-model-filter-form] {display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;}
+#choice-panel [data-model-filter-dismiss] {width:44px;background:#eef5fb;font-size:25px;}
+#choice-panel .tm-filter-type--compatible {color:#086443;}
+#choice-panel .tm-filter-type--original {color:#255d9d;}
+#choice-panel .tm-filter-type--renovated {color:#92530c;}
+@media(max-width:760px) {
+  body :is(.catalog-page .tm-list-controls,.seo-catalog-page .tm-list-controls[data-model-filter-ready]) .tm-list-types,
+  body :is(.catalog-page .tm-list-controls,.seo-catalog-page .tm-list-controls[data-model-filter-ready]) .tm-list-actions > :is(.tm-list-count,.tm-list-stock) {display:none!important;}
+  body :is(.catalog-page .tm-list-controls,.seo-catalog-page .tm-list-controls[data-model-filter-ready]) .tm-list-actions {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch;
+  }
+  body .seo-catalog-page .tm-list-controls[data-model-filter-ready] .tm-model-filter-more {display:block;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-more {grid-column:1/2;grid-row:1;min-width:0;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions :is(.tm-list-sort,.tm-list-sort-form) {grid-column:2/3;grid-row:1;}
+  body .seo-catalog-page .tm-list-controls:not([data-model-filter-ready]) .tm-list-actions .tm-list-sort-form {grid-column:1/-1;grid-row:auto;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-sort-form select {height:100%;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-list-more > button {height:100%;padding:3px 6px;gap:6px;white-space:normal;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-filter-desktop-label {display:none;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-actions .tm-filter-phone-label {display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;min-width:0;}
+  .tm-filter-phone-label > span {display:flex;align-items:center;gap:4px;}
+  .tm-filter-phone-label small {font-size:11px;font-weight:600;color:#52647a;white-space:nowrap;}
+  .tm-filter-active:not([hidden]) {display:inline-flex;align-items:center;justify-content:center;min-width:17px;min-height:17px;border-radius:20px;background:#075790;color:white;font-size:10px;padding:0 4px;}
+  #choice-panel [data-choices] {display:flex;flex-direction:column;}
+  #choice-panel [data-choices] > fieldset {flex:0 0 auto;}
+  #choice-panel [data-choice-key="type"] {order:-2;}
+  #choice-panel [data-choice-key="stock"] {order:-1;}
+  body .catalog-page .catalog-active-filters .tm-choice-chip {display:none;}
+  body .catalog-page .catalog-toolbar:not(:has(.catalog-filter-chip:not(.query-copy,.tm-choice-chip))):has([data-catalog-status]:empty) {display:none;}
+}

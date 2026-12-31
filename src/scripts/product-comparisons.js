@@ -89,6 +89,9 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
         info.textContent = [item.name, euro.format(item.price), capacity, ranked.length ? printCost(offer) : rate,
           offer.querySelector('.comparison-stock b').textContent].filter(Boolean).join(' · ');
       }
+      if (kind === 'original' && offer.dataset.kind !== 'original') {
+        title.textContent = 'Pri kúpe alternatívy: ' + title.textContent;
+      }
       const detail = document.createElement('a');
       detail.className = 'offer-detail';
       detail.href = offer.querySelector('[data-compare-link]').getAttribute('href');

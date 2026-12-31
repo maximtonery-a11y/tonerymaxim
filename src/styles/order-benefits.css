@@ -110,3 +110,6 @@
   .cart-bar-price span { font-variant-numeric:tabular-nums; }
   .page.cart-page .cart-mobile-sticky .cart-mobile-sticky-checkout { height:auto; min-height:54px; }
 }
+
+/* Author button styles must never override the native hidden state. */
+.page button[data-coupon-choice][hidden] {display:none!important;}
