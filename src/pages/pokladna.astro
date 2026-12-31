@@ -251,6 +251,9 @@ const title = "Pokladňa | ToneryMaxim.sk";
               <div class="checkout-items" data-checkout-items></div>
               <div class="free-shipping-box" data-free-shipping></div>
               <div class="summary-line"><span>Tovar pred zľavami</span><strong data-summary-subtotal>0,00 €</strong></div>
+              <details class="checkout-review-discounts" hidden>
+                <summary><span>Zľavy, kupón a body</span><strong data-review-discount></strong></summary>
+              </details>
               <div class="summary-line summary-discount" data-summary-discount-line hidden><span>Množstevná / sadová zľava</span><strong data-summary-discount>-0,00 €</strong></div>
               <div class="summary-line" data-exit-discount-row hidden><span>Zľava na dokončenie nákupu</span><strong data-exit-discount></strong></div>
               <div class="order-final">
@@ -283,6 +286,12 @@ const title = "Pokladňa | ToneryMaxim.sk";
               <div class="order-status" data-order-status></div>
             </div>
           </aside>
+          <template data-desktop-finish>
+            <section class="checkout-desktop-finish" aria-label="Dokončenie objednávky">
+              <div class="checkout-finish-terms"></div>
+              <span class="checkout-finish-pending" role="status">Overujeme cenu…</span>
+            </section>
+          </template>
           <section class="checkout-specialist" id="pomoc-s-objednavkou" aria-labelledby="checkout-specialist-title">
             <div class="checkout-specialist-head">
               <span class="checkout-specialist-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg></span>

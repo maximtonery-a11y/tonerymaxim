@@ -300,7 +300,34 @@ try {
        for(const [field,value] of Object.entries({first_name:'Test',last_name:'Zákazník',address:'Test 1',city:'Test',zip:'97401'}))await page.locator(`[name="${field}"]`).fill(value);
        if(pickup)assert.ok(await page.locator('#different_address').isHidden());
        else assert.ok(await page.locator('#different_address').isVisible());
+       const finish = page.locator('.checkout-desktop-finish');
+       assert.equal(await finish.count(),0,'No desktop actions during billing');
        await screenshot('billing');await advance('summary');await page.locator('[data-checkout-review]').waitFor({state:'visible'});assert.match(await page.locator('[data-review-payment]').textContent(),method==='invoice_org'?/organizácie/:method==='applepay'?/Apple Pay/:/Google Pay/);
+       assert.equal(await page.locator('[data-desktop-step]').count(),4);
+       assert.equal(await page.locator('#terms').count(),1);
+       assert.equal(await page.locator('[data-submit-order]').count(),1);
+       if (mobile) {
+         assert.equal(await finish.count(),0);
+         assert.equal(await page.locator('.checkout-summary #terms').count(),1);
+       } else {
+         await page.setViewportSize({width,height:720});
+         // Hit testing also catches the floating cookie control covering the checkbox.
+         const hitTest = () => page.waitForFunction(() =>
+           ['#terms','[data-summary-total]','[data-submit-order]'].every(selector=>{
+             const node = document.querySelector('.checkout-desktop-finish '+selector);
+             if (!node) return false;
+             const rect=node.getBoundingClientRect();
+             return rect.top>=0 && rect.bottom<=innerHeight &&
+               node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+           }));
+         await hitTest();
+         await finish.locator('[data-submit-order]').click();
+         await finish.locator('#terms[aria-invalid=true]').waitFor();
+         assert.equal(state.create+state.offline,0);
+         await page.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
+         await hitTest();
+         assert.equal(await page.locator('#heureka-consent').isChecked(),false);
+       }
        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=2,'Checkout overflow '+overflow+'px at '+width);
        await page.locator('#terms').check();await screenshot('summary');
        const inlineSubmit=page.locator('[data-submit-order]');
@@ -323,6 +350,8 @@ try {
        await page.waitForURL(method==='invoice_org'?'**/platba-dokoncena?**':'https://gateway.example.invalid/**');
        assert.equal(state.create+state.offline,1);assert.equal(state.last.payment,method);assert.equal(state.last.shipping.method,pickup?'dpd_pickup':'dpd_courier');assert.equal(state.last.billing.companyEnabled,company);
        if(pickup)assert.equal(state.last.shipping.pickup.pickup_id,'SKFIXTURE');
+       assert.equal(state.last.termsAccepted,true);
+       assert.equal(state.last.heurekaConsent,false);
        assert.deepEqual(state.errors,[]);
        reports.push(`${name} ${width}px: actual step buttons, ${method}, ${pickup?'pickup':'courier'}, ${company?'company':'person'}, review and one synthetic order`);
      }catch(error){console.error('Checkout redesign fixture',width,method,page.url(),state.errors,await page.evaluate(()=>({status:document.querySelector('[data-order-status]')?.textContent,invalid:[...document.querySelectorAll('.is-invalid')].map(e=>e.name),active:document.querySelector('.checkout-step.is-active')?.dataset.checkoutStep})));throw error;}

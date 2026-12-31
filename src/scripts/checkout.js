@@ -3,6 +3,7 @@ import { checkoutAttribution } from "./order-attribution-client.ts";
 import { previewAttributes } from "./product-previews.js";
 import { orderBenefits } from "./order-benefits.js";
 import { purchaseBar } from "./mobile-purchase-bar.js";
+import { setupDesktopReview } from "./checkout-desktop-review.js";
 import { acceptSubmittedOrder, consumeLegacySubmittedCart, readSubmittedOrder, submittedOrderUrl } from './submitted-order.js';
 import { getCartBenefits, readCartBenefits, couponDisabled, setCouponDisabled, invalidateCartBenefits } from "./cart-benefits.js";
 import { collapsePaperRewardCart, syncPaperRewardCart } from "./paper-reward-cart.js";
@@ -934,6 +935,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     updateShippingOptionPrices(goodsAfterDiscounts);
 
     document.querySelector("[data-summary-subtotal]").textContent = money(subtotal);
+    const reviewSaving = document.querySelector("[data-review-discount]");
+    const savedCents = Math.round((subtotal - goodsAfterDiscounts) * 100);
+    if (reviewSaving) reviewSaving.textContent = savedCents > 0 ? "−" + money(savedCents / 100) : "";
     const discountLine = document.querySelector("[data-summary-discount-line]");
     if (discountLine) discountLine.hidden = discount <= 0;
     const discountValue = document.querySelector("[data-summary-discount]");
@@ -1128,6 +1132,12 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const terms = document.querySelector("#terms");
     if (terms && !terms.checked) {
       terms.closest(".checkline").classList.add("is-invalid-line");
+      if (valid && terms.closest(".checkout-desktop-finish")) {
+        trackCheckout("checkout_validation_error", { step: "summary", reason: "terms_missing" });
+        terms.setAttribute("aria-invalid", "true");
+        terms.focus({ preventScroll: true });
+        return false;
+      }
       valid = false;
     } else if (terms) {
       terms.closest(".checkline").classList.remove("is-invalid-line");
@@ -1926,7 +1936,9 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const resumeOnlinePayment = submittedGoPayForCart(cart) && isOnlinePayment(getSelected("payment") || "gopay");
     if (!resumeOnlinePayment) {
       if (!validateCheckout()) {
-        status.textContent = "Skontrolujte zvýraznené povinné údaje.";
+        status.textContent = document.querySelector('.checkout-desktop-finish #terms[aria-invalid="true"]')
+          ? "Potvrďte oboznámenie sa s podmienkami."
+          : "Skontrolujte zvýraznené povinné údaje.";
         status.className = "order-status is-error";
         return;
       }
@@ -2143,6 +2155,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   }
 
   const bar = document.querySelector("[data-checkout-mobile-sticky]");
+  const syncDesktopReview = setupDesktopReview();
   const followAction = purchaseBar(bar);
   const barNext = bar?.querySelector("[data-bar-next]");
   let reviewing = false;
@@ -2371,6 +2384,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     reviewing = stepName === "summary";
     const layout = document.querySelector("[data-checkout-form]");
     layout?.classList.toggle("is-reviewing", reviewing);
+    syncDesktopReview();
     const review = document.querySelector("[data-checkout-review]");
     if (review) review.hidden = !reviewing;
     if (reviewing) renderReviewDetails();
@@ -2383,7 +2397,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       const summary = document.querySelector(".checkout-summary");
       setSummaryOpen(true);
       updateMobileCheckoutGuide("summary");
-      if (shouldScroll) window.requestAnimationFrame(() => scrollToCheckoutElement(review || summary));
+      if (shouldScroll) window.requestAnimationFrame(() => {
+        const progress = !isCheckoutMobileLayout() && document.querySelector(".checkout-progress");
+        scrollToCheckoutElement(progress || review || summary);
+      });
       return;
     }
 
