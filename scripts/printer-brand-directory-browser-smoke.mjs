@@ -847,6 +847,15 @@ try {
       const buttons=await helpLinks.evaluateAll(links=>links.map(a=>a.getBoundingClientRect().toJSON()));
       assert.equal(buttons.length,3);
       assert.ok(buttons.every((b,i)=>b.width>=200 && (!i||b.top>=buttons[i-1].bottom)),'landscape support links must not overlap');
+      assert.equal(await page.locator('.shop-foot:visible').count(),1,'landscape search keeps footer navigation');
+      assert.equal(await page.locator('.shop-foot .reach:visible, .site-footer:visible').count(),0,'no duplicate search contacts or copyright');
+      await page.goto(modelUrl,{waitUntil:'domcontentloaded'});
+      const support=page.locator('.shop-foot .reach:visible > a');
+      assert.equal(await support.count(),3,'landscape model keeps contact options');
+      assert.ok(await support.first().evaluate(a=>a.hasAttribute('data-ask-tomas')));
+      assert.equal(await support.nth(1).innerText(),'info@tonerymaxim.sk');
+      assert.match(await support.nth(2).innerText(),/Pracovné dni 9:00–15:00/);
+      assert.equal(await page.locator('.site-footer:visible').count(),0);
     }
     await context.close();
   }

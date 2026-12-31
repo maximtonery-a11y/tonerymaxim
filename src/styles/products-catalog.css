@@ -1635,6 +1635,13 @@ button.catalog-filter-chip:hover {
     border-radius: 18px;
   }
 
+  /* Touch listings use the compact footer even above 760px. */
+  body:not(.home-page) .mobile-newsletter {
+    display: block;
+    margin-top: 18px;
+  }
+
+  body:not(.home-page) .mobile-newsletter + .site-footer,
   body:not(.home-page) .footer-support-strip,
   body:not(.home-page) .footer-main,
   body:not(.home-page) .footer-trust-row,
