@@ -210,7 +210,7 @@ class WooCompatibilityFidelityTests(unittest.TestCase):
   self.assertIn(self.restriction,d)
   self.assertIn(r['source_description'],d)
 
-if __name__=='__main__':unittest.main()
+
 
 
 class AvailabilityFirstTests(unittest.TestCase):
@@ -335,3 +335,91 @@ class GoogleOrderableTests(unittest.TestCase):
   self.assertNotIn('52854',m.selection(good))
   for date in ('','<g:availability_date>2027-02-31T12:00Z</g:availability_date>'):
    with self.assertRaises(ValueError):m.selection(feed(item(52854,'ads-set','backorder',date)))
+
+class ListingIsolationTests(unittest.TestCase):
+ def setUp(self):
+  self.source={'record':{'id':7,'title':'T-07','sku':'007','price':30},'e':{},'rawGtin':''}
+  self.conf={'google':dict(id='alt7',title='T-07 black',structured_title='',category='356',
+      product_type='Toner',approved_description='',destinations=[],image_override='',
+      labels=['compatible','toner','organic-only','oem-other','free-shipping'],shipping=[],additional_images=[])}
+ def record(self,conf=None,source=None):
+  from woo_snapshot import split_listing,bind_listing,bind_overrides
+  from feed_engine import refresh
+  source=source or self.source
+  seed,g=split_listing(conf or self.conf)
+  r=dict(id='7',sku='007',type='compatible',brand='Test',verified_brand='Test',title='T-07',
+    material='toner',availability='in_stock',condition='new',google=g,heureka=None,models=[],
+    source_control={},price=str(source['record']['price'])+' EUR',image='https://www.tonerymaxim.sk/7.jpg',
+    url='https://www.tonerymaxim.sk/produkt/test-7',**dict.fromkeys(
+      'blocked printer_brand source_description oem_references gtin mpn chip chip_limitation sale_price restriction color capacity warranty pack_contents'.split(),''))
+  r['regular_price']=r['price']
+  bind_listing(r,seed,True)
+  bind_overrides(r,conf or self.conf,source)
+  return refresh(r)
+ def patched(self,channel,**fields):
+  from woo_snapshot import woo_identity_digest
+  return {**self.conf,'listing_overrides':{channel:dict(reason='Reviewed example',
+    woo_identity_sha256=woo_identity_digest(self.source),fields=fields)}}
+ def outputs(self,r):
+  import render_channels as p
+  return {'google':p.elem(p.create_item(r,'google')),'meta':p.channel_csv(r,'meta'),
+          'microsoft':p.channel_csv(r,'microsoft'),'gpt_direct':p.row_gpt(r)}
+ def test_migration_idempotent_and_output_preserved(self):
+  from v10_release.listings import split_policy
+  from copy import deepcopy
+  for structured in ('','T-07 source'):
+   self.conf['google']['structured_title']=structured
+   before=self.outputs(self.record())
+   config=split_policy({'registry':{'7':deepcopy(self.conf)}})
+   self.assertEqual(config,split_policy(deepcopy(config)))
+   split=config['registry']['7']
+   self.assertNotIn('title',split['google'])
+   self.assertEqual(before,self.outputs(self.record(split)))
+   self.assertEqual(before['meta']['title'],'Kompatibilný '+(structured or 'T-07 black'))
+   split['google']['category']='123'
+   with self.assertRaises(ValueError):self.record(split)
+ def test_each_local_change_is_isolated(self):
+  import automatic_data_check as check
+  before=self.outputs(self.record())
+  for ch in before:
+   patch={'title':'Kompatibilný T-07 local'}
+   if ch!='gpt_direct':patch.update(category='5259',product_type='Local')
+   r=self.record(self.patched(ch,**patch))
+   after=self.outputs(r)
+   self.assertEqual([k for k in before if before[k]!=after[k]],[ch])
+   self.assertEqual(r['title'],'T-07')
+   self.assertEqual(check.projected(r,ch)['title'],patch['title'])
+   if ch!='gpt_direct':
+    for k in ('category','product_type'):self.assertEqual(check.projected(r,ch)[k],patch[k])
+ def test_native_google_mutation_is_not_a_csv_input(self):
+  r=self.record();before=self.outputs(r)
+  r['google'].update(title='Google',category='12',product_type='Test')
+  after=self.outputs(r)
+  self.assertEqual([ch for ch in before if before[ch]!=after[ch]],['google'])
+ def test_immutable_facts_and_invalid_text(self):
+  for key in 'id sku price sale_price availability dispatch brand gtin mpn condition image destinations labels'.split():
+   with self.assertRaises(ValueError):self.record(self.patched('meta',**{key:'invalid'}))
+  for ch,key,value in [('gpt_direct','category','12'),('other','title','test'),('meta','category','0'),
+                       ('meta','title',' '),('meta','title','x'*151),('microsoft','title','a\tb'),('meta','title','=bad')]:
+   with self.assertRaises(ValueError):self.record(self.patched(ch,**{key:value}))
+ def test_price_propagates_and_changed_identity_retires_override(self):
+  from copy import deepcopy
+  patch=self.patched('meta',title='Approved')
+  src=deepcopy(self.source);src['record']['price']=28
+  r=self.record(patch,src);after=self.outputs(r)
+  self.assertEqual(after['meta']['title'],'Approved')
+  for ch in ('meta','microsoft','gpt_direct'):self.assertEqual(after[ch]['price'],'28.00 EUR')
+  self.assertIn('28.00 EUR',after['google']);self.assertIn('paid-shipping',after['google'])
+  src['record']['sku']='008'
+  r=self.record(patch,src)
+  self.assertEqual(r['source_control']['stale_listing_overrides'],['meta'])
+  self.assertNotIn('listing_overrides',r)
+ def test_product_without_google_mapping_and_renamed_source(self):
+  from woo_snapshot import bind_listing
+  r=self.record({'google':None})
+  import render_channels as p
+  self.assertEqual(p.channel_csv(r,'meta')['title'],r['title'])
+  bind_listing(r,self.conf['google'],False)
+  self.assertEqual(p.channel_csv(r,'meta')['title'],'Kompatibilný T-07')
+
+if __name__=='__main__':unittest.main()

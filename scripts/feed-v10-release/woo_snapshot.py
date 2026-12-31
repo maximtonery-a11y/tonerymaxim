@@ -55,6 +55,62 @@ def woo_identity_digest(x):
  e={k:v for k,v in x['e'].items() if k not in ('modified',)}
  return hashlib.sha256(json.dumps({'record':r,'e':e,'rawGtin':x['rawGtin']},sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
 
+LISTING_KEYS=("title","structured_title","category","product_type")
+
+def split_listing(conf):
+ """Read the immutable V10 seed once. A split registry never inherits Google edits."""
+ seed=conf.get("listing")
+ google=copy.deepcopy(conf.get("google"))
+ if seed is None and google:
+  seed={k:google.get(k,"") for k in LISTING_KEYS}
+ elif seed is not None:
+  if not isinstance(seed,dict) or set(seed)!=set(LISTING_KEYS) or not all(isinstance(v,str) for v in seed.values()):
+   raise ValueError("Invalid shared listing")
+  if google:
+   if any(k in google for k in LISTING_KEYS):raise ValueError("Ambiguous listing ownership")
+   google.update(seed)
+ return seed,google
+
+def bind_listing(out,seed,same_title):
+ if seed is None:return
+ listing=p.default_listing(out)
+ title=(seed["structured_title"] or seed["title"]) if same_title else ""
+ listing["title"]=p.listing_title(out,title or out["title"])
+ for field in ("category","product_type"):
+  if seed[field]:listing[field]=seed[field]
+ out["listing"]=listing
+
+def bind_overrides(out,conf,source):
+ """Only approved SK presentation differences. No identity, offer or targeting keys."""
+ overrides=conf.get("listing_overrides",{})
+ if not overrides:return
+ allowed={"google","meta","microsoft","gpt_direct"}
+ if not isinstance(overrides,dict) or not set(overrides)<=allowed:
+  raise ValueError("Unknown listing channel")
+ identity=woo_identity_digest(source)
+ for channel,entry in overrides.items():
+  if not isinstance(entry,dict) or set(entry)!={"woo_identity_sha256","reason","fields"}:
+   raise ValueError("Incomplete listing approval")
+  patch=entry["fields"]
+  keys={"title"} if channel=="gpt_direct" else {"title","category","product_type"}
+  if not isinstance(patch,dict) or not patch or not set(patch)<=keys:
+   raise ValueError("Only listing presentation fields are allowed")
+  if not isinstance(entry["reason"],str) or not entry["reason"].strip():
+   raise ValueError("Listing reason required")
+  for key,value in patch.items():
+   if (not isinstance(value,str) or not value.strip() or value!=value.strip()
+       or len(value)>(150 if key=="title" else 750)
+       or re.search(r"[\x00-\x1f\x7f]|^[=+@-]",value)):
+    raise ValueError("Invalid listing value")
+   if key=="category" and not re.fullmatch(r"[1-9][0-9]{0,8}",value):
+    raise ValueError("Expected numeric category")
+   if key=="title" and (p.SHOP.search(value) or p.CHIP.search(value)):
+    raise ValueError("Invalid local title")
+  if out["source_control"].get("supplier_identity_changed") or entry["woo_identity_sha256"]!=identity:
+   out["source_control"].setdefault("stale_listing_overrides",[]).append(channel)
+   continue
+  out.setdefault("listing_overrides",{})[channel]=dict(patch)
+
 def build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes=frozenset()):
  r=x['record'];e=x['e'];d=x['delivery'];brand=canonical(r['brand'] or '');vb=canonical(r['verifiedBrand'] or '');
  if brand.upper()=='DEVELOP':brand='DEVELOP'
@@ -79,13 +135,14 @@ def build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes=frozen
  # Current Woo or SKU-matched stored channel configuration. Never reuse stale image/brand.
  conf=cfg['registry'].get(str(r['id']),{})
  if conf.get('sku')!=r['sku']:conf={}
- g=copy.deepcopy(conf.get('google'));h=copy.deepcopy(conf.get('heureka'))
+ seed,g=split_listing(conf);h=copy.deepcopy(conf.get('heureka'))
+ same_title=conf.get('source_title')==r['title'] and conf.get('source_oem')==r['oemReferences']
  identity_changed=bool(conf.get('source_supplier_item_id') and (conf.get('source_supplier')!=sc['supplier'] or conf.get('source_supplier_item_id')!=sc['supplier_item_id']))
  sc['supplier_identity_changed']=identity_changed
  if g:
   if conf.get('image')!=r['image'] or identity_changed:g['image_override']='';g['additional_images']=[]
   if identity_changed and 'Shopping_ads' not in g['destinations']:g['destinations'].append('Shopping_ads')
-  if conf.get('source_title')!=r['title'] or conf.get('source_oem')!=r['oemReferences']:
+  if not same_title:
    g['title']=r['title'];g['structured_title']='';g['approved_description']=''
  out={'id':str(r['id']),'sku':r['sku'],'title':r['title'],'url':r['url'],'type':r['type'],'condition':r['condition'],'material':r['material'] or '', 'brand':brand,'verified_brand':vb,'brand_evidence':r['brandStatus'],'printer_brand':r['printerBrand'],'oem_references':r['oemReferences'],'search_codes':r['searchCodes'],'gtin':r['gtin'],'mpn':r['mpn'],'gtin_raw':x['rawGtin'],'color':r['color'],'capacity':r['capacity'],'warranty':r['warranty'],'chip':r['chip'],'chip_limitation':r['chipLimitation'],'restriction':r['restriction'],'pack_contents':r['packContents'] or e.get('woo_pack',''),'models':r['compatibility'],'price':eur(r['price']),'regular_price':eur(r['regularPrice']),'sale_price':eur(r['salePrice']) if r['salePrice'] is not None else '', 'availability':r['availability'],'stock_quantity':str(r['stockQuantity']) if r['stockQuantity'] is not None else '', 'stock_status':x['stockStatus'],'delivery_estimate':d['deliveryEstimate'],'dispatch':d['dispatchDate'],'delivery_from':d['arrivalFrom'],'delivery_to':d['arrivalTo'],'image':r['image'],'source_description':r['sourceSummary'],'blocked':r['blockedReason'],'source_generation':generation,'google':g,'heureka':h,'gpt_direct':True,'gpt_full':True,'dsa':conf.get('dsa','') if not identity_changed else '','type_label':r['typeLabel'],'channel_disagreements':[],'source_control':sc}
  # Fix classification using explicit source attributes, not title similarity.
@@ -169,6 +226,8 @@ def build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes=frozen
  for field,u in [('photo_content_warning',out['image']),('google_photo_content_warning',gu)]:
   val=photos.get(u,[]);sc[field]=val[8].get('review','') if len(val)>8 and isinstance(val[8],dict) else ''
  if not out['brand'] or (out['type']=='product' and not out['material']):out['blocked']=out['blocked'] or 'unresolved_product_classification'
+ bind_listing(out,seed,same_title)
+ bind_overrides(out,conf,x)
  # Preserve distinct catalogue cards. New candidates are only derived from current facts.
  if not conf and not out['blocked'] and out['material'] in ('toner','ink','drum','component') and out['type'] in p.ALT|{'original'}:
   p.initialize_new_product(out,cfg['policy_sample'],sc['identifier_absence_confirmed'])

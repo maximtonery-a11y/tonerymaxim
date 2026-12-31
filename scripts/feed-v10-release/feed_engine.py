@@ -16,7 +16,7 @@ from image_review import build_image_review
 from supplier_group_audit import write as write_supplier_audit
 
 VERSION='10.0.0'
-FINGERPRINT_VERSION=2
+FINGERPRINT_VERSION=3  # New private listing fields must not flag the entire catalogue as changed.
 CHANNELS=('google','heureka','ai','gpt_direct','gpt_full','meta','microsoft','dsa')
 NORM=p.norm
 def write_json(path,o):path.write_text(json.dumps(o,ensure_ascii=False,indent=2),encoding='utf8')
@@ -70,10 +70,11 @@ def refresh(r,new=False,sample=None):
             q['approved_description']=p.description(r)
         else:
             q['approved_description']=''
-        title=q['structured_title'] or q['title'] or r['title']
-        prefix={'compatible':'Kompatibilný','renovated':'Renovovaný'}.get(r['type'])
-        if prefix and not NORM(title).startswith(NORM(prefix)[:-1]):title=prefix+' '+title
-        q['structured_title' if q['structured_title'] else 'title']=title[:150]
+        patch=r.get("listing_overrides",{}).get("google",{})
+        key="structured_title" if q["structured_title"] else "title"
+        q[key]=p.listing_title(r,patch.get("title") or q[key] or r["title"])
+        for field in ("category","product_type"):
+            if field in patch:q[field]=patch[field]
         q['labels'][0:2]=[r['type'],r['material']]
         q['labels'][4]='free-shipping' if p.cents(r['price'])>=29 else 'paid-shipping'
         if new and r['availability']!='backorder' and 'Shopping_ads' not in q['destinations']:q['destinations'].append('Shopping_ads')
@@ -204,6 +205,8 @@ def compile_preview(source,output,previous=None,allow_fixture=False):
         def issue(r,code,ch):
             issues.append({'id':r['id'],'sku':r['sku'],'title':r['title'],'channel':ch,'reason':code,'url':r['url']});counts[code]+=1
         for r in rows:
+            for channel in r['source_control'].get('stale_listing_overrides',[]):
+                issue(r,'listing_override_identity_review',channel)
             if r['blocked']:issue(r,r['blocked'],'all')
             if r['source_control'].get('supplier_identity_changed'):issue(r,'supplier_identity_changed_requires_review','all')
             if not r['blocked'] and not r['verified_brand']:issue(r,'catalogue_brand_not_independently_verified','all')
