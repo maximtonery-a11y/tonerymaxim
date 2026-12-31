@@ -799,7 +799,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
             ${notice ? `<small class="part-note">${esc(notice)}</small>` : ""}
             ${tip ? `<a class="offer-link" ${tip.stockAlternative ? "data-alternative" : ""} href="/produkt/${esc(encodeURIComponent(tip.slug))}"><b>${esc(tip.title)} →</b> ${esc(tip.text)}</a>` : ""}
           </h2>
-          ${variant?.badge ? `<div class="tm-variant-c-reason" ${variant.title === "Dostupná skladová varianta" && !variant.verifyModel ? "data-pc-stock-reason" : ""}><b>${esc(variant.title)}</b><span>${esc(variant.text)}</span>${variant.verifyModel ? '<span class="tm-variant-c-check">Overte svoj model a údaj o čipe.</span>' : ""}</div>` : ""}
+          ${variant?.badge ? `<div class="tm-variant-c-reason" ${variant.title === "Dostupná skladová varianta" && !variant.verifyModel ? "data-pc-stock-reason" : ""}><b>${esc(variant.title)}</b><span>${esc(variant.text)}</span>${variant.verifyModel ? '<span class="tm-variant-c-check"> Overte svoj model a údaj o čipe.</span>' : ""}</div>` : ""}
           ${rating ? `<a class="item-stars" href="${esc(cartProductUrl(product))}#recenzie">★ ${esc(rating.label)}</a>` : ""}
           <p class="tm-row-printers">${esc(compatibilityPreview(product))}</p>
           <div class="tm-row-info-line">

@@ -2313,6 +2313,9 @@ html body .checkout-maxim .site-header .site-logo-link:after{content:none}
   .checkout-maxim .checkout-mobile-submit{font-size:13px}
 }
 .checkout-maxim .checkout-contact-delivery{display:none}
+.checkout-maxim .checkout-top-summary .checkout-top-hint{color:var(--co-blue);font-weight:650}
+.checkout-maxim .checkout-top-summary[aria-expanded="true"] .checkout-top-hint,
+.checkout-maxim .checkout-top-summary[aria-expanded="false"] .checkout-top-price{display:none}
 .checkout-maxim .checkout-top-price{display:grid;justify-items:end;gap:2px}
 .checkout-maxim .checkout-top-price small{font-size:10px;font-weight:600;color:#526477}
 @media (max-width:920px), (hover:none) and (pointer:coarse) {

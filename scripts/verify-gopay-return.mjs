@@ -234,6 +234,10 @@ try {
        await page.waitForFunction(()=>!document.querySelector('[data-wallet-option="googlepay"]').hidden);
        assert.equal(await page.locator('[data-wallet-option="applepay"]').evaluate(el=>!el.hidden),applePay);
        if (mobile) {
+         const summary = page.locator('[data-checkout-top-summary]');
+         assert.equal(await summary.getAttribute('aria-expanded'), 'false');
+         assert.ok(await summary.locator('.checkout-top-hint').isVisible());
+         assert.ok(await summary.locator('.checkout-top-price').isHidden());
          // The safe area can resize the fixed bar without changing its content.
          const checkReserve = () => page.waitForFunction(() => {
            const bar = document.querySelector('[data-checkout-mobile-sticky]');
@@ -283,8 +287,14 @@ try {
        assert.match(await checkoutHelp.locator('a[href^="tel:"]').textContent(),/Pracovné dni 9:00–15:00/);
        if(mobile){const logo=await page.locator('.site-header > .site-logo-link').boundingBox(),safe=await page.locator('.checkout-header-safe').boundingBox();assert.ok(logo&&safe&&logo.x+logo.width<=safe.x+1,'Checkout header must not overlap');assert.ok(await page.locator('.tm-ai-assistant__launcher').isHidden());}
        await screenshot('payment');await advance('billing');
+       const companyHint = page.locator('[data-company-box] .summary-note');
+       assert.equal(await companyHint.count(),1);
+       // Invoice for organisations selects company billing automatically.
+       assert.equal(await page.locator('#company_enabled').isChecked(),method==='invoice_org');
+       assert.equal(await companyHint.isVisible(),method==='invoice_org');
        if(company){
          await page.locator('[data-customer-type="company"]').click();
+         await companyHint.waitFor({state:'visible'});
          await page.locator('[name="ico"]').fill('12345678');await page.locator('[name="company"]').fill('Test s.r.o.');
        }
        for(const [field,value] of Object.entries({first_name:'Test',last_name:'Zákazník',address:'Test 1',city:'Test',zip:'97401'}))await page.locator(`[name="${field}"]`).fill(value);

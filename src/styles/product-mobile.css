@@ -386,6 +386,8 @@
     color: #056444;
     font-weight: 650;
   }
+  .product-detail-body .tm-detail .dock-total.is-free [data-dock-shipped] {display:none}
+  .product-detail-body .tm-detail .dock-total.is-free [data-dock-method] {grid-column:1/-1}
   .product-detail-body .tm-detail .is-visible .dock-step {
     display: flex;
     align-items: center;
@@ -592,7 +594,7 @@
 .tm-detail .tm-product-benefits > * + * {border-left:1px solid #e1e9ed}
 .tm-detail .tm-product-benefits strong {font-size:14px;font-weight:750}
 .tm-detail .tm-product-benefits small {font-size:12px;color:#566b7a}
-.tm-detail .tm-benefit-rating-link {color:#173b53;font-weight:750;text-decoration:none}
+.tm-detail .tm-benefit-rating-link {display:inline-flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px 6px;color:#173b53;font-weight:750;text-decoration:none}
 @media(min-width:1024px) and (hover:hover) and (pointer:fine) {
   /* The desktop gallery uses column-reverse: a negative order anchors the
      recommendation below the photo and flexible image absorbs remaining height. */
@@ -684,7 +686,7 @@
   }
   .tm-detail[data-pc-detail] .tm-detail-quantities .tm-quantity-heading .tm-quantity-motivation {display:none}
   .tm-detail[data-pc-detail] .tm-detail-quantities .tm-quantity-heading .tm-unit-rounding {
-    font-size:10px;font-weight:450;line-height:1.15;color:#536879;
+    font-size:12px;font-weight:450;line-height:1.15;color:#536879;
   }
   .tm-detail[data-pc-detail] .tm-detail-quantities .pc-total {
     grid-area:1/2;justify-content:end;align-items:baseline;gap:0 6px;
@@ -711,14 +713,13 @@
   .tm-detail[data-pc-detail] .tm-detail-quantities .pc-presets button:first-child .tm-tier-discount {font-size:10px}
   .tm-detail[data-pc-detail] .tm-detail-quantities .pc-presets :is(.tm-tier-unit,.tm-tier-caption) {grid-column:1/-1}
   .tm-detail[data-pc-detail] .tm-detail-quantities .pc-presets .tm-tier-unit {font-size:clamp(17px,1.35vw,22px)}
-  .tm-detail[data-pc-detail] .tm-detail-quantities .pc-presets .tm-tier-caption {font-size:10px}
+  .tm-detail[data-pc-detail] .tm-detail-quantities .pc-presets .tm-tier-caption {font-size:12px}
   .tm-detail[data-pc-detail] .pc-services .tm-safe-payment {grid-column:auto}
 }
 @media(min-width:1024px) and (max-height:700px) and (hover:hover) and (pointer:fine) {
   .tm-detail[data-pc-detail] .purchase-panel {--space:4px;--ship-pad:4px;gap:4px}
   .tm-detail[data-pc-detail] .purchase-panel .tm-detail-quantities .pc-presets button {min-height:52px;padding:3px 1px}
   .tm-detail[data-pc-detail] .tm-detail-quantities .tm-quantity-heading strong {font-size:13px}
-  .tm-detail[data-pc-detail] .tm-detail-quantities .tm-quantity-heading .tm-unit-rounding {font-size:9px}
   .tm-detail[data-pc-detail] .purchase-panel .delivery-box small a {min-height:0}
   .tm-detail[data-pc-detail] .purchase-panel .purchase-status {padding-block:5px}
   .tm-detail[data-pc-detail] .purchase-panel .delivery-box {padding-block:5px}

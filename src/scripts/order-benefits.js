@@ -100,7 +100,8 @@ export function orderBenefits(root, format) {
       if (!member.hidden) {
         const points = Math.floor(Math.round((paidTotal ?? total) * 100) / 100);
         write("[data-balance]", "Stav bodov " + loyalty.points + (loyalty.discountValue > 0 ? " · " + format(loyalty.discountValue) : " · zľava od 20 bodov"));
-        write("[data-earned]", "Odhad za " + (payment ? "objednávku" : "tovar") + " +" + points + " b.");
+        const unit = points === 1 ? "bod" : points >= 2 && points <= 4 ? "body" : "bodov";
+        write("[data-earned]", (payment ? "Odhad za objednávku" : "Odhad za tovar") + " · " + points + " " + unit);
       }
     }
   };

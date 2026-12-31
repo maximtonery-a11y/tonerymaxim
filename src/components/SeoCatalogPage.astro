@@ -253,7 +253,7 @@ const jsonLd = [
             {!compactModel && buyingGuide && <PurchaseGuide guide={buyingGuide} answerShown />}
             {compactModel && (
               <details class="seo-model-service-disclosure">
-                <summary><span class="seo-model-service-desktop-label">Pomoc, reklamácie a doprava · e-mail do 24 hodín</span><span class="seo-model-service-phone-label">Parametre a pomoc · e-mail do 24 hodín</span></summary>
+                <summary><span class="seo-model-service-desktop-label">AI Tomáš · pomoc s výberom, reklamácie a doprava</span><span class="seo-model-service-phone-label">Parametre a pomoc od AI Tomáša</span></summary>
                 {shownProducts.length > 0 && <a class="seo-model-compact-jump" href="#tm-model-facts">Parametre náplní a kompatibilita ↓</a>}
                 {modelSupport ? (
                   <p class="seo-model-service-summary" data-model-service-evidence>
@@ -362,7 +362,7 @@ const jsonLd = [
                 </div>}
                 <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a doručenie</span><span>Cena a nákup</span></div>
                 <div class="catalog-list seo-catalog-list">
-                  <CatalogInitialRows groupProducts={!modelSort} products={shownProducts.map(p => ({...p, catalog_variant: listing.info.get(p), purchase_hint: catalogVariantHint(p,shownProducts,listing.info.get(p))}))} />
+                  <CatalogInitialRows linkToDetail groupProducts={!modelSort} products={shownProducts.map(p => ({...p, catalog_variant: listing.info.get(p), purchase_hint: catalogVariantHint(p,shownProducts,listing.info.get(p))}))} />
                 </div>
                 {pagination && pagination.totalPages > 1 && (
                   <nav class="catalog-pagination" aria-label="Stránkovanie produktov">
@@ -600,14 +600,6 @@ const jsonLd = [
         }, category);
       }
       import "../scripts/smart-search.js";
-
-      document.querySelectorAll(".seo-catalog-list .tm-product-row").forEach((row) => {
-        const target = row.querySelector(".tm-row-main h2 a, .tm-row-photo")?.getAttribute("href");
-        if (!target) return;
-        row.querySelectorAll("[data-open-printers]").forEach((button) => {
-          button.addEventListener("click", () => { window.location.href = target; });
-        });
-      });
 
       window.tmInitSmartSearch?.();
       document.addEventListener("DOMContentLoaded", () => window.tmInitSmartSearch?.());
