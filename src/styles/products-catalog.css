@@ -2709,6 +2709,7 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
     color:#132c45;font-family:inherit;font-size:14px;font-weight:650;line-height:1.35;text-align:right;min-width:0;max-width:100%;white-space:pre-line;overflow-wrap:anywhere;
   }
   /* Mixed-colour capacity needs the full column, not the label's space. */
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs[data-pc-wide-capacity] {grid-template-columns:max-content minmax(0,1fr)}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs[data-pc-wide-capacity] > :is(span:nth-child(3),b:nth-child(4)) {grid-column:1/-1}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs[data-pc-wide-capacity] > b:nth-child(4) {text-align:left;margin-top:-5px}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-color {display:flex;align-items:center;justify-content:flex-end;gap:7px}
