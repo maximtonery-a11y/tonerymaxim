@@ -299,3 +299,89 @@ class HeurekaChannelTests(unittest.TestCase):
   full={k:'value' for k in ('item_id','title','description','url','brand','seller_name','image_url','availability','price_eur','store_country')}
   full.update(price_eur='10.00',store_country='SK',availability='backorder')
   self.assertEqual(serialized_warnings('gpt_full',full),[])
+
+
+class ChannelEnrichmentTests(unittest.TestCase):
+ def record(self):
+  import render_channels as p
+  r={k:'' for k in ('sku','printer_brand','search_codes','capacity','chip','chip_limitation','restriction','pack_contents','stock_status','stock_quantity','delivery_estimate','dispatch','delivery_from','delivery_to','warranty')}
+  r.update(id='123',sku='internal-123',title='Brother DR-248 CMYK kompatibilná sada optických valcov (4 ks)',url=p.ORIGIN+'/produkt/test-123',
+           type='compatible',type_label='Kompatibilné',material='component',brand='toneryMAXIM',verified_brand='toneryMAXIM',brand_evidence='woo',
+           source_control={'source_kind':'valec','identifier_verified':False},oem_references='DR-248',color='CMYK',capacity='10 000 strán',
+           source_description='Sada štyroch optických valcov.',models=['Brother MFC-L3760CDW'],condition='new',gtin='',mpn='',
+           price='25.00 EUR',regular_price='30.00 EUR',sale_price='25.00 EUR',availability='in_stock',image=p.ORIGIN+'/main.jpg',
+           blocked='',source_generation=format_datetime(NOW,usegmt=True),gpt_direct=True,gpt_full=True,dsa='compatible;in-stock',
+           google={'id':'123','title':'Sada DR-248','structured_title':'','approved_description':'','category':'5258','product_type':'ToneryMaxim > Kompatibilné > valce','brand':'toneryMAXIM','mpn':'','gtin':'','color':'CMYK','condition':'new','identifier_exists':'','image_override':'','additional_images':[p.ORIGIN+'/main.jpg',p.ORIGIN+'/view,2.jpg',p.ORIGIN+'/view,2.jpg','https://x.sk/placeholder.jpg','not-a-url'],'destinations':['Shopping_ads'],'details':[],'shipping':[],'labels':['compatible','component','organic-only','oem-other','paid-shipping']},
+           heureka={'id':'H123','name':'Sada DR-248','manufacturer':'','ean':'','item_type':'','category':'','delivery_date':'0','delivery':[],'parameters':[]})
+  return r
+
+ def test_explicit_taxonomy_not_generic_or_invented(self):
+  import render_channels as p
+  cases=[
+   ('Epson ERC-30 farbiaca páska','component','farbiaca-paska','5258','5260'),
+   ('Sada optických valcov (4 ks)','component','valec','5258','5259'),
+   ('Ricoh odpadová nádobka tonera','component','odpadova-nadobka','','5258'),
+   ('HP toner','toner','toner','356','356'),
+   ('Canon PGI náplň','ink','atramentova-napln','356','356'),
+   ('Epson refill atrament','ink','atrament','356','7362'),
+   ('Canon tlačová hlava','component','tlacova-hlava','5258','5261'),
+   ('HP sada na údržbu','component','sada-na-udrzbu','5258','5262'),
+   ('OKI optický valec + developer','component','valec+developer','5258','5258'),
+   ('Neurčený komponent','component','prislusenstvo','','')]
+  for title,material,kind,old,expected in cases:
+   with self.subTest(title=title):
+    row={'title':title,'material':material,'source_control':{'source_kind':kind},'google':{'category':old}}
+    self.assertEqual(p.channel_category(row),expected)
+
+ def test_all_channel_fields_with_exact_identity_price_and_stock(self):
+  import render_channels as p
+  r=self.record()
+  x=p.create_item(r,'google');self.assertEqual(p.f(x,p.G+'google_product_category'),'5259')
+  self.assertEqual(p.f(x,p.G+'id'),'123');self.assertEqual(p.f(x,p.G+'link'),r['url'])
+  self.assertEqual(p.f(x,p.G+'price'),'25.00 EUR');self.assertEqual(p.f(x,p.G+'availability'),'in_stock')
+  self.assertEqual([z.text for z in x.findall(p.G+'excluded_destination')],['Shopping_ads'])
+  self.assertEqual(p.f(x,p.G+'product_type'),r['google']['product_type'])
+  ai=p.create_item(r,'ai');self.assertEqual(p.f(ai,p.G+'brand'),p.f(ai,p.T+'brand'))
+  self.assertEqual(p.f(ai,p.G+'color'),'CMYK');self.assertEqual(p.f(ai,p.G+'google_product_category'),'5259')
+  self.assertEqual([z.text for z in ai.findall(p.T+'compatible_printer')],r['models'])
+  self.assertEqual([z.text for z in ai.findall(p.G+'additional_image_link')],[p.ORIGIN+'/view,2.jpg'])
+  direct=p.row_gpt(r);full=p.row_gpt(r,True)
+  self.assertEqual(direct['product_category'],'Tlačiarne a príslušenstvo > Optické valce a sady valcov')
+  self.assertEqual(direct['color'],'CMYK');self.assertEqual(direct['additional_image_urls'],p.ORIGIN+'/view%2C2.jpg')
+  self.assertEqual(direct['price'],'30.00 EUR');self.assertEqual(direct['sale_price'],'25.00 EUR')
+  self.assertEqual(full['oem_references'],'DR-248');self.assertEqual(full['price_eur'],'25.00')
+  for ch in ('meta','microsoft'):
+   row=p.channel_csv(r,ch);self.assertEqual(row['color'],'CMYK');self.assertEqual(row['google_product_category'],'5259')
+   self.assertEqual(row['id'],'123');self.assertEqual(row['link'],r['url']);self.assertEqual(row['sale_price'],'25.00 EUR')
+   self.assertEqual(row['gtin'],'');self.assertEqual(row['mpn'],'')
+  self.assertEqual(p.channel_csv(r,'microsoft')['identifier_exists'],'')
+  r['availability']='backorder'
+  self.assertTrue(p.candidate(r,'gpt_direct'));self.assertTrue(p.candidate(r,'ai'))
+  for ch in ('google','meta','microsoft','dsa'):self.assertFalse(p.candidate(r,ch))
+
+ def test_render_serialized_schema_and_preserve_existing_columns(self):
+  import render_channels as p
+  from channel_preflight import serialized_warnings
+  r=self.record()
+  meta={'generation':r['source_generation'],'seller_xml':'<seller/>','direct_cols':['item_id','title','description','url','brand','seller_name','image_url','availability','price','target_countries'],
+        'full_cols':['item_id','price_eur','color'],'dsa_cols':['Page URL','Custom label']}
+  with tempfile.TemporaryDirectory() as d:
+   out=Path(d);stats=p.render([r],meta,out)
+   self.assertTrue(all(v==1 for v in stats.values()))
+   for file,old,extra in [('chatgpt-test.csv',meta['direct_cols'],['product_category','color','additional_image_urls']),
+                          ('ai-katalog-test.csv',meta['full_cols'],['product_category','oem_references','additional_image_urls'])]:
+    rows,cols=p.csvread(out/file);self.assertEqual(cols,old+extra);self.assertEqual(rows[0]['item_id'],'123')
+   for file in ('meta-test.csv','microsoft-test.csv'):
+    rows,cols=p.csvread(out/file);self.assertEqual(cols[-1],'color');self.assertEqual(rows[0]['color'],'CMYK')
+   rows,cols=p.csvread(out/'dsa-test.csv');self.assertEqual(rows,[{'Page URL':r['url'],'Custom label':r['dsa']}])
+   self.assertEqual(serialized_warnings('dsa',rows[0]),[])
+   self.assertIn('serialized_invalid_dsa_labels',serialized_warnings('dsa',{'Page URL':r['url'],'Custom label':'x;x'}))
+   self.assertIn('serialized_invalid_dsa_labels',serialized_warnings('dsa',{'Page URL':r['url'],'Custom label':';'.join(map(str,range(21)))}))
+   self.assertIn('serialized_dsa_url_not_canonical',serialized_warnings('dsa',{'Page URL':r['url']+'?tracking=1','Custom label':'x'}))
+
+ def test_optional_unknown_values_no_placeholders(self):
+  import render_channels as p
+  r=self.record();r.update(color='',google=None,material='component',title='Neurčený komponent')
+  direct=p.row_gpt(r)
+  self.assertEqual(direct['color'],'');self.assertEqual(direct['additional_image_urls'],'')
+  self.assertEqual(p.channel_category(r),'');self.assertEqual(p.channel_csv(r,'meta')['google_product_category'],'')

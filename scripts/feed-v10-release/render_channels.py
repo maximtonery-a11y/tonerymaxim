@@ -257,11 +257,56 @@ def description(r,limit=5000,append_models=True):
     return text if len(text)<=limit else r["title"][:limit]
 
 def xml_from(s):return ET.fromstring(s)
+# Current Google taxonomy (taxonomy-with-ids.en-US.txt), also used by
+# Meta/Microsoft. Only refine when the Woo product type/name identifies
+# the narrower class. Keep an existing mapping for ambiguous components.
+def channel_category(r):
+    q=r.get("google") or {}
+    existing=q.get("category") or ""
+    title=heureka_normalize(r.get("title"))
+    kind=heureka_normalize(r.get("source_control",{}).get("source_kind")).replace("-"," ")
+    hay=kind+" "+title
+    material=r.get("material")
+    if re.search(r"farbiac.*pask|ink ribbon|printer ribbon",hay):return "5260"
+    if re.search(r"odpadov.*(?:nadob|toner)|waste toner",hay):return "5258"
+    # A combined imaging/developer assembly is not necessarily a drum kit.
+    if not re.search(r"developer|vyvojnic",hay) and (material=="drum" or re.search(r"optick\w*\s+valc|fotoval|\bdrum\b",hay)):
+        return "5259"
+    if re.search(r"tlacov.*hlav|printhead",hay):return "5261"
+    if re.search(r"udrzb.*(?:sada|kit)|maintenance kit",hay):return "5262"
+    if material in ("toner","ink") and re.search(r"(?:\brefill\b|\bflas[aei]\b|plniac[iey]\s+atrament)",hay):
+        return "7362"
+    return existing or {"toner":"356","ink":"356","drum":"5259"}.get(material,"")
+
+def discovery_category(r):
+    category=channel_category(r)
+    leaf={"5260":"Farbiace pásky","5259":"Optické valce a sady valcov",
+          "5261":"Tlačové hlavy","5262":"Sady na údržbu",
+          "7362":"Náplne na dopĺňanie","5258":"Spotrebný materiál",
+          "356":{"toner":"Tonery","ink":"Atramentové náplne"}.get(r.get("material"),"Tonery a atramenty")}.get(category)
+    leaf=leaf or {"toner":"Tonery","ink":"Atramentové náplne","drum":"Optické valce a sady valcov",
+                  "component":"Príslušenstvo tlačiarní","printer":"Tlačiarne"}.get(r.get("material"))
+    return "Tlačiarne a príslušenstvo > "+leaf if leaf else ""
+
+def channel_color(r):
+    value=clean(r.get("color"))
+    return value if len(value)<=100 else ""
+
+def channel_additional_images(r):
+    # Reuse only already supplied product-specific gallery URLs. Do not
+    # transfer a different product's photo or introduce a new image.
+    urls=(r.get("google") or {}).get("additional_images",[])
+    return list(dict.fromkeys(im for im in urls if image_ok(im) and im!=r["image"]))[:10]
+
 def create_item(record,channel):
     r=record; x=ET.Element("item" if channel in ("google","ai") else "SHOPITEM")
     if channel=="ai":
         for k,v in [("id",r["id"]),("title",r["title"]),("description",description(r,10000)),("link",r["url"]),("image_link",r["image"]),("price",money(r["price"])),("condition",r["condition"]),("availability",r["availability"]),("gtin",r["gtin"]),("mpn",r["mpn"])]:add(x,G+k,v)
         for k,v in [("sku",r["sku"]),("product_type",r["type"]),("product_type_label",r["type_label"]),("brand",r["brand"]),("printer_brand",r["printer_brand"]),("oem_codes",r["oem_references"]),("search_codes",r["search_codes"]),("color",r["color"]),("capacity",r["capacity"]),("warranty",r["warranty"]),("chip",r["chip"]),("chip_limitation",r["chip_limitation"]),("compatibility_restriction",r["restriction"]),("pack_contents",r["pack_contents"]),("stock_status",r["stock_status"]),("stock_quantity",r["stock_quantity"]),("delivery_estimate",r["delivery_estimate"]),("estimated_dispatch_date",r["dispatch"]),("estimated_delivery_from",r["delivery_from"]),("estimated_delivery_to",r["delivery_to"]),("regular_price",r["regular_price"] if r["sale_price"] else ""),("sale_price",r["sale_price"])]:add(x,T+k,v)
+        # Standard attributes in addition to the existing tm namespace for
+        # generic machine readers; the existing rich fields stay intact.
+        for k,v in [("brand",r["brand"]),("color",channel_color(r)),("google_product_category",channel_category(r)),("product_type",discovery_category(r))]:add(x,G+k,v)
+        for im in channel_additional_images(r):add(x,G+"additional_image_link",im)
         for model in r["models"]:add(x,T+"compatible_printer",model)
     elif channel=="google":
         q=r["google"];assert q
@@ -271,7 +316,7 @@ def create_item(record,channel):
                 y=ET.SubElement(x,G+name);add(y,G+"digital_source_type","trained_algorithmic_media");add(y,G+"content",value)
         else:
             add(x,G+"title",q["title"]);add(x,G+"description",description(r))
-        for k,v in [("link",r["url"]),("image_link",q["image_override"] or r["image"]),("availability",r["availability"]),("condition",q["condition"]),("price",money(r["price"])),("google_product_category",q["category"]),("product_type",q["product_type"]),("brand",q["brand"]),("gtin",q["gtin"]),("mpn",q["mpn"]),("identifier_exists",q["identifier_exists"]),("color",q["color"]),("ships_from_country","SK")]:add(x,G+k,v)
+        for k,v in [("link",r["url"]),("image_link",q["image_override"] or r["image"]),("availability",r["availability"]),("condition",q["condition"]),("price",money(r["price"])),("google_product_category",channel_category(r)),("product_type",q["product_type"]),("brand",q["brand"]),("gtin",q["gtin"]),("mpn",q["mpn"]),("identifier_exists",q["identifier_exists"]),("color",q["color"]),("ships_from_country","SK")]:add(x,G+k,v)
         for im in q["additional_images"]:
             if image_ok(im):add(x,G+"additional_image_link",im)
         for d in q["destinations"]:add(x,G+"excluded_destination",d)
@@ -308,6 +353,9 @@ def channel_brand(r):
 def row_gpt(r,full=False):
     base={"item_id":r["id"],"title":r["title"][:150] if not full else r["title"],"description":description(r,10000 if full else 5000),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
     if full:base.update({"sku":r["sku"],"product_type":r["type"],"printer_brand":r["printer_brand"],"search_codes":r["search_codes"],"color":r["color"],"capacity":r["capacity"],"price_eur":f"{cents(r['price']):.2f}","stock_quantity":r["stock_quantity"],"delivery_estimate":r["delivery_estimate"],"compatible_printers":" | ".join(r["models"]),"printer_count":len(r["models"]),"image_is_placeholder":str(not image_ok(r["image"]) or bool(r["source_control"].get("visual_placeholder"))).lower(),"warranty":r["warranty"],"shipping":ORIGIN+"/doprava-a-platba","claims":ORIGIN+"/reklamacia-online","as_of":r["source_generation"],"email_response_hours":24,"delivery_options":"DPD, GLS – kuriér, výdajné miesta a boxy","chip":r["chip"],"chip_limitation":r["chip_limitation"],"compatibility_restriction":r["restriction"],"pack_contents":r["pack_contents"],"estimated_dispatch_date":r["dispatch"],"estimated_delivery_from":r["delivery_from"],"estimated_delivery_to":r["delivery_to"],"support_help":ORIGIN+"/poradna/kategoria/riesenie-problemov","store_reviews":"https://obchody.heureka.sk/tonerymaxim-sk/recenze/"})
+    base.update({"product_category":discovery_category(r),"oem_references":r["oem_references"],
+                 "additional_image_urls":",".join(im.replace(",","%2C") for im in channel_additional_images(r))})
+    if not full:base["color"]=channel_color(r)
     return base
 
 def identifier_status(r):
@@ -355,7 +403,7 @@ def channel_csv(r,channel):
     # OEM MPN for alternatives, no unsupported offer/country/account claims.
     q=r["google"] or {}
     title=q.get("structured_title") or q.get("title") or r["title"]
-    result={"id":r["id"],"title":title[:150],"description":description(r),"link":r["url"],"image_link":r["image"],"availability":"in stock","condition":r["condition"],"price":money(r["regular_price"]),"sale_price":money(r["sale_price"]) if r["sale_price"] else "","brand":channel_brand(r),"gtin":r["gtin"],"mpn":r["mpn"],"google_product_category":q.get("category") or {"toner":"356","ink":"356","drum":"5259"}.get(r["material"],""),"product_type":q.get("product_type") or r["material"]}
+    result={"id":r["id"],"title":title[:150],"description":description(r),"link":r["url"],"image_link":r["image"],"availability":"in stock","condition":r["condition"],"price":money(r["regular_price"]),"sale_price":money(r["sale_price"]) if r["sale_price"] else "","brand":channel_brand(r),"gtin":r["gtin"],"mpn":r["mpn"],"google_product_category":channel_category(r),"product_type":q.get("product_type") or discovery_category(r) or r["material"],"color":channel_color(r)}
     if channel=="microsoft":result["identifier_exists"]={"yes":"TRUE","no":"FALSE","":""}[identifier_status(r)]
     return result
 
@@ -372,11 +420,14 @@ def render(rows,meta,out):
         for r in rr:parent.append(create_item(r,channel))
         write_xml(out/filename,root)
     for channel,filename,cols in [("gpt_direct","chatgpt-test.csv",meta["direct_cols"]),("gpt_full","ai-katalog-test.csv",meta["full_cols"])]:
-        rr=[row_gpt(r,channel=="gpt_full") for r in rows if candidate(r,channel)];stats[channel]=len(rr);csvwrite(out/filename,rr,cols)
+        rr=[row_gpt(r,channel=="gpt_full") for r in rows if candidate(r,channel)];stats[channel]=len(rr)
+        extra=["product_category","oem_references","additional_image_urls"] if channel=="gpt_full" else ["product_category","color","additional_image_urls"]
+        csvwrite(out/filename,rr,list(dict.fromkeys(cols+extra)))
     for channel in ("meta","microsoft"):
         rr=[channel_csv(r,channel) for r in rows if candidate(r,channel)];stats[channel]=len(rr)
         cols=["id","title","description","link","image_link","availability","condition","price","sale_price","brand","gtin","mpn","google_product_category","product_type"]
         if channel=="microsoft":cols.append("identifier_exists")
+        cols.append("color")
         csvwrite(out/(channel+"-test.csv"),rr,cols)
     rr=[{"Page URL":r["url"],"Custom label":r["dsa"]} for r in rows if candidate(r,"dsa")];stats["dsa"]=len(rr);csvwrite(out/"dsa-test.csv",rr,meta["dsa_cols"])
     return stats

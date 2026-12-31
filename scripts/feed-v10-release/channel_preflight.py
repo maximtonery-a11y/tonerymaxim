@@ -58,6 +58,18 @@ def serialized_warnings(channel,node):
         warnings.append('serialized_invalid_availability')
     if channel=='gpt_direct' and values['availability'] and values['availability'] not in ('in_stock','out_of_stock','pre_order','backorder'):
         warnings.append('serialized_invalid_availability')
+    if channel=='ai' and p.f(node,p.G+'brand') and p.f(node,p.T+'brand') and p.f(node,p.G+'brand')!=p.f(node,p.T+'brand'):
+        warnings.append('serialized_ai_brand_conflict')
+    if channel in ('gpt_direct','gpt_full') and 'product_category' in node and not node['product_category']:
+        warnings.append('serialized_discovery_category_missing')
+    if channel in ('meta','microsoft') and 'google_product_category' in node and not node['google_product_category']:
+        warnings.append('serialized_product_category_missing')
+    if channel=='dsa' and values['Custom label']:
+        labels=[v.strip() for v in values['Custom label'].split(';')]
+        if len(labels)>20 or any(not v for v in labels) or len(set(labels))!=len(labels):
+            warnings.append('serialized_invalid_dsa_labels')
+        if not p.url_ok(values['Page URL']) or '?' in values['Page URL'] or '#' in values['Page URL']:
+            warnings.append('serialized_dsa_url_not_canonical')
     if channel=='heureka' and values['CATEGORYTEXT'] and not values['CATEGORYTEXT'].startswith('Heureka.sk | '):
         warnings.append('serialized_heureka_category_root_missing')
     return warnings
@@ -101,10 +113,10 @@ def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
             warnings.append('identifier_evidence_missing')
             qa.append('identifier_assignment_unknown')
         if ch=='microsoft' and not p.identifier_status(r):warnings.append('microsoft_missing_upi_platform_validation_needed')
-        if ch=='google' and q and not q.get('category'):hard.append('google_category_missing')
+        if ch=='google' and q and not p.channel_category(r):hard.append('google_category_missing')
         if ch=='google' and any(m.casefold() not in p.description(r).casefold() for m in r['models']):qa.append('compatibility_description_incomplete')
         if r['material']=='component':qa.append('exact_component_category_review')
-        if r['material']=='drum' and ch=='google' and q.get('category')!='5259':qa.append('drum_category_review')
+        if r['material']=='drum' and ch=='google' and p.channel_category(r)!='5259':qa.append('drum_category_review')
     if ch=='heureka':
         if h and not h.get('category'):hard.append('heureka_category_missing')
         if r['type']=='renovated' and r['material']!='toner':hard.append('heureka_renovation_not_permitted_category')

@@ -162,11 +162,17 @@ def verify(rows,grows,out,stats):
                 assert p.f(x,p.G+'brand')==p.channel_brand(r) and p.f(x,p.G+'identifier_exists')==r['google']['identifier_exists']
                 assert p.f(x,p.G+'gtin')==r['gtin'] and p.f(x,p.G+'mpn')==r['mpn']
                 assert p.f(x,p.G+'availability')==r['availability']
+                assert p.f(x,p.G+'google_product_category')==p.channel_category(r)
                 assert p.f(x,p.G+'link')==ids[r['id']]['url'] and r['models']==ids[r['id']]['models'] and r['oem_references']==ids[r['id']]['oem_references']
                 assert (x.find(p.G+'identifier_exists') is None)==(not p.identifier_status(r))
                 assert p.f(x,p.G+'identifier_exists')==p.identifier_status(r)
             elif h:assert p.f(x,'MANUFACTURER')==r['source_control'].get('manufacturer','')
-            else:assert p.f(x,p.T+'brand')==r['brand'] and p.f(x,p.G+'availability')==r['availability'] and [z.text for z in x.findall(p.T+'compatible_printer')]==r['models']
+            else:
+                assert p.f(x,p.T+'brand')==p.f(x,p.G+'brand')==r['brand'] and p.f(x,p.G+'availability')==r['availability'] and [z.text for z in x.findall(p.T+'compatible_printer')]==r['models']
+                assert p.f(x,p.G+'google_product_category')==p.channel_category(r)
+                assert p.f(x,p.G+'product_type')==p.discovery_category(r)
+                assert p.f(x,p.G+'color')==p.channel_color(r)
+                assert [z.text for z in x.findall(p.G+'additional_image_link')]==p.channel_additional_images(r)
         checks.append(ch+': parsed, unique IDs, correct price and source facts')
     for ch,path in [('gpt_direct','chatgpt-test.csv'),('gpt_full','ai-katalog-test.csv'),('meta','meta-test.csv'),('microsoft','microsoft-test.csv')]:
         xx,_=p.csvread(out/path);seen=set();assert len(xx)==stats[ch]
@@ -174,6 +180,14 @@ def verify(rows,grows,out,stats):
             i=x.get('item_id') or x['id'];r=ids[i];assert i not in seen and not r['blocked'];seen.add(i)
             assert p.cents(x.get('price_eur') or x.get('sale_price') or x['price'])==p.cents(r['price'])
             assert x['brand']==(r['brand'] if ch=='gpt_full' else p.channel_brand(r)) and x['gtin']==r['gtin'] and x['mpn']==r['mpn']
+            if ch in ('gpt_direct','gpt_full'):
+                assert x['product_category']==p.discovery_category(r)
+                assert x['additional_image_urls']==','.join(im.replace(',','%2C') for im in p.channel_additional_images(r))
+                if ch=='gpt_direct':assert x['color']==p.channel_color(r)
+                else:assert x['oem_references']==r['oem_references']
+            else:
+                assert x['google_product_category']==p.channel_category(r)
+                assert x['color']==p.channel_color(r)
             if ch=="microsoft":assert x["identifier_exists"]=={"yes":"TRUE","no":"FALSE","":""}[p.identifier_status(r)]
         checks.append(ch+': parsed, unique IDs, correct price/brand/identifiers')
     xx,_=p.csvread(out/'dsa-test.csv');assert len(xx)==stats['dsa'] and len({x['Page URL'] for x in xx})==len(xx)
