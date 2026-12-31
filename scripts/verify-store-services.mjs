@@ -124,7 +124,9 @@ export async function verifyStoreServices(request, origin, responsive) {
       await visible(mobile ? '.service-card' : '.benefit-row', 'AlzaBox');
       if (await page.locator('#tm-cookie-reject').isVisible()) await page.locator('#tm-cookie-reject').click();
       await page.goto(origin + '/produkt/hp-1', { waitUntil: 'domcontentloaded' });
-      await visible('.tm-help-link[href="/kontakt"]', '24 hodín');
+      await visible('.tm-help-link [data-ask-tomas]', 'AI Tomáš');
+      await visible('.tm-help-link [data-ask-tomas] + a[href="mailto:info@tonerymaxim.sk"]', 'info@tonerymaxim.sk');
+      await visible('.tm-help-link', '24 hodín');
       await visible('.delivery-box a[href="/doprava-a-platba"]', 'AlzaBox');
       assert.equal(await page.locator('.tm-chip-limit').count(), 0, '219X is not HP+');
       await visible('.tm-product-problem-link', 'Pomôžeme');

@@ -506,6 +506,12 @@
     padding-bottom: 104px;
   }
 
+  /* The cart switches footers at 768px, the rest of the shop at 761px. */
+  .cart-page .mobile-newsletter {
+    display: block;
+    margin-top: 18px;
+  }
+
   .cart-page .footer-support-strip,
   .cart-page .site-footer,
   .cart-page .floating-advisor,

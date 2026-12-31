@@ -1,0 +1,47 @@
+<nav class="support-actions" aria-label="Pomoc s nákupom">
+  <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
+  <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>
+  <a href="tel:+421917859206">+421 917 859 206
+    <small class="tm-support-phone-hours">Pracovné dni 9:00–15:00</small>
+  </a>
+</nav>
+
+<style>
+  .support-actions {
+    display: grid;
+    width: 100%;
+    max-width: 430px;
+    flex: 0 1 430px;
+    min-width: min(100%, 360px);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 174px), 1fr));
+    gap: 8px;
+  }
+  .support-actions a {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    padding: 8px;
+    min-height: 46px;
+    border-radius: 10px;
+    border: 1px solid #d5e2ef;
+    background: white;
+    color: #0c2d5d;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-decoration: none;
+  }
+  .support-actions .tm-support-ai {
+    grid-column: 1 / -1;
+    background: #007654;
+    border-color: #007654;
+    color: white;
+    font-size: 16px;
+    font-weight: 750;
+  }
+  .support-actions a:is(:hover, :focus-visible) { text-decoration: underline; }
+  @media (max-width: 900px) { .support-actions { flex: none; } }
+  @media (max-width: 520px) { .support-actions { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -4,6 +4,7 @@ import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/legal.css";
 import Header from "../components/Header.astro";
+import SupportActions from "../components/SupportActions.astro";
 import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import InfoPageShell from "../components/InfoPageShell.astro";
@@ -40,7 +41,7 @@ import SeoHead from "../components/SeoHead.astro";
               <p>Najdôležitejšia je pre nás správna kompatibilita. Produkty preto prepájame s konkrétnymi modelmi tlačiarní a pri neistote zákazníkovi poradíme podľa modelu zariadenia alebo označenia pôvodnej kazety.</p>
               <h2>Pomoc pred nákupom aj po výmene náplne</h2>
               <p>{service.advice} Ak neviete, čo zadať, <a href="/poradna/ako-najst-napln-fotoaparatom">odfoťte štítok tlačiarne alebo kazety</a>.</p>
-              <p><a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>, prípadne nám napíšte na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> alebo zavolajte na <a href="tel:+421917859206">+421 917 859 206</a> (pracovné dni 9:00–15:00). {service.email} Ak tlačiareň po výmene netlačí, pošlite nám jej model a chybové hlásenie.</p>
+              <p><a class="tm-support-ai" href="/poradna" data-ask-tomas>Poraďte sa s AI Tomášom</a> alebo nám napíšte na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> alebo zavolajte na <a href="tel:+421917859206">+421 917 859 206</a> (pracovné dni 9:00–15:00). {service.email} Ak tlačiareň po výmene netlačí, pošlite nám jej model a chybové hlásenie.</p>
               <p>{service.exchange} <a href="/reklamacia-online">Podať reklamáciu</a></p>
               <h2>Doručenie podľa vašich potrieb</h2>
               <p>{service.delivery} {service.dispatch} {service.transit}</p>
@@ -60,7 +61,7 @@ import SeoHead from "../components/SeoHead.astro";
 
           <section class="about-contact">
             <div><span>Potrebujete poradiť?</span><h2>Sme tu pre vás</h2><p>Napíšte nám model tlačiarne alebo označenie náplne a pomôžeme vám s výberom.</p></div>
-            <div><a class="primary-pill tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a><a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a><a href="tel:+421917859206">+421 917 859 206 <small class="tm-support-phone-hours">Pracovné dni 9:00–15:00</small></a></div>
+            <SupportActions />
           </section>
 
           <section class="about-company">
@@ -70,7 +71,7 @@ import SeoHead from "../components/SeoHead.astro";
           </section>
         </InfoPageShell>
       </main>
-      <Footer showTrust={false} />
+      <Footer showTrust={false} showMobileSupport={false} />
       <FloatingAdvisor />
     </div>
   </body>
@@ -100,11 +101,8 @@ import SeoHead from "../components/SeoHead.astro";
   .about-contact { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:25px 28px; margin-bottom:16px; background:linear-gradient(135deg,#061735,#0c2d5d); }
   .about-contact > div:first-child > span { color:#70c8ff; font-size:12px; font-weight:950; text-transform:uppercase; letter-spacing:.08em; }
   .about-contact h2, .about-contact p { color:#fff; }
-  .about-contact > div:last-child { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-  .about-contact .primary-pill { background:#fff; color:#061735; box-shadow:none; }
-  .about-contact > div:last-child > a:last-child { color:#fff; font-weight:900; text-decoration:none; white-space:nowrap; }
   .about-company { padding:20px 24px; }
   .about-company strong { color:#061735; font-size:17px; }
   @media(max-width:900px){.about-panel{grid-template-columns:1fr}.about-values{border-left:0;border-top:1px solid #dbe8f6}.about-contact{align-items:flex-start;flex-direction:column}}
-  @media(max-width:650px){.about-highlights{grid-template-columns:1fr}.about-main,.about-values{padding:22px}.about-contact{padding:22px}.about-contact>div:last-child{align-items:flex-start;flex-direction:column}}
+  @media(max-width:650px){.about-highlights{grid-template-columns:1fr}.about-main,.about-values{padding:22px}.about-contact{padding:22px}}
 </style>

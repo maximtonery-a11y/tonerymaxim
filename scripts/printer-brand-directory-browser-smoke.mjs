@@ -678,6 +678,21 @@ try {
       assert.equal(await perks.evaluate(el=>el.open),false);
     }else assert.ok(await perks.isHidden());
     assert.equal(await page.locator('.catalog-mobile-help-area').isVisible(),true,'search help panel');
+    const helpLinks=page.locator('.catalog-mobile-help-card > a');
+    assert.equal(await helpLinks.count(),3);
+    assert.ok(await helpLinks.first().evaluate(a=>a.hasAttribute('data-ask-tomas')));
+    assert.equal(await helpLinks.nth(1).innerText(),'info@tonerymaxim.sk');
+    assert.match(await helpLinks.nth(2).innerText(),/Pracovné dni 9:00–15:00/);
+    const helpBoxes=await helpLinks.evaluateAll(links=>links.map(a=>{
+      const {x,y,right,bottom,height}=a.getBoundingClientRect();
+      return {x,y,right,bottom,height,overflow:a.scrollWidth>a.clientWidth+1};
+    }));
+    for(const [i,box] of helpBoxes.entries()){
+      assert.ok(!box.overflow && box.height>=44 && box.x>=0 && box.right<=viewport.width+1,JSON.stringify(helpBoxes));
+      if(i)assert.ok(mobile ? box.y>=helpBoxes[i-1].bottom : box.x>=helpBoxes[i-1].right && Math.abs(box.y-helpBoxes[0].y)<1,JSON.stringify(helpBoxes));
+    }
+    assert.equal(await page.locator('.shop-foot .reach:visible').count(),0,'no consecutive duplicate support panels');
+    assert.ok(await page.locator('.shop-foot details').count()>0,'mobile footer navigation retained');
     const changeSearchFilter=async (name,value,selected)=>{
       if(!mobile){
         const filter=page.locator(`.tm-list-controls [data-filter="${name}"][data-filter-value="${value}"]`);
@@ -818,6 +833,21 @@ try {
     assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
     await page.waitForFunction(mobile=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor===(mobile?'rgb(255, 211, 78)':'rgb(255, 243, 206)')&&getComputedStyle(reason).backgroundColor===(mobile?'rgb(255, 246, 214)':'rgba(0, 0, 0, 0)')},mobile);
     console.log(`Variant C ${viewport.width}px: ordering, stock filter, cheapest sort, recommendation and cart identity passed`);
+    if(viewport.width===390){
+      await page.setViewportSize({width:844,height:390});
+      await page.evaluate(()=>document.fonts.ready);
+      for(const row of await vrows.all()){
+        const geometry=await row.evaluate(el=>{
+          const rect=n=>{const {x,y,right,bottom,width,height}=n.getBoundingClientRect();return {x,y,right,bottom,width,height}};
+          return {row:rect(el),name:rect(el.querySelector('.tm-row-main h2')),price:rect(el.querySelector('.tm-row-buy > strong')),button:rect(el.querySelector('.tm-row-buy > button'))};
+        });
+        const {row:card,name,price,button}=geometry;
+        assert.ok(name.width>=160 && button.y-card.y<380 && button.height>=44 && price.right<=button.x+1,JSON.stringify(geometry));
+      }
+      const buttons=await helpLinks.evaluateAll(links=>links.map(a=>a.getBoundingClientRect().toJSON()));
+      assert.equal(buttons.length,3);
+      assert.ok(buttons.every((b,i)=>b.width>=200 && (!i||b.top>=buttons[i-1].bottom)),'landscape support links must not overlap');
+    }
     await context.close();
   }
 }finally{

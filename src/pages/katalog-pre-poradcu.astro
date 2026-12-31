@@ -47,7 +47,7 @@ const price = new Intl.NumberFormat("sk-SK", {style:"currency", currency:"EUR"})
       <button>Vyhľadať produkt</button>
     </form>
     <p>{items.length ? `Počet nájdených produktov: ${items.length}.` : "Pre zadanú kombináciu údajov sme nenašli presnú zhodu."}</p>
-    {!items.length && <p><a href="/produkty">Otvoriť ponuku e-shopu</a> · <a href="/kontakt">Overiť označenie s obchodom</a></p>}
+    {!items.length && <p><a href="/produkty">Otvoriť ponuku e-shopu</a> · <a href="/poradna#ai-tomas">Pomoc AI Tomáša</a></p>}
     <ul>{items.slice((page-1)*pageSize, page*pageSize).map(p => <li>
       <a href={productUrl(p)}>{p.name}</a>
       <div>{[p.product_type_label, feedVariantColor(p), p.capacity, p.sku && `SKU ${p.sku}`, storefrontStockText(p), price.format(Number(p.price))].filter(Boolean).join(" · ")}</div>
@@ -57,7 +57,7 @@ const price = new Intl.NumberFormat("sk-SK", {style:"currency", currency:"EUR"})
       <span>Strana {page} z {pages}</span>
       {page < pages && <a href={pageUrl(page+1)} rel="next">Ďalšia</a>}
     </nav>}
-    <p>Potrebujete overiť výber? <a href="/kontakt">Na e-mail odpovieme najneskôr do 24 hodín.</a></p>
+    <p>Potrebujete overiť výber? <a href="/poradna#ai-tomas">Opýtajte sa AI Tomáša</a> alebo nám napíšte na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>. Odpovieme do 24 hodín.</p>
     <nav aria-label="Služby obchodu"><a href="/o-nas">Pomoc s výberom aj po nákupe</a><a href="/doprava-a-platba">DPD a GLS, boxy a výdajné miesta</a><a href="/reklamacia-online">Reklamácia bez registrácie</a></nav>
   </main>
 </body>
