@@ -874,7 +874,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
       <section class="detail-hero-card">
         <div class="product-gallery">
           <div class="thumbs" role="group" aria-label="Galéria produktu">
-            ${images.slice(0, 4).map((image, index) => `
+            ${images.slice(0, 8).map((image, index) => `
               <button type="button" data-image="${esc(image)}" class="${index === 0 ? "active" : ""}" aria-label="Zobraziť obrázok produktu ${index + 1}" aria-pressed="${index === 0 ? "true" : "false"}">
                 <img ${previewAttributes(image, esc)} alt="" width="72" height="72" loading="lazy" decoding="async">
               </button>
@@ -1107,12 +1107,13 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     root.querySelectorAll("[data-image]").forEach((button) => {
       button.addEventListener("click", () => {
         const image = button.dataset.image || "";
+        const display = button.dataset.displayImage || image;
         const mainImage = root.querySelector(".main-image");
         if (!mainImage) return;
         mainImage.innerHTML = `
           <picture>
-            ${gallerySource(image, esc)}
-            <img src="${esc(image)}" alt="${esc(product.name)}" class="tm-product-fit-image" width="640" height="640" decoding="async">
+            ${display === image ? gallerySource(image, esc) : ""}
+            <img src="${esc(display)}" data-catalog-original="${esc(image)}" alt="${esc(product.name)}" class="tm-product-fit-image" width="640" height="640" decoding="async">
           </picture>
           <button type="button" class="zoom-button" data-zoom-image aria-label="Zväčšiť obrázok">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -1129,7 +1130,8 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
       const modal = root.querySelector("[data-image-zoom-modal]");
       const modalImage = root.querySelector("[data-zoom-modal-image]");
       const mainImage = root.querySelector(".main-image img");
-      if (!modal || !modalImage || !mainImage) return;
+      if (!modal || !modalImage || !mainImage || mainImage.dataset.photoUnavailable === "true") return;
+      modalImage.dataset.catalogOriginal = mainImage.dataset.catalogOriginal || "";
       modalImage.src = mainImage.getAttribute("src") || TM_PRODUCT_PLACEHOLDER_IMAGE;
       modalImage.alt = product.name || "Produkt";
       modal.hidden = false;

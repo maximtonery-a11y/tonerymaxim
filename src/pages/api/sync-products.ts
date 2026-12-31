@@ -57,6 +57,8 @@ export const GET: APIRoute = async ({ url, request }) => {
     const force = url.searchParams.get("force") === "1" || url.searchParams.get("force") === "true";
     const startedAt = Date.now();
     const result = await syncProductsCache({ force });
+    const { catalogImageAuditSummary } = await import('../../lib/catalog-image-audit.ts');
+    const imageAudit = await catalogImageAuditSummary();
 
     return jsonResponse(
       {
@@ -67,6 +69,7 @@ export const GET: APIRoute = async ({ url, request }) => {
         total: result.cache.total,
         generated_at: result.cache.generated_at,
         indexnow: result.indexNow || { status: "skipped", attempted: 0, accepted: 0 },
+        image_audit: { queued: result.refreshed && process.env.TM_DISABLE_BACKGROUND_WORKERS !== "1" && process.env.NODE_ENV === "production", last_completed: imageAudit },
         duration_ms: Date.now() - startedAt,
       },
       200,

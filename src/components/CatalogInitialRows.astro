@@ -147,7 +147,7 @@ const specialGroups = [
         <a href={productDetailUrl(product)} class="tm-row-photo" aria-label="Otvoriť produkt">
           <picture>
             <source media="(min-width: 761px)" srcset={desktopProductImage(photo)} />
-            <img src={photo} alt={product.name} loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : undefined} decoding="async" class="tm-product-fit-image" />
+            <img src={photo} data-preview-original={photo !== product.image ? product.image : undefined} alt={product.name} loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : undefined} decoding="async" class="tm-product-fit-image" />
           </picture>
           {illustration(photo) && <small class="tm-illustration">Ilustračné</small>}
         </a>

@@ -789,7 +789,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         <a href="${esc(cartProductUrl(product))}" class="tm-row-photo" aria-label="Otvoriť produkt">
           <picture>
             <source media="(min-width: 761px)" srcset="${esc(product.row_thumbnail || desktopProductImageSrc(product.image, product))}">
-            <img src="${esc(photo)}" alt="${esc(product.name)}" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="tm-product-fit-image">
+            <img src="${esc(photo)}" ${photo !== product.image ? `data-preview-original="${esc(product.image)}"` : ""} alt="${esc(product.name)}" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="tm-product-fit-image">
           </picture>
           ${illustration(photo) ? '<small class="tm-illustration">Ilustračné</small>' : ""}
         </a>

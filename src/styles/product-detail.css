@@ -3076,3 +3076,8 @@ body.product-detail-body .purchase-panel .purchase-status strong { font-size:17p
 .tm-detail .tm-store-rating-label { display:block; font-size:12px; color:#425c72; text-align:center; margin-bottom:2px; }
 .tm-detail .tm-chip-limit { color:#344e69; font-size:14px; line-height:1.4; margin:4px 0; }
 .tm-detail .tm-chip-limit a { color:#075889; text-decoration:underline; text-underline-offset:2px; }
+
+/* Failed/still-unverified gallery thumbnails are not selectable. */
+.product-gallery .thumbs[hidden], .product-gallery .thumbs button[hidden], .product-gallery [data-zoom-image][hidden] { display:none !important; }
+
+.product-gallery .main-image:has(img[data-photo-pending="true"])::before { content:"Načítavame fotografiu…"; position:absolute; inset:0; display:grid; place-items:center; color:#526472; font-size:13px; pointer-events:none; }
