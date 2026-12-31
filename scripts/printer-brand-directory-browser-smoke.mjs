@@ -416,7 +416,7 @@ try {
         assert.match(await row.locator('[data-pc-total]').innerText(),/37,17/);
         assert.match(await control.locator('[data-pc-saving]').innerText(),/12,39/);
         await control.locator('[data-pc-step="1"]').click();
-        assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 sád');
+        assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks');
         assert.ok(await control.locator('[data-pc-step="1"]').isDisabled());
         assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks','existing stock limit retained');
         await control.locator('[data-pc-qty="'+quantity+'"]').click();
@@ -801,7 +801,7 @@ try {
       assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'4 sady');
       assert.match(await back.locator('[data-pc-total]').innerText(),/283,59/);
       await control.locator('[data-pc-step="1"]').click();
-      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks');
+      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 sád');
       await back.locator('.tm-row-buy > button').click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1200'&&Number(p.price)===94.53&&Number(p.qty)===5));
       await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));

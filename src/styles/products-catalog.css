@@ -2841,7 +2841,7 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
     grid-column:1/-1;justify-content:flex-start;
   }
 }
-@media(min-width:1024px) and (max-width:1320px) and (hover:hover) and (pointer:fine) {
+@media(min-width:761px) and (max-width:1320px) and (hover:hover) and (pointer:fine) {
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-pc-specs {
     grid-template-columns:minmax(0,1fr);row-gap:4px;
   }
