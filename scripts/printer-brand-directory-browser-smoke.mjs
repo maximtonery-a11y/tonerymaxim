@@ -511,6 +511,13 @@ try {
       // applying; sorting is independent; clearing includes the all/backorder offer.
       const cm=origin+'/tlaciarne/canon/canon-i-sensys-lbp673cdw';
       assert.equal((await page.goto(cm,{waitUntil:'domcontentloaded'})).status(),200);
+      const modelBackorder=page.locator('.seo-catalog-list .tm-product-row:has(.is-backorder)');
+      await modelBackorder.first().waitFor({state:'visible'});
+      for(const row of await modelBackorder.all()){
+        assert.equal(await row.locator('.tm-dispatch-copy strong').innerText(),'3–10 pracovných dní');
+        assert.equal(await row.locator('.tm-catalog-eta b').innerText(),'3–10 pracovných dní');
+      }
+
       const open=page.locator('[data-model-filters-open]');
       await open.waitFor({state:'visible'});
       await open.click();
@@ -657,6 +664,13 @@ try {
     assert.equal(await page.locator('.catalog-list .is-backorder').count(),0);
     await changeSearchFilter('stock','instock',false);
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===6);
+    const searchBackorder=page.locator('.catalog-list .tm-product-row:has(.is-backorder)');
+    assert.ok(await searchBackorder.count()>0);
+    for(const row of await searchBackorder.all()){
+      assert.equal(await row.locator('.tm-dispatch-copy strong').innerText(),'3–10 pracovných dní');
+      assert.equal(await row.locator('.tm-catalog-eta b').innerText(),'3–10 pracovných dní');
+    }
+
     await page.locator('[data-sort]').selectOption('cheap');
     await checkToolbar();
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('CRG-069BK'));
