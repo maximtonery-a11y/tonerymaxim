@@ -127,6 +127,8 @@ test('approved PC purchase: stock and backorder offer, existing limit, exact dis
   assert.match(desktopCatalogFactsHtml(p,'#111827'),/1,01 centa.*10,14 €/);
   assert.match(desktopCatalogFactsHtml({...p,capacity:'',page_yield:'2000'},'#111827'),/2\s000 strán/);
   assert.match(desktopCatalogFactsHtml({...p,name:'CMYK sada tonerov',color:'CMYK',capacity:'Čierna: 3500 strán; Azúrová: 2500 strán; Purpurová: 2500 strán; Žltá: 2500 strán'},'#111827'),/Čierna 3500 strán\s+C, M, Y po 2500 strán/);
+  assert.match(desktopCatalogFactsHtml({...p,name:'CMYK sada tonerov',color:'CMYK'},'#111827'),/data-pc-wide-capacity/);
+  assert.doesNotMatch(desktopCatalogFactsHtml(p,'#111827'),/data-pc-wide-capacity/);
   assert.match(desktopCatalogueNameHtml(p.name),/tm-pc-hp-warning.*nefunguje v HP\+/);
   assert.equal(desktopPageYield({...p,name:'CMYK sada tonerov',color:'CMYK'}),0);
   assert.equal(desktopPageYield({...p,name:'HP náplň',page_yield:'10 ml'}),0);
