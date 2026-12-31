@@ -973,7 +973,10 @@ async function verifyEngine(origin, engine, configurations, options) {
       const page = await context.newPage();
       page.setDefaultTimeout(8000);
       const unexpected = [];
-      page.on('pageerror', err => unexpected.push(err.message));
+      page.on('pageerror', err => {
+        console.error(`PAGE ERROR [${page.url()}]: ${err.message}`);
+        unexpected.push(err.message);
+      });
       const purchaseRoutes = ['/api/order-create', '/api/gopay-create'];
       await context.route(url => url.origin !== origin || purchaseRoutes.includes(url.pathname), route => {
         const url = new URL(route.request().url());
@@ -991,7 +994,10 @@ async function verifyEngine(origin, engine, configurations, options) {
           });
           const accountPage = await accountContext.newPage();
           accountPage.setDefaultTimeout(8000);
-          accountPage.on('pageerror', err => unexpected.push(err.message));
+          accountPage.on('pageerror', err => {
+            console.error(`PAGE ERROR [${accountPage.url()}]: ${err.message}`);
+            unexpected.push(err.message);
+          });
           try { await checkAccountNavigation(accountPage, origin, layout); }
           finally { await accountContext.close(); }
         }
@@ -1028,3 +1034,4 @@ export async function verifyResponsivePurchase(origin) {
   }
   if (selected === 'all' || selected === 'firefox') await verifyFirefoxLabels(firefox, origin);
 }
+
