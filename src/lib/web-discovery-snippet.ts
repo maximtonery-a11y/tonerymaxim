@@ -12,10 +12,10 @@ const sentence = (value: string) => value ? value.replace(/[.,;:]+$/, '') + '.' 
 const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
 const fits = (value: string) => value.length <= LIMIT;
 
-// The two directly reproduced AI discovery failures are prioritized for their
+// Directly reproduced AI discovery failures are prioritized for their
 // existing compatible products, then the observed model-demand ordering.
 // Neither list can add a model to a product.
-const benchmark = ['brotherdcpl2532dw', 'canonisensysmf667cdw'];
+const benchmark = ['brotherdcpl2532dw', 'canonisensysmf667cdw', 'hpcolorlaserjetpromfp4302fdw'];
 const rank = new Map<string, number>();
 for (const model of [...benchmark, ...SEARCH_MODEL_PRIORITY]) {
   if (!rank.has(model)) rank.set(model, rank.size);
@@ -71,7 +71,7 @@ export function webProductDescription(product: TmProduct, base: { title: string;
   const names = discoveryPrinterNames(product);
   let selected: string[] = [];
   for (const name of names) {
-    if (selected.length >= 2) break;
+    if (selected.length >= 3) break;
     const candidate = [...selected, name];
     if (fits(join(core, modelClause(core, candidate), chip, support))) selected = candidate;
   }
@@ -82,6 +82,20 @@ export function webProductDescription(product: TmProduct, base: { title: string;
     if (fact && fits(candidate)) description = candidate;
   }
   return description;
+}
+
+// HP prints a short commercial toner code (e.g. 220X) alongside the
+// individual W-code. Only read an explicitly named alias from existing offers;
+// never derive one from an OEM prefix or a printer number.
+export function hpMarketingTonerCodes(products: TmProduct[]): string[] {
+  const aliases = new Set<string>();
+  for (const product of products) {
+    const name = clean(product.name).toUpperCase();
+    const match = name.match(/^HP\s+(\d{3}[AX])\s*\/\s*W\d{4}(?:[AX]|-)/)
+      || name.match(/^HP\s+W\d{4}[AX]\s*\((\d{3}[AX])\)/);
+    if (match) aliases.add(match[1]);
+  }
+  return [...aliases].sort((a, b) => Number(b.endsWith('X')) - Number(a.endsWith('X')));
 }
 
 type ModelKind = 'toner' | 'ink' | 'other';

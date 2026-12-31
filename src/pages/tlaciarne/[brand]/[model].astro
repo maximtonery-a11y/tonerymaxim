@@ -3,7 +3,7 @@ export const prerender = false;
 
 import { printerBadges } from "../../../lib/printer-badges";
 import { compatibleCatalogService, modelServiceSummary } from "../../../lib/catalog-service-evidence";
-import { webModelDescription, webModelTitle } from "../../../lib/web-discovery-snippet";
+import { hpMarketingTonerCodes, webModelDescription, webModelTitle } from "../../../lib/web-discovery-snippet";
 import { catalogTypeCounts } from "../../../lib/catalog-choice";
 import { isAvailableNow, storefrontStockText } from "../../../lib/product-availability";
 import { printerCapacityAdvice } from "../../../lib/printer-capacity-advice";
@@ -585,14 +585,24 @@ const compatibleForSnippet = allProducts.filter(product => product.product_type_
 const snippetProductKind = (product: any) => productMaterial(product) || consumableKind(product);
 const compatibleSnippetKind = compatibleForSnippet.some(product => snippetProductKind(product) === "toner") ? "toner"
   : compatibleForSnippet.some(product => snippetProductKind(product) === "ink") ? "ink" : "other";
-const snippetCodes = oemsFor(compatibleForSnippet.filter(product => compatibleSnippetKind === "other"
-  || snippetProductKind(product) === compatibleSnippetKind), 4);
+const snippetProducts = compatibleForSnippet.filter(product => compatibleSnippetKind === "other"
+  || snippetProductKind(product) === compatibleSnippetKind);
+const snippetAliases = brandName.toLowerCase() === "hp" && compatibleSnippetKind === "toner"
+  ? hpMarketingTonerCodes(snippetProducts) : [];
+const snippetCodes = uniqueText([...snippetAliases, ...oemsFor(snippetProducts, 4)], 4);
 const titleCompatibleCodes = (laserBased && compatibleSnippetKind === "toner") || (inkBased && compatibleSnippetKind === "ink")
   ? snippetCodes : [];
 const printerTitle = webModelTitle(pageHeading, titleCompatibleCodes.length ? titleCompatibleCodes : metaOems, metaOems);
 const discoveryDescription = notFound ? modelDescription
   : webModelDescription(modelDescription, printerName, compatibleSnippetKind, snippetCodes, compatibleForSnippet.length > 0);
+const hp220Guide = canonicalPath === "/tlaciarne/hp/hp-color-laserjet-pro-mfp-4302fdw"
+  && snippetAliases.includes("220A") && snippetAliases.includes("220X");
 const lowerLinkGroups = [
+  ...(hp220Guide ? [{
+    heading: "Ako vybrať správny toner HP 220A alebo 220X",
+    intro: "Rozdiely vo výťažnosti, presné kódy štyroch farieb a kontrola čipu.",
+    links: [{ href: "/poradna/hp-4302fdw-tonery-220a-alebo-220x", label: "Porovnanie HP 220A a HP 220X" }],
+  }] : []),
   ...(serviceEvidence ? [serviceEvidence] : []),
   ...(exactPrinterLinks.length ? [{
     heading: mainKind === "ink" ? "Ďalšie tlačiarne s rovnakou sadou atramentových náplní" : mainKind === "toner" ? "Ďalšie tlačiarne s rovnakou sadou tonerov" : "Ďalšie tlačiarne s rovnakým spotrebným materiálom",
@@ -678,4 +688,5 @@ const typeFacts = [
   .printer-devices { margin-top: 20px; padding: 18px; border-top: 1px solid #d5e4ef; display: grid; gap: 8px; }
   .printer-devices a { color:#005790; text-decoration:underline; }
 </style>
+
 

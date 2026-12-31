@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import { buildProductSeo } from '../src/lib/catalog-seo-text.ts';
-import { discoveryPrinterNames, webModelDescription, webProductDescription, webModelTitle, webProductIntro } from '../src/lib/web-discovery-snippet.ts';
+import { hpMarketingTonerCodes, discoveryPrinterNames, webModelDescription, webProductDescription, webModelTitle, webProductIntro } from '../src/lib/web-discovery-snippet.ts';
 import { supplierCurrentChipGuarantee } from '../src/lib/product-chip.ts';
 import { validIndexableProduct, printerEntities, productOemCodes } from '../src/lib/seo-catalog.ts';
 import { SEARCH_MODEL_PRIORITY } from '../src/data/search-model-priority.ts';
@@ -36,6 +36,41 @@ test('Canon set retains CMYK and quantity with real MF667Cdw and demand-ranked s
   for (const fragment of ['CRG-075', 'CMYK', '4 ks', 'MF667Cdw', 'MF664Cdw', 'aktuálny čip', 'Pomoc aj po nákupe']) assert.ok(description.includes(fragment), description);
   assert.doesNotMatch(description, /1400 strán|1300 strán/);
   assert.ok(description.length <= 158);
+});
+
+test('HP 220X: expose the queried 4302fdw from the actual seven assigned models', () => {
+  const product = { ...brother, id: 52660, product_brand: 'HP',
+    name: 'HP 220X / W2200-1-2-3X CMYK – kompatibilná sada (4 ks)',
+    color: 'CMYK', compatible_printers: [
+      'HP Color LaserJet Pro 4202', 'HP Color LaserJet Pro 4202dn', 'HP Color LaserJet Pro 4202dw',
+      'HP Color LaserJet Pro MFP 4302dw', 'HP Color LaserJet Pro MFP 4302fdn',
+      'HP Color LaserJet Pro MFP 4302fdw', 'HP Color LaserJet Pro MFP 4303',
+    ],
+  };
+  const description = webProductDescription(product, buildProductSeo(product));
+  for (const fact of ['220X', '4 ks', '4302fdw', 'Dodávateľ garantuje aktuálny čip', 'Pomoc aj po nákupe']) assert.ok(description.includes(fact), description);
+  assert.ok(description.length <= 158);
+  assert.doesNotMatch(description, /4302fdwe/);
+  const without = { ...product, compatible_printers: product.compatible_printers.filter(name => !name.endsWith('4302fdw')) };
+  assert.doesNotMatch(webProductDescription(without, buildProductSeo(without)), /4302fdw/);
+});
+
+test('HP model head exposes exact marketing toner labels from assigned compatible offers', () => {
+  const aliases = hpMarketingTonerCodes([
+    { name: 'HP 220A / W2200-1-2-3A CMYK – kompatibilná sada (4 ks)' },
+    { name: 'HP W2200X (220X) čierny kompatibilný toner' },
+    { name: 'HP W2201X (220X) azúrový kompatibilný toner' },
+    { name: 'HP W9999A čierny kompatibilný toner' },
+    { name: 'Canon W2200A (220A) toner' },
+  ]);
+  assert.deepEqual(aliases, ['220X', '220A']);
+  const description = webModelDescription('', 'HP Color LaserJet Pro MFP 4302fdw', 'toner', [...aliases, 'W2200X', 'W2200A'], true);
+  assert.match(description, /220X, 220A/);
+  assert.ok(description.length <= 158);
+  const title = webModelTitle('Tonery pre HP Color LaserJet Pro MFP 4302fdw', aliases, ['W2200X', 'W2200A']);
+  assert.match(title, /4302fdw.*220X/);
+  assert.ok(title.length <= 65);
+  assert.deepEqual(hpMarketingTonerCodes([{name:'HP W2200X toner'}]), []);
 });
 
 test('real demand beats list order without adding a model or sharing the wrong printer prefix', () => {
