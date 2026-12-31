@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { frontloadShoppingTitle, shoppingDescription, shoppingTitle } from "./shopping-text.ts";
 import { approvedListings } from "./merchant-approved-listings.ts";
 import { buildMerchantProducts, type MerchantMaterialType, type MerchantProductType } from "./merchant-products.ts";
+import { estimatedBackorderDispatchDate } from "../scripts/dispatch-message.js";
 import { getProductsCache, type TmProduct } from "./tm-products-cache.ts";
 
 const PRODUCTION_ORIGIN = "https://www.tonerymaxim.sk";
@@ -233,6 +234,7 @@ export function buildMerchantFeed(
     || product.product_type_key === "product"
   ));
   const transformed = buildMerchantProducts(merchantSourceProducts, config.origin);
+  const backorderDate = estimatedBackorderDispatchDate(generatedAt);
   const stats: MerchantFeedStats = {
     sourceProducts: sourceProducts.length,
     eligibleCandidates: eligibleCandidates.length,
@@ -268,7 +270,7 @@ export function buildMerchantFeed(
       increase(stats, "invalid_image");
       return false;
     }
-    if (product.availability !== "in_stock") {
+    if (product.availability !== "in_stock" && !(product.availability === "backorder" && backorderDate)) {
       increase(stats, "out_of_stock");
       return false;
     }
@@ -326,7 +328,8 @@ export function buildMerchantFeed(
         .filter(validMerchantImage)
         .slice(0, 10)
         .map((image) => `      <g:additional_image_link>${xml(image)}</g:additional_image_link>`),
-      "      <g:availability>in_stock</g:availability>",
+      `      <g:availability>${product.availability}</g:availability>`,
+      ...(product.availability === "backorder" ? [`      <g:availability_date>${backorderDate}T12:00Z</g:availability_date>`] : []),
       `      <g:condition>${product.productType === "renovated" ? "refurbished" : "new"}</g:condition>`,
       `      <g:price>${product.price.toFixed(2)} EUR</g:price>`,
       `      <g:google_product_category>${googleProductCategory(product.materialType)}</g:google_product_category>`,
@@ -359,7 +362,7 @@ export function buildMerchantFeed(
     "  <channel>",
     "    <title>ToneryMaxim.sk – tonery, atramentové náplne a komponenty</title>",
     `    <link>${config.origin}</link>`,
-    "    <description>Skladové kompatibilné, originálne a renovované tonery, atramentové náplne a komponenty s cenou s DPH a doručením na Slovensko.</description>",
+    "    <description>Skladové a objednateľné kompatibilné, originálne a renovované tonery, atramentové náplne a komponenty s cenou s DPH a doručením na Slovensko.</description>",
     ...(lastBuildDate ? [`    <lastBuildDate>${lastBuildDate}</lastBuildDate>`] : []),
     items,
     "  </channel>",

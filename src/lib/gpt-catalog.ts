@@ -61,7 +61,7 @@ export async function buildGptCatalog(products: TmProduct[], generatedAt: string
     }
     const raw = product.stock_quantity;
     const stock = raw != null && clean(raw) && Number.isFinite(Number(raw)) ? Math.max(0, Math.trunc(Number(raw))) : '';
-    const delivery = productDelivery(product, window);
+    const delivery = productDelivery(product, window, generatedAt);
     const chip = chipEvidence(product);
     const img = imageUrl(product);
     const own = cartridgeIdentifiers(product);

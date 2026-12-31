@@ -57,8 +57,8 @@ for (const quantity of [0, "0", -1, "invalid", Infinity]) {
     setEnv(t, "HEUREKA_FEED_MIN_PRODUCTS", "1");
     const item = product({ stock_quantity: quantity });
     assert.equal(isAvailableNow(item), false);
-    assert.equal(toMerchantProduct(item, ORIGIN)?.availability, "out_of_stock");
-    assert.throws(() => buildMerchantFeed([item], GENERATED_AT, config), /safety gate/);
+    assert.equal(toMerchantProduct(item, ORIGIN)?.availability, "backorder");
+    assert.match(buildMerchantFeed([item], GENERATED_AT, config).xml, /<g:availability>backorder<\/g:availability>/);
     assert.throws(() => buildHeurekaFeed([item]), /safety gate/);
     assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>backorder<\/g:availability>/);
   });
@@ -67,9 +67,9 @@ for (const quantity of [0, "0", -1, "invalid", Infinity]) {
 test("out-of-stock status overrides a positive quantity in every feed", (t) => {
   setEnv(t, "HEUREKA_FEED_MIN_PRODUCTS", "1");
   const item = product({ stock_status: "outofstock", stock_quantity: 10 });
-  assert.equal(toMerchantProduct(item, ORIGIN)?.availability, "out_of_stock");
+  assert.equal(toMerchantProduct(item, ORIGIN)?.availability, "backorder");
   assert.throws(() => buildHeurekaFeed([item]), /safety gate/);
-  assert.throws(() => buildMerchantFeed([item], GENERATED_AT, config), /safety gate/);
+  assert.match(buildMerchantFeed([item], GENERATED_AT, config).xml, /<g:availability>backorder<\/g:availability>/);
   assert.match(buildAiProductFeed([item], GENERATED_AT), /<g:availability>backorder<\/g:availability>/);
 });
 

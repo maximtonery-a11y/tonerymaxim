@@ -5,7 +5,7 @@ import test from 'node:test';
 import { chipEvidence, deriveChipEvidence, displayChip, hpPlusRestriction, supplierCurrentChipGuarantee } from '../src/lib/product-chip.ts';
 import { offerFacts, packContents } from '../src/lib/catalog-offer-facts.ts';
 import { productSpecifications } from '../src/lib/product-information.ts';
-import { getDispatchMessage, shippingWindow } from '../src/scripts/dispatch-message.js';
+import { getDispatchMessage, shippingWindow, estimatedBackorderDispatchDate, backorderDispatchLabel } from '../src/scripts/dispatch-message.js';
 import { productDelivery } from '../src/lib/product-delivery.ts';
 import { buildAiProductFeed } from '../src/lib/ai-product-feed.ts';
 import { buildGptCatalog } from '../src/lib/gpt-catalog.ts';
@@ -89,7 +89,7 @@ test('feeds share verified chip, exact components, stock estimates, support; dat
   const after = shippingWindow(new Date('2026-12-23T14:01:00Z'));
   assert.notEqual(buildChatGptProductFeed([hp],after).body, merchant.body);
   const off = buildAiProductFeed([{...hp,stock_quantity:0}],stamp,w);
-  assert.doesNotMatch(off, /<tm:estimated_dispatch_date>/);
+  assert.match(off, /<tm:estimated_dispatch_date>2027-01-05<\/tm:estimated_dispatch_date>/);
   assert.match(off, /3–10/);
 });
 
@@ -268,4 +268,43 @@ test('model landing page has concise, linked service evidence limited to its com
     assert.match(source, /href: "\/tlaciarne", label:/);
     assert.match(source, /href: "\/reklamacia-online", label: "Online reklamácia v ToneryMAXIM"/);
   }
+});
+
+test('Canon 075 and 075H orderable products: same five-working-day dispatch in Google, AI, JSON-LD and storefront; paid rules preserved', async () => {
+  const { buildMerchantFeed } = await import('../src/lib/merchant-feed.ts');
+  const { toMerchantProduct } = await import('../src/lib/merchant-products.ts');
+  const config = {origin,minimumProducts:1,shippingPrice:3.9,freeShippingFrom:29,minHandlingTime:0,maxHandlingTime:1,minTransitTime:1,maxTransitTime:2};
+  const generation = '2026-12-31T05:09:07Z';
+  assert.equal(estimatedBackorderDispatchDate(generation), '2027-01-11');
+  assert.equal(estimatedBackorderDispatchDate('2026-04-02T10:00:00Z'), '2026-04-13');
+  assert.equal(estimatedBackorderDispatchDate('invalid'), '');
+  assert.equal(backorderDispatchLabel('2027-01-11'), '11. 1. 2027');
+  for (const [id,model,price] of [[52853,'075',125.28],[52854,'075H',133.92]] as const) {
+    const item={...hp,id,sku:'TEST-CRG-'+model,slug:'test-canon-crg-'+model,name:'Canon CRG-'+model+' CMYK kompatibilná sada tonerov 4 ks',oem_codes:'CRG-'+model,price,product_brand:'Canon',cartridge_brand:'toneryMAXIM',stock_status:'onbackorder',stock_quantity:0,categories:[{name:'Tonery'}]};
+    const projected=productDelivery(item, w, generation);
+    assert.equal(projected.availability,'backorder');
+    assert.equal(projected.dispatchDate,'2027-01-11');
+    assert.equal(projected.arrivalFrom,''); assert.equal(projected.arrivalTo,'');
+    assert.match(projected.deliveryEstimate,/3–10 pracovných dní/);
+    const merchant=buildMerchantFeed([item],generation,config).xml;
+    assert.match(merchant,/<g:availability>backorder<\/g:availability>/);
+    assert.match(merchant,/<g:availability_date>2027-01-11T12:00Z<\/g:availability_date>/);
+    assert.match(merchant,new RegExp('<g:price>'+price.toFixed(2)+' EUR'));
+    assert.doesNotMatch(merchant,/<g:excluded_destination>Shopping_ads/);
+    assert.equal(toMerchantProduct(item,origin)?.labels[2],'ads-set');
+    const offer=productJsonLd(origin,item,generation).offers as any;
+    assert.equal(offer.price,price.toFixed(2));assert.equal(offer.availabilityStarts,'2027-01-11T12:00Z');assert.equal(offer.availability,'https://schema.org/BackOrder');
+    assert.match(buildAiProductFeed([item],generation,w),/<tm:estimated_dispatch_date>2027-01-11<\/tm:estimated_dispatch_date>/);
+    assert.match((await buildGptCatalog([item],generation,w)).body,/2027-01-11/);
+    assert.match(buildChatGptProductFeed([item],w,generation).body,/2027-01-11/);
+    assert.doesNotMatch(buildMerchantFeed([{...item,stock_status:'instock',stock_quantity:4}],generation,config).xml,/<g:availability_date>/);
+    assert.match(buildMerchantFeed([{...item,price:9.99}],generation,config).xml,/<g:excluded_destination>Shopping_ads/);
+    assert.throws(()=>buildMerchantFeed([{...item,stock_status:''}],generation,config),/safety gate/);
+    assert.throws(()=>buildMerchantFeed([item],'invalid',config),/safety gate/);
+  }
+  const page=readFileSync(new URL('../src/pages/produkt/[slug].astro',import.meta.url),'utf8');
+  assert.match(page,/productDelivery\(product, deliveryWindow, cache\?\.generated_at\)/);
+  assert.match(page,/data-backorder-dispatch-date=/);
+  const hydration=readFileSync(new URL('../src/scripts/product-detail.js',import.meta.url),'utf8');
+  assert.match(hydration,/backorderDispatchLabel\(document\.querySelector/);
 });

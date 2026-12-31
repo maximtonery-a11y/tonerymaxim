@@ -34,7 +34,7 @@ function csvCell(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
-export function buildChatGptProductFeed(products: TmProduct[], window = shippingWindow()) {
+export function buildChatGptProductFeed(products: TmProduct[], window = shippingWindow(), generatedAt?: string) {
   const rows = [columns.join(",")];
   const ids = new Set<string>();
   for (const product of products) {
@@ -52,7 +52,7 @@ export function buildChatGptProductFeed(products: TmProduct[], window = shipping
     const regularPrice = Number.isFinite(regular) && regular > price ? regular.toFixed(2) : currentPrice;
     const hasSale = Number(regularPrice) > Number(currentPrice);
     const color = feedVariantColor(product);
-    const delivery = productDelivery(product, window);
+    const delivery = productDelivery(product, window, generatedAt);
     const availability = delivery.availability;
     const facts = [
       availability === "backorder" && `Na objednávku. ${delivery.deliveryEstimate}.`,
@@ -95,7 +95,7 @@ export async function chatGptProductFeedResponse(request: Request): Promise<Resp
     const stamp = cache.generated_at + ":" + window.dispatchDate;
     let feed = rendered.get(cache.products);
     if (!feed || feed.stamp !== stamp) {
-      const result = buildChatGptProductFeed(cache.products, window);
+      const result = buildChatGptProductFeed(cache.products, window, cache.generated_at);
       if (!result.count) throw new Error("No products have complete discovery data");
       feed = { ...result, stamp, etag: `"${createHash("sha256").update(result.body).digest("hex")}"` };
       rendered.set(cache.products, feed);
