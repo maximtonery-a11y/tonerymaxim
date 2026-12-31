@@ -1059,7 +1059,7 @@ async function buildLocalAssistantAnswer(message: string, page = '', history: Ai
   return {
     answer: [
       'S týmto vám zatiaľ neviem spoľahlivo poradiť.',
-      'Napíšte nám na info@tonerymaxim.sk alebo zavolajte na +421 917 859 206 a radi vám pomôžeme.',
+      'Napíšte nám na info@tonerymaxim.sk alebo zavolajte na +421 917 859 206 v pracovné dni od 9:00 do 15:00. Radi vám pomôžeme.',
     ],
     products: [],
     groups: [],
