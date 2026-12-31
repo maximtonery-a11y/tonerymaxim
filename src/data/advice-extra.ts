@@ -8,7 +8,7 @@ export const additionalAdviceArticles: AdviceArticle[] = [
   {
     published: "2026-12-31", updated: "2026-12-31", category: "vyber-naplne",
     slug: "hp-4302fdw-tonery-220a-alebo-220x", readingMinutes: 4,
-    title: "HP Color LaserJet Pro MFP 4302fdw: tonery 220A alebo 220X?",
+    title: "HP 4302fdw: tonery 220A alebo 220X?",
     description: "Presné kódy štyroch farieb HP 220A a 220X, rozdiel vo výťažnosti, porovnanie ceny za stranu a kontrola čipu pred nákupom.",
     answer: "Pre európsky model HP Color LaserJet Pro MFP 4302fdw výrobca uvádza tonery HP 220A a HP 220X. 220A je štandardná kapacita, 220X vyššia kapacita: pri origináloch HP je deklarovaných pre čiernu kazetu približne 2 000 alebo 7 500 strán a 1 800 alebo 5 500 strán na farebnú kazetu. Vyššiu kapacitu porovnávajte podľa ceny za stranu. Pri alternatívnej kazete overte presný model, deklarovanú výťažnosť a aktuálnu kompatibilitu čipu.",
     topics: ["HP Color LaserJet Pro MFP 4302fdw", "HP 220A", "HP 220X", "W2200X", "CMYK sada", "výťažnosť tonera"],
@@ -64,6 +64,60 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     sources: [
       { href: "https://www.hp.com/sk-sk/products/printers/product-details/product-specifications/2100840201", label: "HP Slovensko – špecifikácie a náhradné kazety pre 4302fdw" },
       { href: "https://www.hp.com/sk-sk/products/printers/product-details/2100840201", label: "HP Slovensko – informácie o dynamickom zabezpečení tlačiarne" },
+    ],
+  },
+  {
+    published: "2026-12-31", updated: "2026-12-31", category: "vyber-naplne",
+    slug: "hp-3302fdw-tonery-219a-alebo-219x", readingMinutes: 4,
+    title: "HP 3302fdw: tonery 219A alebo 219X?",
+    description: "Ako vybrať kompatibilnú CMYK sadu HP 219X pre HP Color LaserJet Pro MFP 3302fdw, porovnať 219A a overiť čip.",
+    answer: "Pre európsku tlačiareň HP Color LaserJet Pro MFP 3302fdw (499Q8F) určuje HP kazety 219A a 219X. Štvorfarebná sada 219X obsahuje W2190X, W2191X, W2192X a W2193X. Pri nákupe rozlišujte kompatibilnú sadu, renovovanú sadu a štyri samostatné kazety. V ToneryMAXIM si môžete otvoriť konkrétnu kompatibilnú sadu 219X alebo 219A s aktuálnou cenou, dostupnosťou a údajmi o čipe.",
+    topics: ["HP Color LaserJet Pro MFP 3302fdw", "HP 219X CMYK sada", "HP 219A", "W2190X", "W2191X", "W2192X", "W2193X"],
+    sections: [
+      {
+        heading: "Kde nájdete kompletnú kompatibilnú sadu pre HP 3302fdw",
+        paragraphs: ["Ak potrebujete naraz všetky štyri farby, hľadajte balenie so štyrmi samostatnými kazetami, nie iba jeden toner s označením 219X. V našom katalógu sú samostatné ponuky pre oba kapacitné varianty. Cenu, aktuálnu dostupnosť a údaj o čipe overte priamo v detaile konkrétnej ponuky."],
+        links: [
+          { href: "/produkt/hp-219x-cmyk-kompatibilna-sada-tonerov", label: "Kompatibilná sada HP 219X CMYK (4 ks)" },
+          { href: "/produkt/hp-219a-cmyk-kompatibilna-sada-tonerov", label: "Kompatibilná sada HP 219A CMYK (4 ks)" },
+          { href: "/tlaciarne/hp/hp-color-laserjet-pro-mfp-3302fdw", label: "Všetky tonery pre HP Color LaserJet Pro MFP 3302fdw" },
+        ],
+      },
+      {
+        heading: "Presné kódy a deklarovaná výťažnosť jednotlivých farieb",
+        paragraphs: ["Podľa technických údajov HP sa rady 219A a 219X líšia najmä výťažnosťou originálnych kaziet. Číslo v kóde označuje farbu, prípona A alebo X kapacitný variant."],
+        bullets: [
+          "Čierna: W2190A (1 300 strán) / W2190X (3 200 strán).",
+          "Azúrová: W2191A (1 200 strán) / W2191X (2 500 strán).",
+          "Žltá: W2192A (1 200 strán) / W2192X (2 500 strán).",
+          "Purpurová: W2193A (1 200 strán) / W2193X (2 500 strán).",
+        ],
+        note: "Ide o približné výťažnosti originálnych kaziet podľa ISO/IEC 19798 pri nepretržitej tlači. Pri alternatívach použite deklarovanú výťažnosť z detailu výrobku. Výťažnosti štyroch farieb sa nesčítavajú.",
+      },
+      {
+        heading: "Akú sadu vybrať pri pravidelnej kancelárskej tlači",
+        paragraphs: ["Pri častej tlači porovnajte cenu za stranu čiernej a každej farebnej kazety zvlášť. Vyššia kapacita 219X sa oplatí, ak je cena za deklarovanú stranu nižšia a kazety stihnete využiť. Pri občasnej tlači môže byť 219A vhodnejšia z hľadiska počiatočného výdavku.", "Pri porovnaní predajcov kontrolujte, či ide o rovnakú kapacitu, všetky štyri farby a rovnaký typ výrobku. Nová kompatibilná sada nie je totožná s renovovanou sadou ani s originálnymi tonermi. Najnižšia cena jednej kazety nehovorí, koľko bude stáť celý CMYK multipack."],
+        links: [{ href: "/poradna/ako-vypocitat-cenu-za-stranu", label: "Ako porovnať cenu za vytlačenú stranu" }],
+      },
+      {
+        heading: "Overenie čipu, firmvéru a regiónu tlačiarne",
+        paragraphs: ["HP 3302fdw používa dynamické zabezpečenie. HP upozorňuje, že čipy alebo obvody iných výrobcov môžu byť odmietnuté; nastavenie či aktualizácia firmvéru môže ovplyvniť rozpoznanie kazety. Informácia o aktuálnej verzii čipu v konkrétnej ponuke nie je bezpodmienečnou zárukou funkčnosti po každej budúcej aktualizácii.", "Pred objednaním skontrolujte celý model (3302fdw), región zariadenia a kódy používaných kaziet. Ak si nie ste istí, pošlite nám tieto informácie a verziu firmvéru. Pri nerozpoznaní náplne postupujte podľa návodu výrobcu, kazetu ani čip mechanicky neupravujte."],
+        links: [{ href: "/poradna/aktualizacia-firmveru-a-kompatibilny-toner", label: "Firmvér a alternatívne kazety" }, { href: "/kontakt", label: "Overiť kompatibilitu pred objednaním" }],
+      },
+    ],
+    faq: [
+      { question: "Fungujú HP 219X v HP Color LaserJet Pro MFP 3302fdw?", answer: "Originálne kazety 219X sú podľa HP určené pre tento európsky model. Pri alternatíve overte označenie, čip a aktuálny firmvér." },
+      { question: "Ktoré štyri kazety sú v sade 219X CMYK?", answer: "Čierna W2190X, azúrová W2191X, žltá W2192X a purpurová W2193X. Skontrolujte, že balenie obsahuje všetky štyri." },
+      { question: "Musím meniť všetky štyri farby naraz?", answer: "Nie. Ak tlačiareň vyžaduje iba jednu farbu, vyberte jej samostatnú kazetu. Sada je praktická pri doplnení všetkých štyroch." },
+    ],
+    links: [
+      { href: "/tlaciarne/hp/hp-color-laserjet-pro-mfp-3302fdw", label: "Tonery HP 3302fdw" },
+      { href: "/produkt/hp-219x-cmyk-kompatibilna-sada-tonerov", label: "Kompatibilná sada HP 219X" },
+      { href: "/produkt/hp-219a-cmyk-kompatibilna-sada-tonerov", label: "Kompatibilná sada HP 219A" },
+    ],
+    sources: [
+      { href: "https://www.hp.com/sk-sk/products/printers/product-details/product-specifications/2101440398", label: "HP Slovensko – špecifikácie a náhradné kazety pre 3302fdw" },
+      { href: "https://www.hp.com/sk-sk/products/printers/product-details/2101440398", label: "HP Slovensko – dynamické zabezpečenie HP 3302fdw" },
     ],
   },
   hpPlusAdviceArticle,
@@ -281,3 +335,4 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     links: [{ href: "/tlaciarne", label: "Výber podľa modelu" }, { href: "/poradna/ako-najst-toner-podla-oem-kodu", label: "Ako nájsť OEM kód" }, { href: "/kontakt", label: "Overiť podľa fotografie" }],
   },
 ];
+

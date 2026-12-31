@@ -2259,14 +2259,61 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
   }
 
   function syncMobileCheckoutGuidePosition() {
+    // Desktop does not display the mobile guide or use its CSS offsets.
+    if (!isCheckoutMobileLayout()) return;
     const guide = document.querySelector("[data-checkout-mobile-guide]");
     const header = document.querySelector(".checkout-page .site-header");
     if (!guide || !header) return;
-    // The absolutely positioned benefits bar extends below the header box.
+    // Read all geometry before writing styles; the trust bar extends below the header.
     const bar = header.querySelector(".tm-trust-bar");
     const bottom = Math.max(header.getBoundingClientRect().bottom, bar?.getBoundingClientRect().bottom || 0);
-    guide.style.setProperty("--checkout-mobile-guide-top", `${Math.ceil(bottom)}px`);
-    document.documentElement.style.setProperty("--checkout-mobile-guide-height", `${Math.max(0, Math.ceil(guide.getBoundingClientRect().height))}px`);
+    const top = `${Math.ceil(bottom)}px`;
+    const height = `${Math.max(0, Math.ceil(guide.getBoundingClientRect().height))}px`;
+    const rootStyle = document.documentElement.style;
+    if (guide.style.getPropertyValue("--checkout-mobile-guide-top") !== top) {
+      guide.style.setProperty("--checkout-mobile-guide-top", top);
+    }
+    if (rootStyle.getPropertyValue("--checkout-mobile-guide-height") !== height) {
+      rootStyle.setProperty("--checkout-mobile-guide-height", height);
+    }
+  }
+
+  function setupCheckoutGuideGeometry() {
+    const media = window.matchMedia("(max-width: 920px), (hover: none) and (pointer: coarse)");
+    const header = document.querySelector(".checkout-page .site-header");
+    const trustBar = header?.querySelector(".tm-trust-bar");
+    const guide = document.querySelector("[data-checkout-mobile-guide]");
+    if (!header || !guide) return;
+    let frame = null;
+    let observing = false;
+    function schedule() {
+      if (!media.matches || frame !== null) return;
+      // Never change layout during ResizeObserver delivery (notably in WebKit).
+      frame = window.requestAnimationFrame(() => {
+        frame = null;
+        syncMobileCheckoutGuidePosition();
+      });
+    }
+    const observer = "ResizeObserver" in window ? new ResizeObserver(schedule) : null;
+    function refresh() {
+      if (!media.matches) {
+        if (observing) { observer.disconnect(); observing = false; }
+        if (frame !== null) { window.cancelAnimationFrame(frame); frame = null; }
+        return;
+      }
+      if (observer && !observing) {
+        observer.observe(header);
+        if (trustBar) observer.observe(trustBar);
+        observer.observe(guide);
+        observing = true;
+      }
+      schedule();
+    }
+    // Preserve the initial mobile geometry before the first customer interaction.
+    syncMobileCheckoutGuidePosition();
+    refresh();
+    window.addEventListener("resize", refresh, { passive: true });
+    media.addEventListener("change", refresh);
   }
 
   function renderReviewDetails() {
@@ -2412,17 +2459,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const active = steps.find((step) => step.classList.contains("is-active")) || steps[0];
     updateMobileCheckoutGuide(active.dataset.checkoutStep || "contact");
 
-    syncMobileCheckoutGuidePosition();
-    window.addEventListener("resize", syncMobileCheckoutGuidePosition, { passive: true });
-    if ("ResizeObserver" in window) {
-      const header = document.querySelector(".checkout-page .site-header");
-      const observer = new ResizeObserver(syncMobileCheckoutGuidePosition);
-      if (header) observer.observe(header);
-      const bar = header?.querySelector(".tm-trust-bar");
-      if (bar) observer.observe(bar);
-      const guide = document.querySelector("[data-checkout-mobile-guide]");
-      if (guide) observer.observe(guide);
-    }
+    setupCheckoutGuideGeometry();
 
   }
 

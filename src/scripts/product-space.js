@@ -204,13 +204,37 @@ export function useDetailSpace(root, product, getNames, signal) {
     if (!direct || remaining() >= 145) fitGuide();
   }
 
+  // ResizeObserver is delivered during layout. The fitting algorithm moves
+  // DOM nodes and measures them, so run it outside observer delivery. Store
+  // the settled dimensions to avoid refitting due to our own DOM mutations.
+  let frame = null, settledGeometry = null;
+  function geometry() {
+    return [info, ...specs.children].map(el => {
+      const { width, height } = el.getBoundingClientRect();
+      return `${width}:${height}`;
+    }).join("|");
+  }
+  function scheduleFit() {
+    if (signal.aborted || interacted || frame !== null) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      if (signal.aborted || interacted || check?.contains(document.activeElement)) return;
+      if (geometry() === settledGeometry) return;
+      fit();
+      settledGeometry = geometry();
+    });
+  }
+  function stopFitting() {
+    observer.disconnect();
+    if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
+  }
   // Never collapse or reopen a form the customer has taken control of.
   function manual() {
     interacted = true;
+    stopFitting();
     reset();
-    observer.disconnect();
   }
-  const observer = new ResizeObserver(fit);
+  const observer = new ResizeObserver(scheduleFit);
   for (const event of ["input", "submit", "keydown"]) {
     check?.addEventListener(event, e => {
       if (event !== "keydown" || e.key === "Escape") manual();
@@ -218,7 +242,8 @@ export function useDetailSpace(root, product, getNames, signal) {
   }
   toggle?.addEventListener("click", manual, { capture: true, signal });
   root.querySelector("[data-check-from-models]")?.addEventListener("click", manual, { capture: true, signal });
-  signal.addEventListener("abort", () => { observer.disconnect(); reset(); }, { once: true });
+  signal.addEventListener("abort", () => { stopFitting(); reset(); }, { once: true });
   observer.observe(info);
   for (const row of specs.children) observer.observe(row);
 }
+

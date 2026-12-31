@@ -597,7 +597,14 @@ const discoveryDescription = notFound ? modelDescription
   : webModelDescription(modelDescription, printerName, compatibleSnippetKind, snippetCodes, compatibleForSnippet.length > 0);
 const hp220Guide = canonicalPath === "/tlaciarne/hp/hp-color-laserjet-pro-mfp-4302fdw"
   && snippetAliases.includes("220A") && snippetAliases.includes("220X");
+const hp219Guide = canonicalPath === "/tlaciarne/hp/hp-color-laserjet-pro-mfp-3302fdw"
+  && snippetAliases.includes("219A") && snippetAliases.includes("219X");
 const lowerLinkGroups = [
+  ...(hp219Guide ? [{
+    heading: "Ako vybrať sadu HP 219A alebo 219X",
+    intro: "Presné kódy štyroch farieb, priame odkazy na sady a kontrola čipu pred nákupom.",
+    links: [{ href: "/poradna/hp-3302fdw-tonery-219a-alebo-219x", label: "Porovnanie HP 219A a HP 219X" }],
+  }] : []),
   ...(hp220Guide ? [{
     heading: "Ako vybrať správny toner HP 220A alebo 220X",
     intro: "Rozdiely vo výťažnosti, presné kódy štyroch farieb a kontrola čipu.",
@@ -688,5 +695,6 @@ const typeFacts = [
   .printer-devices { margin-top: 20px; padding: 18px; border-top: 1px solid #d5e4ef; display: grid; gap: 8px; }
   .printer-devices a { color:#005790; text-decoration:underline; }
 </style>
+
 
 
