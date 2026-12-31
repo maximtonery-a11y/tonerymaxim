@@ -40,7 +40,9 @@ export function desktopCatalogFactsHtml(product, swatch) {
   const value = !knownSpec(capacity) ? "—" : pages > 0 && /^\d[\d\s.,]*$/.test(displayCapacity)
     ? esc(new Intl.NumberFormat("sk-SK").format(pages) + " strán") : esc(displayCapacity);
   const fallback = !facts && product.catalog_variant?.unitPrice;
-  return '<div class="tm-pc-specs"' + (facts ? ' data-pc-pages="' + pages + '"' : '') + '>' +
+  const wideCapacity = /CMYK/i.test(color) || /[\r\n;]/.test(displayCapacity);
+  return '<div class="tm-pc-specs"' + (facts ? ' data-pc-pages="' + pages + '"' : '') +
+    (wideCapacity ? ' data-pc-wide-capacity' : '') + '>' +
     '<span>Farba</span><b class="tm-pc-color">' + colorValue + '</b>' +
     '<span>Výťažnosť</span><b>' + value + '</b>' +
     (facts ? '<div class="tm-pc-spec-divider"></div><span>Cena za stranu</span><b data-pc-page-cost>' +
