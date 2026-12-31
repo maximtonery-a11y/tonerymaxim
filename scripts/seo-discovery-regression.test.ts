@@ -260,7 +260,7 @@ test("IndexNow price change reaches actual model, OEM and printer brand pages", 
 
 test("IndexNow detects membership changes and notifies old and new exact entities", async (t) => {
   const payloads = captureIndexNow(t);
-  const old = product({ compatible_printers: ["Brother DCP-L2532DW", "Brother DCP-L2512D"] });
+  const old = { ...product(), compatible_printers: ["Brother DCP-L2532DW", "Brother DCP-L2512D"] };
   assert.equal((await notifyIndexNowAfterProductSync([old], [{ ...old, compatible_printers: [...old.compatible_printers].reverse() }])).status, "skipped");
   assert.equal(payloads.length, 0);
   await notifyIndexNowAfterProductSync([old], [{ ...old, name: "Brother TN-2411 čierny kompatibilný toner", compatible_printers: ["Brother DCP-L2552DN"] }]);

@@ -147,6 +147,24 @@ test("catalogue sitemap dates are tied to the associated product changes, not a 
   assert.match(source, /lastModified: latestAssociatedProductChange\(oem.products\)/);
 });
 
+test("HP 4302fdw guide is indexed and includes exact codes, manufacturer evidence and relevant purchase links", async () => {
+  const { findAdviceArticle } = await import("../src/data/advice.ts");
+  const { pagesSitemapResponse } = await import("../src/lib/sitemaps.ts");
+  const article = findAdviceArticle("hp-4302fdw-tonery-220a-alebo-220x");
+  assert.ok(article);
+  const content = JSON.stringify(article);
+  for (const code of ["W2200A", "W2200X", "W2201A", "W2201X", "W2202A", "W2202X", "W2203A", "W2203X"]) assert.ok(content.includes(code), code);
+  assert.match(content, /2 000.*7 500/);
+  assert.match(content, /1 800.*5 500/);
+  assert.match(content, /ISO\/IEC 19798/);
+  assert.ok(article.sources?.some(s => s.href === "https://www.hp.com/sk-sk/products/printers/product-details/product-specifications/2100840201"));
+  assert.match(content, /dynamické zabezpečenie/);
+  assert.ok(article.links.some(link => link.href === "/tlaciarne/hp/hp-color-laserjet-pro-mfp-4302fdw"));
+  const xml = await pagesSitemapResponse().text();
+  assert.match(xml, /<loc>https:\/\/www\.tonerymaxim\.sk\/poradna\/hp-4302fdw-tonery-220a-alebo-220x<\/loc>\s*<lastmod>2026-12-31<\/lastmod>/);
+  assert.match(read("src/pages/tlaciarne/[brand]/[model].astro"), /hp-4302fdw-tonery-220a-alebo-220x/);
+});
+
 test("sitemap obsahuje všetky verejné vstupné stránky bez parametrov", () => {
   const source = read("src/lib/sitemaps.ts");
   assert.match(source, /"\/cookies"/);

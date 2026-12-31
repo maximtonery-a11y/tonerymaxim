@@ -5,6 +5,67 @@ import { photoSearchAdvice } from './photo-search-advice.ts';
 const dates = { published: "2026-08-14", updated: "2026-08-14" };
 
 export const additionalAdviceArticles: AdviceArticle[] = [
+  {
+    published: "2026-12-31", updated: "2026-12-31", category: "vyber-naplne",
+    slug: "hp-4302fdw-tonery-220a-alebo-220x", readingMinutes: 4,
+    title: "HP Color LaserJet Pro MFP 4302fdw: tonery 220A alebo 220X?",
+    description: "Presné kódy štyroch farieb HP 220A a 220X, rozdiel vo výťažnosti, porovnanie ceny za stranu a kontrola čipu pred nákupom.",
+    answer: "Pre európsky model HP Color LaserJet Pro MFP 4302fdw výrobca uvádza tonery HP 220A a HP 220X. 220A je štandardná kapacita, 220X vyššia kapacita: pri origináloch HP je deklarovaných pre čiernu kazetu približne 2 000 alebo 7 500 strán a 1 800 alebo 5 500 strán na farebnú kazetu. Vyššiu kapacitu porovnávajte podľa ceny za stranu. Pri alternatívnej kazete overte presný model, deklarovanú výťažnosť a aktuálnu kompatibilitu čipu.",
+    topics: ["HP Color LaserJet Pro MFP 4302fdw", "HP 220A", "HP 220X", "W2200X", "CMYK sada", "výťažnosť tonera"],
+    sections: [
+      {
+        heading: "Ktorý toner patrí do HP 4302fdw",
+        paragraphs: ["Pri výmene jednej farby vyberte jej úplný kód. Písmeno A alebo X označuje kapacitu, nie farbu. Podľa špecifikácie HP sú pre tento model určené tieto štyri dvojice."],
+        bullets: [
+          "Čierna: W2200A / W2200X.",
+          "Azúrová: W2201A / W2201X.",
+          "Žltá: W2202A / W2202X.",
+          "Purpurová: W2203A / W2203X.",
+        ],
+        note: "Pri tlačiarni kúpenej v inom regióne si overte označenia pôvodných kaziet a regionálnu kompatibilitu.",
+      },
+      {
+        heading: "Kedy sa oplatí 220X a kedy 220A",
+        paragraphs: [
+          "HP uvádza pre originálnu čiernu 220A približne 2 000 strán a pre 220X približne 7 500. Pri jednotlivých farebných origináloch je deklarovaných približne 1 800 a 5 500 strán. Hodnoty vychádzajú zo štandardizovanej skúšky ISO/IEC 19798; skutočná spotreba sa mení s obsahom výtlačku.",
+          "Pri častej firemnej tlači je vyššia kapacita výhodná, ak je cena za jednu deklarovanú stranu nižšia. Pri malej spotrebe môže uprednostnenie 220A znížiť počiatočný výdavok. Pre každý toner vydeľte jeho aktuálnu cenu jeho vlastnou deklarovanou výťažnosťou; pri kompatibilnom produkte použite údaj z konkrétnej ponuky, nie automaticky údaj originálu.",
+        ],
+        note: "Výťažnosti štyroch kaziet v CMYK sade sa pri farebnej tlači nesčítavajú. Tlačiareň spotrebúva jednotlivé farby nerovnomerne.",
+      },
+      {
+        heading: "Jednotlivý toner alebo kompletná CMYK sada",
+        paragraphs: ["Ak chýba iba jedna farba, môžete kúpiť jej samostatnú kazetu. Ak potrebujete doplniť všetky štyri, porovnajte aktuálnu cenu sady 220A alebo 220X so súčtom rovnakých samostatných kaziet. Na stránke modelu si môžete pozrieť kompatibilné aj originálne varianty s aktuálnou dostupnosťou."],
+        links: [
+          { href: "/produkt/hp-220a-cmyk-kompatibilna-sada-tonerov-nefunguje-v-hp", label: "Kompatibilná sada HP 220A (4 ks)" },
+          { href: "/produkt/hp-220x-cmyk-kompatibilna-sada-tonerov-nefunguje-v-hp", label: "Kompatibilná sada HP 220X (4 ks)" },
+          { href: "/tlaciarne/hp/hp-color-laserjet-pro-mfp-4302fdw", label: "Všetky ponuky pre HP 4302fdw" },
+        ],
+      },
+      {
+        heading: "Dôležité: čip a dynamické zabezpečenie HP",
+        paragraphs: ["HP pri tomto modeli uvádza dynamické zabezpečenie, ktoré môže odmietnuť kazetu s čipom iného výrobcu. Aktualizácia firmvéru môže ovplyvniť rozpoznanie alternatív. Pri kompatibilnom toneri si preto skontrolujte konkrétny údaj o čipe a pri pochybnostiach nám pred nákupom pošlite presný model, verziu firmvéru a označenie kazety.", "Ak už zakúpenú kazetu tlačiareň nerozpoznala, najskôr overte označenie, prepravné poistky a správne osadenie podľa návodu. Ak chyba zostáva, obráťte sa na našu podporu; čip ani kazetu násilím neupravujte. Nejde o bezpodmienečnú garanciu funkčnosti po každej budúcej aktualizácii."],
+        links: [
+          { href: "/poradna/aktualizacia-firmveru-a-kompatibilny-toner", label: "Firmvér a kompatibilné tonery" },
+          { href: "/reklamacia-online", label: "Online reklamácia" },
+        ],
+      },
+    ],
+    faq: [
+      { question: "Funguje HP 220X v HP Color LaserJet Pro MFP 4302fdw?", answer: "Áno, originálne kazety série HP 220X sú podľa HP určené pre tento európsky model. Pri alternatívnej kazete treba overiť čip, región a aktuálny firmvér." },
+      { question: "Aký je rozdiel medzi W2200A a W2200X?", answer: "Obe sú čierne kazety pre daný model. Originál W2200A má deklarovanú výťažnosť približne 2 000 strán, W2200X približne 7 500 strán; skutočný výsledok závisí od tlače." },
+      { question: "Potrebujem kúpiť celú farebnú sadu?", answer: "Nie. Ak je potrebné vymeniť len jednu farbu, môžete kúpiť príslušnú samostatnú kazetu. CMYK sada obsahuje všetky štyri farby." },
+    ],
+    links: [
+      { href: "/tlaciarne/hp/hp-color-laserjet-pro-mfp-4302fdw", label: "Tonery a náplne pre HP 4302fdw" },
+      { href: "/oem/w2200a", label: "Porovnať čierne tonery W2200A" },
+      { href: "/oem/w2200x", label: "Porovnať čierne tonery W2200X" },
+      { href: "/kontakt", label: "Overiť kompatibilitu u ToneryMAXIM" },
+    ],
+    sources: [
+      { href: "https://www.hp.com/sk-sk/products/printers/product-details/product-specifications/2100840201", label: "HP Slovensko – špecifikácie a náhradné kazety pre 4302fdw" },
+      { href: "https://www.hp.com/sk-sk/products/printers/product-details/2100840201", label: "HP Slovensko – informácie o dynamickom zabezpečení tlačiarne" },
+    ],
+  },
   hpPlusAdviceArticle,
   photoSearchAdvice,
   {
