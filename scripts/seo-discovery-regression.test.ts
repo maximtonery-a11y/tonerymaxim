@@ -244,6 +244,45 @@ test("IndexNow preserves deletion notifications and deduplicates product URLs", 
   assert.equal(urls.filter((url: string) => url === `${ORIGIN}/produkt/brother-tn-2421`).length, 1);
 });
 
+test("IndexNow price change reaches actual model, OEM and printer brand pages", async (t) => {
+  const payloads = captureIndexNow(t);
+  const old = product({ product_brand: "toneryMAXIM", compatible_printers: ["Brother DCP-L2532DW"] });
+  const unrelated = product({ id: 2, slug: "canon-crg-075", name: "Canon CRG-075 toner", product_brand: "Canon", compatible_printers: ["Canon i-SENSYS MF667Cdw"] });
+  const result = await notifyIndexNowAfterProductSync([old, unrelated], [{ ...old, price: 22 }, unrelated]);
+  const urls = payloads.flatMap(p => p.urlList);
+  for (const path of ["/produkt/brother-tn-2421", "/tlaciarne/brother/brother-dcp-l2532dw", "/oem/tn2421", "/znacky/brother", "/tlaciarne/brother"]) {
+    assert.ok(urls.includes(ORIGIN + path), path);
+  }
+  assert.ok(!urls.some(url => url.includes("canon") || url.includes("/znacky/tonerymaxim")));
+  assert.equal(result.status, "accepted");
+  assert.equal(new Set(urls).size, urls.length);
+});
+
+test("IndexNow detects membership changes and notifies old and new exact entities", async (t) => {
+  const payloads = captureIndexNow(t);
+  const old = { ...product(), compatible_printers: ["Brother DCP-L2532DW", "Brother DCP-L2512D"] };
+  assert.equal((await notifyIndexNowAfterProductSync([old], [{ ...old, compatible_printers: [...old.compatible_printers].reverse() }])).status, "skipped");
+  assert.equal(payloads.length, 0);
+  await notifyIndexNowAfterProductSync([old], [{ ...old, name: "Brother TN-2411 čierny kompatibilný toner", compatible_printers: ["Brother DCP-L2552DN"] }]);
+  const urls = payloads.flatMap(p => p.urlList);
+  for (const path of ["/tlaciarne/brother/brother-dcp-l2532dw", "/tlaciarne/brother/brother-dcp-l2552dn", "/oem/tn2421", "/oem/tn2411"]) {
+    assert.ok(urls.includes(ORIGIN + path), path);
+  }
+});
+
+test("IndexNow notifies a removed offer and its existing related model aliases", async (t) => {
+  const payloads = captureIndexNow(t);
+  const hp = product({ id: 3, slug: "hp-ce278a", name: "HP CE278A kompatibilný toner", compatible_printers: ["HP LaserJet Pro MFP M1536dnf"] });
+  const remaining = product({ id: 4, slug: "hp-ce278a-original", name: "HP CE278A originálny toner", compatible_printers: ["HP LaserJet Pro M1536dnf"] });
+  await notifyIndexNowAfterProductSync([hp, remaining], [remaining]);
+  const urls = payloads.flatMap(p => p.urlList);
+  assert.ok(urls.includes(ORIGIN + "/produkt/hp-ce278a"));
+  assert.ok(urls.includes(ORIGIN + "/tlaciarne/hp/hp-laserjet-pro-m1536dnf"));
+  assert.ok(urls.includes(ORIGIN + "/oem/ce278a"));
+  assert.ok(!urls.includes(ORIGIN + "/tlaciarne/hp/hp-laserjet-pro-mfp-m1536dnf"));
+  assert.ok(!urls.includes(ORIGIN + "/produkt/hp-ce278a-original"));
+});
+
 test("disabled IndexNow never makes an external request", async (t) => {
   const payloads = captureIndexNow(t);
   process.env.TM_DISABLE_INDEXNOW = "1";

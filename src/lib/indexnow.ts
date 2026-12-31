@@ -11,15 +11,27 @@ export type IndexNowResult = {
   accepted: number;
   status: 'skipped' | 'accepted' | 'partial' | 'failed';
   error?: string;
+  omitted?: number;
 };
 
 function productKey(product: Product): string {
   return String(product.id || product.slug || product.sku || '').trim();
 }
 
+function printerNames(product: Product): string[] {
+  const values = Array.isArray(product.compatible_printers) ? product.compatible_printers
+    : Array.isArray(product.printers) ? product.printers : [];
+  return [...new Set<string>(values.map((name: unknown) => String(name || '').trim().replace(/\s+/g, ' ')).filter(Boolean))].sort();
+}
+
 function productSignature(product: Product): string {
-  return [
+  return JSON.stringify([
     product.slug,
+    product.name,
+    product.sku,
+    product.product_type_key,
+    product.product_brand,
+    product.oem_codes,
     product.date_modified_gmt || product.date_modified,
     product.price,
     product.regular_price,
@@ -27,7 +39,8 @@ function productSignature(product: Product): string {
     product.stock_status,
     product.stock_quantity,
     product.image,
-  ].map((value) => String(value ?? '')).join('|');
+    JSON.stringify(printerNames(product)),
+  ].map((value) => String(value ?? '')));
 }
 
 function productUrl(product: Product): string {
@@ -35,23 +48,7 @@ function productUrl(product: Product): string {
   return slug ? `${SITE_ORIGIN}/produkt/${encodeURIComponent(slug)}` : '';
 }
 
-function brandSlug(value: unknown): string {
-  const key = String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/&/g, ' a ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const aliases: Record<string, string> = {
-    'hewlett-packard': 'hp', 'konica-minolta': 'konica-minolta',
-  };
-  return aliases[key] || key;
-}
-
-function productBrand(product: Product): string {
-  const direct = product.product_brand || product.manufacturer_brand;
-  if (direct) return brandSlug(direct);
-  const taxonomy = Array.isArray(product.brands) ? product.brands.find((item: any) => item?.name)?.name : '';
-  return brandSlug(taxonomy);
-}
-
-function changedUrls(previous: Product[], current: Product[]): string[] {
+async function changedUrls(previous: Product[], current: Product[]): Promise<string[]> {
   const before = new Map<string, Product>();
   const after = new Map<string, Product>();
   for (const product of previous) {
@@ -62,43 +59,81 @@ function changedUrls(previous: Product[], current: Product[]): string[] {
     const key = productKey(product);
     if (key) after.set(key, product);
   }
-  const changed: Product[] = [];
-  const urls = new Set<string>();
 
+  const affected: Product[] = [];
+  const urls = new Set<string>();
+  const addProduct = (product: Product) => {
+    affected.push(product);
+    const url = productUrl(product);
+    if (url) urls.add(url);
+  };
   for (const [key, product] of after) {
     const old = before.get(key);
     if (!old || productSignature(old) !== productSignature(product)) {
-      changed.push(product);
-      // Search engines must also revisit the old URL to discover its redirect.
-      if (old && productUrl(old) !== productUrl(product)) {
-        const oldUrl = productUrl(old);
-        if (oldUrl) urls.add(oldUrl);
-      }
+      if (old) addProduct(old);
+      addProduct(product);
     }
   }
   for (const [key, product] of before) {
-    if (!after.has(key)) {
-      const url = productUrl(product);
-      if (url) urls.add(url);
-    }
+    if (!after.has(key)) addProduct(product);
   }
-  if (!changed.length && !urls.size) return [];
+  if (!affected.length) return [];
 
   [
     '/', '/produkty', '/tonery', '/atramentove-naplne', '/kompatibilne-tonery',
     '/originalne-tonery', '/renovovane-tonery', '/tlaciarne', '/znacky',
   ].forEach((path) => urls.add(`${SITE_ORIGIN}${path}`));
 
-  for (const product of changed) {
-    const url = productUrl(product);
-    if (url) urls.add(url);
-    const brand = productBrand(product);
-    if (brand) {
-      urls.add(`${SITE_ORIGIN}/znacky/${brand}`);
-      urls.add(`${SITE_ORIGIN}/tlaciarne/${brand}`);
+  // Import lazily: seo-catalog uses the cache module that invokes this notifier.
+  // Resolve only actual catalogue entities using the same canonical identities
+  // as the sitemap, with the old assignments too (removed pages/relationships).
+  const { SEO_BRANDS, brandProducts, canonicalPrinterEntitySlug, printerBrandForName,
+    productOemCodes, validIndexableProduct } = await import('./seo-catalog.ts');
+  const { consumablePrinterFamilyKey } = await import('./printer-model-family.ts');
+  const eligible = affected.filter(validIndexableProduct);
+  const families = new Set<string>();
+  const printerUrls = new Set<string>();
+  const addPrinter = (name: string) => {
+    const brand = printerBrandForName(name);
+    const slug = canonicalPrinterEntitySlug(name);
+    if (brand && slug && /\d/.test(name)) {
+      printerUrls.add(`${SITE_ORIGIN}/tlaciarne/${brand.slug}/${slug}`);
+    }
+  };
+
+  for (const brand of SEO_BRANDS) {
+    if (brandProducts(eligible, brand).length) {
+      urls.add(`${SITE_ORIGIN}/znacky/${brand.slug}`);
+      urls.add(`${SITE_ORIGIN}/tlaciarne/${brand.slug}`);
     }
   }
-  return [...urls].slice(0, MAX_SUBMITTED_URLS);
+  for (const product of eligible) {
+    for (const code of productOemCodes(product)) urls.add(`${SITE_ORIGIN}/oem/${code.toLowerCase()}`);
+    for (const name of printerNames(product)) {
+      addPrinter(name);
+      const family = consumablePrinterFamilyKey(name);
+      if (family) families.add(family);
+    }
+  }
+
+  // Related HP, Samsung and Xerox entities use the same verified family
+  // membership as printerEntities; scan existing names, never invent aliases.
+  if (families.size) {
+    const checked = new Set<string>();
+    for (const snapshot of [previous, current]) {
+      for (const product of snapshot) {
+        if (!validIndexableProduct(product)) continue;
+        for (const name of printerNames(product)) {
+          if (checked.has(name)) continue;
+          checked.add(name);
+          const family = consumablePrinterFamilyKey(name);
+          if (family && families.has(family)) addPrinter(name);
+        }
+      }
+    }
+  }
+  for (const url of printerUrls) urls.add(url);
+  return [...urls];
 }
 
 async function submitChunk(urlList: string[]): Promise<boolean> {
@@ -129,7 +164,9 @@ export async function notifyIndexNowAfterProductSync(previous: Product[], curren
   if (process.env.TM_DISABLE_INDEXNOW === '1') {
     return { attempted: 0, accepted: 0, status: 'skipped' };
   }
-  const urls = changedUrls(previous, current);
+  const discovered = await changedUrls(previous, current);
+  const urls = discovered.slice(0, MAX_SUBMITTED_URLS);
+  const omitted = discovered.length - urls.length;
   if (!urls.length) return { attempted: 0, accepted: 0, status: 'skipped' };
 
   let accepted = 0;
@@ -148,7 +185,8 @@ export async function notifyIndexNowAfterProductSync(previous: Product[], curren
   return {
     attempted: urls.length,
     accepted,
-    status: !failed ? 'accepted' : accepted ? 'partial' : 'failed',
+    status: !failed && !omitted ? 'accepted' : accepted ? 'partial' : 'failed',
+    ...(omitted ? { omitted } : {}),
     ...(error ? { error } : {}),
   };
 }
