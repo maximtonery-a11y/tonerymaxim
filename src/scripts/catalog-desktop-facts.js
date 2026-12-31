@@ -29,11 +29,16 @@ export function desktopPageYield(product) {
 // The same HTML is used for model pages, initial search and filtered search.
 export function desktopCatalogFactsHtml(product, swatch) {
   const color = product.color || "Neuvedené";
-  const capacity = product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené";
+  // Prefer explicitly described capacity (including ml and mixed-colour sets).
+  const capacity = [product.yield, product.capacity, product.kapacita, product.page_yield, product.yield_pages].find(knownSpec);
   const pages = desktopPageYield(product);
   const facts = pageCostFacts(product.price, pages);
   const colorValue = knownSpec(color) ? '<i style="--swatch:' + esc(swatch) + '"></i>' + esc(color) : "—";
-  const value = knownSpec(capacity) ? esc(compactYield(capacity)) : "—";
+  const displayCapacity = compactYield(capacity);
+  // A verified bare page count is displayed with its actual unit, not an
+  // ambiguous number. Keep other units and multi-colour capacities as supplied.
+  const value = !knownSpec(capacity) ? "—" : pages > 0 && /^\d[\d\s.,]*$/.test(displayCapacity)
+    ? esc(new Intl.NumberFormat("sk-SK").format(pages) + " strán") : esc(displayCapacity);
   const fallback = !facts && product.catalog_variant?.unitPrice;
   return '<div class="tm-pc-specs"' + (facts ? ' data-pc-pages="' + pages + '"' : '') + '>' +
     '<span>Farba</span><b class="tm-pc-color">' + colorValue + '</b>' +
