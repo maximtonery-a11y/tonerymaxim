@@ -130,7 +130,7 @@ test('approved PC purchase: stock and backorder offer, existing limit, exact dis
   assert.equal(desktopPageYield({...p,name:'HP náplň',page_yield:'10 ml'}),0);
   assert.deepEqual(desktopCatalogQuantityModel({...p,stock_status:'instock',stock_quantity:3}),{price:20.28,max:3,bulk:true});
   assert.match(desktopCatalogQuantityHtml({...p,stock_status:'instock',stock_quantity:3}),/data-pc-qty="4" aria-pressed="false" disabled/);
-  assert.equal(desktopCatalogQuantityModel({...p,product_type_key:'original',name:'HP originál'}).bulk,false);
+  assert.equal(desktopCatalogQuantityModel({...p,product_type_key:'original',name:'HP originál'})?.bulk,false);
   assert.equal(desktopCatalogQuantityModel({...p,sku:''}),null);
   assert.equal(lineEstimate(20.28,4,true).total,6084);
   assert.equal(lineEstimate(20.28,4,true).discount,2028);

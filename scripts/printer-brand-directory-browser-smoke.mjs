@@ -432,6 +432,12 @@ try {
         assert.equal(await rows.nth(index).evaluate((el, key)=>el.classList.contains('tm-product-row--'+key),type),true);
         await checkDispatchTypography(rows.nth(index));
         await checkParameterBlocks(rows.nth(index));
+        const quantityControl=rows.nth(index).locator('.tm-pc-quantity');
+        if(mobile) assert.ok(await quantityControl.isHidden(),'PC quantity controls do not appear on mobile');
+        else {
+          assert.ok(await quantityControl.isVisible(),'PC quantity control available for every product type');
+          assert.equal(await quantityControl.locator('[data-pc-qty]').count(),type==='compatible'?2:0,'only compatible products advertise their quantity discounts');
+        }
         const button=rows.nth(index).locator('.tm-row-buy > button');
         assert.equal(await button.isEnabled(),true);
         const bounds=await button.boundingBox();
@@ -747,7 +753,7 @@ try {
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1200'&&Number(p.price)===94.53&&Number(p.qty)===5));
       await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
       const close=page.locator('.add-cart-close');if(await close.isVisible())await close.click();
-      for(const width of [1280,1760,1920]){
+      for(const width of [1024,1280,1760,1920]){
         await page.setViewportSize({width,height:1000});
         for(const row of await vrows.all())await checkCompactCard(row,'desktop variant '+width);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'desktop page overflow '+width);
