@@ -1155,7 +1155,7 @@
 .pc-direct .printer-check [data-check-panel] {padding:4px 0 0;border:0}
 .pc-direct label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .pc-samples {margin-top:10px;font-size:14px;color:#486078;line-height:1.35}
-.pc-samples > div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.pc-samples > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr));gap:7px;margin-top:10px}
 .compat-preview .pc-samples button {font-weight:550;color:#135175;overflow-wrap:anywhere}
 [data-pc-detail] .pc-duration.pc-compact {
   padding:10px 12px;gap:6px;font-size:14px;

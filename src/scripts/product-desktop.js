@@ -1,3 +1,4 @@
+import { isPack, unitLabel } from "../lib/purchase-units.ts";
 import { useDetailSpace } from "./product-space.js";
 import { lineEstimate } from "./product-estimate.js";
 // Keep the existing purchase controls, cart handlers and model verification as the source of truth.
@@ -17,14 +18,13 @@ function element(tag, className, text) {
 export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
   const group = element("div", "pc-quantities tm-detail-quantities");
   group.id = "mnozstevne-zlavy";
-  const pack = /\bsada\b|\bmultipack\b/i.test(product.name);
+  const pack = isPack(product);
   const presets = element("div", "pc-presets");
   presets.setAttribute("role", "group");
   presets.setAttribute("aria-label", "Množstevné zľavy");
   const total = element("div", "pc-total");
   total.setAttribute("aria-live", "polite");
-  const unit = (n) =>
-    pack ? (n === 1 ? "sada" : n < 5 ? "sady" : "sád") : "ks";
+  const unit = n => unitLabel(pack, n);
   if (bulk) {
     const heading = element("div", "tm-quantity-heading");
     heading.append(

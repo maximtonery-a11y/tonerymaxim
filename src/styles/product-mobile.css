@@ -772,3 +772,10 @@
   .tm-detail .tm-detail-quick-links .tm-rate .no-review-label {display:none}
   .tm-detail .product-gallery .thumbs {order:-5}
 }
+
+.tm-detail .tm-mobile-facts strong, .tm-detail .price-row .mobile-yield {white-space:pre-line}
+@media (min-width:1024px) and (max-width:1150px) and (hover:hover) and (pointer:fine) {
+  .tm-detail[data-pc-detail] .purchase-panel .tm-detail-quantities .pc-presets button {
+    grid-template-columns:minmax(0,1fr);
+  }
+}

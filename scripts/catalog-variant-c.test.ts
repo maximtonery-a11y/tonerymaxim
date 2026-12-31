@@ -140,3 +140,22 @@ test('approved PC purchase: stock and backorder offer, existing limit, exact dis
   assert.equal(lineEstimate(20.28,4,true).discount,2028);
   assert.equal(lineEstimate(20.28,5,true).total,7605);
 });
+
+import { packContents, unitLabel } from '../src/lib/purchase-units.ts';
+test('quantity tiers respect stock and distinguish sale units from toner contents', () => {
+  const product = { name:'Brother TN-2421', sku:'T', product_type_key:'compatible', stock_status:'instock', stock_quantity:4, price:12.39 };
+  const promo = catalogQuantityHtml(product);
+  assert.match(promo, /tm-tier-standard">2–3 ks <b>−10 %/);
+  assert.match(promo, /tm-tier-best">4\+ ks <b>−25 %/);
+  assert.match(promo, /value="4">4 ks · 37,17/);
+  assert.doesNotMatch(catalogQuantityHtml({...product,stock_quantity:2}), /2–3|tm-tier-best/);
+  assert.equal(catalogQuantityHtml({...product,stock_quantity:1}), '');
+  const pack = {...product, name:'Canon CRG-075H CMYK kompatibilná sada tonerov (4 ks)'};
+  assert.match(catalogQuantityHtml(pack), /4\+ sady/);
+  assert.match(desktopCatalogQuantityHtml(pack), /1 sada.*2–3 sady.*4\+ sady/);
+  assert.equal(packContents(pack,4), '4 sady · 16 tonerov');
+  assert.equal(packContents({name:'Sada tonerov'},4), '');
+  assert.equal(packContents({name:'Sada náplní (4 ks)'},4), '');
+  assert.equal(unitLabel(true,1,true),'sadu');
+  assert.equal(unitLabel(true,5),'sád');
+});

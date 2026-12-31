@@ -416,7 +416,7 @@ try {
         assert.match(await row.locator('[data-pc-total]').innerText(),/37,17/);
         assert.match(await control.locator('[data-pc-saving]').innerText(),/12,39/);
         await control.locator('[data-pc-step="1"]').click();
-        assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks');
+        assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 sád');
         assert.ok(await control.locator('[data-pc-step="1"]').isDisabled());
         assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks','existing stock limit retained');
         await control.locator('[data-pc-qty="'+quantity+'"]').click();
@@ -427,7 +427,13 @@ try {
       }
       const shortcut=row.locator('.tm-row-quantity');
       await shortcut.waitFor({state:'visible'});
-      assert.match(await shortcut.locator('summary').innerText(),/2–3 ks −10 %.*4\+ ks −25 %/);
+      const tiers = await shortcut.locator('summary > span').evaluateAll(nodes => nodes.map(n => ({
+        text:n.textContent, bg:getComputedStyle(n).backgroundColor, x:n.getBoundingClientRect().x,
+        right:n.getBoundingClientRect().right, fits:n.scrollWidth<=n.clientWidth+1
+      })));
+      assert.deepEqual(tiers.map(t=>t.text), ['2–3 ks −10 %','4+ ks −25 %']);
+      assert.ok(tiers.every(t=>t.fits) && tiers[0].right+4<=tiers[1].x);
+      assert.notEqual(tiers[0].bg, tiers[1].bg);
       assert.equal(await shortcut.evaluate(el=>el.open),false);
       const geometry=await row.evaluate(el=>{
         const buy=el.querySelector('.tm-row-buy > button'), promo=el.querySelector('.tm-row-quantity');
@@ -792,7 +798,7 @@ try {
       const control=back.locator('.tm-pc-quantity');
       assert.ok(await control.locator('[data-pc-qty="4"]').isEnabled());
       await control.locator('[data-pc-qty="4"]').click();
-      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'4 ks');
+      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'4 sady');
       assert.match(await back.locator('[data-pc-total]').innerText(),/283,59/);
       await control.locator('[data-pc-step="1"]').click();
       assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks');

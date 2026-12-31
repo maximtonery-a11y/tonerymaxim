@@ -1,3 +1,4 @@
+import { isPack, unitLabel, packContents } from "../lib/purchase-units.ts";
 import { checkoutAttribution } from "./order-attribution-client.ts";
 import { previewAttributes } from "./product-previews.js";
 import { orderBenefits } from "./order-benefits.js";
@@ -901,6 +902,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         <div>
           <a class="checkout-product-name" href="${esc(item.url)}">${esc(item.name)}</a>
           <span>${qty} × ${money(item.price)}</span>
+          ${isPack(item) ? `<small>${esc(packContents(item, qty) || (qty + " " + unitLabel(true, qty)))}</small>` : ""}
           ${attrs ? `<small class="checkout-product-attrs">${attrs}</small>` : ""}
         </div>
         <b>${money(lineFinal)}</b>
@@ -1016,7 +1018,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (contactDispatch) contactDispatch.textContent = document.querySelector("[data-dispatch]")?.textContent || "";
     if (contactArrival) contactArrival.textContent = document.querySelector("[data-arrival]")?.textContent || "";
     const itemCount = document.querySelector("[data-checkout-item-count]");
-    if (itemCount) itemCount.textContent = cart.reduce((sum, item) => sum + cleanQty(item.qty), 0) + " ks";
+    if (itemCount) {
+      const count = cart.reduce((sum, item) => sum + cleanQty(item.qty), 0);
+      itemCount.textContent = count + " " + unitLabel(cart.length > 0 && cart.every(isPack), count);
+    }
     const walletNote = document.querySelector("[data-wallet-note]");
     if (walletNote) walletNote.textContent = isOnlinePayment(getSelected("payment"))
       ? "Po potvrdení objednávky prejdete na zvolenú platbu v bezpečnej bráne GoPay."
@@ -2292,6 +2297,13 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       frame = window.requestAnimationFrame(() => {
         frame = null;
         syncMobileCheckoutGuidePosition();
+        // Reserve the fixed bar once, including its safe area and wrapped labels.
+        if (bar) {
+          const rootStyle = document.documentElement.style;
+          const height = bar.offsetHeight + "px";
+          if (rootStyle.getPropertyValue("--checkout-bar-height") !== height)
+            rootStyle.setProperty("--checkout-bar-height", height);
+        }
       });
     }
     const observer = "ResizeObserver" in window ? new ResizeObserver(schedule) : null;
@@ -2305,6 +2317,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         observer.observe(header);
         if (trustBar) observer.observe(trustBar);
         observer.observe(guide);
+        if (bar) observer.observe(bar);
         observing = true;
       }
       schedule();

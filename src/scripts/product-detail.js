@@ -1,3 +1,4 @@
+import { isPack } from "../lib/purchase-units.ts";
 import { previewAttributes, gallerySource } from "./product-previews.js";
 import { observeAction } from "./mobile-purchase-bar.js";
 import { bindRegion } from "./region-check.js";
@@ -14,6 +15,29 @@ import { lineEstimate } from "./product-estimate.js";
 import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DELIVERY_LABEL, storefrontStockText } from "../lib/product-availability.ts";
 
 (() => {
+  // The list can update filters and pagination via replaceState. Use its final
+  // same-origin URL, never a return URL supplied in the product query.
+  function setupCatalogReturn() {
+    const link = document.querySelector(".detail-wrap .back-link");
+    if (!link || !document.referrer) return;
+    const source = new URL(document.referrer);
+    if (source.origin !== location.origin ||
+        !/^\/(?:produkty|tlaciarne(?:\/[\w-]+){0,2}|tonery|kompatibilne-tonery|originalne-tonery|renovovane-tonery|atramentove-naplne|opticke-valce|komponenty-do-tlaciarni)\/?$/.test(source.pathname)) return;
+    link.href = source.href;
+    // Use native restoration (including scroll and bfcache) only for the
+    // exact adjacent entry. New tabs and older browsers retain a normal link.
+    link.addEventListener("click", event => {
+      if (event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const nav = window.navigation;
+      const previous = nav?.entries()[nav.currentEntry?.index - 1];
+      if (previous?.url === link.href && nav.canGoBack) {
+        event.preventDefault();
+        history.back();
+      }
+    });
+  }
+  setupCatalogReturn();
+
   const TM_PRODUCT_PLACEHOLDER_IMAGE = "/images/tm-product-placeholder-box.jpg";
   const TM_INK_PLACEHOLDER_IMAGE = "/images/tm-ink-placeholder-box.jpg";
 
@@ -933,7 +957,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
 
         <aside class="purchase-panel">
           <span class="vat-label">Cena s DPH</span>
-          <div class="price-row"><strong>${money(product.price)}</strong><span>s DPH${hasCompatibleBulkDiscount(product) ? " / ks" : ""}</span>
+          <div class="price-row"><strong>${money(product.price)}</strong><span>s DPH${isPack(product) ? " / sada" : hasCompatibleBulkDiscount(product) ? " / ks" : ""}</span>
             <span class="tm-mobile-stock ${isProductInStock(product) ? "is-available" : "is-unavailable"}">${esc(stockText(product))}</span>
             <small class="tm-mobile-vat">bez DPH ${moneyPlain(priceWithoutVat)} €</small>
             ${shortYield && shortYield.length <= 78 ? '<span class="mobile-yield">' + esc(shortYield) + '</span>' : ""}
@@ -1035,16 +1059,16 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
         <a class="printer-check-jump" data-check-from-models href="#overenie-tlaciarne">Overiť moju tlačiareň</a>
       </section>` : ""}
 
-      ${printerRelated && printers.length ? `<div class="compat-modal" data-compat-modal hidden>
+      ${printerRelated && printers.length ? `<dialog class="compat-modal" data-compat-modal aria-labelledby="tm-compat-title">
         <div class="compat-modal-card">
           <div class="compat-modal-head">
-            <h2>Všetky kompatibilné modely tlačiarní</h2>
+            <h2 id="tm-compat-title">Všetky kompatibilné modely tlačiarní</h2>
             <button type="button" class="modal-close" data-close-compatible aria-label="Zavrieť zoznam kompatibilných tlačiarní">×</button>
           </div>
           <p>Kliknutím na model otvoríte výpis produktov pre danú tlačiareň.</p>
           ${printersListHtml(product)}
         </div>
-      </div>` : ""}
+      </dialog>` : ""}
 
       <div class="image-zoom-modal" data-image-zoom-modal hidden>
         <div class="image-zoom-backdrop" data-close-zoom></div>
@@ -1293,28 +1317,28 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
       desktop.modelChanged(key, unconfirmed);
     });
 
-    root.querySelectorAll("[data-show-compatible]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const modal = root.querySelector("[data-compat-modal]");
-        if (!modal) return;
-        modal.hidden = false;
-        document.body.classList.add("tm-modal-open");
+    const modal = root.querySelector("[data-compat-modal]");
+    if (modal) {
+      let opener;
+      const close = modal.querySelector("[data-close-compatible]");
+      root.querySelectorAll("[data-show-compatible]").forEach(button => {
+        button.addEventListener("click", () => {
+          if (modal.open) return;
+          opener = button;
+          modal.showModal();
+          document.body.classList.add("tm-modal-open");
+          close.focus({ preventScroll: true });
+        });
       });
-    });
-
-    root.querySelector("[data-close-compatible]")?.addEventListener("click", () => {
-      const modal = root.querySelector("[data-compat-modal]");
-      if (!modal) return;
-      modal.hidden = true;
-      document.body.classList.remove("tm-modal-open");
-    });
-
-    root.querySelector("[data-compat-modal]")?.addEventListener("click", (event) => {
-      if (event.target === event.currentTarget) {
-        event.currentTarget.hidden = true;
+      close.addEventListener("click", () => modal.close());
+      modal.addEventListener("click", event => {
+        if (event.target === modal) modal.close();
+      });
+      modal.addEventListener("close", () => {
         document.body.classList.remove("tm-modal-open");
-      }
-    });
+        opener?.focus({ preventScroll: true });
+      });
+    }
   }
 
   function bindProductDescription() {

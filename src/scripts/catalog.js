@@ -1,3 +1,4 @@
+import { isPack } from "../lib/purchase-units.ts";
 import { parsePicks, groups, facetLabel } from "../lib/catalog-choice.ts";
 import { setupPanel } from "./catalog-panel.js";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
@@ -823,7 +824,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         </div>
         <div class="tm-row-buy">
           <strong><span data-pc-unit>${money(product.price)}</span>${Number(product.price)>=29 ? '<small class="row-free">Doprava zdarma</small>' : ""}</strong>
-          <small>s DPH<span class="tm-pc-per-unit"> / ks</span>${net!==null ? `<span class="tm-net-price">${money(net)} bez DPH</span>` : ""}</small>
+          <small>s DPH<span class="tm-pc-per-unit"> / ${isPack(product) ? "sada" : "ks"}</span>${net!==null ? `<span class="tm-net-price">${money(net)} bez DPH</span>` : ""}</small>
           ${variant?.unitPrice ? `<small class="tm-cost-per-page">${esc(variant.unitPrice)}</small>` : costPerPageHtml(product)}
           ${lowestPriceHtml(product)}
           <button type="button" ${!String(product.sku || "").trim() || !(Number(product.price) > 0) ? "disabled" : ""} aria-label="Pridať do košíka ${esc(product.name)}">

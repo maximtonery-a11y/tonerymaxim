@@ -1,3 +1,4 @@
+import { isPack, unitLabel, packContents } from "../lib/purchase-units.ts";
 import { catalogSelectedQuantity, installDesktopCatalogQuantity } from "./catalog-quantity.js";
 import { previewAttributes } from "./product-previews.js";
 import { orderBenefits } from "./order-benefits.js";
@@ -985,6 +986,9 @@ function formatMoney(value) {
       const unavailable = !isPaperReward && cartProductUnavailable(item);
       const qty = cleanQty(item.qty);
       const maxQty = stockLimit(item);
+      const pack = isPack(item);
+      const perUnit = pack ? "za sadu" : "/ ks";
+      const contents = packContents(item, qty);
       const showBulkTiers = !isPaperReward && !isCalendarCartItem(item) &&
         quantityDiscountRate({ ...item, qty: 2 }) === 0.10 &&
         quantityDiscountRate({ ...item, qty: 4 }) === 0.25;
@@ -1002,12 +1006,15 @@ function formatMoney(value) {
         const unit = unitPrice(lineTotal, pricedQty);
         const available = availableForTier(target);
         const reached = qty >= target;
-        const status = !available ? (unavailable || !isAvailableNow(item) ? "Nedostupné ihneď" : "Nedostatok na sklade") : active ? "✓ Zľava uplatnená" : reached ? "Máte vyššiu zľavu" : "";
-        return `<div class="cart-bulk-tier cart-bulk-tier-${target}${active && available ? ' is-active' : ''}${!available ? ' is-limited' : ''}" data-bulk-tier="${target}">
+        const applied = active && !unavailable && savings > 0;
+        const status = unavailable ? "Nedostupné" : applied ? "✓ Zľava uplatnená" : reached ? "Máte vyššiu zľavu"
+          : !isAvailableNow(item) ? "Na objednávku" : !available ? "Nedostatok na sklade" : "";
+        const addLabel = `Pridať ${target - qty} ${unitLabel(pack, target - qty, true)}`;
+        return `<div class="cart-bulk-tier cart-bulk-tier-${target}${applied ? ' is-active' : ''}${!available && !applied ? ' is-limited' : ''}" data-bulk-tier="${target}">
           <div class="cart-bulk-tier-heading"><span>${range}</span><strong>−${Math.round(rate * 100)} %</strong></div>
-          <div class="cart-bulk-tier-price"><strong class="cart-bplus-unit-price">${formatMoney(unit)}</strong><span> / ks s DPH</span></div>
-          <div class="cart-bulk-tier-total"><b>${pricedQty} ks spolu ${formatMoney(lineTotal)}</b><small>Úspora ${formatMoney(savings)}</small>${available && lineTotal >= 29 ? '<small>Hranica dopravy zdarma dosiahnutá pred osobnými zľavami.</small>' : ''}</div>
-          ${available && !reached ? `<button type="button" data-cart-action="${action}" data-sku="${esc(item.sku)}" aria-label="Pridať ${target - qty} ks – ${esc(item.name)}">Pridať ${target - qty} ks</button>` : `<span class="cart-bulk-tier-status">${status}</span>`}
+          <div class="cart-bulk-tier-price"><strong class="cart-bplus-unit-price">${formatMoney(unit)}</strong><span> ${perUnit} s DPH</span></div>
+          <div class="cart-bulk-tier-total"><b>${pricedQty} ${unitLabel(pack, pricedQty)} spolu ${formatMoney(lineTotal)}</b><small>Úspora ${formatMoney(savings)}</small>${available && lineTotal >= 29 ? '<small>Hranica dopravy zdarma dosiahnutá pred osobnými zľavami.</small>' : ''}</div>
+          ${available && !reached ? `<button type="button" data-cart-action="${action}" data-sku="${esc(item.sku)}" aria-label="${addLabel} – ${esc(item.name)}">${addLabel}</button>` : `<span class="cart-bulk-tier-status">${status}</span>`}
         </div>`;
       };
       const qtyMax = 99;
@@ -1036,6 +1043,7 @@ function formatMoney(value) {
           <div class="cart-hybrid-item-head">${cartTypeBadge(item)}${cartStockHtml(item)}</div>
           <a class="cart-item-title" href="${esc(productUrl(item))}">${esc(item.name)}</a>
           <div class="cart-item-sku">Kód: ${esc(item.sku)}</div>
+          ${contents ? `<strong class="cart-pack-contents">${esc(contents)}</strong>` : ""}
           ${cartItemMetaHtml(item)}
         </div>
         <div class="cart-hybrid-item-actions">
@@ -1051,7 +1059,7 @@ function formatMoney(value) {
             <input type="number" min="1" max="${qtyMax}" value="${qty}" data-cart-action="input" data-sku="${esc(item.sku)}" data-reward-item="${isPaperReward}" aria-label="Množstvo" ${isPaperReward || unavailable ? "disabled" : ""}/>
             <button type="button" data-cart-action="plus" data-sku="${esc(item.sku)}" data-reward-item="${isPaperReward}" aria-label="Zvýšiť množstvo" ${isPaperReward || unavailable ? "disabled" : ""}>+</button>
           </div>
-          <small class="cart-a2-unit">${formatMoney(unitPrice(itemFinal, qty))} / ks s DPH</small>
+          <small class="cart-a2-unit">${formatMoney(unitPrice(itemFinal, qty))} ${perUnit} s DPH</small>
         </div>
 
         <div class="cart-item-total">
@@ -1064,8 +1072,8 @@ function formatMoney(value) {
         ${!isPaperReward && !unavailable && (maxQty !== null && qty > maxQty || !isAvailableNow(item)) ? `<div class="order-delay" data-tm-dispatch-static>${esc(orderFulfilmentText(item, qty))}</div>` : ""}
         ${showBulkTiers ? `<div class="order-bulk order-bulk-tiers" aria-label="Množstevné zľavy">
           <div class="cart-bulk-tier-grid">
-            ${bulkTier(2, "2–3 ks", "two")}
-            ${bulkTier(4, "4+ ks", "four")}
+            ${bulkTier(2, pack ? "2–3 sady" : "2–3 ks", "two")}
+            ${bulkTier(4, pack ? "4+ sady" : "4+ ks", "four")}
           </div>
           <small class="cart-hybrid-bulk-note">Jednotkové ceny zaokrúhlené · pred osobnými zľavami</small>
         </div>` : ""}

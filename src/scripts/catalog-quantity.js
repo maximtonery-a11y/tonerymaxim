@@ -1,3 +1,4 @@
+import { isPack, unitLabel } from "../lib/purchase-units.ts";
 import { lineEstimate } from "./product-estimate.js";
 import { netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
 import { isAvailableNow } from "../lib/product-availability.ts";
@@ -14,15 +15,18 @@ export function catalogQuantityHtml(product) {
   const stock = Number(product.stock_quantity);
   const max = Number.isFinite(stock) && stock > 0 ? Math.min(4, Math.floor(stock)) : 4;
   if (max < 2) return "";
+  const pack = isPack(product);
+  const plural = unitLabel(pack, 2);
   const options = Array.from({length:max}, (_, i) => {
     const qty = i + 1;
     const { total } = lineEstimate(product.price, qty, true);
-    return '<option value="' + qty + '">' + qty + ' ks · ' + money.format(total / 100) + ' spolu' +
+    return '<option value="' + qty + '">' + qty + ' ' + unitLabel(pack, qty) + ' · ' + money.format(total / 100) + ' spolu' +
       (qty >= 4 ? ' (−25 %)' : qty >= 2 ? ' (−10 %)' : '') + '</option>';
   }).join("");
-  return '<details class="tm-row-quantity"><summary><span>2–3 ks −10 %' +
-    (max >= 4 ? ' <b>· 4+ ks −25 %</b>' : '') +
-    '</span><strong>Vybrať počet ›</strong></summary>' +
+  return '<details class="tm-row-quantity"><summary>' +
+    '<span class="tm-tier-standard">' + (max === 2 ? '2 ' : '2–3 ') + plural + ' <b>−10 %</b></span>' +
+    (max >= 4 ? ' <span class="tm-tier-best">4+ ' + plural + ' <b>−25 %</b></span>' : '') +
+    '<strong>Vybrať počet <i aria-hidden="true">›</i></strong></summary>' +
     '<div class="tm-row-quantity-controls"><select aria-label="Množstvo a cena s DPH">' +
     options + '</select><button type="button" data-catalog-bulk-add>Do košíka</button></div>' +
     '<small>Spolu s DPH, bez osobných zliav a dopravy.</small></details>';
@@ -48,16 +52,18 @@ export function desktopCatalogQuantityHtml(product) {
   const model = desktopCatalogQuantityModel(product);
   if (!model) return "";
   const { price, max, bulk } = model;
+  const pack = isPack(product);
+  const plural = unitLabel(pack, 2);
   const offer = (n, label, rate) => '<button type="button" class="tm-pc-tier" data-pc-qty="' + n +
     '" aria-pressed="false"' + (max < n ? ' disabled title="Nedostatočný počet skladom"' : '') +
     '><span>' + label + '</span><b>' + rate + '</b></button>';
   return '<div class="tm-pc-quantity" data-pc-price="' + price + '" data-pc-max="' + max +
-    '" data-pc-bulk="' + (bulk ? '1' : '0') + '" data-pc-selected="1">' +
+    '" data-pc-bulk="' + (bulk ? '1' : '0') + '" data-pc-selected="1"' + (pack ? ' data-pc-pack' : '') + '>' +
     '<span class="tm-pc-quantity-label">Množstvo</span><div class="tm-pc-quantity-options">' +
     '<div class="tm-pc-stepper"><button type="button" data-pc-step="-1" aria-label="Znížiť množstvo" disabled>−</button>' +
-    '<output aria-live="polite" data-pc-qty-value>1 ks</output>' +
+    '<output aria-live="polite" data-pc-qty-value>1 ' + unitLabel(pack, 1) + '</output>' +
     '<button type="button" data-pc-step="1" aria-label="Zvýšiť množstvo"' + (max === 1 ? ' disabled' : '') + '>+</button></div>' +
-    (bulk ? offer(2,'2–3 ks','−10 %') + offer(4,'4+ ks','−25 %') : '') +
+    (bulk ? offer(2,'2–3 ' + plural,'−10 %') + offer(4,'4+ ' + plural,'−25 %') : '') +
     '</div><span class="tm-pc-saving" data-pc-saving aria-live="polite" hidden></span></div>';
 }
 
@@ -80,7 +86,7 @@ function updateDesktopQuantity(control, quantity) {
   const { total, discount } = lineEstimate(price, qty, bulk);
   const roundedUnit = Math.round(total / qty);
   control.dataset.pcSelected = String(qty);
-  control.querySelector("[data-pc-qty-value]").textContent = qty + " ks";
+  control.querySelector("[data-pc-qty-value]").textContent = qty + " " + unitLabel(control.hasAttribute("data-pc-pack"), qty);
   control.querySelector('[data-pc-step="-1"]').disabled = qty <= 1;
   control.querySelector('[data-pc-step="1"]').disabled = qty >= max;
   const tier = qty >= 4 ? 4 : qty >= 2 ? 2 : 1;
