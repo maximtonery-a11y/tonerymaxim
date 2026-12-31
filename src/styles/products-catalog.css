@@ -2470,3 +2470,29 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-lay
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-row-meta {grid-area:4/2/5/-1;}
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-row-buy .tm-cost-per-page {grid-area:5/2/6/-1; margin:2px 0;}
 }
+
+/* Compact phone intro: keep all purchase benefits accessible without a tall
+   four-cell panel. Desktop and the approved product-card grid stay unchanged. */
+.tm-list-perks-details {display:none;}
+@media(max-width:760px) {
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-controls > .catalog-perks {
+    display:block; padding:0; border-radius:9px; background:#f0faf5; border-color:#c8e5d6;
+  }
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-controls > .catalog-perks > div {display:none!important;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-controls .tm-list-perks-details {display:block;}
+  .tm-list-perks-details summary {
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    min-height:44px; padding:4px 10px; cursor:pointer; list-style:none; color:#086443;
+  }
+  .tm-list-perks-details summary::-webkit-details-marker {display:none;}
+  .tm-list-perks-details summary > span:first-child {min-width:0;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-perks-details summary strong {display:block;color:#086443; font-size:12px;}
+  body :is(.catalog-page,.seo-catalog-page) .tm-list-perks-details summary small {display:block;font-size:11px;}
+  .tm-perks-more {flex:none; display:flex; align-items:center; gap:5px; font-size:11px; font-weight:650;}
+  .tm-perks-more::after {content:""; width:6px; height:6px; flex:none; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(45deg); margin:0 2px 3px;}
+  .tm-list-perks-details[open] .tm-perks-more::after {transform:rotate(225deg);margin:3px 2px 0;}
+  .tm-list-perks-details summary:focus-visible {outline:2px solid #075790;outline-offset:2px;}
+  .tm-list-perks-expanded {list-style:none;padding:0 10px 6px;margin:0;}
+  .tm-list-perks-expanded li {padding:7px 0;border-top:1px solid #d5e7db;}
+  .tm-list-perks-expanded :is(strong,small) {display:block;}
+}

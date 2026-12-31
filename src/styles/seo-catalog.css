@@ -838,3 +838,18 @@ body .seo-model-supplement:not(:has(article, aside)) { display: none; }
   body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-facts dd { font-size: 13px; }
   body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-more { min-height: 44px; }
 }
+
+/* Phones: show the offers immediately, retain full model and service facts
+   below the product list, and provide a direct anchor to those facts. */
+.seo-model-compact-jump {display:none;}
+@media(max-width:760px) {
+  body main.seo-catalog-model-evolution[data-mobile-list]:has(.seo-catalog-list .tm-product-row) .seo-model-compact-jump {
+    order:-8; display:flex; align-items:center; min-height:44px;
+    margin:0 14px; padding:0 2px; color:#075790; font-size:13px;
+    font-weight:650; text-decoration:none; line-height:1.25;
+  }
+  body main.seo-catalog-model-evolution[data-mobile-list]:has(.seo-catalog-list .tm-product-row) .seo-model-facts {
+    order:-4; margin:4px 14px; scroll-margin-top:74px;
+  }
+  body main.seo-catalog-model-evolution[data-mobile-list]:has(.seo-catalog-list .tm-product-row) .seo-model-service-disclosure {order:-3;}
+}

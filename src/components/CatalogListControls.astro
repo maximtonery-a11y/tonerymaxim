@@ -19,7 +19,7 @@ const model=mode==="model";
 const tabs=[{key:"all",name:"Všetky"},{key:"compatible",name:"Kompatibilné"},{key:"original",name:"Originálne"},{key:"renovated",name:"Renovované"}] as const;
 ---
 <div class:list={["tm-list-controls", {"tm-list-controls--model":model}]} data-shared-catalog-controls>
-  <CatalogBenefits />
+  <CatalogBenefits compact />
   <div class="tm-list-control-panel choice-toolbar">
     <div class="tm-list-types" aria-label="Typ náplne">
       {tabs.map(({key,name})=>{

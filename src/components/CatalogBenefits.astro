@@ -1,6 +1,7 @@
 ---
 import "../styles/catalog-choice.css";
 import "../styles/catalog-mobile.css";
+const { compact = false } = Astro.props;
 const points = [
   ["Doprava zdarma od 29 €","Po započítaní zliav","M2 5h13v13H2zM15 9h4l3 4v5h-7M8 18a2 2 0 1 1-4 0M21 18a2 2 0 1 1-4 0"],
   ["5 % za registráciu","Na prvý nákup do 30 dní","M5 19 19 5M9 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"],
@@ -13,6 +14,12 @@ const points = [
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d={path}/></svg>
     <div><strong>{title}</strong><small>{copy}</small></div>
   </div>)}
+  {compact && <details class="tm-list-perks-details">
+    <summary><span><strong>{points[0][0]}</strong><small>{points[0][1]}</small></span><span class="tm-perks-more">Ďalšie výhody</span></summary>
+    <ul class="tm-list-perks-expanded">
+      {points.slice(1).map(([title,copy])=><li><strong>{title}</strong><small>{copy}</small></li>)}
+    </ul>
+  </details>}
 </div>
 <script>
   import { shippingWindow } from "../scripts/dispatch-message.js";

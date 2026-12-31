@@ -238,8 +238,9 @@ const jsonLd = [
             <p class="eyebrow">{eyebrow}</p>
             {printerPhoto && <img class="selected-printer-photo" src={printerPhoto} width="84" height="66" loading="lazy" decoding="async" alt="" />}
             <h1>{heading}</h1>
+            {compactModel && shownProducts.length > 0 && <a class="seo-model-compact-jump" href="#tm-model-facts">Informácie o náplniach a pomoc ↓</a>}
             {compactModel ? (
-              <div class="seo-model-facts">
+              <div class="seo-model-facts" id="tm-model-facts" tabindex="-1">
                 {modelFacts.length > 0 && <dl>
                   {modelFacts.map(fact => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
                 </dl>}

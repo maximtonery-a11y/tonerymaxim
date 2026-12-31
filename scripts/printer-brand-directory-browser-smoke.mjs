@@ -341,9 +341,17 @@ try {
         });
         if(!baseline)baseline=geometry;
         for(const field of Object.keys(baseline)){
+          if(mobile && ['facts','summary'].includes(field))continue; // now intentionally below the variable-length offer list
           assert.ok(Math.abs(geometry[field]-baseline[field])<=2,`${viewport.width}px ${type} ${field}: ${JSON.stringify({baseline,geometry})}`);
         }
         const listBottom=await page.locator('.seo-catalog-list').evaluate(el=>el.getBoundingClientRect().bottom+scrollY);
+        if(mobile){
+          assert.ok(geometry.facts>=listBottom-1 && geometry.summary>=listBottom-1,'facts and service accessible below offers');
+          const jump=page.locator('.seo-model-compact-jump');
+          assert.ok(await jump.isVisible());assert.equal(await jump.getAttribute('href'),'#tm-model-facts');
+          const firstRow=await page.locator('.catalog-list .tm-product-row').first().evaluate(el=>el.getBoundingClientRect().top+scrollY);
+          assert.ok(firstRow < viewport.height-90,`First product should be visible before the fold: ${firstRow}`);
+        }
         const reference=page.locator('#informacie-o-naplniach');
         assert.equal(await reference.isVisible(),true);
         assert.ok(await reference.evaluate(el=>el.getBoundingClientRect().top+scrollY)>=listBottom-1);
@@ -364,6 +372,15 @@ try {
     assert.equal((await page.goto(searchUrl,{waitUntil:'domcontentloaded'})).status(),200);
     assert.equal(new URL(page.url()).pathname,'/produkty',page.url());
     await checkGroups();
+    const perks=page.locator('.tm-list-perks-details');
+    if(mobile){
+      assert.ok(await perks.locator('summary').isVisible());
+      assert.equal(await perks.evaluate(el=>el.open),false);
+      await perks.locator('summary').click();
+      assert.match(await perks.locator('.tm-list-perks-expanded').innerText(),/5 % za registráciu/);
+      await perks.locator('summary').click();
+      assert.equal(await perks.evaluate(el=>el.open),false);
+    }else assert.ok(await perks.isHidden());
     assert.equal(await page.locator('.catalog-mobile-help-area').isVisible(),true,'search help panel');
     const typeFilter=page.locator('.tm-list-controls [data-filter-value="renovated"]');
     assert.equal(await typeFilter.isVisible(),true);
