@@ -765,7 +765,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       const row = document.createElement("article");
       const tip = product.purchase_hint;
       const notice = drumNotice(product);
-      row.className = `tm-product-row tm-product-row--${type.key} tm-variant-c-layout${variant?.badge ? " tm-variant-c-recommended" : ""}`;
+      row.className = `tm-product-row tm-product-row--${type.key} tm-variant-c-layout tm-compact-mobile-card${!sort && ["compatible","original","renovated"].includes(type.key) ? " tm-grouped-type" : ""}${variant?.badge ? " tm-variant-c-recommended" : ""}`;
 
       row.innerHTML = `
         <div class="tm-row-accent" aria-hidden="true"></div>

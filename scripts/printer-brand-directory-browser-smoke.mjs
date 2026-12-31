@@ -34,6 +34,16 @@ products.push(
   {...brother, id:1002, sku:'FIXTURE-TN2421-R', slug:'fixture-tn2421-r',
     name:'Brother TN-2421 čierny renovovaný toner Patent Free', price:32.60, product_type_key:'renovated', cartridge_brand:'Abix'}
 );
+// Dedicated optický valec fixture, separate model and OEM codes; includes
+// multiple rows in a single type group and no chip on the drum.
+const b2445 = {...brother, id:1090, sku:'FIXTURE-TN2510-C',slug:'fixture-tn2510-c',
+  name:'Brother TN-2510 čierny kompatibilný toner',price:12.39,product_type_key:'compatible',
+  cartridge_brand:'toneryMAXIM',oem_codes:'TN-2510',mpn:'TN-2510',
+  compatible_printers:['Brother HL-L2445DW'],description:'S čipom',capacity:'1200 strán',page_yield:'1200'};
+products.push(b2445,{...b2445,id:1091,sku:'FIXTURE-DR2510-C',slug:'fixture-dr2510-c',
+  name:'Brother DR-2510 čierny kompatibilný optický valec',price:14.76,
+  description:'Samostatný optický valec',oem_codes:'DR-2510',mpn:'DR-2510',
+  capacity:'15000 strán',page_yield:'15000'});
 // Priority-guide printer, matching the actual problematic Canon model, has
 // all three types plus separately sold hardware (never counted as a supply).
 const canonModel={...brother,id:1100,sku:'FIXTURE-CRG067-O',slug:'fixture-crg067-o',
@@ -265,6 +275,60 @@ try {
         assert.ok(b&&cta&&!(Math.min(b.x+b.width,cta.x+cta.width)-Math.max(b.x,cta.x)>2&&Math.min(b.y+b.height,cta.y+cta.height)-Math.max(b.y,cta.y)>2),'unit cost does not overlap CTA');
       }else assert.equal(await cost.count(),0,'no invented price per page for mixed CMYK capacity');
     };
+    // Toggle only the new CSS class in the same built app, same data, browser,
+    // viewport and fonts. This reproduces the previous class-independent layout;
+    // no mutation of live pages, product data, or cart logic.
+    const checkCompactCard=async (row, label, first=false)=>{
+      const result=await row.evaluate(el=>{
+        const active=el.classList.contains('tm-compact-mobile-card');
+        const grouped=el.classList.contains('tm-grouped-type');
+        const measure=()=>{
+          const origin=el.getBoundingClientRect();
+          const rect=sel=>{
+            const node=el.querySelector(sel);
+            if(!node || !node.getClientRects().length)return null;
+            const r=node.getBoundingClientRect();
+            if(r.width===0||r.height===0)return null;
+            return {x:Math.round(r.left-origin.left),y:Math.round(r.top-origin.top),w:Math.round(r.width),h:Math.round(r.height),right:Math.round(r.right-origin.left),bottom:Math.round(r.bottom-origin.top)};
+          };
+          return {height:Math.round(origin.height),top:Math.round(origin.top+scrollY),
+            cta:rect('.tm-row-buy > button'),price:rect('.tm-row-buy > strong'),
+            compat:rect('.tm-row-compat > :is(button,a)'),eta:rect('.tm-catalog-eta'),
+            dispatch:rect('.tm-dispatch'),stock:rect('.tm-stock-dot'),title:rect('.tm-row-main h2'),
+            badge:rect('.tm-type-badge'),chip:rect('.tm-chip-variant'),photo:rect('.tm-row-photo'),
+            vat:rect('.tm-row-buy > small:first-of-type'),cost:rect('.tm-cost-per-page'),
+            reason:rect('.tm-variant-c-reason'),lowest:rect('.tm-lowest-price'),
+            width:Math.round(origin.width),overflow:el.scrollWidth>el.clientWidth+2};
+        };
+        const after=measure();
+        el.classList.remove('tm-compact-mobile-card');
+        const before=measure();
+        if(active)el.classList.add('tm-compact-mobile-card');
+        return {active,grouped,before,after};
+      });
+      const {active,grouped,before,after}=result;
+      assert.ok(active,'shared compact class missing: '+label);
+      for(const field of ['title','photo','stock','dispatch','price','vat','cta','compat','eta'])assert.ok(after[field],label+' missing '+field);
+      assert.ok(after.cta.w>=44&&after.cta.h>=44,label+' touch target');
+      assert.ok(!after.overflow,label+' card overflow');
+      if(!mobile){
+        assert.deepEqual(after,before,label+' desktop layout unchanged');
+        return;
+      }
+      const debug=JSON.stringify({label,before,after});
+      assert.ok(after.cta.bottom<=before.cta.bottom-12,debug+' CTA did not move up');
+      assert.ok(after.price.bottom<=after.compat.y+2 && after.cta.bottom<=Math.min(after.compat.y,after.eta.y)+2,debug+' buy before footer');
+      assert.ok(after.stock.bottom<=after.price.y+3&&after.dispatch.bottom<=after.cta.y+3,debug+' availability before buy');
+      assert.ok(after.price.right<=after.cta.x+2,debug+' price overlaps CTA');
+      assert.ok(after.compat.right<=after.eta.x+2,debug+' footer overlap');
+      assert.ok(after.compat.h>=44,debug+' compatibility touch target');
+      assert.equal(Boolean(after.badge),!grouped,debug+' type shown only when not grouped');
+      assert.equal(Boolean(after.chip),Boolean(before.chip),debug+' chip retained');
+      if(before.reason)assert.ok(after.reason&&after.reason.y>=after.cta.bottom-2,debug+' recommendation retained after buy');
+      if(before.lowest)assert.ok(after.lowest&&after.lowest.y>=after.cta.bottom-2,debug+' lowest-price retained');
+      if(first)assert.ok(after.top+after.cta.bottom<=Math.min(viewport.height,700),debug+' first CTA below usable 700px phone viewport');
+      console.log(`Compact card ${viewport.width}px ${label}: CTA y within card ${before.cta.bottom}→${after.cta.bottom}px; card height ${before.height}→${after.height}px; absolute CTA bottom ${after.top+after.cta.bottom}px`);
+    };
     const checkGroups=async (types=expectedTypes)=>{
       await checkToolbar();
       const groups=page.locator('.catalog-list > .tm-mobile-product-group');
@@ -290,6 +354,7 @@ try {
     const modelUrl=origin+'/tlaciarne/brother/brother-dcp-l2532dw';
     assert.equal((await page.goto(modelUrl,{waitUntil:'domcontentloaded'})).status(),200);
     await checkGroups();
+    for(const [i,row] of (await page.locator('.catalog-list > .tm-product-row').all()).entries())await checkCompactCard(row,'Brother model '+i,i===0);
     assert.match(await page.locator('.catalog-list .tm-product-row--compatible .tm-page-cents').innerText(),/0,41 centa za stranu/);
     assert.equal(await page.locator('.seo-model-facts').isVisible(),true);
     assert.match(await page.locator('.seo-model-facts').innerText(),/TN.?2421/);
@@ -436,12 +501,25 @@ try {
       assert.equal(new URL(page.url()).searchParams.get('sort'),'cheap');
       console.log(`Compact model ${viewport.width}px: combined type + stock, live counts, sorting and clear filters passed`);
     }
+    // Same compact presentation for a toner followed by a drum within the
+    // compatible group. No cost-per-page assumption for the drum.
+    assert.equal((await page.goto(origin+'/tlaciarne/brother/brother-hl-l2445dw',{waitUntil:'domcontentloaded'})).status(),200);
+    await checkToolbar();
+    const drumRows=page.locator('.seo-catalog-list > .tm-product-row');
+    assert.equal(await drumRows.count(),2);
+    assert.equal(await page.locator('.seo-catalog-list > .tm-mobile-product-group').count(),1);
+    const drum=drumRows.filter({hasText:'optický valec'});
+    assert.equal(await drum.count(),1);
+    assert.ok(await drum.locator('.part-note').isVisible(),'drum warning remains visible');
+    await checkCompactCard(drum,'model optical drum');
+    await checkCompactCard(drumRows.filter({hasText:'TN-2510'}),'model second same-type toner');
     // The fixture has one printer for TN-2421, so pin the brand to exercise /produkty
     // instead of the existing exact-printer redirect.
     const searchUrl=origin+'/produkty?s=TN-2421&brand=Brother';
     assert.equal((await page.goto(searchUrl,{waitUntil:'domcontentloaded'})).status(),200);
     assert.equal(new URL(page.url()).pathname,'/produkty',page.url());
     await checkGroups();
+    for(const [i,row] of (await page.locator('.catalog-list > .tm-product-row').all()).entries())await checkCompactCard(row,'TN-2421 search '+i,i===0);
     const searchTop=await page.locator('.catalog-list .tm-product-row').first().evaluate(el=>Math.round(el.getBoundingClientRect().top+scrollY));
     console.log(`Compact search ${viewport.width}px: first product y=${searchTop}`);
     if(mobile)assert.ok(searchTop<viewport.height-230,`Search must reach the first product: ${searchTop}`);
@@ -473,6 +551,13 @@ try {
     await page.locator('.catalog-list .tm-product-row--renovated').waitFor({state:'visible'});
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list .tm-product-row').length===1 && document.querySelectorAll('.catalog-list .tm-product-row--renovated').length===1);
     await checkGroups(['renovated']);
+    await checkCompactCard(page.locator('.catalog-list > .tm-product-row').first(),'hydrated renovated');
+    const printerLink=page.locator('.catalog-list > .tm-product-row [data-open-printers]').first();
+    await printerLink.click();
+    const compatDialog=page.locator('.tm-printer-modal');
+    assert.ok(await compatDialog.isVisible(),'compatibility dialog still opens from moved footer');
+    await compatDialog.locator('.tm-modal-close').click();
+    assert.ok(await compatDialog.isHidden());
     if(mobile){
       assert.equal(await page.locator('[data-filter-active]').innerText(),'1');
       await changeSearchFilter('type','',true);
@@ -504,6 +589,7 @@ try {
     assert.equal(await page.locator('.tm-variant-c-subgroup').count(),3);
     assert.equal(await vrows.nth(1).locator('.tm-variant-c-badge').count(),0);
     for(const row of await vrows.all()){
+      await checkCompactCard(row,'Canon variant '+(await row.locator('.tm-row-main h2 a').first().textContent()));
       await checkDispatchTypography(row);
       await checkParameterBlocks(row,!(await row.locator('.tm-meta-color').innerText()).includes('CMYK'));
       assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'variant C row overflow');
@@ -535,6 +621,8 @@ try {
     await checkToolbar();
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('CRG-069BK'));
     assert.equal(await page.locator('.tm-variant-c-badge').count(),0,'explicit price sort is not overridden');
+    await checkCompactCard(vrows.first(),'explicit sort keeps type badge');
+
     await page.locator('[data-sort]').selectOption('');
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('069H CMYK'));
     assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);

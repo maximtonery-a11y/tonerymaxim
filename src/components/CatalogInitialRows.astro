@@ -127,7 +127,7 @@ const specialGroups = [
     <>
       {showGroup && <h2 class={`tm-mobile-product-group tm-mobile-product-group--${type.key}`}>{groupTitle(type.key)}</h2>}
       {showSubgroup && <h3 class={`tm-variant-c-subgroup tm-mobile-product-group--${type.key}`}><span>{variant.groupTitle}</span><small>{variant.count} {variant.count === 1 ? "variant" : variant.count < 5 ? "varianty" : "variantov"}</small></h3>}
-      <article class:list={[`tm-product-row tm-product-row--${type.key} tm-variant-c-layout`, {"tm-variant-c-recommended": Boolean(variant?.badge)}]}>
+      <article class:list={[`tm-product-row tm-product-row--${type.key} tm-variant-c-layout tm-compact-mobile-card`, {"tm-variant-c-recommended": Boolean(variant?.badge), "tm-grouped-type": groupProducts && ["compatible","original","renovated"].includes(type.key)}]}>
         <div class="tm-row-accent" aria-hidden="true"></div>
         <div class="tm-row-type">
           <div class="tm-row-symbol" aria-hidden="true">
