@@ -119,6 +119,18 @@ function productSitemapDate(product: TmProduct): string | undefined {
     Boolean(product.date_modified_gmt), product.offer_changed_at);
 }
 
+// Cache the date per product object, not the timestamp of a no-op import.
+const productDates = new WeakMap<TmProduct, string | undefined>();
+export function latestAssociatedProductChange(products: TmProduct[]): string | undefined {
+  let latest: string | undefined;
+  for (const product of products) {
+    if (!productDates.has(product)) productDates.set(product, sitemapDate(productSitemapDate(product)));
+    const date = productDates.get(product);
+    if (date && (!latest || date > latest)) latest = date;
+  }
+  return latest;
+}
+
 function normalizedEntries(entries: SitemapEntry[]): SitemapEntry[] {
   const unique = new Map<string, SitemapEntry>();
 
@@ -278,11 +290,15 @@ export async function brandsSitemapResponse(request?: Request): Promise<Response
   try {
     const { products, lastModified } = await catalog();
     const entries = SEO_BRANDS
-      .filter((brand) => brandProducts(products, brand).length > 0)
-      .flatMap((brand) => [
-        { path: `/znacky/${brand.slug}`, lastModified },
-        { path: `/tlaciarne/${brand.slug}`, lastModified },
-      ]);
+      .flatMap((brand) => {
+        const associated = brandProducts(products, brand);
+        if (!associated.length) return [];
+        const date = latestAssociatedProductChange(associated);
+        return [
+          { path: `/znacky/${brand.slug}`, lastModified: date },
+          { path: `/tlaciarne/${brand.slug}`, lastModified: date },
+        ];
+      });
     return urlSetResponse(entries, request, lastModified);
   } catch (error) {
     return unavailable(error);
@@ -296,7 +312,7 @@ export async function printersSitemapResponse(request?: Request): Promise<Respon
       .filter((printer) => printer.products.length > 0)
       .map((printer) => ({
         path: `/tlaciarne/${printer.brand.slug}/${printer.slug}`,
-        lastModified,
+        lastModified: latestAssociatedProductChange(printer.products),
         image: printer.products
           .flatMap((product) => [product.image, ...(Array.isArray(product.images) ? product.images : [])])
           .find((value) => sitemapImage(value)),
@@ -312,7 +328,7 @@ export async function oemSitemapResponse(request?: Request): Promise<Response> {
     const { products, lastModified } = await catalog();
     const entries = oemEntities(products)
       .filter((oem) => oem.products.length > 0)
-      .map((oem) => ({ path: `/oem/${oem.slug}`, lastModified }));
+      .map((oem) => ({ path: `/oem/${oem.slug}`, lastModified: latestAssociatedProductChange(oem.products) }));
     return urlSetResponse(entries, request, lastModified);
   } catch (error) {
     return unavailable(error);

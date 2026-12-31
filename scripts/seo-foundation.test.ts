@@ -130,6 +130,23 @@ test("produktová sitemap používa dátum produktu a podporuje obrázky", () =>
   assert.match(cache, /date_modified: product\.date_modified/);
 });
 
+test("catalogue sitemap dates are tied to the associated product changes, not a sync timestamp", async () => {
+  const { latestAssociatedProductChange, buildUrlSetXml } = await import("../src/lib/sitemaps.ts");
+  const old = { date_modified_gmt: "2026-12-10T09:00:00" };
+  const changed = { date_modified: "2026-12-12T10:00:00", offer_changed_at: "2026-12-30T06:00:00.000Z" };
+  const today = { date_modified_gmt: "2026-12-31T07:00:00" };
+  assert.equal(latestAssociatedProductChange([old, changed]), "2026-12-30T06:00:00.000Z");
+  assert.equal(latestAssociatedProductChange([old]), "2026-12-10T09:00:00.000Z");
+  assert.equal(latestAssociatedProductChange([today]), "2026-12-31T07:00:00.000Z");
+  assert.equal(latestAssociatedProductChange([{}]), undefined);
+  const xml = buildUrlSetXml([{ path: "/oem/tn2421", lastModified: latestAssociatedProductChange([{}]) }]);
+  assert.doesNotMatch(xml, /lastmod/);
+  const source = read("src/lib/sitemaps.ts");
+  assert.match(source, /latestAssociatedProductChange\(associated\)/);
+  assert.match(source, /lastModified: latestAssociatedProductChange\(printer.products\)/);
+  assert.match(source, /lastModified: latestAssociatedProductChange\(oem.products\)/);
+});
+
 test("sitemap obsahuje všetky verejné vstupné stránky bez parametrov", () => {
   const source = read("src/lib/sitemaps.ts");
   assert.match(source, /"\/cookies"/);
