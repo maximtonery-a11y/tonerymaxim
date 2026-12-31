@@ -97,6 +97,9 @@ jobs:
         timeout-minutes: 2
         run: |
           node --input-type=module -e 'import {access} from "node:fs/promises"; const p=await import(process.env.RUNNER_TEMP+"/tm-browser/node_modules/playwright/index.mjs"); for(const name of ["chromium","webkit","firefox"]) {const executable=p[name].executablePath(); await access(executable); console.log(name, executable);}'
+      - name: Product images survive missing media and preserve exact backups (Firefox, Chromium, WebKit)
+        timeout-minutes: 5
+        run: HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" node scripts/catalog-image-browser-smoke.mjs
       - name: Stable mobile product purchase dock (Firefox, Chromium, WebKit)
         timeout-minutes: 4
         run: HOME=/root TM_PLAYWRIGHT_MODULE="$RUNNER_TEMP/tm-browser/node_modules/playwright/index.mjs" node scripts/product-dock-inset-browser-smoke.mjs

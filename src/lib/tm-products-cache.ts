@@ -1566,6 +1566,14 @@ async function syncProductsCacheInternal(options: { force?: boolean } = {}): Pro
         console.error("[TM feed shadow] Source retained:", String(error?.message||error).slice(0,200));
       }
     }
+    // Successful complete publication only; never audit a failed/partial Woo
+    // import. The image checks/downloads are asynchronous and independent.
+    if (process.env.NODE_ENV === 'production' && process.env.TM_DISABLE_BACKGROUND_WORKERS !== '1') {
+      void import('./catalog-image-audit.ts').then(({queueCatalogImageAudit,changedCatalogImageUrls})=>
+        queueCatalogImageAudit({products:next.products,generatedAt:next.generated_at,
+          priorityUrls:current ? changedCatalogImageUrls(current.products,next.products) : []}))
+        .catch(()=>console.warn('[TM image audit] scheduling deferred'));
+    }
     const indexNow = await notifyIndexNowAfterProductSync(current?.products || [], products)
       .catch((error: any): IndexNowResult => ({
         attempted: 0,
@@ -1592,6 +1600,7 @@ export async function syncProductsCache(options: { force?: boolean } = {}): Prom
   try {
     const result = await operation;
     finishCatalogSync(result.warning ? 'retained-old' : result.refreshed ? 'refreshed' : 'unchanged');
+
     return result;
   } catch (error) {
     finishCatalogSync('failed');

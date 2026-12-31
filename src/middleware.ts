@@ -29,6 +29,11 @@ function scheduleBackgroundWorkers(): void {
         ensureFirmwareInfoWorkerStarted();
         ensureNightlyPriceWorkerStarted();
         ensureDpdPickupRepairStarted();
+        // Seed the last complete generation after a restart; the actual import
+        // hook schedules each successful new generation independently.
+        void Promise.all([import('./lib/tm-products-cache'),import('./lib/catalog-image-audit')])
+          .then(async ([catalog,audit])=>{const cache=await catalog.readProductsCache();if(cache)audit.queueCatalogImageAudit({products:cache.products,generatedAt:cache.generated_at});})
+          .catch(()=>console.warn('[TM image audit] startup deferred'));
         if(process.env.OPENAI_KNOWLEDGE_SCAN_ENABLED==='1'){
           void Promise.all([import('./lib/ai-grounding/knowledge-scan'),import('./lib/ai-grounding/public-pages')]).then(([scanner,pages])=>scanner.startKnowledgeScanner(pages.publicPageKnowledge)).catch(()=>console.warn('[AI knowledge] scanner startup failed'));
         }
@@ -71,6 +76,7 @@ const RATE_RULES: Array<{ match: RegExp; methods: string[]; limit: number; windo
   { match: /^\/api\/(gopay-retry|gopay-change-payment)$/, methods: ['POST'], limit: 10, windowMs: 600_000 },
   { match: /^\/api\/gopay-status$/, methods: ['GET'], limit: 180, windowMs: 60_000 },
   { match: /^\/api\/(smart-search|products|product|printers)$/, methods: ['GET'], limit: 600, windowMs: 60_000 },
+  { match: /^\/api\/catalog-image$/, methods: ['GET'], limit: 300, windowMs: 60_000 },
   { match: /^\/api\/storefront-events\/?$/, methods: ['POST'], limit: 180, windowMs: 60_000 },
   { match: /^\/api\/photo-metrics\/?$/, methods: ["POST"], limit: 120, windowMs: 600_000 },
   { match: /^\/api\/ai-photo\/?$/, methods: ['POST'], limit: 12, windowMs: 600_000 },
