@@ -1,17 +1,18 @@
 import { groups, facetLabel, matchesChoice } from "../lib/catalog-choice.ts";
+import { productCountLabel } from "../lib/product-presentation.ts";
 
 export function setupPanel(state, apply, category = "") {
   const panel = document.querySelector("#choice-panel");
   const area = panel.querySelector("[data-choices]");
   const confirm = panel.querySelector("[data-confirm]");
   const reset = panel.querySelector("[data-reset]");
-  let draft, facets, request;
+  let draft, facets, request, phone = false;
   function refresh() {
     const total = facets.reduce(
       (sum, { row, count }) => sum + (matchesChoice(row, draft) ? count : 0),
       0,
     );
-    confirm.textContent = "Zobraziť výsledky (" + total + ")";
+    confirm.textContent = phone ? "Zobraziť " + productCountLabel(total) : "Zobraziť výsledky (" + total + ")";
     confirm.disabled = !total;
     area.querySelectorAll("input").forEach((input) => {
       const key = input.name;
@@ -19,13 +20,13 @@ export function setupPanel(state, apply, category = "") {
         (sum, { row, count }) =>
           sum +
           (matchesChoice(row, draft, key) &&
-          matchesChoice(row, { [key]: [input.value] })
+          (!input.value || matchesChoice(row, { [key]: [input.value] }))
             ? count
             : 0),
         0,
       );
-      input.checked = !!draft[key]?.includes(input.value);
-      input.disabled = !n && !input.checked;
+      input.checked = input.value ? !!draft[key]?.includes(input.value) : !draft[key]?.length;
+      input.disabled = !!input.value && !n && !input.checked;
       input.parentNode.lastChild.textContent = n;
     });
   }
@@ -36,21 +37,29 @@ export function setupPanel(state, apply, category = "") {
       const values = new Set(
         facets.map((item) => item.row[key]).filter(Boolean),
       );
-      if (key === "stock" && values.has("10plus")) values.add("instock");
-      if (values.size < 2 && !draft[key]?.length && key !== "stock") continue;
+      if (key === "stock" && (values.has("10plus") || phone)) values.add("instock");
+      if (phone && key === "type") {
+        for (const value of ["compatible","original","renovated",...(draft[key] || []),...values]) values.add(value);
+      }
+      if (values.size < 2 && !draft[key]?.length && key !== "stock" && !(phone && key === "type")) continue;
       for (const v of draft[key] || []) values.add(v);
       const section = document.createElement("fieldset");
+      section.dataset.choiceKey = key;
       const heading = document.createElement("legend");
-      heading.textContent = label;
+      heading.textContent = phone && key === "type" ? "Typ náplne" : label;
       section.append(heading);
-      for (const value of values) {
+      const ordered = phone && key === "type"
+        ? ["", "compatible", "original", "renovated", ...Array.from(values).filter(v=>!["compatible","original","renovated"].includes(v))]
+        : phone && key === "stock" ? ["instock", ...Array.from(values).filter(v=>v!=="instock")] : values;
+      for (const value of ordered) {
         const input = document.createElement("input");
         input.type = "checkbox";
         input.name = key;
         input.value = value;
         const line = document.createElement("label");
         const text = document.createElement("span");
-        text.textContent = facetLabel(value);
+        text.textContent = !value ? "Všetky" : phone && key === "stock" && value === "instock" ? "Iba skladom" : facetLabel(value);
+        if (phone && key === "type" && value) line.className = "tm-filter-type tm-filter-type--" + value;
         if (key === "color") text.dataset.swatch = value;
         line.append(input, text, document.createElement("small"));
         section.append(line);
@@ -61,6 +70,11 @@ export function setupPanel(state, apply, category = "") {
   }
   area.addEventListener("change", ({ target }) => {
     const { name, value, checked } = target;
+    if (!value && name === "type") {
+      delete draft.type;
+      refresh();
+      return;
+    }
     const values = new Set(draft[name]);
     if (name === "stock" && checked) values.clear();
     if (checked) values.add(value);
@@ -72,6 +86,7 @@ export function setupPanel(state, apply, category = "") {
   document.querySelector("[data-more-filters]").onclick = async () => {
     const { search, printer, picks } = state();
     draft = structuredClone(picks);
+    phone = matchMedia("(max-width:760px)").matches;
     area.textContent = "Načítavam možnosti…";
     confirm.disabled = reset.disabled = true;
     confirm.textContent = "Zobraziť výsledky";

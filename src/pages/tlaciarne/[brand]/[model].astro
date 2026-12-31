@@ -133,7 +133,9 @@ const typedProducts = selectedType
   : allProducts;
 const stocked = typedProducts.filter(isAvailableNow);
 const stockOnly = Astro.url.searchParams.get("skladom") === "1";
-const modelTypeCounts = catalogTypeCounts(stockOnly ? allProducts.filter(isAvailableNow) : allProducts);
+const modelUnfilteredCounts = catalogTypeCounts(allProducts);
+const modelInStockCounts = catalogTypeCounts(allProducts.filter(isAvailableNow));
+const modelTypeCounts = stockOnly ? modelInStockCounts : modelUnfilteredCounts;
 const modelFilterParams = new URLSearchParams();
 if (selectedType) modelFilterParams.set("typ", selectedType);
 if (!stockOnly) modelFilterParams.set("skladom", "1");
@@ -640,6 +642,8 @@ const typeFacts = [
   ]}
   entityFacts={notFound ? [] : typeFacts}
   modelTypeCounts={notFound ? undefined : modelTypeCounts}
+  modelUnfilteredCounts={notFound ? undefined : modelUnfilteredCounts}
+  modelInStockCounts={notFound ? undefined : modelInStockCounts}
   modelHasOffers={allProducts.length > 0}
   relatedLinks={[]}
   faq={printerFaq}

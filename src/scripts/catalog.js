@@ -216,12 +216,18 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       button.classList.toggle("is-active",active);
       button.setAttribute("aria-pressed",String(active));
     });
+    const activeBadge = document.querySelector("[data-filter-active]");
+    if (activeBadge) {
+      const n = Object.values(picks).reduce((sum, values) => sum + values.length, 0);
+      activeBadge.hidden = !n;
+      activeBadge.textContent = n ? String(n) : "";
+    }
     const target = document.querySelector("[data-active-filters]");
     target.replaceChildren();
-    function chip(text,remove) {
+    function chip(text,remove,choice=false) {
       const button = document.createElement("button");
       button.type="button";
-      button.className="catalog-filter-chip";
+      button.className="catalog-filter-chip"+(choice?" tm-choice-chip":"");
       button.textContent=text+" ×";
       button.setAttribute("aria-label","Zrušiť filter "+text);
       button.onclick=()=>{remove(); currentPage=1; loadProducts()};
@@ -231,9 +237,9 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       for (const value of values) chip(groups[key]+" · "+facetLabel(value),()=>{
         picks[key]=values.filter(v=>v!==value);
         if (!picks[key].length) delete picks[key];
-      });
+      },true);
     }
-    if (target.childElementCount>1) chip("Vymazať filtre",()=>{ picks={} });
+    if (target.childElementCount>1) chip("Vymazať filtre",()=>{ picks={} },true);
     if (currentPrinter) chip(currentPrinter,()=>{currentPrinter=""});
     if (currentSearch) {
       chip(currentSearch,()=>{
@@ -884,6 +890,8 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       node.textContent=node.hidden?"":count.toLocaleString("sk-SK");
     });
     document.querySelector(".mobile-count").textContent = productCountLabel(n);
+    const phoneCount = document.querySelector("[data-filter-count-label]");
+    if(phoneCount) phoneCount.textContent=productCountLabel(n);
     document.querySelector(".catalog-hero h1").textContent=currentSearch ? 'Výsledky pre „'+currentSearch+'“' : 'Vyberte správnu náplň';
     document.querySelector(".catalog-hero .lead").textContent="Počet produktov "+Number(data.total).toLocaleString("sk-SK");
   }

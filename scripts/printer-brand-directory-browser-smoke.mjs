@@ -198,6 +198,7 @@ try {
     // Guard against the desktop stock control consuming the entire row, collapsing
     // both the result count and sort to zero / native arrow width only.
     const checkToolbar=async()=>{
+      if(mobile && await page.locator('[data-model-filters-open]').count())await page.locator('[data-model-filters-open]').waitFor({state:'visible'});
       const toolbar=await page.locator('.tm-list-actions').evaluate(el=>{
         const box=x=>{const r=x.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
         const count=el.querySelector('.tm-list-count'),stock=el.querySelector('.tm-list-stock'),sort=el.querySelector('select'),filter=el.querySelector('.tm-list-more > button');
@@ -207,11 +208,23 @@ try {
         return {outer:box(el),count:box(count),stock:box(stock),sort:box(sort),filter:filter?box(filter):null,longest,innerWidth:innerWidth,stockLabel:stock.textContent.trim(),sortText:sort.options[sort.selectedIndex].textContent};
       });
       const {outer,count,stock,sort,filter,longest}=toolbar;
+      if(mobile){
+        assert.ok(count.w===0 && stock.w===0, 'old count and stock rows must be hidden on phones');
+        assert.ok(await page.locator('.tm-list-types').isHidden(),'old type grid hidden');
+        assert.ok(filter && filter.w>=115 && filter.h>=44 && sort.w>=115 && sort.h>=44, `compact controls ${viewport.width}px: ${JSON.stringify(toolbar)}`);
+        assert.ok(Math.abs(filter.y-sort.y)<=2 && Math.abs(filter.bottom-sort.bottom)<=2 && filter.right<=sort.x+1, 'one row without overlap');
+        assert.ok(sort.w>=longest+18,'sort option fits');
+        assert.ok(filter.x>=outer.x-1&&sort.right<=outer.right+1,'compact toolbar fits');
+        assert.ok(await page.locator('.tm-filter-phone-label small').isVisible(),'product count inside filter trigger');
+        const expectedCount=await page.locator('.tm-list-count').textContent();
+        assert.equal(await page.locator('.tm-filter-phone-label small').innerText(),expectedCount);
+        return;
+      }
       assert.ok(count.w>=80 && stock.w>=80 && sort.w>=115 && sort.h>=44,`toolbar control collapsed at ${viewport.width}: ${JSON.stringify(toolbar)}`);
       assert.ok(sort.w>=longest+24,`sort text clipped at ${viewport.width}: ${JSON.stringify(toolbar)}`);
       assert.equal(toolbar.stockLabel,'Iba skladom');
-      for(const r of [count,stock,sort,filter].filter(Boolean))assert.ok(r.x>=outer.x-1&&r.right<=outer.right+1,`toolbar overflow at ${viewport.width}: ${JSON.stringify(toolbar)}`);
-      const controls=[count,stock,sort,filter].filter(Boolean);
+      for(const r of [count,stock,sort,filter].filter(r=>r&&r.w>0))assert.ok(r.x>=outer.x-1&&r.right<=outer.right+1,`toolbar overflow at ${viewport.width}: ${JSON.stringify(toolbar)}`);
+      const controls=[count,stock,sort,filter].filter(r=>r&&r.w>0);
       for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){
         const a=controls[i],b=controls[j];
         assert.ok(a.right<=b.x+1||b.right<=a.x+1||a.bottom<=b.y+1||b.bottom<=a.y+1,`toolbar overlaps at ${viewport.width}: ${JSON.stringify(toolbar)}`);
@@ -296,21 +309,42 @@ try {
       let baseline;
       for(const type of ['all','compatible','original','renovated','all']){
         const filter=page.locator(`[data-seo-type-filter="${type}"]`);
-        assert.equal(await filter.isVisible(),true);
-        if(await filter.getAttribute('aria-current')!=='true'){
-          await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),filter.click()]);
+        if(mobile){
+          const open=page.locator('[data-model-filters-open]');
+          await open.waitFor({state:'visible'});
+          await open.click();
+          const panel=page.locator('#choice-panel');
+          assert.ok(await panel.isVisible());
+          const radio=panel.locator(`input[name="typ"][value="${type==='all'?'':type}"]`);
+          assert.ok(await radio.isVisible());
+          const checked=await radio.isChecked();
+          await radio.check();
+          assert.match(await panel.locator('[data-confirm]').innerText(),type==='all'?/^Zobraziť 3 produkty$/:/^Zobraziť 1 produkt$/);
+          if(!checked){
+            await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),panel.locator('[data-confirm]').click()]);
+            await open.waitFor({state:'visible'});
+          }else {
+            await panel.locator('[data-model-filter-dismiss]').click();
+            assert.ok(await panel.isHidden());
+          }
+        }else{
+          assert.equal(await filter.isVisible(),true);
+          if(await filter.getAttribute('aria-current')!=='true'){
+            await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),filter.click()]);
+          }
+          await page.locator('.tm-list-types').waitFor({state:'visible'});
         }
-        await page.locator('.tm-list-types').waitFor({state:'visible'});
         await page.evaluate(()=>document.fonts.ready);
         await checkGroups(type==='all'?expectedTypes:[type]);
         assert.equal(await page.locator('[data-seo-type-filter][aria-current="true"]').count(),1);
         assert.equal(await page.locator(`[data-seo-type-filter="${type}"]`).getAttribute('aria-current'),'true');
         assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),canonical);
         assert.equal(new URL(page.url()).hash,'');
-        assert.match(await page.locator('.tm-list-count').innerText(),type==='all'?/^3 produkty$/:/^1 produkt$/);
+        assert.match(await page.locator(mobile?'.tm-filter-phone-label small':'.tm-list-count').innerText(),type==='all'?/^3 produkty$/:/^1 produkt$/);
         const tabs=page.locator('.tm-list-types a');
         assert.equal(await tabs.count(),4);
         for(const tab of await tabs.all()){
+          if(mobile){assert.ok(await tab.isHidden());continue;}
           assert.equal(await tab.isVisible(),true);
           const rect=await tab.boundingBox();
           assert.ok(rect && rect.width>=44 && rect.height>=44,`filter touch target ${viewport.width}px`);
@@ -329,7 +363,7 @@ try {
           assert.equal(await summary.locator('[data-model-service-evidence]').count(),0,'no compatible-only claim on other types');
         }
         const geometry=await page.evaluate(()=>{
-          const top=sel=>Math.round(document.querySelector(sel).getBoundingClientRect().top + scrollY);
+          const top=sel=>{const el=document.querySelector(sel); return el.getClientRects().length ? Math.round(el.getBoundingClientRect().top + scrollY) : 0;};
           const h=sel=>Math.round(document.querySelector(sel).getBoundingClientRect().height);
           return {
             heading:top('.seo-catalog-hero h1'), tabs:top('.tm-list-types'),
@@ -349,9 +383,12 @@ try {
           assert.ok(geometry.facts>=listBottom-1,'model facts accessible below offers');
           assert.ok(geometry.summary<geometry.firstGroup,'compact support remains before offers');
           const jump=page.locator('.seo-model-compact-jump');
+          assert.ok(await jump.isHidden());
+          await summary.locator('summary').click();
           assert.ok(await jump.isVisible());assert.equal(await jump.getAttribute('href'),'#tm-model-facts');
+          await summary.locator('summary').click();
           const firstRow=await page.locator('.catalog-list .tm-product-row').first().evaluate(el=>el.getBoundingClientRect().top+scrollY);
-          assert.ok(firstRow < viewport.height-90,`First product should be visible before the fold: ${firstRow}`);
+          assert.ok(firstRow < viewport.height-230,`First product should be well above the fold: ${firstRow}`);
         }
         const reference=page.locator('#informacie-o-naplniach');
         assert.equal(await reference.isVisible(),true);
@@ -367,12 +404,47 @@ try {
     };
     await checkModelTransitions(modelUrl);
     await checkModelTransitions(origin+'/tlaciarne/canon/canon-i-sensys-mf655cdw',{guide:true,device:true});
+    if(mobile){
+      // A real model with one backorder: stock and type count must update before
+      // applying; sorting is independent; clearing includes the all/backorder offer.
+      const cm=origin+'/tlaciarne/canon/canon-i-sensys-lbp673cdw';
+      assert.equal((await page.goto(cm,{waitUntil:'domcontentloaded'})).status(),200);
+      const open=page.locator('[data-model-filters-open]');
+      await open.waitFor({state:'visible'});
+      await open.click();
+      const f=page.locator('#choice-panel');
+      await f.locator('input[name="typ"][value="compatible"]').check();
+      await f.locator('input[name="skladom"]').check();
+      assert.match(await f.locator('[data-confirm]').innerText(),/Zobraziť 5 produktov/);
+      await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),f.locator('[data-confirm]').click()]);
+      await open.waitFor({state:'visible'});
+      assert.equal(await page.locator('.tm-filter-active').innerText(),'2');
+      assert.equal(await page.locator('.seo-catalog-list .tm-product-row').count(),5);
+      assert.equal(new URL(page.url()).searchParams.get('skladom'),'1');
+      assert.equal(new URL(page.url()).searchParams.get('typ'),'compatible');
+      await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.locator('[data-model-sort]').selectOption('cheap')]);
+      await open.waitFor({state:'visible'});
+      assert.equal(new URL(page.url()).searchParams.get('sort'),'cheap');
+      assert.equal(new URL(page.url()).searchParams.get('skladom'),'1');
+      await open.click();
+      await f.locator('[data-model-filter-reset]').click();
+      assert.match(await f.locator('[data-confirm]').innerText(),/Zobraziť 6 produktov/);
+      await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),f.locator('[data-confirm]').click()]);
+      await open.waitFor({state:'visible'});
+      assert.equal(await page.locator('.seo-catalog-list .tm-product-row').count(),6);
+      assert.ok(await page.locator('.tm-filter-active').isHidden());
+      assert.equal(new URL(page.url()).searchParams.get('sort'),'cheap');
+      console.log(`Compact model ${viewport.width}px: combined type + stock, live counts, sorting and clear filters passed`);
+    }
     // The fixture has one printer for TN-2421, so pin the brand to exercise /produkty
     // instead of the existing exact-printer redirect.
     const searchUrl=origin+'/produkty?s=TN-2421&brand=Brother';
     assert.equal((await page.goto(searchUrl,{waitUntil:'domcontentloaded'})).status(),200);
     assert.equal(new URL(page.url()).pathname,'/produkty',page.url());
     await checkGroups();
+    const searchTop=await page.locator('.catalog-list .tm-product-row').first().evaluate(el=>Math.round(el.getBoundingClientRect().top+scrollY));
+    console.log(`Compact search ${viewport.width}px: first product y=${searchTop}`);
+    if(mobile)assert.ok(searchTop<viewport.height-230,`Search must reach the first product: ${searchTop}`);
     const perks=page.locator('.tm-list-perks-details');
     if(mobile){
       assert.ok(await perks.locator('summary').isVisible());
@@ -383,12 +455,31 @@ try {
       assert.equal(await perks.evaluate(el=>el.open),false);
     }else assert.ok(await perks.isHidden());
     assert.equal(await page.locator('.catalog-mobile-help-area').isVisible(),true,'search help panel');
-    const typeFilter=page.locator('.tm-list-controls [data-filter-value="renovated"]');
-    assert.equal(await typeFilter.isVisible(),true);
-    await typeFilter.click();
+    const changeSearchFilter=async (name,value,selected)=>{
+      if(!mobile){
+        const filter=page.locator(`.tm-list-controls [data-filter="${name}"][data-filter-value="${value}"]`);
+        assert.ok(await filter.isVisible());await filter.click();return;
+      }
+      await page.locator('[data-more-filters]').click();
+      const panel=page.locator('#choice-panel');
+      const input=panel.locator(`input[name="${name}"][value="${value}"]`);
+      await input.waitFor({state:'visible'});
+      await input.setChecked(selected);
+      assert.ok(await panel.locator('[data-confirm]').isEnabled());
+      await panel.locator('[data-confirm]').click();
+      assert.ok(await panel.isHidden());
+    };
+    await changeSearchFilter('type','renovated',true);
     await page.locator('.catalog-list .tm-product-row--renovated').waitFor({state:'visible'});
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list .tm-product-row').length===1 && document.querySelectorAll('.catalog-list .tm-product-row--renovated').length===1);
     await checkGroups(['renovated']);
+    if(mobile){
+      assert.equal(await page.locator('[data-filter-active]').innerText(),'1');
+      await changeSearchFilter('type','',true);
+      await page.waitForFunction(()=>document.querySelectorAll('.catalog-list .tm-product-row').length===3);
+      await checkGroups();
+      assert.ok(await page.locator('[data-filter-active]').isHidden());
+    }
     console.log(`Catalogue evolution ${viewport.width}px: model + search, 3 type groups, palette, filters, visible SEO copy/canonical/JSON-LD, product buttons and synthetic cart passed`);
     // Variant C: actual SSR and hydrated listing, complete groups, filter parity,
     // target sizes and cart identity (disposable browser storage only).
@@ -434,13 +525,11 @@ try {
     await vrows.first().locator('.tm-row-buy button').click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1201'&&Number(p.price)===95.26&&Number(p.qty)===1));
     await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
-    const stockFilter=page.locator('.tm-list-controls [data-filter-value="instock"]');
-    assert.ok(await stockFilter.isVisible(),'stock filter visible');
-    await stockFilter.click();
+    await changeSearchFilter('stock','instock',true);
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===5);
     assert.match(await vname(0),/CRG-069H CMYK/);
     assert.equal(await page.locator('.catalog-list .is-backorder').count(),0);
-    await stockFilter.click();
+    await changeSearchFilter('stock','instock',false);
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===6);
     await page.locator('[data-sort]').selectOption('cheap');
     await checkToolbar();

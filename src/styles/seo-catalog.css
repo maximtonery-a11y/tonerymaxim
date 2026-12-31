@@ -841,12 +841,13 @@ body .seo-model-supplement:not(:has(article, aside)) { display: none; }
 
 /* Phones: retain the visible service disclosure before offers and keep full
    model facts below the offers, with a direct anchor above them. */
-.seo-model-compact-jump {display:none;}
+.seo-model-compact-jump,.seo-model-service-phone-label {display:none;}
 @media(max-width:760px) {
-  body main.seo-catalog-model-evolution[data-mobile-list]:has(.seo-catalog-list .tm-product-row) .seo-model-compact-jump {
-    order:-8; display:flex; align-items:center; min-height:44px;
-    margin:0 14px; padding:0 2px; color:#075790; font-size:13px;
-    font-weight:650; text-decoration:none; line-height:1.25;
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-service-desktop-label {display:none;}
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-service-phone-label {display:inline;}
+  body main.seo-catalog-model-evolution[data-mobile-list] .seo-model-service-disclosure[open] .seo-model-compact-jump {
+    display:flex; align-items:center; min-height:44px; padding:0 2px; color:#075790; font-size:13px;
+    font-weight:650; text-decoration:underline; line-height:1.25;
   }
   body main.seo-catalog-model-evolution[data-mobile-list]:has(.seo-catalog-list .tm-product-row) .seo-model-facts {
     order:-4; margin:4px 14px; scroll-margin-top:74px;

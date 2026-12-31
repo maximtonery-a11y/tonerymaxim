@@ -7,6 +7,8 @@ interface Props {
   mode: "search" | "model";
   total: number | null;
   counts?: CatalogTypeCounts;
+  unfilteredCounts?: CatalogTypeCounts;
+  inStockCounts?: CatalogTypeCounts;
   activeType?: string;
   stockSelected?: boolean;
   stockHref?: string;
@@ -14,8 +16,12 @@ interface Props {
   modelPath?: string;
   typeHref?: (type: string) => string;
 }
-const {mode,total,counts,activeType="all",stockSelected=false,stockHref,sort="",modelPath,typeHref}=Astro.props as Props;
+const {mode,total,counts,unfilteredCounts,inStockCounts,activeType="all",stockSelected=false,stockHref,sort="",modelPath,typeHref}=Astro.props as Props;
 const model=mode==="model";
+const shownCount=total===null?"":productCountLabel(total);
+const activeCount=Number(activeType!=="all")+Number(stockSelected);
+const modelAll=unfilteredCounts || counts;
+const modelStock=inStockCounts || counts;
 const tabs=[{key:"all",name:"Všetky"},{key:"compatible",name:"Kompatibilné"},{key:"original",name:"Originálne"},{key:"renovated",name:"Renovované"}] as const;
 ---
 <div class:list={["tm-list-controls", {"tm-list-controls--model":model}]} data-shared-catalog-controls>
@@ -42,7 +48,35 @@ const tabs=[{key:"all",name:"Všetky"},{key:"compatible",name:"Kompatibilné"},{
       {model ? (
         <a class:list={["tm-list-stock",{"is-active":stockSelected}]} href={stockHref} aria-current={stockSelected?"true":undefined}>Iba skladom</a>
       ) : <button type="button" data-filter="stock" data-filter-value="instock" class:list={["tm-list-stock",{"is-active":stockSelected}]} aria-pressed={stockSelected?"true":"false"}>Iba skladom</button>}
-      {!model && <div class="tm-list-more"><CatalogFilter /></div>}
+      {!model ? <div class="tm-list-more"><CatalogFilter countLabel={shownCount} /></div> : modelAll && modelStock && (
+        <div class="tm-list-more tm-model-filter-more">
+          <dialog id="choice-panel" class="tm-model-filter-dialog" aria-labelledby="choice-title">
+            <header><h2 id="choice-title">Filtre produktov</h2><button type="button" aria-label="Zavrieť filtre" data-model-filter-dismiss>×</button></header>
+            <form action={modelPath} method="get" data-model-filter-form>
+              {sort && <input type="hidden" name="sort" value={sort} />}
+              <div data-choices>
+                <fieldset data-choice-key="type">
+                  <legend>Typ náplne</legend>
+                  {tabs.map(({key,name})=>(
+                    <label class:list={["tm-filter-type",`tm-filter-type--${key}`]}>
+                      <input type="radio" name="typ" value={key==="all"?"":key} checked={activeType===key} data-count-all={modelAll[key]} data-count-stock={modelStock[key]} />
+                      <span>{name}</span><small data-model-choice-count>{(stockSelected?modelStock:modelAll)[key]}</small>
+                    </label>
+                  ))}
+                </fieldset>
+                <fieldset data-choice-key="stock"><legend>Dostupnosť</legend>
+                  <label><input type="checkbox" name="skladom" value="1" checked={stockSelected} /><span>Iba skladom</span><small data-model-stock-count>{modelStock[activeType as keyof CatalogTypeCounts] ?? modelStock.all}</small></label>
+                </fieldset>
+              </div>
+              <footer><button type="button" data-model-filter-reset>Vymazať filtre</button><button type="submit" data-confirm aria-live="polite">Zobraziť {shownCount}</button></footer>
+            </form>
+          </dialog>
+          <button type="button" aria-haspopup="dialog" aria-controls="choice-panel" data-model-filters-open>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7h3m6 0h11M2 17h11m6 0h3"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>
+            <span class="tm-filter-phone-label"><span>Filtre <span class="tm-filter-active" hidden={!activeCount}>{activeCount}</span></span><small>{shownCount}</small></span>
+          </button>
+        </div>
+      )}
       {model ? <form action={modelPath} method="get" class="tm-list-sort-form" data-model-sort-form>
         {activeType!=="all" && <input type="hidden" name="typ" value={activeType} />}
         {stockSelected && <input type="hidden" name="skladom" value="1" />}
@@ -61,6 +95,31 @@ const tabs=[{key:"all",name:"Všetky"},{key:"compatible",name:"Kompatibilné"},{
   </div>
 </div>
 <script>
+  import { productCountLabel } from "../lib/product-presentation.ts";
   const form=document.querySelector<HTMLFormElement>("[data-model-sort-form]");
   form?.addEventListener("change",()=>form.requestSubmit());
+  const modelForm=document.querySelector<HTMLFormElement>("[data-model-filter-form]");
+  const panel=modelForm?.closest<HTMLDialogElement>("dialog");
+  const open=document.querySelector<HTMLButtonElement>("[data-model-filters-open]");
+  if(modelForm && panel && open && typeof panel.showModal==="function"){
+    const root=open.closest("[data-shared-catalog-controls]");
+    const stock=modelForm.querySelector<HTMLInputElement>('[name="skladom"]')!;
+    const radios=Array.from(modelForm.querySelectorAll<HTMLInputElement>('[name="typ"]'));
+    const confirm=modelForm.querySelector<HTMLButtonElement>("[data-confirm]")!;
+    const refresh=()=>{
+      for(const radio of radios){
+        radio.closest("label")!.querySelector("[data-model-choice-count]")!.textContent=String(stock.checked?radio.dataset.countStock:radio.dataset.countAll);
+      }
+      const selected=radios.find(r=>r.checked)||radios[0];
+      modelForm.querySelector("[data-model-stock-count]")!.textContent=String(selected.dataset.countStock);
+      const n=Number(stock.checked?selected.dataset.countStock:selected.dataset.countAll);
+      confirm.textContent="Zobraziť "+productCountLabel(n);
+    };
+    open.addEventListener("click",()=>{modelForm.reset();refresh();panel.showModal();});
+    panel.querySelector("[data-model-filter-dismiss]")?.addEventListener("click",()=>panel.close());
+    modelForm.querySelector("[data-model-filter-reset]")?.addEventListener("click",()=>{radios[0].checked=true;stock.checked=false;refresh();});
+    modelForm.addEventListener("change",refresh);
+    modelForm.addEventListener("formdata",event=>{if(!event.formData.get("typ"))event.formData.delete("typ");});
+    root?.setAttribute("data-model-filter-ready","");
+  }
 </script>
