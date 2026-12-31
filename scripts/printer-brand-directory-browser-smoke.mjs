@@ -311,13 +311,15 @@ try {
         const pairs=[...specs.children].filter(n=>n.tagName==='SPAN').map(n=>({label:n.textContent,caption:textBox(n),value:textBox(n.nextElementSibling)}));
         const qty=el.querySelector('.tm-pc-quantity[data-pc-bulk="1"]');
         const options=qty?.querySelector('.tm-pc-quantity-options');
-        return {pairs,specs:box(specs),wide:specs.hasAttribute('data-pc-wide-capacity'),bulk:options?{label:box(qty.querySelector('.tm-pc-quantity-label')),options:box(options),buttons:[...options.children].map(box),overflow:[options,...options.querySelectorAll('.tm-pc-stepper,output,.tm-pc-tier')].some(n=>n.scrollWidth>n.clientWidth+1)}:null};
+        const color=specs.querySelector('.tm-pc-color');
+        return {pairs,specs:box(specs),wide:specs.hasAttribute('data-pc-wide-capacity'),color:{text:color.textContent.trim(),height:box(color).height,lineHeight:parseFloat(getComputedStyle(color).lineHeight)},bulk:options?{label:box(qty.querySelector('.tm-pc-quantity-label')),options:box(options),buttons:[...options.children].map(box),overflow:[options,...options.querySelectorAll('.tm-pc-stepper,output,.tm-pc-tier')].some(n=>n.scrollWidth>n.clientWidth+1)}:null};
       });
       for(const {label:caption,caption:a,value:b} of layout.pairs){
         assert.ok(a.right+6<=b.left || a.bottom+3<=b.top,label+' overlapping specification '+caption+' '+JSON.stringify(layout));
         for(const r of [a,b])assert.ok(r.left>=layout.specs.left-1&&r.right<=layout.specs.right+1,label+' specification text outside column '+caption);
       }
       if(layout.wide){const {caption,value}=layout.pairs.find(p=>p.label==='Výťažnosť');assert.ok(value.top>=caption.bottom+3,label+' mixed capacity must use its own line');}
+      if(layout.color.text==='CMYK')assert.ok(layout.color.height<=layout.color.lineHeight+1,label+' CMYK swatch label must stay on one line '+JSON.stringify(layout.color));
       if(layout.bulk){
         const {label:caption,options,buttons,overflow}=layout.bulk;
         assert.equal(buttons.length,3,label+' stepper and both tiers');
