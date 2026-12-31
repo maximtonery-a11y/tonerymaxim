@@ -1,4 +1,6 @@
 ---
+import ColourTonerGuide from "../../../components/ColourTonerGuide.astro";
+import { colourGuide } from "../../../lib/colour-toner-guide";
 export const prerender = false;
 
 import { printerBadges } from "../../../lib/printer-badges";
@@ -592,9 +594,11 @@ const snippetAliases = brandName.toLowerCase() === "hp" && compatibleSnippetKind
 const snippetCodes = uniqueText([...snippetAliases, ...oemsFor(snippetProducts, 4)], 4);
 const titleCompatibleCodes = (laserBased && compatibleSnippetKind === "toner") || (inkBased && compatibleSnippetKind === "ink")
   ? snippetCodes : [];
-const printerTitle = webModelTitle(pageHeading, titleCompatibleCodes.length ? titleCompatibleCodes : metaOems, metaOems);
+const guide = !notFound && !stockOnly && (!selectedType || selectedType === "compatible")
+  ? colourGuide(products, printerName) : undefined;
+const printerTitle = guide?.title ?? webModelTitle(pageHeading, titleCompatibleCodes.length ? titleCompatibleCodes : metaOems, metaOems);
 const discoveryDescription = notFound ? modelDescription
-  : webModelDescription(modelDescription, printerName, compatibleSnippetKind, snippetCodes, compatibleForSnippet.length > 0);
+  : guide?.description ?? webModelDescription(modelDescription, printerName, compatibleSnippetKind, snippetCodes, compatibleForSnippet.length > 0);
 const hp220Guide = canonicalPath === "/tlaciarne/hp/hp-color-laserjet-pro-mfp-4302fdw"
   && snippetAliases.includes("220A") && snippetAliases.includes("220X");
 const hp219Guide = canonicalPath === "/tlaciarne/hp/hp-color-laserjet-pro-mfp-3302fdw"
@@ -684,6 +688,7 @@ const typeFacts = [
   typeComparison={typeComparison}
   recommendationCard={recommendationCard}
 >
+  <Fragment slot="colourGuide">{guide && <ColourTonerGuide guide={guide} />}</Fragment>
   {devices.length > 0 && (
     <aside slot="devices" class="printer-devices">
       <strong>Samostatne predávané tlačiarne</strong>

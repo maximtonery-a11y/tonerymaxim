@@ -1,4 +1,6 @@
 ---
+import ColourTonerGuide from "../../components/ColourTonerGuide.astro";
+import { colourGuide } from "../../lib/colour-toner-guide";
 import "../../styles/product-stars.css";
 import XeroxRegion from "../../components/XeroxRegion.astro";
 export const prerender = false;
@@ -84,9 +86,10 @@ product = hpDetailCopy(product);
 const SEO_ORIGIN = 'https://www.tonerymaxim.sk';
 const specs = productSpecifications(product);
 const productSeo = buildProductSeo(product, cache?.products || []);
-const title = webProductTitle(product, productSeo);
+const guide = colourGuide(cache?.products || [], product);
+const title = guide?.title ?? webProductTitle(product, productSeo);
 const description = webProductIntro(product, productSeo);
-const headDescription = webProductDescription(product, productSeo);
+const headDescription = guide?.description ?? webProductDescription(product, productSeo);
 const canonical = `${SEO_ORIGIN}/produkt/${encodeURIComponent(product.slug)}`;
 const primaryImage = product.image || product.images?.[0] || '/images/tm-product-placeholder-box.jpg';
 const galleryImage = storefrontImage(primaryImage, product.product_type_key, product.name);
@@ -269,6 +272,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
             </div>
             {cache && <ProductAlternatives {specs} product={product} catalog={cache.products} printerLinks={printerLinks} />}
             {buyingGuide && <PurchaseGuide guide={buyingGuide} />}
+            {guide && <ColourTonerGuide guide={guide} />}
             <ProductInformation product={product} specs={specs} />
             <ProductCustomerService product={product} specs={specs} kind={material} />
             <div data-product-tail>

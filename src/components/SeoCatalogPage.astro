@@ -465,6 +465,7 @@ const jsonLd = [
             <div class="wrap">
               <h2 id="seo-model-reference-title">Informácie o náplniach</h2>
               <p class="seo-catalog-lead">{intro}</p>
+              <slot name="colourGuide" />
               {buyingGuide && <PurchaseGuide guide={buyingGuide} />}
               {commerceBenefits.length > 0 && (
               <ul class="seo-commerce-benefits" aria-label="Výhody nákupu">
