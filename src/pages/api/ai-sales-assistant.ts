@@ -67,7 +67,7 @@ export const POST: APIRoute = async ({ request }) => {
       ok: false,
       answer: [
         'Mrzí ma, ale momentálne vám neviem správne pomôcť s vaším problémom.',
-        'Kontaktujte nás počas pracovných dní od 9:00 do 15:00 na telefónnom čísle +421 917 859 206 alebo e-mailom na info@tonerymaxim.sk. Radi vám poradíme.',
+        'Napíšte nám na info@tonerymaxim.sk alebo zavolajte na +421 917 859 206 v pracovné dni od 9:00 do 15:00. Radi vám poradíme.',
       ],
       products: [],
       groups: [],
