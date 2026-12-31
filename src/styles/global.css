@@ -1109,3 +1109,10 @@ body.product-detail-body .header-heureka {
 /* Shared customer-support hierarchy; hours stay attached to the telephone link. */
 .tm-support-phone-hours { display:block; font-size:.875em; font-weight:500; line-height:1.35; color:inherit; white-space:normal; }
 .tm-support-ai { font-weight:750; }
+
+/* Use the existing two-column support row: the AI marker occupies the icon cell. */
+body:not(.home-page) .catalog-page + .catalog-mobile-help-area .catalog-mobile-help-row.tm-support-ai,
+body.product-detail-body .product-mobile-help-card .product-mobile-help-row.tm-support-ai { background:#edf8f2!important; border-color:#cde8d9!important; }
+body:not(.home-page) .catalog-page + .catalog-mobile-help-area .catalog-mobile-help-row.tm-support-ai strong,
+body.product-detail-body .product-mobile-help-card .product-mobile-help-row.tm-support-ai strong,
+body.product-detail-body .product-mobile-help-card .product-mobile-help-row[href^="tel:"] strong { font-size:15px!important; white-space:normal!important; overflow:visible!important; line-height:1.35!important; }
