@@ -16,6 +16,7 @@ const families: [RegExp,string][] = [
   [/^objednavk(?:a|y|e|u|ou|am|ach|ami)?$/,'objednavka'],
   [/^bod(?:y|ov|om|mi|och|u|a)?$/,'bod'],
   [/^kazet(?:a|y|e|u|ou|am|ach|ami)?$/,'kazeta'],
+  [/^region(?:u|om|y|ov|och|alne|alna|alny|alnych)?$/,'region'],
   [/^napln(?:e|i|ou|am|ach|ami)?$/,'napln'],
 ];
 const terms = (s: string) => new Set((normalize(s).match(/[a-z0-9]+/g) || [])
@@ -61,10 +62,19 @@ export function retrieveTomasKnowledge(question:string, limit=4, extra:Knowledge
   }
   const input=question.slice(0,2000);
   const q=terms(input), qc=conceptTerms(input), preferred=guideIds(input);
+  const xeroxCodes = [...normalize(input).matchAll(/\b\d{3}r\d{5}\b/g)].map(m=>m[0]);
+  const xeroxRegion = preferred.has('xerox-region') || preferred.has('xerox-region-error');
+  const xeroxArticle = (url?:string) => !!url && (/^\/poradna\/xerox-/.test(url) || url==='/poradna/ako-zistit-region-tlaciarne-xerox');
   const ranked=[];
   for(const x of [...index,...pageIndex]){
     let score=x.doc.kind==='legacy'&&preferred.has(x.doc.id.slice(7)) ? 30 : 0;
     for(const t of q) score+=(x.title.has(t)?4:0)+(x.body.has(t)?1:0);
+    // Exact OEM references must precede generic explanations; the bonus
+    // retrieves documented facts, never a compatibility or stock decision.
+    if(xeroxArticle(x.doc.url)) {
+      if(xeroxRegion && score>0) score+=10;
+      if(xeroxCodes.some(code=>x.body.has(code))) score+=45;
+    }
     for(const c of qc) score+=(x.head.has(c)?2:0)+(x.concepts.has(c)?0.5:0);
     if(score>0) ranked.push({doc:x.doc,score:score+(approved.has(x.doc.id)?3:0)});
   }

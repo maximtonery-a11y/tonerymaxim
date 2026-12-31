@@ -20,7 +20,11 @@ const cameraGuide = article.slug === PHOTO_GUIDE_SLUG && showPhotoSearch(Astro.u
 const origin = "https://www.tonerymaxim.sk";
 const canonical = `${origin}/poradna/${article.slug}`;
 const category = findAdviceCategory(article.category)!;
-const related = adviceArticles.filter((item) => item.slug !== article.slug && item.category === article.category).slice(0, 3);
+const xeroxArticle = article.slug.startsWith("xerox-") || article.slug === "ako-zistit-region-tlaciarne-xerox";
+const related = (xeroxArticle
+  ? adviceArticles.filter((item) => item.slug !== article.slug && (item.slug.startsWith("xerox-") || item.slug === "ako-zistit-region-tlaciarne-xerox"))
+  : adviceArticles.filter((item) => item.slug !== article.slug && item.category === article.category)
+).slice(0, 3);
 const skDate = new Intl.DateTimeFormat("sk-SK", { day: "numeric", month: "long", year: "numeric" });
 const updatedLabel = skDate.format(new Date(`${article.updated}T12:00:00Z`));
 const jsonLd = [
@@ -115,8 +119,8 @@ const jsonLd = [
               ))}
               {article.sources?.length && (
                 <section aria-labelledby="article-sources">
-                  <h2 id="article-sources">Zdroje a návody HP</h2>
-                  <p>Postupy overené v dokumentácii výrobcu k dátumu aktualizácie článku. Konkrétne ponuky sa môžu líšiť podľa modelu a firmvéru.</p>
+                  <h2 id="article-sources">Zdroje a odborné návody</h2>
+                  <p>Podklady výrobcu a odborné zdroje k dátumu aktualizácie článku. Konkrétne postupy a ponuky sa môžu líšiť podľa modelu a firmvéru.</p>
                   <ul>{article.sources.map((source) => <li><a href={source.href} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul>
                 </section>
               )}
@@ -124,6 +128,12 @@ const jsonLd = [
 
             {article.slug === "aktualizacia-firmveru-a-kompatibilny-toner" && <FirmwareStatusPanel />}
 
+            {xeroxArticle && (
+              <section class="advice-conversion" aria-label="Overiť región tonera Xerox">
+                <div><h2>Nie ste si istí správnym tonerom?</h2><p>AI Tomášovi napíšte presný model tlačiarne a kód poslednej funkčnej kazety. Pomôže vám porovnať regionálne verzie s aktuálnou ponukou.</p></div>
+                <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
+              </section>
+            )}
             {article.category === "naklady-vytaznost" && (
               <section class="advice-conversion" aria-label="Vypočítať náklady na tlač">
                 <div><p class="advice-eyebrow">Prepočítať na vaše čísla</p><h2>Porovnajte dve kazety podľa ceny za stranu</h2><p>Zadajte cenu, deklarovanú výťažnosť a približný mesačný počet strán. Výsledok ukáže orientačný mesačný aj ročný rozdiel.</p></div>
@@ -137,13 +147,13 @@ const jsonLd = [
                 <a class="guide-camera-mobile" href={PHOTO_SEARCH_PATH + '#skenovat'}>Spustiť fotoaparát</a>
               </section>
             )}
-            {article.category === "vyber-naplne" && !cameraGuide && (
+            {article.category === "vyber-naplne" && !cameraGuide && !xeroxArticle && (
               <section class="advice-conversion" aria-label="Nájsť správnu náplň">
                 <div><p class="advice-eyebrow">Pokračovať výberom</p><h2>Nájdite iba náplne pre svoju tlačiareň</h2><p>Vyberte presný model tlačiarne alebo zadajte celý OEM kód pôvodnej kazety.</p></div>
                 <a href="/tlaciarne">Vybrať tlačiareň →</a>
               </section>
             )}
-            {article.category === "riesenie-problemov" && (
+            {article.category === "riesenie-problemov" && !xeroxArticle && (
               <section class="advice-conversion" aria-label="Pomoc s problémom pri tlači">
                 <div><p class="advice-eyebrow">Neviete určiť príčinu?</p><h2>Nekupujte nový diel naslepo</h2><p>Pošlite model tlačiarne, chybové hlásenie a podľa možnosti fotografiu výtlačku. Pomôžeme rozlíšiť toner, valec alebo inú príčinu.</p></div>
                 <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>

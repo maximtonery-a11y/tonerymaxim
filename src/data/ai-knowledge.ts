@@ -1,3 +1,4 @@
+import { xeroxRegionAdvice, XEROX_REGION_SLUG, XEROX_IDENTIFY_SLUG, XEROX_ERROR_SLUG } from './xerox-region-advice.ts';
 import { STORE_SERVICES } from '../lib/store-services.ts';
 
 const phoneSupport = 'Telefonicky sme vám k dispozícii v pracovné dni od 9:00 do 15:00 na čísle +421 917 859 206.';
@@ -18,6 +19,21 @@ export const AI_CONTACT_FALLBACK = [
 ];
 
 export const aiKnowledge: AiKnowledgeItem[] = [
+  {
+    id: 'xerox-region', intent: 'compatibility', title: 'Xerox – východná a západná norma (EEU / WEU)', priority: 125,
+    triggers: ['vychodna norma', 'zapadna norma', 'xerox eeu', 'xerox weu', 'region tlaciarne xerox', 'region tonera xerox', 'regionalizacia xerox', 'vychodny a zapadny toner'],
+    answer: [
+      xeroxRegionAdvice.find(a => a.slug === XEROX_REGION_SLUG)!.answer,
+      xeroxRegionAdvice.find(a => a.slug === XEROX_IDENTIFY_SLUG)!.answer,
+      'Ak máte iba model, krajinu nákupu, štartovaciu alebo spoločnú kazetu, región nemusí byť potvrdený. Ponuku overte podľa konkrétneho OEM kódu; chýbajúci variant neznamená, že je dostupná iná regionálna náhrada.',
+    ],
+  },
+  {
+    id: 'xerox-region-error', intent: 'diagnostic', title: 'Xerox – chyba regiónu kazety', priority: 126,
+    triggers: ['xerox chyba regionu', 'xerox chyba 42', 'xerox region mismatch', 'xerox nespravny region', 'xerox nerozpoznava toner', 'xerox invalid cartridge'],
+    answer: [xeroxRegionAdvice.find(a => a.slug === XEROX_ERROR_SLUG)!.answer,
+      'Napíšte presný model Xerox, úplné označenie funkčnej a novej kazety a celé chybové hlásenie. Číslo regiónu sa nesmie automaticky použiť ako OEM kód.'],
+  },
   {
     id: 'hp-plus-nastavenie', intent: 'compatibility', title: 'HP+ a nastavenia pre kompatibilné tonery', priority: 120,
     triggers: ['co je hp+', 'co znamena hp+', 'ako vypnut hp+', 'aktivovane hp+', 'cartridge policy', 'authorized hp cartridge policy', 'cartridge protection', 'kontrola originality hp', 'ochrana kaziet hp'],

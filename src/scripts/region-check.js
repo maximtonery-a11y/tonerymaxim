@@ -7,11 +7,7 @@ export function bindRegion(root) {
   const link = box.querySelector("[data-other-toner]");
   const form = box.querySelector("form");
   const field = form.querySelector("input");
-  const guides = [...box.querySelectorAll("[data-guide-models]")].map(node =>
-    ({ node, models: JSON.parse(node.dataset.guideModels) }));
   function reset() {
-    const selected = root.querySelector("[data-model-confirmed]")?.textContent;
-    for (const guide of guides) guide.node.hidden = !!selected && !guide.models.includes(selected);
     delete box.dataset.state;
     status.textContent = "";
     link.hidden = true;
@@ -31,7 +27,7 @@ export function bindRegion(root) {
     if (key === code) {
       box.dataset.state = "ok";
       status.textContent = model
-        ? "Kód aj model súhlasia. Tento toner je vhodný pre " + model + "."
+        ? "Kód aj model súhlasia. Regionálna verzia sedí pre " + model + "."
         : "Kód sedí. Ak táto kazeta vo vašej tlačiarni fungovala, vybrali ste správnu náhradu.";
       form.hidden = true;
       return;
@@ -39,8 +35,8 @@ export function bindRegion(root) {
     const match = Object.hasOwn(options, key) && options[key];
     if (!match || (model && !match.models.includes(model))) {
       status.textContent =
-        "Túto kombináciu nevieme potvrdiť. Pošlite nám fotku štítku a model tlačiarne.";
-      box.querySelector("details").open = true;
+        "Túto kombináciu nevieme potvrdiť. Poraďte sa s AI Tomášom podľa kódu a modelu tlačiarne.";
+
       return;
     }
     if (match.region !== region) {
