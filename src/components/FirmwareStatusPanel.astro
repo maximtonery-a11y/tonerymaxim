@@ -25,6 +25,7 @@ const checkedLabel = new Intl.DateTimeFormat("sk-SK", {
   <p class="firmware-empty" data-firmware-empty hidden>Takéto označenie v aktuálnom prehľade nie je. Pošlite nám model tlačiarne a označenie náplne – kompatibilitu preveríme.</p>
   <div class="firmware-status-foot">
     <span>{snapshot.source === "abix" ? "Posledná úspešná automatická kontrola" : "Východiskové údaje aktualizované"}: <strong>{checkedLabel}</strong></span>
+    <a href="/poradna" data-ask-tomas>Opýtať sa AI Tomáša</a>
     <a href="/kontakt">Overiť čip pre moju tlačiareň →</a>
   </div>
 </section>

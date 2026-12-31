@@ -259,7 +259,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                 <aside class="purchase-panel"><span class="vat-label">Cena s DPH</span><div class="price-row"><strong>{price}</strong><span>s DPH</span></div>{fallbackCostPerPage && <div class="cost-per-page"><strong>{fallbackCostPerPage} € / strana</strong><small>Orientačne podľa ceny s DPH a deklarovanej výťažnosti v stranách.</small></div>}{lowestPrice30d && <small class="tm-lowest-price-detail">Najnižšia cena za posledných 30 dní: <b>{lowestPrice30d}</b></small>}
                   {inStock ? <p class="tm-fallback-delivery">Odhad odoslania <time datetime={deliveryWindow.dispatchDate}>{deliveryWindow.dispatchLabel}</time>{deliveryWindow.detail === "pri objednávke do 12:00" ? " · " + deliveryWindow.detail : ""} · {deliveryWindow.productEta}. Platí pre celú objednávku skladom. Pri prevode po pripísaní úhrady.</p> : <p>Predpokladané dodanie 3–10 pracovných dní.</p>}
                   <a href="#pomoc-s-naplnou">{material === 'toner' || material === 'ink' ? 'Pomoc, ak tlačiareň náplň nerozpozná' : 'Pomoc po nákupe'}</a>
-                  <small>Na e-mail odpovieme najneskôr do 24 hodín.</small>
+                  <small><a href="/poradna" data-ask-tomas>Poradí AI Tomáš</a> · <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> (odpoveď do 24 hodín)</small>
                 </aside>
               </section>
               </div>
@@ -320,7 +320,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
             </span>
             <strong>info@tonerymaxim.sk</strong>
           </a>
-          <a class="product-mobile-help-row" href="tel:+421917859206" aria-label="Zavolať +421 917 859 206">
+          <a class="product-mobile-help-row" href="tel:+421917859206" aria-label="Zavolať +421 917 859 206 v pracovné dni od 9:00 do 15:00">
             <span aria-hidden="true" class="product-mobile-help-icon">
               <svg viewBox="0 0 24 24" fill="none"><path d="M6.6 10.8c1.5 3 3.6 5.1 6.6 6.6l2.2-2.2c.3-.3.8-.4 1.2-.3 1.3.4 2.6.6 4 .6.7 0 1.2.5 1.2 1.2v3.5c0 .7-.5 1.2-1.2 1.2C10.7 21.4 2.6 13.3 2.6 3.4c0-.7.5-1.2 1.2-1.2h3.5c.7 0 1.2.5 1.2 1.2 0 1.4.2 2.7.6 4 .1.4 0 .9-.3 1.2l-2.2 2.2Z" fill="currentColor"/></svg>
             </span>

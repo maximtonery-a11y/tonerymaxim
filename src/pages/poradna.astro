@@ -3,6 +3,7 @@ import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/advice.css";
 import Header from "../components/Header.astro";
+import SupportActions from "../components/SupportActions.astro";
 import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import SeoHead from "../components/SeoHead.astro";
@@ -114,13 +115,13 @@ const jsonLd = [
             </div>
           </section>
 
-          <section class="advice-help">
-            <div><p class="advice-eyebrow">Potrebujete konkrétnu odpoveď?</p><h2>Pošlite nám model tlačiarne alebo označenie kazety.</h2><p>Overíme kompatibilitu ešte pred objednávkou.</p></div>
-            <div><a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a><a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a><a href="tel:+421917859206">+421 917 859 206 <small class="tm-support-phone-hours">Pracovné dni 9:00–15:00</small></a></div>
+          <section class="advice-help" id="ai-tomas">
+            <div><p class="advice-eyebrow">Potrebujete konkrétnu odpoveď?</p><h2>Napíšte Tomášovi model tlačiarne alebo kód náplne.</h2><p>Overíme kompatibilitu ešte pred objednávkou.</p></div>
+            <SupportActions />
           </section>
         </div>
       </main>
-      <Footer showTrust={false} />
+      <Footer showTrust={false} showMobileSupport={false} />
       <FloatingAdvisor />
     </div>
   </body>

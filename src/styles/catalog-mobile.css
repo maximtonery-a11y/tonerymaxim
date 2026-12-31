@@ -222,6 +222,10 @@
     order: 2;
   }
 
+}
+
+/* A touch device in landscape still uses the phone purchase controls. */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
   body :is(.catalog-page, [data-mobile-list]) .catalog-list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -443,5 +447,12 @@
     margin: 0;
     text-align: left;
     font-size: 13px;
+  }
+}
+
+@media (min-width: 761px) and (hover: none) and (pointer: coarse) and (orientation: landscape) {
+  body :is(.catalog-page, [data-mobile-list]) .catalog-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 }

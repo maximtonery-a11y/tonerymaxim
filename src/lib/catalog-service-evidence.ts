@@ -11,7 +11,7 @@ export function compatibleCatalogService(products: Record<string, any>[], kind: 
     : { href: '/poradna/kategoria/riesenie-problemov', label: 'Pomoc pri probléme s náplňou' };
   return {
     heading: 'Pomoc s kompatibilnou náplňou, reklamácia a doručenie',
-    intro: 'Pri výbere aj po nákupe v ToneryMAXIM vám poradíme telefonicky alebo e-mailom. ' + service.email,
+    intro: 'S výberom náplne aj s problémami po výmene vám poradí AI Tomáš. ' + service.email,
     links: [
       { ...issueLink, description: service.problem },
       ...(hasCurrentChip ? [{

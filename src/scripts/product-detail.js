@@ -504,7 +504,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         </div>
         <label>
           Mobil <span>voliteľné</span>
-          <input type="tel" name="phone" placeholder="+421917859206">
+          <input type="tel" name="phone" placeholder="+421 9xx xxx xxx">
         </label>
         <button class="pd-availability-submit" type="submit">Odoslať otázku</button>
         <p class="pd-availability-note">Formulár otvorí pripravený e-mail pre zákaznícku podporu.</p>
@@ -911,7 +911,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
                 <a data-check-catalog hidden>Vyhľadať tento model v katalógu →</a>
               </div>
             </div>
-          </div>` : printerRelated ? `<div class="fit-help"><b>Overíme vhodnosť pre vašu tlačiareň</b><p>Skontrolujte model podľa štítku tlačiarne.</p><a href="/hladat-fotkou?produkt=${esc(encodeURIComponent(product.sku || ""))}#skenovat">Vyhľadať podľa fotky</a> <a href="/kontakt?produkt=${esc(encodeURIComponent(product.sku || ""))}#tm-contact-form">Opýtať sa na produkt</a></div>` : ""}
+          </div>` : printerRelated ? `<div class="fit-help"><b>Overíme vhodnosť pre vašu tlačiareň</b><p>Skontrolujte model podľa štítku tlačiarne.</p><a href="/hladat-fotkou?produkt=${esc(encodeURIComponent(product.sku || ""))}#skenovat">Vyhľadať podľa fotky</a> <a href="/poradna" data-ask-tomas>Poradí AI Tomáš</a> <a href="/kontakt?produkt=${esc(encodeURIComponent(product.sku || ""))}#tm-contact-form">Opýtať sa na produkt</a></div>` : ""}
 
           <div class="chips chips-inline">
             ${knownSpec(productColor) ? `<span class="chip chip-color">${colorEmoji(productColor)} ${esc(productColor)}</span>` : ""}
@@ -978,7 +978,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
           <button type="button" class="buy-now" data-buy-now>Kúpiť ihneď</button>
           <div class="tm-safe-payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Bezpečná platba · GoPay · Visa · Mastercard</div>
 
-          <a class="tm-help-link" href="/kontakt">Napíšte nám · odpovieme do 24 hodín</a>
+          <div class="tm-help-link"><a href="/poradna" class="tm-support-ai" data-ask-tomas>Poradí AI Tomáš</a> · <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> (odpoveď do 24 hodín)</div>
           <a class="tm-help-link tm-product-problem-link" href="#pomoc-s-naplnou">${material === "toner" || material === "ink" ? "Tlačiareň náplň nerozpoznala? Pomôžeme vám." : "Pomoc po nákupe"}</a>
           <div data-purchase-rating></div>
           <div class="purchase-note">

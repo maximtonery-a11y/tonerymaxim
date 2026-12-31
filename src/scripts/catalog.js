@@ -601,7 +601,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         </div>
         <label>
           Mobil <span>voliteľné</span>
-          <input type="tel" name="phone" placeholder="+421917859206">
+          <input type="tel" name="phone" placeholder="+421 9xx xxx xxx">
         </label>
         <button class="tm-availability-submit" type="submit">Odoslať otázku</button>
         <p class="tm-availability-note">Formulár otvorí pripravený e-mail pre zákaznícku podporu.</p>
@@ -722,7 +722,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           const queryInput = form.querySelector('[name="query"]');
           if (queryInput) queryInput.value = searched;
         } catch (error) {
-          if (message) message.textContent = error?.message || "Odoslanie sa nepodarilo. Kontaktujte nás prosím telefonicky alebo e-mailom.";
+          if (message) message.textContent = error?.message || "Odoslanie sa nepodarilo. Skúste to znova alebo nám napíšte na info@tonerymaxim.sk.";
         } finally {
           if (button) button.disabled = false;
         }
@@ -804,7 +804,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           <div class="tm-row-info-line">
             <div class="tm-row-meta">${productParams(product)}</div>
             <div class="tm-row-compat">
-              ${printers.length ? `<button type="button" data-open-printers>${printerCountLabel(printers.length)}</button>` : '<a href="/kontakt" class="tm-fit-help">Pomoc s výberom</a>'}
+              ${printers.length ? `<button type="button" data-open-printers>${printerCountLabel(printers.length)}</button>` : '<a class="tm-fit-help" href="/poradna" data-ask-tomas>Poradí AI Tomáš</a>'}
             </div>
           </div>
         </div>
