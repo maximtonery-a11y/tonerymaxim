@@ -41,7 +41,7 @@ export async function writeFeedShadowSource(root:string,input:SourceInput) {
       const p=input.hydrate?await input.hydrate(compact):compact;
       const e=input.evidence.get(String(p.id))!;
       const record=masterFeedRecord(p);
-      const delivery=productDelivery(p);
+      const delivery=productDelivery(p, undefined, input.generatedAt);
       // A product with no price does not become an offer. Preserve a reason for every ID.
       if(!Number.isFinite(record.price)||record.price<0.01||!record.slug||!record.title){empty.push(e.id+':missing_price_or_identity');continue;}
       // These match the storefront's exclusion of internal renovation services.

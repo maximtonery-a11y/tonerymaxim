@@ -142,6 +142,32 @@ export function refreshDispatchMessages(root = document) {
 // The other closures also fall on public holidays. Never add Dec 31 to the shop calendar.
 const glsClosed = new Set(["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-01-06"]);
 
+// Five WORKING days from the catalogue generation. This is a conservative
+// order estimate, not a supplier-confirmed replenishment or delivery guarantee.
+let backorderGeneration, backorderEstimate;
+export function estimatedBackorderDispatchDate(generatedAt) {
+  if (!generatedAt) return "";
+  if (generatedAt === backorderGeneration) return backorderEstimate;
+  const date = new Date(generatedAt);
+  if (!Number.isFinite(date.getTime())) return "";
+  const {year, month, day} = bratislavaParts(date);
+  const target = new Date(Date.UTC(year, month - 1, day));
+  for (let count = 0; count < 5;) {
+    target.setUTCDate(target.getUTCDate() + 1);
+    const key = dateKeyFromUtcDate(target);
+    if (![0, 6].includes(target.getUTCDay()) &&
+        !slovakNonWorkingHolidayKeys(target.getUTCFullYear()).has(key) && !glsClosed.has(key)) count++;
+  }
+  backorderGeneration = generatedAt;
+  return backorderEstimate = dateKeyFromUtcDate(target);
+}
+
+export function backorderDispatchLabel(isoDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ""))) return "";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return `${d}. ${m}. ${y}`;
+}
+
 // One conservative estimate for every option. No DPD-specific exceptions confirmed.
 let scheduleKey, schedule;
 export function shippingWindow(date = new Date()) {

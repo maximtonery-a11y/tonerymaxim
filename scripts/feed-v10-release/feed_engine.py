@@ -60,6 +60,7 @@ def refresh(r,new=False,sample=None):
     if s.get('identifier_absence_confirmed') and (r['gtin'] or r['mpn']):raise ValueError('Contradictory identifier evidence: '+r['id'])
     if new and sample and not r['blocked']:
         p.initialize_new_product(r,sample,s.get('identifier_absence_confirmed',False))
+    p.initialize_orderable_google(r,sample)
     q=r['google']
     if q:
         q.update(brand=p.channel_brand(r),gtin=r['gtin'],mpn=r['mpn'],color=r['color'],condition=r['condition'],
@@ -75,7 +76,7 @@ def refresh(r,new=False,sample=None):
         q['structured_title' if q['structured_title'] else 'title']=title[:150]
         q['labels'][0:2]=[r['type'],r['material']]
         q['labels'][4]='free-shipping' if p.cents(r['price'])>=29 else 'paid-shipping'
-        if new and 'Shopping_ads' not in q['destinations']:q['destinations'].append('Shopping_ads')
+        if new and r['availability']!='backorder' and 'Shopping_ads' not in q['destinations']:q['destinations'].append('Shopping_ads')
         # Drop stale OEM product_detail values; rebuild from this row.
         q['details']=[]
         if r['oem_references']:
@@ -162,6 +163,7 @@ def verify(rows,grows,out,stats):
                 assert p.f(x,p.G+'brand')==p.channel_brand(r) and p.f(x,p.G+'identifier_exists')==r['google']['identifier_exists']
                 assert p.f(x,p.G+'gtin')==r['gtin'] and p.f(x,p.G+'mpn')==r['mpn']
                 assert p.f(x,p.G+'availability')==r['availability']
+                assert p.f(x,p.G+'availability_date')==p.google_backorder_date(r)
                 assert p.f(x,p.G+'link')==ids[r['id']]['url'] and r['models']==ids[r['id']]['models'] and r['oem_references']==ids[r['id']]['oem_references']
                 assert (x.find(p.G+'identifier_exists') is None)==(not p.identifier_status(r))
                 assert p.f(x,p.G+'identifier_exists')==p.identifier_status(r)

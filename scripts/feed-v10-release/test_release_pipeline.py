@@ -299,3 +299,39 @@ class HeurekaChannelTests(unittest.TestCase):
   full={k:'value' for k in ('item_id','title','description','url','brand','seller_name','image_url','availability','price_eur','store_country')}
   full.update(price_eur='10.00',store_country='SK',availability='backorder')
   self.assertEqual(serialized_warnings('gpt_full',full),[])
+
+class GoogleOrderableTests(unittest.TestCase):
+ def test_dated_backorder_google_only_and_existing_paid_rules_preserved(self):
+  import render_channels as p
+  r={'id':'52854','brand':'toneryMAXIM','type':'compatible','brand_evidence':'approved_catalogue_rule_not_explicit_woo_brand','verified_brand':'','availability':'backorder','image':'https://www.tonerymaxim.sk/sada.jpg','material':'toner','google':None,'heureka':{'id':'52854'},'dsa':'approved','blocked':'','price':'133.92 EUR','title':'Canon CRG-075H CMYK kompatibilná sada tonerov 4 ks','condition':'new','gtin':'','mpn':'','color':'CMYK','dispatch':'2027-01-11','delivery_estimate':'Predpokladané dodanie 3–10 pracovných dní; odhad odoslania 2027-01-11','source_control':{'is_bundle':True}}
+  sample={'google':{'shipping':[]}}
+  p.initialize_orderable_google(r,sample)
+  self.assertEqual(p.google_backorder_date(r),'2027-01-11T12:00Z')
+  self.assertTrue(p.candidate(r,'google'));self.assertEqual(r['google']['id'],'52854')
+  self.assertEqual(r['google']['labels'][2],'ads-set');self.assertNotIn('Shopping_ads',r['google']['destinations'])
+  for ch in ('heureka','meta','microsoft','dsa'):self.assertFalse(p.candidate(r,ch))
+  for invalid in ('','2027-02-31','2027-01-12'):
+   self.assertFalse(p.candidate({**r,'dispatch':invalid},'google'))
+  held={**r,'google':{**r['google'],'destinations':['Shopping_ads']}}
+  p.initialize_orderable_google(held,sample)
+  self.assertIn('Shopping_ads',held['google']['destinations'])
+  cheap={**r,'google':None,'price':'9.99 EUR'}
+  p.initialize_orderable_google(cheap,sample)
+  self.assertIn('Shopping_ads',cheap['google']['destinations'])
+  forbidden={**r,'google':None,'blocked':'manual_channel_exclusion'}
+  p.initialize_orderable_google(forbidden,sample)
+  self.assertIsNone(forbidden['google'])
+
+ def test_paid_feed_consumer_accepts_dated_backorder_only_and_keeps_search_scope(self):
+  import importlib.util
+  s=importlib.util.spec_from_file_location('shopping',Path(__file__).resolve().parents[1]/'shopping-feed-selection.py')
+  m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
+  def item(i,label,availability='in_stock',date=''):
+   return f'<item><g:id>{i}</g:id><g:custom_label_0>compatible</g:custom_label_0><g:custom_label_2>{label}</g:custom_label_2><g:condition>new</g:condition><g:price>133.92 EUR</g:price><g:availability>{availability}</g:availability>{date}</item>'
+  base=item(1,'ads-set')+item(2,'ads-premium')+item(3,'ads-standard')
+  def feed(extra):return f'<rss xmlns:g="http://base.google.com/ns/1.0"><channel>{base}{extra}</channel></rss>'
+  good=feed(item(52854,'ads-set','backorder','<g:availability_date>2027-01-11T12:00Z</g:availability_date>'))
+  self.assertIn('52854',m.selection(good,include_backorders=True))
+  self.assertNotIn('52854',m.selection(good))
+  for date in ('','<g:availability_date>2027-02-31T12:00Z</g:availability_date>'):
+   with self.assertRaises(ValueError):m.selection(feed(item(52854,'ads-set','backorder',date)))

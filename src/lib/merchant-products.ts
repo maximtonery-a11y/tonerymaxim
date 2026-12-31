@@ -5,7 +5,7 @@ import { cleanGtin, cleanMpn, cleanProductBrand } from "./product-identifiers.ts
 import { cartridgeIdentifiers, isAlternativeCartridge, publicationEligibleProduct, verifiedFeedBrand } from "./product-publication-policy.ts";
 import { buildProductSeo, compatibleInkPackColor } from "./catalog-seo-text.ts";
 import { isSearchPack } from "./catalog-query.ts";
-import { isAvailableNow } from "./product-availability.ts";
+import { catalogOfferAvailability } from "./product-availability.ts";
 import { okiModelIdentity } from "./oki-printer-model.ts";
 
 export type MerchantProductType = "compatible" | "original" | "renovated" | "product";
@@ -19,7 +19,7 @@ export type MerchantProduct = {
   image: string;
   additionalImages: string[];
   price: number;
-  availability: "in_stock" | "out_of_stock";
+  availability: "in_stock" | "backorder" | "out_of_stock";
   productType: MerchantProductType;
   materialType: MerchantMaterialType;
   brand: string;
@@ -422,9 +422,10 @@ export function toMerchantProduct(product: TmProduct, origin: string, allProduct
   if (!material) return null;
 
   const price = Number(product.price || 0);
-  const inStock = isAvailableNow(product);
+  const availability = catalogOfferAvailability(product);
+  const orderable = availability === "in_stock" || availability === "backorder";
   const cartridgeType = productType === "compatible" || productType === "renovated";
-  const shoppingEligible = cartridgeType && inStock &&
+  const shoppingEligible = cartridgeType && orderable &&
     Number.isFinite(price) && Number(price.toFixed(2)) > 10 &&
     (material === "toner" || material === "ink");
   let shoppingLabel = "organic-only";
@@ -446,7 +447,7 @@ export function toMerchantProduct(product: TmProduct, origin: string, allProduct
     image: images[0] || "",
     additionalImages: images.slice(1),
     price,
-    availability: inStock ? "in_stock" : "out_of_stock",
+    availability: orderable ? availability : "out_of_stock",
     productType,
     materialType: material,
     brand: ids.brand,

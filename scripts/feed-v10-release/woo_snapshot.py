@@ -172,6 +172,7 @@ def build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes=frozen
  # Preserve distinct catalogue cards. New candidates are only derived from current facts.
  if not conf and not out['blocked'] and out['material'] in ('toner','ink','drum','component') and out['type'] in p.ALT|{'original'}:
   p.initialize_new_product(out,cfg['policy_sample'],sc['identifier_absence_confirmed'])
+ p.initialize_orderable_google(out,cfg['policy_sample'])
  check_revision(out)
  return out
 

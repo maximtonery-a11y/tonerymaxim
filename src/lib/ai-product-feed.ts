@@ -56,7 +56,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string, w
     const description = [offerSummary(product) || catalogPrinterSentence(product), text(product.description || product.short_description_html || product.description_html || name, 10000)].filter(Boolean).join(" ").slice(0, 10000);
     const compatible = printers(product);
     const color = feedVariantColor(product);
-    const delivery = productDelivery(product, window);
+    const delivery = productDelivery(product, window, generatedAt);
     const availability = delivery.availability;
     const chip = chipEvidence(product);
     const contents = packContents(product);
@@ -90,8 +90,8 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string, w
       ...(delivery.deliveryEstimate ? [`      <tm:delivery_estimate>${xml(delivery.deliveryEstimate)}</tm:delivery_estimate>`] : []),
       ...(delivery.dispatchDate ? [
         `      <tm:estimated_dispatch_date>${delivery.dispatchDate}</tm:estimated_dispatch_date>`,
-        `      <tm:estimated_delivery_from>${delivery.arrivalFrom}</tm:estimated_delivery_from>`,
-        `      <tm:estimated_delivery_to>${delivery.arrivalTo}</tm:estimated_delivery_to>`,
+        ...(delivery.arrivalFrom ? [`      <tm:estimated_delivery_from>${delivery.arrivalFrom}</tm:estimated_delivery_from>`] : []),
+        ...(delivery.arrivalTo ? [`      <tm:estimated_delivery_to>${delivery.arrivalTo}</tm:estimated_delivery_to>`] : []),
       ] : []),
       ...(chip.value ? [`      <tm:chip>${xml(chip.value)}</tm:chip>`] : []),
       ...(chip.limitation ? [`      <tm:chip_limitation>${xml(chip.limitation)}</tm:chip_limitation>`] : []),

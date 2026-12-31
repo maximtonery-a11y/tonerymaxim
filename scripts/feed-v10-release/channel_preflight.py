@@ -49,6 +49,7 @@ def serialized_warnings(channel,node):
         fields=('Page URL','Custom label')
         values={k:node.get(k,'') for k in fields}
     warnings=['serialized_'+k.lower().replace(' ','_')+'_missing' for k,v in values.items() if not str(v or '').strip()]
+    if channel=='google' and values['availability']=='backorder' and not re.fullmatch(r'\d{4}-\d{2}-\d{2}T12:00Z',p.f(node,p.G+'availability_date')):warnings.append('serialized_invalid_availability_date')
     if channel=='gpt_direct' and values['target_countries']:
         try:
             countries=json.loads(values['target_countries'])
@@ -75,7 +76,8 @@ def evaluate(r,ch,emitted,alias=False,conflict=False,merged=False):
     if s.get('gtin_v5_conflict_hold'):qa.append('new_gtin_conflicts_with_existing_product')
     if conflict:hard.append('physical_identity_conflict')
     if alias:scope.append('same_supplier_item_google_alias')
-    if ch in PAID and r['availability']!='in_stock':scope.append('stock_policy')
+    if ch in PAID and r['availability']!='in_stock' and not (ch=='google' and p.google_backorder_date(r)):scope.append('stock_policy')
+    if ch=='google' and r['availability']=='backorder' and not p.google_backorder_date(r):scope.append('missing_matching_availability_date')
     # Existing channel scopes are preserved; never silently expand campaigns.
     if ch=='dsa' and not r['dsa']:scope.append('no_approved_dsa_label')
     if ch=='google' and not q:scope.append('no_google_mapping')

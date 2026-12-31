@@ -9,9 +9,9 @@ import { saveShoppingCart } from './submitted-order.js';
 import { storefrontImage, illustration, knownSpec } from "../lib/product-presentation.ts";
 import { displayChip, hpPlusRestriction } from "../lib/product-chip.ts";
 import { bindPrinterCheck } from "./product-printer-check.js";
-import { shippingWindow, getDispatchMessage, refreshDispatchMessages } from "./dispatch-message.js";
+import { shippingWindow, getDispatchMessage, refreshDispatchMessages, backorderDispatchLabel, estimatedBackorderDispatchDate } from "./dispatch-message.js";
 import { lineEstimate } from "./product-estimate.js";
-import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontStockText } from "../lib/product-availability.ts";
+import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DELIVERY_LABEL, storefrontStockText } from "../lib/product-availability.ts";
 
 (() => {
   const TM_PRODUCT_PLACEHOLDER_IMAGE = "/images/tm-product-placeholder-box.jpg";
@@ -229,7 +229,9 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
   }
 
   function dispatchText(product) {
-    return isAvailableNow(product) ? getDispatchMessage() : ORDER_DELIVERY_LABEL;
+    if (isAvailableNow(product)) return getDispatchMessage();
+    const date = catalogOfferAvailability(product) === "backorder" ? backorderDispatchLabel(document.querySelector("[data-product-root]")?.dataset.backorderDispatchDate) : "";
+    return ORDER_DELIVERY_LABEL + (date ? " · odhad odoslania " + date : "");
   }
 
 
@@ -1381,6 +1383,7 @@ import { orderFulfilmentText, isAvailableNow, ORDER_DELIVERY_LABEL, storefrontSt
         throw new Error(data.error || "Produkt sa nepodarilo načítať.");
       }
 
+      root.dataset.backorderDispatchDate = catalogOfferAvailability(data.product) === "backorder" ? estimatedBackorderDispatchDate(data.cache_generated_at) : "";
       writeCachedProduct(slug, data.product);
       render(data.product);
     } catch (error) {

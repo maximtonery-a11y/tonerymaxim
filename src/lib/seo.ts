@@ -149,7 +149,7 @@ function shippingDays(minValue: number, maxValue: number) {
   return { '@type': 'QuantitativeValue', minValue, maxValue, unitCode: 'DAY' };
 }
 
-export function productJsonLd(origin: string, product: TmProduct) {
+export function productJsonLd(origin: string, product: TmProduct, generatedAt?: string) {
   const url = productDetailUrl(origin, product);
   const image = (Array.isArray(product.images) ? product.images : [product.image]).filter(Boolean).map((v) => absoluteUrl(origin, v));
   const stock = catalogOfferAvailability(product);
@@ -167,7 +167,7 @@ export function productJsonLd(origin: string, product: TmProduct) {
   const mpn = ownIds ? ownIds.mpn : cleanMpn(product.mpn);
   const rating = productRating(product);
   const facts = offerFacts(product);
-  const delivery = productDelivery(product);
+  const delivery = productDelivery(product, undefined, generatedAt);
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -191,6 +191,7 @@ export function productJsonLd(origin: string, product: TmProduct) {
       priceCurrency: 'EUR',
       price: price.toFixed(2),
       availability,
+      ...(stock === "backorder" && delivery.dispatchDate ? { availabilityStarts: delivery.dispatchDate + "T12:00Z" } : {}),
       ...(delivery.deliveryEstimate ? { description: delivery.deliveryEstimate } : {}),
       itemCondition: product.product_type_key === 'renovated'
         ? 'https://schema.org/RefurbishedCondition'

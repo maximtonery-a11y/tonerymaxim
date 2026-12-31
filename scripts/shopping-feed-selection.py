@@ -5,10 +5,12 @@ import json
 import sys
 import xml.etree.ElementTree as ET
 from decimal import Decimal
+from datetime import datetime
+import re
 from urllib.request import urlopen
 
 
-def selection(xml_data, routing=None, all_labels=None):
+def selection(xml_data, routing=None, all_labels=None, *, include_backorders=False):
     namespace = '{http://base.google.com/ns/1.0}'
     root = ET.fromstring(xml_data)
     products = {}
@@ -28,10 +30,20 @@ def selection(xml_data, routing=None, all_labels=None):
         price, currency = field('price').split()
         conditions = {'compatible': 'new', 'renovated': 'refurbished'}
         excluded = [node.text for node in item.findall(namespace + 'excluded_destination')]
-        if (field('availability') != 'in_stock' or currency != 'EUR' or Decimal(price) <= 10
+        availability = field('availability')
+        availability_date = field('availability_date')
+        dated_backorder = availability == 'backorder' and bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}T12:00Z', availability_date))
+        if dated_backorder:
+            try: datetime.fromisoformat(availability_date.replace('Z', '+00:00'))
+            except ValueError: dated_backorder = False
+        if ((availability != 'in_stock' and not dated_backorder) or currency != 'EUR' or Decimal(price) <= 10
                 or conditions.get(field('custom_label_0')) != field('condition')
                 or 'Shopping_ads' in excluded):
             raise ValueError('Paid feed item is outside the agreed selection.')
+        # Search text campaigns retain their existing stock-only scope; Shopping
+        # may bid on eligible, correctly dated orderable offers.
+        if dated_backorder and not include_backorders:
+            continue
         products[item_id] = label
         if routing is not None:
             routing[item_id] = [field(f'custom_label_{i}') for i in range(1, 5)]
@@ -50,7 +62,7 @@ if __name__ == '__main__':
     all_labels = {}
     with urlopen('https://www.tonerymaxim.sk/merchant-feed.xml', timeout=30) as response:
         xml_data = response.read()
-    products = selection(xml_data, routing, all_labels)
+    products = selection(xml_data, routing, all_labels,include_backorders=True)
     print(json.dumps({'feedSHA256': hashlib.sha256(xml_data).hexdigest(), 'paidOffers': len(products)}))
     with open(sys.argv[1], 'x', encoding='utf-8') as output:
         json.dump(products, output)

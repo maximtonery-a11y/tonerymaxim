@@ -13,7 +13,7 @@ import { smallProductPhoto } from "../../lib/catalog-thumbnail";
 import { storefrontImage } from "../../lib/product-presentation";
 import { hpDetailCopy } from "../../lib/hp-plus";
 import { displayChip, chipEvidence, hpPlusRestriction } from "../../lib/product-chip";
-import { shippingWindow } from "../../scripts/dispatch-message.js";
+import { shippingWindow, backorderDispatchLabel } from "../../scripts/dispatch-message.js";
 import ProductCustomerService from "../../components/ProductCustomerService.astro";
 import { productMaterial } from "../../lib/product-alternatives";
 import { productSpecifications } from "../../lib/product-information";
@@ -34,6 +34,7 @@ import { printerBrandForName, printerLinksFromNames, productOemCodes, validIndex
 import { currentProductSlug, isLegacyProductSlug } from "../../lib/product-slug-aliases";
 import { productIdForHistoricalSlug } from "../../lib/product-slug-history";
 import { isAvailableNow } from "../../lib/product-availability";
+import { productDelivery } from "../../lib/product-delivery";
 
 const { slug } = Astro.params;
 const buyingGuide = priorityBuyingGuide(Astro.url.pathname.replace(/\/$/, ""));
@@ -98,7 +99,7 @@ const productStructuredData = noindex
   : [
       organizationJsonLd(SEO_ORIGIN),
       websiteJsonLd(SEO_ORIGIN),
-      productJsonLd(SEO_ORIGIN, product),
+      productJsonLd(SEO_ORIGIN, product, cache?.generated_at),
       breadcrumbJsonLd(SEO_ORIGIN, [
         { name: "Domov", path: "/" },
         { name: "Produkty", path: "/produkty" },
@@ -107,6 +108,8 @@ const productStructuredData = noindex
     ];
 const inStock = isAvailableNow(product);
 const deliveryWindow = shippingWindow();
+const offerDelivery = productDelivery(product, deliveryWindow, cache?.generated_at);
+const backorderDate = offerDelivery.availability === "backorder" ? offerDelivery.dispatchDate : "";
 const price = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' }).format(Number(product.price || 0));
 const lowestPrice30d = product.lowest_price_30d_valid === true && Number(product.lowest_price_30d || 0) > 0
   ? new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' }).format(Number(product.lowest_price_30d))
@@ -223,7 +226,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
         <script id="tm-product-initial-data" type="application/json" is:inline set:html={initialProductJson}></script>
         <div class="detail-wrap">
           <a class="back-link" href="/produkty">← Späť na produkty</a>
-          <section data-product-root data-product-material={material} data-detail-oem={specs.codes.length === 1 ? specs.codes[0] : undefined} class="tm-detail product-seo-initial tm-product-hydrating">
+          <section data-product-root data-backorder-dispatch-date={backorderDate || undefined} data-product-material={material} data-detail-oem={specs.codes.length === 1 ? specs.codes[0] : undefined} class="tm-detail product-seo-initial tm-product-hydrating">
             {/^Xerox\b/i.test(product.name) && <XeroxRegion product={product} catalog={cache?.products || []}/>}
             <div data-product-head>
               <div class="tm-product-loading" aria-busy="true" aria-label="Načítava sa detail produktu">
@@ -257,7 +260,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                   <div class:list={["stock-line", inStock ? "is-available" : "is-unavailable"]}><strong>{inStock ? 'Skladom' : 'Na objednávku – dodanie 3–10 pracovných dní'}</strong></div>
                 </div>
                 <aside class="purchase-panel"><span class="vat-label">Cena s DPH</span><div class="price-row"><strong>{price}</strong><span>s DPH</span></div>{fallbackCostPerPage && <div class="cost-per-page"><strong>{fallbackCostPerPage} € / strana</strong><small>Orientačne podľa ceny s DPH a deklarovanej výťažnosti v stranách.</small></div>}{lowestPrice30d && <small class="tm-lowest-price-detail">Najnižšia cena za posledných 30 dní: <b>{lowestPrice30d}</b></small>}
-                  {inStock ? <p class="tm-fallback-delivery">Odhad odoslania <time datetime={deliveryWindow.dispatchDate}>{deliveryWindow.dispatchLabel}</time>{deliveryWindow.detail === "pri objednávke do 12:00" ? " · " + deliveryWindow.detail : ""} · {deliveryWindow.productEta}. Platí pre celú objednávku skladom. Pri prevode po pripísaní úhrady.</p> : <p>Predpokladané dodanie 3–10 pracovných dní.</p>}
+                  {inStock ? <p class="tm-fallback-delivery">Odhad odoslania <time datetime={deliveryWindow.dispatchDate}>{deliveryWindow.dispatchLabel}</time>{deliveryWindow.detail === "pri objednávke do 12:00" ? " · " + deliveryWindow.detail : ""} · {deliveryWindow.productEta}. Platí pre celú objednávku skladom. Pri prevode po pripísaní úhrady.</p> : <p>Predpokladané dodanie 3–10 pracovných dní.{backorderDate && <> Odhad odoslania <time datetime={backorderDate}>{backorderDispatchLabel(backorderDate)}</time>.</>}</p>}
                   <a href="#pomoc-s-naplnou">{material === 'toner' || material === 'ink' ? 'Pomoc, ak tlačiareň náplň nerozpozná' : 'Pomoc po nákupe'}</a>
                   <small><a href="/poradna" data-ask-tomas>Poradí AI Tomáš</a> · <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> (odpoveď do 24 hodín)</small>
                 </aside>

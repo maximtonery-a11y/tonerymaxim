@@ -8,6 +8,7 @@ import argparse, csv, hashlib, json, os, re, shutil, tempfile, time, unicodedata
 from collections import Counter, defaultdict
 from copy import deepcopy
 from decimal import Decimal
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
@@ -272,6 +273,10 @@ def create_item(record,channel):
         else:
             add(x,G+"title",q["title"]);add(x,G+"description",description(r))
         for k,v in [("link",r["url"]),("image_link",q["image_override"] or r["image"]),("availability",r["availability"]),("condition",q["condition"]),("price",money(r["price"])),("google_product_category",q["category"]),("product_type",q["product_type"]),("brand",q["brand"]),("gtin",q["gtin"]),("mpn",q["mpn"]),("identifier_exists",q["identifier_exists"]),("color",q["color"]),("ships_from_country","SK")]:add(x,G+k,v)
+        if r["availability"]=="backorder":
+            availability_date=google_backorder_date(r)
+            if not availability_date:raise ValueError("Google backorder without matching date")
+            add(x,G+"availability_date",availability_date)
         for im in q["additional_images"]:
             if image_ok(im):add(x,G+"additional_image_link",im)
         for d in q["destinations"]:add(x,G+"excluded_destination",d)
@@ -305,8 +310,14 @@ def channel_brand(r):
         return expected
     return ''
 
+def gpt_description(r,full=False):
+    if not full and r.get("availability")=="backorder" and r.get("delivery_estimate"):
+        facts="Na objednávku. "+r["delivery_estimate"].rstrip(".")+"."
+        return (facts+" "+description(r,5000-len(facts)-1))[:5000]
+    return description(r,10000 if full else 5000)
+
 def row_gpt(r,full=False):
-    base={"item_id":r["id"],"title":r["title"][:150] if not full else r["title"],"description":description(r,10000 if full else 5000),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
+    base={"item_id":r["id"],"title":r["title"][:150] if not full else r["title"],"description":gpt_description(r,full),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
     if full:base.update({"sku":r["sku"],"product_type":r["type"],"printer_brand":r["printer_brand"],"search_codes":r["search_codes"],"color":r["color"],"capacity":r["capacity"],"price_eur":f"{cents(r['price']):.2f}","stock_quantity":r["stock_quantity"],"delivery_estimate":r["delivery_estimate"],"compatible_printers":" | ".join(r["models"]),"printer_count":len(r["models"]),"image_is_placeholder":str(not image_ok(r["image"]) or bool(r["source_control"].get("visual_placeholder"))).lower(),"warranty":r["warranty"],"shipping":ORIGIN+"/doprava-a-platba","claims":ORIGIN+"/reklamacia-online","as_of":r["source_generation"],"email_response_hours":24,"delivery_options":"DPD, GLS – kuriér, výdajné miesta a boxy","chip":r["chip"],"chip_limitation":r["chip_limitation"],"compatibility_restriction":r["restriction"],"pack_contents":r["pack_contents"],"estimated_dispatch_date":r["dispatch"],"estimated_delivery_from":r["delivery_from"],"estimated_delivery_to":r["delivery_to"],"support_help":ORIGIN+"/poradna/kategoria/riesenie-problemov","store_reviews":"https://obchody.heureka.sk/tonerymaxim-sk/recenze/"})
     return base
 
@@ -319,6 +330,32 @@ def identifier_status(r):
         return 'no'
     if sc.get('identifier_verified') and (r['gtin'] or (r['mpn'] and r['verified_brand'])):return 'yes'
     return ''
+
+def google_backorder_date(r):
+    # The only date authority is the calendar projection in the same Woo shadow
+    # generation. Do not invent dates in the worker or reuse historic mappings.
+    day=r.get("dispatch","")
+    if r.get("availability")!="backorder" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",day):return ""
+    try:date.fromisoformat(day)
+    except ValueError:return ""
+    estimate=r.get("delivery_estimate","")
+    if "3–10 pracovných dní" not in estimate or "odhad odoslania "+day not in estimate:return ""
+    return day+"T12:00Z"
+
+def initialize_orderable_google(r,policy_sample):
+    # Existing mapping, identity/advertising holds and manual exclusions win.
+    # This initialization is Google-only, independent of Heureka/other channels.
+    if r.get("google") or not google_backorder_date(r) or r.get("blocked") or not channel_brand(r):return
+    if r.get("type") not in ("original","compatible","renovated") or not image_ok(r.get("image","")):return
+    sc=r.get("source_control",{})
+    if sc.get("manual_channel_exclusion") or sc.get("woo_legacy_exclude_reason"):return
+    category={"toner":"356","ink":"356","drum":"5259"}.get(r.get("material"))
+    if not category or not policy_sample or not policy_sample.get("google"):return
+    paid=(r["type"] in ALT and r["material"] in ("toner","ink") and cents(r["price"])>10 and not sc.get("supplier_identity_changed"))
+    label=("ads-set" if sc.get("is_bundle") else "ads-premium" if cents(r["price"])>=25 else "ads-standard") if paid else "organic-only"
+    qualifier={"compatible":"Kompatibilný","renovated":"Renovovaný","original":""}[r["type"]]
+    title=(qualifier+" "+r["title"]).strip()[:150]
+    r["google"]={"id":r["id"],"title":title,"structured_title":"","approved_description":"","image_override":"","additional_images":[],"category":category,"product_type":r["type"]+" > "+r["material"],"condition":r["condition"],"brand":channel_brand(r),"gtin":r["gtin"],"mpn":r["mpn"],"identifier_exists":identifier_status(r),"color":r["color"],"destinations":[] if paid else ["Shopping_ads"],"details":[],"shipping":deepcopy(policy_sample["google"]["shipping"]),"labels":[r["type"],r["material"],label,"oem-other","free-shipping" if cents(r["price"])>=29 else "paid-shipping"]}
 
 def initialize_new_product(r,policy_sample,identifier_absence_confirmed=False):
     """Prepare a fresh product's channel mapping automatically from verified
@@ -344,7 +381,7 @@ def candidate(r,channel):
     if r["blocked"] or not r["brand"]:return False
     if channel in ("ai","gpt_full"):return True
     if channel=="gpt_direct":return bool(channel_brand(r) and image_ok(r["image"]) and r["availability"]!="unknown")
-    if channel=="google":return bool(r["google"] and r["availability"]=="in_stock" and image_ok(r["google"]["image_override"] or r["image"]))
+    if channel=="google":return bool(r["google"] and (r["availability"]=="in_stock" or google_backorder_date(r)) and image_ok(r["google"]["image_override"] or r["image"]))
     if channel=="heureka":return bool(r["heureka"] and r["availability"]=="in_stock" and image_ok(r["image"]))
     if channel in ("meta","microsoft"):return bool(r["availability"]=="in_stock" and image_ok(r["image"]) and channel_brand(r) and r["material"])
     if channel=="dsa":return bool(r["dsa"] and r["availability"]=="in_stock")
@@ -482,7 +519,10 @@ def validate_outputs(rows,out,stats):
     x["price"]=x["regular_price"]="30.00 EUR"
     check("shipping recalculated above 29 EUR",f(create_item(x,"google"),G+"shipping/"+G+"price")=="0.00 EUR" and all(f(y,"DELIVERY_PRICE")=="0.00" for y in create_item(x,"heureka").findall("DELIVERY")))
     x["availability"]="backorder"
-    check("stock refresh excludes paid stock-only channels",not candidate(x,"google") and not candidate(x,"heureka") and not candidate(x,"meta") and not candidate(x,"microsoft"))
+    x["dispatch"]="";x["delivery_estimate"]="Predpokladané dodanie 3–10 pracovných dní"
+    check("undated backorder excluded from Google, stock-only destinations unchanged",not candidate(x,"google") and not candidate(x,"heureka") and not candidate(x,"meta") and not candidate(x,"microsoft"))
+    x["dispatch"]="2027-01-11";x["delivery_estimate"]+="; odhad odoslania 2027-01-11"
+    check("dated backorder Google only",candidate(x,"google") and f(create_item(x,"google"),G+"availability_date")=="2027-01-11T12:00Z" and not candidate(x,"heureka") and not candidate(x,"meta") and not candidate(x,"microsoft"))
     check("backorder retained for discovery",candidate(x,"gpt_direct") and row_gpt(x)["availability"]=="backorder")
     # A newly imported verified product requires no hand-edit of any channel.
     new=deepcopy(r);new.update({"id":"TEST-NEW","url":ORIGIN+"/produkt/test-new","google":None,"heureka":None,"verified_brand":"TEST-MAKER","mpn":"TEST-MPN","blocked":"","availability":"in_stock"})
