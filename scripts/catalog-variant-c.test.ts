@@ -114,3 +114,25 @@ test("shared type counts are computed before pagination and keep other filters",
   const selected=refineProducts(all,params);
   assert.deepEqual(catalogSelectableTypeCounts(all,selected,params,true),{all:2,compatible:1,original:1,renovated:0});
 });
+
+import { desktopCatalogFactsHtml, desktopPageYield, desktopCatalogueNameHtml } from '../src/scripts/catalog-desktop-facts.js';
+import { desktopCatalogQuantityModel, desktopCatalogQuantityHtml, catalogQuantityHtml } from '../src/scripts/catalog-quantity.js';
+import { lineEstimate } from '../src/scripts/product-estimate.js';
+test('approved PC purchase: stock and backorder offer, existing limit, exact discount math and HP+ facts',()=>{
+  const p={sku:'HP142',name:'HP W1420XL čierny kompatibilný toner nefunguje v HP+',color:'Čierna',capacity:'2 000 strán',page_yield:'2000',price:20.28,product_type_key:'compatible',stock_status:'outofstock',stock_quantity:0};
+  assert.deepEqual(desktopCatalogQuantityModel(p),{price:20.28,max:99,bulk:true});
+  assert.match(desktopCatalogQuantityHtml(p),/2–3 ks.*−10 %.*4\+ ks.*−25 %/);
+  assert.equal(catalogQuantityHtml(p),'','mobile UI unchanged');
+  assert.equal(desktopPageYield(p),2000);
+  assert.match(desktopCatalogFactsHtml(p,'#111827'),/1,01 centa.*10,14 €/);
+  assert.match(desktopCatalogueNameHtml(p.name),/tm-pc-hp-warning.*nefunguje v HP\+/);
+  assert.equal(desktopPageYield({...p,name:'CMYK sada tonerov',color:'CMYK'}),0);
+  assert.equal(desktopPageYield({...p,name:'HP náplň',page_yield:'10 ml'}),0);
+  assert.deepEqual(desktopCatalogQuantityModel({...p,stock_status:'instock',stock_quantity:3}),{price:20.28,max:3,bulk:true});
+  assert.match(desktopCatalogQuantityHtml({...p,stock_status:'instock',stock_quantity:3}),/data-pc-qty="4" aria-pressed="false" disabled/);
+  assert.equal(desktopCatalogQuantityModel({...p,product_type_key:'original',name:'HP originál'}).bulk,false);
+  assert.equal(desktopCatalogQuantityModel({...p,sku:''}),null);
+  assert.equal(lineEstimate(20.28,4,true).total,6084);
+  assert.equal(lineEstimate(20.28,4,true).discount,2028);
+  assert.equal(lineEstimate(20.28,5,true).total,7605);
+});

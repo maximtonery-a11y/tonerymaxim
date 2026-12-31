@@ -5,7 +5,8 @@ import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { drumNotice, storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { catalogDelivery, netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
-import { catalogQuantityHtml } from "./catalog-quantity.js";
+import { catalogQuantityHtml, desktopCatalogQuantityHtml, catalogSelectedQuantity } from "./catalog-quantity.js";
+import { desktopCatalogFactsHtml, desktopCatalogueNameHtml } from "./catalog-desktop-facts.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
 (() => {
@@ -771,6 +772,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       row.innerHTML = `
         <div class="tm-row-accent" aria-hidden="true"></div>
 
+        <div class="tm-row-identity">
         <div class="tm-row-type">
           <div class="tm-row-symbol" aria-hidden="true">
             ${type.iconImage ? `<img src="${esc(type.iconImage)}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : `<span>•</span>`}
@@ -792,17 +794,24 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         </a>
 
         <div class="tm-row-main">
-          <h2 aria-label="${esc(product.name)}"><a href="${esc(cartProductUrl(product))}">${esc(product.name)}</a>
+          <h2 aria-label="${esc(product.name)}"><a href="${esc(cartProductUrl(product))}">${desktopCatalogueNameHtml(product.name)}</a>
             ${notice ? `<small class="part-note">${esc(notice)}</small>` : ""}
             ${tip ? `<a class="offer-link" ${tip.stockAlternative ? "data-alternative" : ""} href="/produkt/${esc(encodeURIComponent(tip.slug))}"><b>${esc(tip.title)} →</b> ${esc(tip.text)}</a>` : ""}
           </h2>
-          ${variant?.badge ? `<div class="tm-variant-c-reason"><b>${esc(variant.title)}</b><span>${esc(variant.text)}</span>${variant.verifyModel ? '<span class="tm-variant-c-check">Overte svoj model a údaj o čipe.</span>' : ""}</div>` : ""}
+          ${variant?.badge ? `<div class="tm-variant-c-reason" ${variant.title === "Dostupná skladová varianta" && !variant.verifyModel ? "data-pc-stock-reason" : ""}><b>${esc(variant.title)}</b><span>${esc(variant.text)}</span>${variant.verifyModel ? '<span class="tm-variant-c-check">Overte svoj model a údaj o čipe.</span>' : ""}</div>` : ""}
           ${rating ? `<a class="item-stars" href="${esc(cartProductUrl(product))}#recenzie">★ ${esc(rating.label)}</a>` : ""}
           <p class="tm-row-printers">${esc(compatibilityPreview(product))}</p>
           <div class="tm-row-info-line">
             <div class="tm-row-meta">${productParams(product)}</div>
             <div class="tm-row-compat">
               ${printers.length ? `<button type="button" data-open-printers>${printerCountLabel(printers.length)}</button>` : '<a href="/kontakt" class="tm-fit-help">Pomoc s výberom</a>'}
+            </div>
+          </div>
+        </div>
+        </div>
+        ${desktopCatalogFactsHtml(product, colorHex(product.color))}
+        <div class="tm-row-delivery">
+          <span class="tm-stock-dot ${stockClass(product)}">${esc(stockText(product))}</span>
               <span class="tm-dispatch">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><path d="M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
                 <span class="tm-dispatch-copy" ${isAvailableNow(product) ? "data-instock-dispatch" : ""}>
@@ -811,19 +820,18 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
                 </span>
               </span>
               <span class="tm-catalog-eta"><small>Predpoklad doručenia</small><b>${esc(dispatch.estimate)}</b></span>
-            </div>
-          </div>
         </div>
-
         <div class="tm-row-buy">
-          <span class="tm-stock-dot ${stockClass(product)}">${esc(stockText(product))}</span>
-          <strong>${money(product.price)}${Number(product.price)>=29 ? '<small class="row-free">Doprava zdarma</small>' : ""}</strong>
-          <small>s DPH${net!==null ? `<span class="tm-net-price">${money(net)} bez DPH</span>` : ""}</small>
+          <strong><span data-pc-unit>${money(product.price)}</span>${Number(product.price)>=29 ? '<small class="row-free">Doprava zdarma</small>' : ""}</strong>
+          <small>s DPH<span class="tm-pc-per-unit"> / ks</span>${net!==null ? `<span class="tm-net-price">${money(net)} bez DPH</span>` : ""}</small>
           ${variant?.unitPrice ? `<small class="tm-cost-per-page">${esc(variant.unitPrice)}</small>` : costPerPageHtml(product)}
           ${lowestPriceHtml(product)}
-          <button type="button" aria-label="Pridať do košíka ${esc(product.name)}">
+          <button type="button" ${!String(product.sku || "").trim() || !(Number(product.price) > 0) ? "disabled" : ""} aria-label="Pridať do košíka ${esc(product.name)}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h16l-2 8H7zM5 6 4 3H2M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>Do košíka
           </button>
+          <span class="tm-pc-total" data-pc-total hidden></span>
+          ${Number(product.price)>=29 ? '<span class="tm-pc-free">Doprava zdarma</span>' : ""}
+          ${desktopCatalogQuantityHtml(product)}
         </div>
         ${catalogQuantityHtml(product)}
       `;
@@ -839,7 +847,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       row.querySelector(".tm-row-buy button").addEventListener("click", () => {
         const btn = row.querySelector(".tm-row-buy button");
 
-        addToCart(product, Math.max(1, Math.min(4, Number(btn.dataset.catalogQuantity) || 1)));
+        addToCart(product, catalogSelectedQuantity(btn));
         btn.classList.add("added");
         btn.textContent = "Pridané ✓";
         setTimeout(() => {

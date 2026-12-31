@@ -247,6 +247,21 @@ try {
         return {dispatch:values('.tm-dispatch-copy strong'),date:values('.tm-dispatch-copy small'),estimate:values('.tm-catalog-eta small'),window:values('.tm-catalog-eta b')};
       });
       const {dispatch,date,estimate,window}=style;
+      if(!mobile){
+        assert.ok(estimate&&window,'delivery facts present');
+        assert.equal(estimate.font,window.font,'one typeface');assert.equal(estimate.size,13);assert.equal(window.size,14);
+        assert.equal(window.weight,650);assert.equal(estimate.weight,500);
+        const back=await row.locator('.is-backorder').count();
+        if(back){
+          assert.ok(await row.locator('.tm-dispatch').isHidden(),'no duplicate backorder dispatch');
+          assert.equal(await row.locator('.tm-catalog-eta b').innerText(),'3–10 pracovných dní');
+        }else{
+          assert.ok(await row.locator('.tm-dispatch').isVisible(),'stocked dispatch visible');
+          assert.equal(dispatch.font,window.font);assert.equal(dispatch.size,window.size);assert.equal(dispatch.weight,window.weight);
+          if(date)assert.deepEqual(date,dispatch,'same date typography');
+        }
+        return;
+      }
       assert.ok(dispatch&&estimate&&window,'shipping text visible in both listing routes');
       assert.ok(dispatch.size>estimate.size&&dispatch.weight>estimate.weight,'dispatch is the primary information');
       assert.equal(dispatch.weight,700);
@@ -257,6 +272,18 @@ try {
       assert.equal(estimate.weight,500);
     };
     const checkParameterBlocks=async (row,hasCost=true)=>{
+      if(!mobile){
+        const specs=row.locator('.tm-pc-specs');
+        assert.ok(await specs.isVisible());
+        assert.match(await specs.innerText(),/Farba/);assert.match(await specs.innerText(),/Výťažnosť/);
+        assert.ok(await row.locator('.tm-row-meta').isHidden(),'old mobile panel removed on PC');
+        const values=await specs.locator('b').evaluateAll(nodes=>nodes.map(el=>{const c=getComputedStyle(el);return [c.fontFamily,c.fontSize,c.fontWeight]}));
+        assert.ok(values.every(x=>JSON.stringify(x)===JSON.stringify(values[0])),'one specification style');
+        assert.equal(await specs.locator('[data-pc-page-cost]').count(),hasCost?1:0,'only verified single capacity cost');
+        const bounds=await specs.boundingBox(),buy=await row.locator('.tm-row-buy').boundingBox();
+        assert.ok(bounds&&buy&&bounds.x+bounds.width<=buy.x+1,'parameters do not overlap purchase');
+        return;
+      }
       const meta=row.locator('.tm-row-meta'),color=row.locator('.tm-meta-color'),capacity=row.locator('.tm-yield');
       assert.ok(await meta.isVisible()&&await color.isVisible()&&await capacity.isVisible(),'both specifications visible');
       assert.equal(await meta.evaluate(el=>getComputedStyle(el).display),'grid');
@@ -271,7 +298,7 @@ try {
         const metrics=await cost.evaluate(el=>{const p=el.querySelector('.tm-page-cents');return {background:getComputedStyle(el).backgroundColor,unit:parseFloat(getComputedStyle(el).fontSize),perPage:parseFloat(getComputedStyle(p).fontSize)};});
         assert.ok(metrics.perPage>metrics.unit,'cost per page primary');
         assert.notEqual(metrics.background,'rgba(0, 0, 0, 0)');
-        const b=await cost.boundingBox(),cta=await row.locator('.tm-row-buy button').boundingBox();
+        const b=await cost.boundingBox(),cta=await row.locator('.tm-row-buy > button').boundingBox();
         assert.ok(b&&cta&&!(Math.min(b.x+b.width,cta.x+cta.width)-Math.max(b.x,cta.x)>2&&Math.min(b.y+b.height,cta.y+cta.height)-Math.max(b.y,cta.y)>2),'unit cost does not overlap CTA');
       }else assert.equal(await cost.count(),0,'no invented price per page for mixed CMYK capacity');
     };
@@ -308,11 +335,24 @@ try {
       });
       const {active,grouped,before,after}=result;
       assert.ok(active,'shared compact class missing: '+label);
-      for(const field of ['title','photo','stock','dispatch','price','vat','cta','compat','eta'])assert.ok(after[field],label+' missing '+field);
+      for(const field of ['title','photo','stock','price','vat','cta','compat','eta',...(mobile?['dispatch']:[])])assert.ok(after[field],label+' missing '+field);
       assert.ok(after.cta.w>=44&&after.cta.h>=44,label+' touch target');
       assert.ok(!after.overflow,label+' card overflow');
       if(!mobile){
-        assert.deepEqual(after,before,label+' desktop layout unchanged');
+        assert.deepEqual(after,before,label+' desktop is independent of mobile class');
+        const desktop=await row.evaluate(el=>{
+          const rect=n=>{const b=n.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height}};
+          const cols=['.tm-row-identity','.tm-pc-specs','.tm-row-delivery','.tm-row-buy'].map(sel=>rect(el.querySelector(sel)));
+          const control=el.querySelector('.tm-pc-quantity');
+          const btn=el.querySelector('.tm-row-buy > button');
+          const qty=control?rect(control):null;
+          return {cols,qty,cta:rect(btn),price:rect(el.querySelector('.tm-row-buy > strong')),old:el.querySelector('.tm-row-quantity')?.getClientRects().length,overflow:Array.from(el.querySelectorAll('.tm-pc-specs,.tm-row-buy,.tm-row-delivery,.tm-row-identity')).some(n=>n.scrollWidth>n.clientWidth+2)};
+        });
+        assert.ok(desktop.cols.every((c,i)=>!i||c.left>=desktop.cols[i-1].right-2),label+' aligned four columns');
+        assert.ok(!desktop.overflow,label+' desktop column overflow '+JSON.stringify(desktop));
+        assert.ok(desktop.price.right<=desktop.cta.left+2,label+' price CTA overlap');
+        assert.ok(desktop.qty&&desktop.qty.top>=desktop.cta.bottom-2,label+' quantity beneath purchase');
+        assert.ok(!desktop.old,label+' mobile full-width promo hidden');
         return;
       }
       const debug=JSON.stringify({label,before,after});
@@ -330,6 +370,29 @@ try {
       console.log(`Compact card ${viewport.width}px ${label}: CTA y within card ${before.cta.bottom}→${after.cta.bottom}px; card height ${before.height}→${after.height}px; absolute CTA bottom ${after.top+after.cta.bottom}px`);
     };
     async function checkQuantityShortcut(row, quantity) {
+      if(!mobile){
+        const control=row.locator('.tm-pc-quantity');
+        assert.ok(await control.isVisible());
+        assert.equal(await row.locator('[data-pc-qty-value]').innerText(),'1 ks');
+        assert.match(await control.innerText(),/2–3 ks.*−10 %/s);
+        assert.match(await control.innerText(),/4\+ ks.*−25 %/s);
+        await control.locator('[data-pc-qty="2"]').click();
+        assert.match(await row.locator('[data-pc-total]').innerText(),/22,30/);
+        await control.locator('[data-pc-step="1"]').click();
+        assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'3 ks');
+        await control.locator('[data-pc-qty="4"]').click();
+        assert.match(await row.locator('[data-pc-total]').innerText(),/37,17/);
+        assert.match(await control.locator('[data-pc-saving]').innerText(),/12,39/);
+        await control.locator('[data-pc-step="1"]').click();
+        assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks');
+        assert.ok(await control.locator('[data-pc-step="1"]').isDisabled());
+        assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks','existing stock limit retained');
+        await control.locator('[data-pc-qty="'+quantity+'"]').click();
+        await row.locator('.tm-row-buy > button').click();
+        await page.waitForFunction(q=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-TN2421-C' && Number(p.price)===12.39 && Number(p.qty)===q),quantity);
+        const close=page.locator('.add-cart-close');if(await close.isVisible())await close.click();
+        return;
+      }
       const shortcut=row.locator('.tm-row-quantity');
       await shortcut.waitFor({state:'visible'});
       assert.match(await shortcut.locator('summary').innerText(),/2–3 ks −10 %.*4\+ ks −25 %/);
@@ -369,7 +432,7 @@ try {
         assert.equal(await rows.nth(index).evaluate((el, key)=>el.classList.contains('tm-product-row--'+key),type),true);
         await checkDispatchTypography(rows.nth(index));
         await checkParameterBlocks(rows.nth(index));
-        const button=rows.nth(index).locator('.tm-row-buy button');
+        const button=rows.nth(index).locator('.tm-row-buy > button');
         assert.equal(await button.isEnabled(),true);
         const bounds=await button.boundingBox();
         assert.ok(bounds && bounds.width >= 44 && bounds.height >= 40,`Purchase target ${viewport.width}px`);
@@ -381,7 +444,7 @@ try {
     assert.equal((await page.goto(modelUrl,{waitUntil:'domcontentloaded'})).status(),200);
     await checkGroups();
     for(const [i,row] of (await page.locator('.catalog-list > .tm-product-row').all()).entries())await checkCompactCard(row,'Brother model '+i,i===0);
-    assert.match(await page.locator('.catalog-list .tm-product-row--compatible .tm-page-cents').innerText(),/0,41 centa za stranu/);
+    assert.match(await page.locator(mobile?'.catalog-list .tm-product-row--compatible .tm-page-cents':'.catalog-list .tm-product-row--compatible [data-pc-page-cost]').innerText(),/0,41 centa/);
     assert.equal(await page.locator('.seo-model-facts').isVisible(),true);
     assert.match(await page.locator('.seo-model-facts').innerText(),/TN.?2421/);
     const ref=page.locator('#informacie-o-naplniach .seo-catalog-lead');
@@ -389,7 +452,7 @@ try {
     assert.match(await ref.innerText(),/Brother DCP-L2532DW používa/);
     assert.ok(await page.locator('link[rel="canonical"]').getAttribute('href'));
     assert.equal(await page.locator('script[type="application/ld+json"]').count()>0,true);
-    await page.locator('.catalog-list .tm-product-row--compatible .tm-row-buy button').click();
+    await page.locator('.catalog-list .tm-product-row--compatible .tm-row-buy > button').click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-TN2421-C' && Number(p.price)===12.39 && Number(p.qty)===1));
     await page.evaluate(()=>{localStorage.removeItem('tm_cart_v1');});
     const drawerClose=page.locator('.add-cart-close');
@@ -631,23 +694,23 @@ try {
     assert.match(await vname(4),/CRG-069HC/);
     assert.match(await vname(5),/CRG-069C/);
     assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
-    await page.waitForFunction(()=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor==='rgb(255, 211, 78)'&&getComputedStyle(reason).backgroundColor==='rgb(255, 246, 214)'});
+    await page.waitForFunction(mobile=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor===(mobile?'rgb(255, 211, 78)':'rgb(255, 243, 206)')&&getComputedStyle(reason).backgroundColor===(mobile?'rgb(255, 246, 214)':'rgba(0, 0, 0, 0)')},mobile);
     assert.match(await vrows.first().locator('.tm-variant-c-reason').innerText(),/0,73/);
     assert.equal(await page.locator('.tm-variant-c-subgroup').count(),3);
     assert.equal(await vrows.nth(1).locator('.tm-variant-c-badge').count(),0);
     for(const row of await vrows.all()){
       await checkCompactCard(row,'Canon variant '+(await row.locator('.tm-row-main h2 a').first().textContent()));
       await checkDispatchTypography(row);
-      await checkParameterBlocks(row,!(await row.locator('.tm-meta-color').innerText()).includes('CMYK'));
+      await checkParameterBlocks(row,!(await row.locator(mobile?'.tm-meta-color':'.tm-pc-color').innerText()).includes('CMYK'));
       assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'variant C row overflow');
-      const rect=await row.locator('.tm-row-buy button').boundingBox();
+      const rect=await row.locator('.tm-row-buy > button').boundingBox();
       assert.ok(rect&&rect.height>=44&&rect.width>=44,'variant C CTA');
       assert.ok(await row.locator('.tm-stock-dot').isVisible());
       assert.ok(await row.locator('.tm-row-buy > strong').isVisible());
       assert.ok(await row.locator('.tm-net-price').isVisible(),'net price visible');
       assert.ok(await row.locator('.tm-catalog-eta').isVisible(),'delivery ETA visible');
       assert.match(await row.locator('.tm-net-price').innerText(),/bez DPH/);
-      if(await row.locator('.tm-variant-c-reason').count()) {
+      if(await row.locator('.tm-variant-c-reason').isVisible()) {
         const reason=await row.locator('.tm-variant-c-reason').boundingBox();
         const title=await row.locator('.tm-row-main h2').boundingBox();
         assert.ok(reason && title && reason.y>=title.y+title.height-1,'reason must not overlap title');
@@ -655,7 +718,7 @@ try {
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
     console.log(`Variant C ${viewport.width}px: ${Math.round(performance.now()-startC)}ms to visible and checked listing (offline fixture)`);
-    await vrows.first().locator('.tm-row-buy button').click();
+    await vrows.first().locator('.tm-row-buy > button').click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1201'&&Number(p.price)===95.26&&Number(p.qty)===1));
     await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
     await changeSearchFilter('stock','instock',true);
@@ -671,6 +734,38 @@ try {
       assert.equal(await row.locator('.tm-catalog-eta b').innerText(),'3–10 pracovných dní');
     }
 
+    if(!mobile){
+      const back=searchBackorder.first();
+      const control=back.locator('.tm-pc-quantity');
+      assert.ok(await control.locator('[data-pc-qty="4"]').isEnabled());
+      await control.locator('[data-pc-qty="4"]').click();
+      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'4 ks');
+      assert.match(await back.locator('[data-pc-total]').innerText(),/283,59/);
+      await control.locator('[data-pc-step="1"]').click();
+      assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks');
+      await back.locator('.tm-row-buy > button').click();
+      await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1200'&&Number(p.price)===94.53&&Number(p.qty)===5));
+      await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
+      const close=page.locator('.add-cart-close');if(await close.isVisible())await close.click();
+      for(const width of [1280,1760,1920]){
+        await page.setViewportSize({width,height:1000});
+        for(const row of await vrows.all())await checkCompactCard(row,'desktop variant '+width);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'desktop page overflow '+width);
+      }
+      await page.setViewportSize(viewport);
+      await page.goto(origin+'/tlaciarne/canon/canon-i-sensys-lbp673cdw',{waitUntil:'domcontentloaded'});
+      const modelBack=page.locator('.seo-catalog-list .tm-product-row:has(.is-backorder)').first();
+      await modelBack.waitFor({state:'visible'});
+      assert.ok(await modelBack.locator('[data-pc-qty="4"]').isEnabled());
+      await modelBack.locator('[data-pc-qty="4"]').click();
+      assert.match(await modelBack.locator('[data-pc-total]').innerText(),/283,59/);
+      await modelBack.locator('.tm-row-buy > button').click();
+      await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tm_cart_v1')||'[]').some(p=>p.sku==='FIXTURE-C69-1200'&&Number(p.price)===94.53&&Number(p.qty)===4));
+      await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
+      await page.goto(vurl,{waitUntil:'domcontentloaded'});
+      await vrows.first().waitFor({state:'visible'});
+      console.log('PC variant: backorder quantity 4 and 5, SSR model + hydrated search, 1280/1440/1760/1920 CSS px');
+    }
     await page.locator('[data-sort]').selectOption('cheap');
     await checkToolbar();
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('CRG-069BK'));
@@ -680,7 +775,7 @@ try {
     await page.locator('[data-sort]').selectOption('');
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('069H CMYK'));
     assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
-    await page.waitForFunction(()=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor==='rgb(255, 211, 78)'&&getComputedStyle(reason).backgroundColor==='rgb(255, 246, 214)'});
+    await page.waitForFunction(mobile=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor===(mobile?'rgb(255, 211, 78)':'rgb(255, 243, 206)')&&getComputedStyle(reason).backgroundColor===(mobile?'rgb(255, 246, 214)':'rgba(0, 0, 0, 0)')},mobile);
     console.log(`Variant C ${viewport.width}px: ordering, stock filter, cheapest sort, recommendation and cart identity passed`);
     await context.close();
   }
