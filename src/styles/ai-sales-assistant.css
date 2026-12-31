@@ -1103,3 +1103,14 @@
 @media(max-width:455px) {
   .tm-ai-assistant__quick button {flex-basis:calc(50% - 4px)!important;box-sizing:border-box}
 }
+/* Short screens keep the initial choices reachable above the fixed message field. */
+@media(max-height:700px), (max-width:760px) {
+  .tm-ai-assistant:not(.is-started) .tm-ai-workspace__main {
+    overflow-y:auto!important;overscroll-behavior:contain;
+  }
+  .tm-ai-assistant:not(.is-started) .tm-ai-workspace__main > :is(.tm-ai-home,.tm-ai-assistant__quick) {flex-shrink:0}
+}
+@media(max-height:700px) {
+  .tm-ai-assistant:not(.is-started) .tm-ai-assistant__messages:has(> .tm-ai-msg--welcome:only-child) {display:none!important}
+  .tm-ai-assistant:not(.is-started) .tm-ai-assistant__quick {margin-top:auto}
+}
