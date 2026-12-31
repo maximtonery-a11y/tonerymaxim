@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { estimatedBackorderDispatchDate } from '../src/scripts/dispatch-message.js';
 
 export async function seedStoreProducts(directory) {
   const cache = join(directory, 'product-cache');
@@ -69,10 +70,19 @@ export async function verifyStoreServices(request, origin, responsive) {
   }
   const csv = (await get('/chatgpt-product-feed-full.csv')).trim().split(/\r?\n/);
   assert.match(csv[0], /as_of,seller_url,email_response_hours,delivery_options,chip,chip_limitation,compatibility_restriction,pack_contents,estimated_dispatch_date,estimated_delivery_from,estimated_delivery_to,support_help,store_reviews$/);
+  const estimatedBackorder = estimatedBackorderDispatchDate(xml.headers['x-ai-product-feed-generated-at']);
+  assert.match(estimatedBackorder, /^\d{4}-\d{2}-\d{2}$/);
   for (const id of [1, 2, 3]) {
     const item = xml.text.split('<item>').find(item => item.includes('<tm:sku>SAMPLE' + id + '</tm:sku>'));
     assert.ok(item?.includes('<tm:chip>S čipom</tm:chip>') && item.includes('<tm:pack_contents>'));
-    assert.equal(item.includes('<tm:estimated_dispatch_date>'), id !== 2);
+    assert.match(item, /<tm:estimated_dispatch_date>\d{4}-\d{2}-\d{2}<\/tm:estimated_dispatch_date>/);
+    assert.equal(item.includes('<tm:estimated_delivery_from>'), id !== 2);
+    assert.equal(item.includes('<tm:estimated_delivery_to>'), id !== 2);
+    if (id === 2) {
+      assert.ok(item.includes('<g:availability>backorder</g:availability>'));
+      assert.ok(item.includes('<tm:estimated_dispatch_date>' + estimatedBackorder + '</tm:estimated_dispatch_date>'));
+      assert.ok(item.includes(delay));
+    }
     assert.ok(item.includes('W2193X'));
   }
   for (const id of [1, 2]) {
@@ -80,10 +90,13 @@ export async function verifyStoreServices(request, origin, responsive) {
     assert.ok(row?.includes('/o-nas","24","DPD, GLS') && row.includes('AlzaBox'));
     assert.equal(row.includes('1 až 2 pracovné dni'), id === 1);
     assert.equal(row.includes(delay), id === 2);
+    if (id === 2) assert.ok(row.includes(estimatedBackorder));
   }
   const merchant = await get('/chatgpt-product-feed.csv');
   assert.ok(merchant.includes('/o-nas') && merchant.includes('W2193X'));
   assert.doesNotMatch(merchant, /email_response_hours|AlzaBox|AI Tomáš/);
+  const directBackorder = merchant.split(/\r?\n/).find(row => row.startsWith('"2",'));
+  assert.ok(directBackorder?.includes('"backorder"') && directBackorder.includes(estimatedBackorder) && directBackorder.includes(delay));
   console.log('OK: anonymous support, availability, XML and both CSV feeds');
   if (!responsive) return;
   const { chromium } = await import(process.env.TM_PLAYWRIGHT_MODULE || 'playwright');
