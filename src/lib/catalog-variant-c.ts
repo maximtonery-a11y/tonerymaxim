@@ -97,7 +97,7 @@ function recommendation(a: Offer, rows: Offer[]): Partial<VariantCInfo> | undefi
   const saving = Math.floor((1-a.cents*ref.pages[0]/(ref.cents*a.pages[0]))*100+1e-8);
   const badge = limited ? (a.basis==='ml'?'NAJNIŽŠIA CENA / ML':'NAJNIŽŠIA CENA / STR.') : 'NAJVÝHODNEJŠÍ';
   return {badge, title:gain>0?'O '+whole.format(gain)+(a.basis==='ml'?' ml viac · ':' strán viac · ')+deltaText(a,ref).toLocaleLowerCase('sk'):deltaText(a,ref),
-    text:(saving>0?'O '+saving+' % nižšie náklady':'Nižšie náklady')+(a.basis==='ml'?' na ml':' na vytlačenú stranu')+' oproti '+ref.profile.code.toUpperCase(),
+    text:(saving>0?'O '+saving+' % nižšie náklady':'Nižšie náklady')+(a.basis==='ml'?' na ml':' na stranu')+' oproti '+ref.profile.code.toUpperCase()+(limited ? '.' : ''),
     verifyModel:limited};
 }
 function orderedColour(rows: Offer[]) {

@@ -9,6 +9,12 @@ Tento postup platí pri každom zásahu do repozitára vrátane rozpracovanej ve
 5. **Pri zhoršení zastav nasadenie.** Oprav regresiu vo vetve alebo vráť chybnú zmenu a zopakuj dotknuté testy. Do `main` zlučuj až po úspechu povinných kontrol na aktuálnej verzii PR. Neúspešný alebo neoverený kritický test výslovne oznám pred rozhodnutím o nasadení. Pri probléme po nasadení použi pripravený návrat a over obnovenú funkciu.
 6. **Ulož dôkazy a over nasadenie.** Do PR alebo prepojeného záznamu v `docs/` uveď pôvodný a nový commit, rozsah, výsledky pred a po, vykonané testy, obmedzenia, postup návratu a ďalší krok. Rozlišuj vývojovú vetvu, zlúčenie do `main`, ručný redeploy v Coolify a overenie živej verzie. Po redeployi over dotknutý scenár na `www.tonerymaxim.sk` a doplň výsledok. Pri pokračovaní vychádzaj z tohto záznamu. Osobné údaje zákazníkov, fotografie štítkov a prístupové údaje uchovaj mimo repozitára.
 
+## Pokračovanie redizajnu e-shopu
+
+Pri práci na redizajne načítaj posledný súvisiaci PR vrátane výsledkov nasadenia. Ak je dostupná Knižnica používateľa, porovnaj ho s aktuálnou verziou súboru `ToneryMAXIM_redizajn_stav.md`. Pri rozdiele rozhoduje overený stav kódu a nasadenia. Ak je úloha rozpracovaná v inej vetve, najprv skontroluj jej poslednú zmenu a výsledok kontrol.
+
+Po ucelenej úprave, pred dlhšími testami, pri prekážke a po nasadení priebežne obnov záznam v popise vlastného PR alebo v dokumentácii a v dostupnom súbore redizajnu. Uveď dohodu, stav vetvy a produkcie, čo je overené na mobile a PC, čo zostáva a odkiaľ pokračovať. Pri súbežnej úprave súbor znova načítaj a zachovaj cudzie zápisy. Do repozitára nevkladaj súkromné identifikátory súborov ani údaje zákazníkov. Pokračovanie nevyžaduje pravidelnú úlohu na pozadí.
+
 ## Katalógové pravidlo pre optické valce
 
 Označenie CMYK patrí výlučne sade štyroch optických valcov C, M, Y a K predávanej ako jeden produkt. Pri samostatnom čiernobielom valci, jednotlivom farebnom valci aj spoločnej zobrazovacej jednotke vynechaj CMYK z názvu, krátkeho aj dlhého popisu, SEO popisu a atribútu farby. Zachovaj overenú konkrétnu farbu. Pravidlo platí aj pri nových produktoch, opakovanom importe a opravách vo WooCommerce.

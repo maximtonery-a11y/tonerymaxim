@@ -300,7 +300,8 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
       root.querySelector("[data-dock-shipped]").textContent = amount(total + shipping);
       root.querySelector("[data-dock-method]").textContent = shipping
         ? (method.selectedIndex === 0 ? "S dopravou od" : "S kuriérom") : "Doprava zdarma";
-      root.querySelector("[data-dock-label]").textContent = "Tovar s DPH" + (discount ? " · zľava " + amount(discount) : "");
+      root.querySelector(".dock-total").classList.toggle("is-free", !missing);
+      root.querySelector("[data-dock-label]").textContent = (missing ? "Tovar s DPH" : "Spolu s DPH") + (discount ? " · zľava " + amount(discount) : "");
       root.querySelector("[data-dock-minus]").disabled = qty <= 1;
       root.querySelector("[data-dock-plus]").disabled = qty >= 99;
       const desktop = root.hasAttribute("data-pc-detail");
