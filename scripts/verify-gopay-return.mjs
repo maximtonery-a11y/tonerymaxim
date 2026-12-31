@@ -582,7 +582,10 @@ try {
        else if(mode==='UNKNOWN'){
          await page.locator('[data-title]').getByText('Stav platby sa nepodarilo overiť.').waitFor();
          assert.equal(await page.locator('.tm26-strip:visible,.tm26-facts:visible,.tm26-total:visible').count(),0);
-         assert.ok(await page.locator('.tm26-verify-help a').isVisible());
+         const returnHelp=page.locator('.tm26-verify-help');
+         assert.ok(await returnHelp.locator('[data-ask-tomas]').isVisible(),'AI Tomáš first for help with unknown payment state');
+         assert.ok(await returnHelp.locator('a[href="/kontakt"]').isVisible(),'Direct human support remains accessible');
+         assert.equal(await returnHelp.locator('a').first().getAttribute('data-ask-tomas'),'');
        }
        else{
          await page.locator('[data-gopay-change]').click();
