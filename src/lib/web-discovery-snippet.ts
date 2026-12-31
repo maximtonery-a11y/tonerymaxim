@@ -58,6 +58,20 @@ function simpleCapacity(product: TmProduct): string {
   return /^\d[\d\s.,]*(?:strán|strany|ml)\.?$/iu.test(raw) ? sentence(raw) : '';
 }
 
+/** Only explicitly named, complete HP sets with a currently verified chip
+ * claim and the exact benchmark printer assigned in the catalogue. Web head
+ * only: never substitute the Woo title, shared SEO, feed, or Product name. */
+export function webProductTitle(product: TmProduct, base: { title: string }): string {
+  if (product.product_type_key !== 'compatible' || !supplierCurrentChipGuarantee(product)) return base.title;
+  const set = clean(product.name).match(/^HP\s+(219|220)([AX])\s*\/\s*W(219|220)0-1-2-3([AX])\s+CMYK\s*[-–—]\s*kompatibilná sada\s*\(4\s*ks\)$/iu);
+  if (!set || set[1] !== set[3] || set[2].toUpperCase() !== set[4].toUpperCase()) return base.title;
+  const model = set[1] === '219' ? '3302fdw' : '4302fdw';
+  if (!discoveryPrinterNames(product).some(name => key(name) === key('HP Color LaserJet Pro MFP ' + model))) return base.title;
+  const title = `HP ${set[1]}${set[2].toUpperCase()} CMYK kompatibilná sada tonerov s čipom – ${model}`;
+  const branded = title + SEO_SITE_SUFFIX;
+  return branded.length <= SEO_TITLE_LIMIT ? branded : title.length <= SEO_TITLE_LIMIT ? title : base.title;
+}
+
 /** Web head only. Preserve existing catalogue SEO used by Merchant and Product JSON-LD. */
 export function webProductDescription(product: TmProduct, base: { title: string; description: string }): string {
   if (product.product_type_key !== 'compatible') return base.description;
@@ -181,3 +195,4 @@ export function webProductIntro(product: TmProduct, base: { description: string 
   }
   return original;
 }
+

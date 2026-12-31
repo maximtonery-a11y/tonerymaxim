@@ -152,6 +152,8 @@ test("HP 4302fdw guide is indexed and includes exact codes, manufacturer evidenc
   const { pagesSitemapResponse } = await import("../src/lib/sitemaps.ts");
   const article = findAdviceArticle("hp-4302fdw-tonery-220a-alebo-220x");
   assert.ok(article);
+  assert.match(article.title, /220A.*220X/);
+  assert.ok((article.title + " | ToneryMaxim.sk").length <= 65);
   const content = JSON.stringify(article);
   for (const code of ["W2200A", "W2200X", "W2201A", "W2201X", "W2202A", "W2202X", "W2203A", "W2203X"]) assert.ok(content.includes(code), code);
   assert.match(content, /2 000.*7 500/);
@@ -163,6 +165,27 @@ test("HP 4302fdw guide is indexed and includes exact codes, manufacturer evidenc
   const xml = await pagesSitemapResponse().text();
   assert.match(xml, /<loc>https:\/\/www\.tonerymaxim\.sk\/poradna\/hp-4302fdw-tonery-220a-alebo-220x<\/loc>\s*<lastmod>2026-12-31<\/lastmod>/);
   assert.match(read("src/pages/tlaciarne/[brand]/[model].astro"), /hp-4302fdw-tonery-220a-alebo-220x/);
+});
+
+test("HP 3302fdw guide covers both exact variants and links to the compatible CMYK sets", async () => {
+  const { findAdviceArticle } = await import("../src/data/advice.ts");
+  const { pagesSitemapResponse } = await import("../src/lib/sitemaps.ts");
+  const article = findAdviceArticle("hp-3302fdw-tonery-219a-alebo-219x");
+  assert.ok(article);
+  assert.match(article.title, /219A.*219X/);
+  assert.ok((article.title + " | ToneryMaxim.sk").length <= 65);
+  const content = JSON.stringify(article);
+  for (const code of ["W2190A", "W2190X", "W2191A", "W2191X", "W2192A", "W2192X", "W2193A", "W2193X"]) assert.ok(content.includes(code), code);
+  assert.match(content, /1 300.*3 200/);
+  assert.match(content, /1 200.*2 500/);
+  assert.match(content, /ISO\/IEC 19798/);
+  assert.match(content, /dynamické zabezpečenie/);
+  assert.ok(article.sources?.some(s => s.href === "https://www.hp.com/sk-sk/products/printers/product-details/product-specifications/2101440398"));
+  for (const href of ["/produkt/hp-219x-cmyk-kompatibilna-sada-tonerov", "/produkt/hp-219a-cmyk-kompatibilna-sada-tonerov", "/tlaciarne/hp/hp-color-laserjet-pro-mfp-3302fdw"]) assert.ok(article.links.some(link => link.href === href), href);
+  const xml = await pagesSitemapResponse().text();
+  assert.match(xml, /<loc>https:\/\/www\.tonerymaxim\.sk\/poradna\/hp-3302fdw-tonery-219a-alebo-219x<\/loc>\s*<lastmod>2026-12-31<\/lastmod>/);
+  const model = read("src/pages/tlaciarne/[brand]/[model].astro");
+  assert.match(model, /canonicalPath === "\/tlaciarne\/hp\/hp-color-laserjet-pro-mfp-3302fdw"\s*&& snippetAliases\.includes\("219A"\) && snippetAliases\.includes\("219X"\)/);
 });
 
 test("sitemap obsahuje všetky verejné vstupné stránky bez parametrov", () => {
@@ -561,3 +584,4 @@ test("26 verified historical printer aliases preserve the exact target and are n
   const route=read("src/pages/tlaciarne/[brand]/[model].astro");
   assert.match(route,/Astro\.redirect\(recoveredPath \+ Astro\.url\.search, 301\)/);
 });
+

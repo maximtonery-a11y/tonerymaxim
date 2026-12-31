@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import { buildProductSeo } from '../src/lib/catalog-seo-text.ts';
-import { hpMarketingTonerCodes, discoveryPrinterNames, webModelDescription, webProductDescription, webModelTitle, webProductIntro } from '../src/lib/web-discovery-snippet.ts';
+import { hpMarketingTonerCodes, discoveryPrinterNames, webModelDescription, webProductDescription, webProductTitle, webModelTitle, webProductIntro } from '../src/lib/web-discovery-snippet.ts';
 import { supplierCurrentChipGuarantee } from '../src/lib/product-chip.ts';
 import { validIndexableProduct, printerEntities, productOemCodes } from '../src/lib/seo-catalog.ts';
 import { SEARCH_MODEL_PRIORITY } from '../src/data/search-model-priority.ts';
@@ -73,6 +73,29 @@ test('HP model head exposes exact marketing toner labels from assigned compatibl
   assert.deepEqual(hpMarketingTonerCodes([{name:'HP W2200X toner'}]), []);
 });
 
+test('HP set head: only verified, complete compatible CMYK sets expose their exact benchmark model', () => {
+  for (const [family, model] of [['219', '3302fdw'], ['220', '4302fdw']]) {
+    for (const suffix of ['A', 'X']) {
+      const product = { ...brother, product_brand: 'HP', color: 'CMYK',
+        name: `HP ${family}${suffix} / W${family}0-1-2-3${suffix} CMYK – kompatibilná sada (4 ks)`,
+        compatible_printers: ['HP Color LaserJet Pro MFP ' + model.toUpperCase()],
+      };
+      const base = buildProductSeo(product);
+      const title = webProductTitle(product, base);
+      for (const fact of [`HP ${family}${suffix}`, 'CMYK', 'kompatibilná sada tonerov', 's čipom', model]) assert.ok(title.includes(fact), title);
+      assert.ok(title.length <= 65, title);
+      for (const invalid of [
+        { ...product, compatible_printers: [] },
+        { ...product, compatible_printers: ['HP Color LaserJet Pro MFP ' + model + 'e'] },
+        { ...product, product_type_key: 'renovated' },
+        { ...product, catalog_chip_evidence: { value: 'Bez čipu', limitation: '' } },
+        { ...product, name: product.name.replace('(4 ks)', '(2 ks)') },
+        { ...product, name: product.name.replace('0-1-2-3' + suffix, '0-1-2-3' + (suffix === 'A' ? 'X' : 'A')) },
+      ]) assert.equal(webProductTitle(invalid, base), base.title);
+    }
+  }
+});
+
 test('real demand beats list order without adding a model or sharing the wrong printer prefix', () => {
   const product = {...brother, name:'HP W1106A (106A) čierny kompatibilný toner', product_brand:'HP', compatible_printers:['HP Laser 107a','HP Laser 107r','HP Laser 107w','HP Laser MFP 135w'], catalog_chip_evidence:{value:'',limitation:''}};
   const models = discoveryPrinterNames(product);
@@ -139,6 +162,13 @@ test('full shared fixture: all compatible descriptions bounded, chip claims gove
   const products = (Array.isArray(fixture) ? fixture : fixture.products).filter(validIndexableProduct);
   for (const p of products) {
     const base=buildProductSeo(p,products);
+    const title=webProductTitle(p,base);
+    assert.ok(title.length<=65,p.name);
+    if(title!==base.title) {
+      assert.equal(p.product_type_key,'compatible',p.name);
+      assert.match(p.name,/HP (219|220)[AX].*CMYK.*kompatibilná sada/);
+      assert.ok(supplierCurrentChipGuarantee(p),p.name);
+    }
     const description=webProductDescription(p,base);
     assert.ok(description.length>=35&&description.length<=158,p.name);
     if (p.product_type_key !== 'compatible') assert.equal(description,base.description,p.name);
@@ -150,6 +180,7 @@ test('full shared fixture: all compatible descriptions bounded, chip claims gove
 test('separate head and visible product snippet without changing shared SEO and model classification', () => {
   const product = fs.readFileSync(new URL('../src/pages/produkt/[slug].astro',import.meta.url),'utf8');
   assert.match(product,/const description = webProductIntro\(product, productSeo\);/);
+  assert.match(product,/const title = webProductTitle\(product, productSeo\);/);
   assert.match(product,/const headDescription = webProductDescription\(product, productSeo\)/);
   assert.match(product,/<SeoHead title=\{title\} description=\{headDescription\}/);
   assert.match(product,/class="summary-subtitle">\{description\}/);
@@ -250,3 +281,4 @@ test('entire cached model inventory retains a complete eligible OEM whenever one
   assert.ok(checked>1000);
   console.log('OEM title inventory:',models.length,'models;',checked,'with a complete code fitting');
 });
+

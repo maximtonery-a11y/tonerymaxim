@@ -27,7 +27,7 @@ import PurchaseGuide from "../../components/PurchaseGuide.astro";
 import { priorityBuyingGuide } from "../../data/priority-buying-guides";
 import { getProductFromCache } from "../../lib/tm-products-cache";
 import { buildProductSeo } from "../../lib/catalog-seo-text";
-import { webProductDescription, webProductIntro } from "../../lib/web-discovery-snippet";
+import { webProductTitle, webProductDescription, webProductIntro } from "../../lib/web-discovery-snippet";
 import { breadcrumbJsonLd, organizationJsonLd, productJsonLd, absoluteUrl, websiteJsonLd } from "../../lib/seo";
 import { printerBadges } from "../../lib/printer-badges";
 import { printerBrandForName, printerLinksFromNames, productOemCodes, validIndexableProduct } from "../../lib/seo-catalog";
@@ -83,7 +83,7 @@ product = hpDetailCopy(product);
 const SEO_ORIGIN = 'https://www.tonerymaxim.sk';
 const specs = productSpecifications(product);
 const productSeo = buildProductSeo(product, cache?.products || []);
-const title = productSeo.title;
+const title = webProductTitle(product, productSeo);
 const description = webProductIntro(product, productSeo);
 const headDescription = webProductDescription(product, productSeo);
 const canonical = `${SEO_ORIGIN}/produkt/${encodeURIComponent(product.slug)}`;
@@ -338,3 +338,4 @@ const initialProductJson = JSON.stringify(interactiveProduct)
     </script>
   </body>
 </html>
+
