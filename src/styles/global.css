@@ -1105,3 +1105,7 @@ body.product-detail-body .header-heureka {
 }
 
 .tm-smart-empty--alternative{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap}.tm-smart-didyoumean{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:#eaf7ff;color:#006ca8;font-weight:900;text-decoration:none}.tm-smart-didyoumean:hover{text-decoration:underline}
+
+/* Shared customer-support hierarchy; hours stay attached to the telephone link. */
+.tm-support-phone-hours { display:block; font-size:.875em; font-weight:500; line-height:1.35; color:inherit; white-space:normal; }
+.tm-support-ai { font-weight:750; }
