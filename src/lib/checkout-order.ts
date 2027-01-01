@@ -73,6 +73,8 @@ export type CheckoutOrderSource = {
   createdAt: string;
   termsAcceptedAt?: string;
   termsVersion?: string;
+  heurekaOptOut?: boolean;
+  heurekaChoiceAt?: string;
   heurekaConsent?: boolean;
   heurekaConsentAt?: string;
   customerId?: number;
@@ -397,6 +399,8 @@ function orderSnapshot(source: CheckoutOrderSource, paymentTitle: string) {
       ? { ...source.delivery, pickup: selectedPickup(source).raw } : source.delivery || {},
     contact: source.contact || {},
     orderNote: source.orderNote || "",
+    heurekaOptOut: source.heurekaOptOut,
+    heurekaChoiceAt: source.heurekaChoiceAt,
     heurekaConsent: source.heurekaConsent === true,
     heurekaConsentAt: source.heurekaConsentAt || "",
     items: source.cart.map((item) => ({
@@ -460,6 +464,11 @@ function orderMeta(source: CheckoutOrderSource, paymentId: string, isCompany: bo
     { key: "tm_terms_accepted", value: source.termsAcceptedAt ? "1" : "0" },
     { key: "tm_terms_accepted_at", value: String(source.termsAcceptedAt || "") },
     { key: "tm_terms_version", value: String(source.termsVersion || "") },
+    ...(typeof source.heurekaOptOut === "boolean" ? [
+      { key: "tm_heureka_opt_out", value: source.heurekaOptOut ? "1" : "0" },
+      { key: "tm_heureka_choice_at", value: source.heurekaChoiceAt || "" },
+      ...(source.heurekaOptOut ? [{ key: "tm_heureka_status", value: "declined" }] : []),
+    ] : []),
     { key: "tm_heureka_consent", value: source.heurekaConsent === true ? "1" : "0" },
     { key: "tm_heureka_consent_at", value: String(source.heurekaConsentAt || "") },
     { key: "tm_shipping_pickup", value: JSON.stringify(p.raw) },
@@ -762,9 +771,10 @@ async function createWooOrderFromCheckoutInternal(source: CheckoutOrderSource, o
     throw new Error(`Papierovú vernostnú odmenu sa nepodarilo zaevidovať: ${error?.message || error}`);
   });
 
-  if (source.heurekaConsent === true && customerEmail) {
-    const heureka = await profiler.measure("heureka-verified-order", () => sendHeurekaVerifiedOrder(source, Number(order?.id || 0))).catch((error) => {
-      console.error("Heureka Overené zákazníkmi error:", error?.message || error);
+  if (customerEmail && (source.heurekaOptOut === false || source.heurekaConsent === true)) {
+    const heureka = await profiler.measure("heureka-verified-order", () => sendHeurekaVerifiedOrder(source, Number(order?.id || 0))).catch(() => {
+      // Transport failures may include the full URL with the survey key and address.
+      console.error("Heureka Overené zákazníkmi request failed");
       return { sent: false, reason: "request-failed" } as const;
     });
     await wooRequest<any>(`/orders/${order.id}`, {

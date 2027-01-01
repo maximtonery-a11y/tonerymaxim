@@ -5,7 +5,6 @@ export function setupDesktopReview() {
   const template = layout?.querySelector("template[data-desktop-finish]");
   if (!template) return () => {};
   const desktop = matchMedia("(min-width: 921px) and (hover: hover) and (pointer: fine)");
-  const review = layout.querySelector("[data-checkout-review]");
   const discounts = layout.querySelector(".checkout-review-discounts");
   const terms = layout.querySelector("#terms");
   const status = layout.querySelector("[data-order-status]");
@@ -30,7 +29,6 @@ export function setupDesktopReview() {
       parent.append(node);
     }
 
-    move(layout.querySelector(".heureka-consent-line"), review);
     const agreement = finish.querySelector(".checkout-finish-terms");
     move(terms.closest(".terms-line"), agreement);
     move(status, agreement);

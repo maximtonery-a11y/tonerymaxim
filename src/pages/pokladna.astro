@@ -90,6 +90,16 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <label>Telefón *<input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+421 9xx xxx xxx" /><small class="checkout-input-hint">Pre kuriéra alebo oznámenie o vyzdvihnutí zásielky.</small></label>
               </div>
               
+              <div data-survey-contact>
+                <div class="heureka-survey" data-heureka-survey>
+                  <label class="checkline" for="heureka-opt-out">
+                    <input id="heureka-opt-out" type="checkbox" autocomplete="off" />
+                    <span><strong>Nechcem dostať</strong> e-mailový dotazník spokojnosti od Heureky.</span>
+                  </label>
+                  <a href="/ochrana-osobnych-udajov#heureka" target="_blank" rel="noopener">Ako funguje Overené zákazníkmi</a>
+                </div>
+              </div>
+
               <div class="checkout-login" data-checkout-login><div><strong>Už máte účet?</strong><small>Údaje doplníme z účtu.</small></div><a href="/prihlasenie?next=%2Fpokladna">Prihlásiť sa →</a></div>
               <div class="checkout-contact-delivery"><div><strong data-contact-dispatch></strong></div><div><strong data-contact-arrival></strong></div></div>
               <button class="checkout-step-next" type="button" data-checkout-next="delivery">Pokračovať na dopravu a platbu <span aria-hidden="true">→</span></button>
@@ -266,10 +276,6 @@ const title = "Pokladňa | ToneryMaxim.sk";
               <div class="summary-line checkout-confirmed-payment-cost"><span data-summary-payment-label>Platba</span><strong data-summary-payment>0,00 €</strong></div>
               <div class="checkout-available-shipping"><strong>Ceny dopravy</strong><div><span>Výdajné miesto / box</span><b data-summary-pickup-rate>2,90 €</b></div><div><span>Kuriér na adresu</span><b data-summary-courier-rate>3,90 €</b></div></div>
               <div class="summary-total checkout-final-total"><span>Celkom na úhradu</span><strong data-summary-total>0,00 €</strong></div>
-              <label class="checkline heureka-consent-line">
-                <input id="heureka-consent" type="checkbox" />
-                <span>Chcem dostať e-mailový dotazník spokojnosti zo služby <strong>Overené zákazníkmi</strong> od Heureky. Súhlas je dobrovoľný.</span>
-              </label>
               <label class="checkline terms-line">
                 <input id="terms" type="checkbox" />
                 <span class="terms-copy">Potvrdzujem, že som sa oboznámil/a s <a href="/obchodne-podmienky" target="_blank" rel="noopener">obchodnými podmienkami</a> a <a href="/ochrana-osobnych-udajov" target="_blank" rel="noopener">zásadami ochrany osobných údajov</a>. <a href="/poradna#zakonna-zaruka" target="_blank" rel="noopener">Zákonná záruka – min. 2 roky</a>.</span>

@@ -333,6 +333,13 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (input && !input.disabled) input.checked = true;
   }
 
+  function surveyChoice() {
+    const input = document.querySelector('[data-checkout-review] #heureka-opt-out');
+    if (!(input instanceof HTMLInputElement) || input.type !== "checkbox" || input.disabled) return undefined;
+    if (input.checked) return true;
+    return input.getClientRects().length && getComputedStyle(input).visibility === "visible" ? false : undefined;
+  }
+
   function saveCheckoutSelection() {
     try {
       localStorage.setItem(CHECKOUT_SELECTION_KEY, JSON.stringify({
@@ -2023,7 +2030,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         discount: offerTotals.loyaltyDiscount,
       },
       termsAccepted: document.querySelector("#terms")?.checked === true,
-      heurekaConsent: document.querySelector("#heureka-consent")?.checked === true,
+      // An absent or undisplayed control must never release the order to Heureka.
+      heurekaOptOut: surveyChoice(),
       createdAt: new Date().toISOString(),
       requestId: checkoutRequestId(cart),
     };
@@ -2386,6 +2394,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     layout?.classList.toggle("is-reviewing", reviewing);
     syncDesktopReview();
     const review = document.querySelector("[data-checkout-review]");
+    // A single checkbox keeps the same choice when editing contact details or resizing.
+    const survey = layout?.querySelector("[data-heureka-survey]");
+    const slot = reviewing ? review : layout?.querySelector("[data-survey-contact]");
+    if (survey && slot && survey.parentElement !== slot) slot.append(survey);
     if (review) review.hidden = !reviewing;
     if (reviewing) renderReviewDetails();
     else setSummaryOpen(false);
