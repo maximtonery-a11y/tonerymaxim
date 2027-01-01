@@ -1,4 +1,4 @@
-// Move the live nodes only for desktop review. The mobile bar, price updates
+// Reuse the live controls across steps and breakpoints. The mobile bar, price updates
 // and submission handler must always point to the same controls.
 export function setupDesktopReview() {
   const layout = document.querySelector("[data-checkout-form]");
@@ -9,7 +9,15 @@ export function setupDesktopReview() {
   const terms = layout.querySelector("#terms");
   const status = layout.querySelector("[data-order-status]");
   const root = document.documentElement;
-  let release;
+  const mobileTerms = layout.querySelector(".checkout-review-terms");
+  const expand = layout.querySelector("[data-review-expand]");
+  function setExpanded(open) {
+    layout.classList.toggle("review-expanded", open);
+    expand.setAttribute("aria-expanded", String(open));
+    expand.querySelector("[data-review-action]").textContent = open ? "Zbaliť" : "Rozpis";
+  }
+  expand.addEventListener("click", () => setExpanded(!layout.classList.contains("review-expanded")));
+  let release, mountedDesktop;
 
   function clearTermsError() {
     if (!terms.hasAttribute("aria-invalid")) return;
@@ -19,7 +27,7 @@ export function setupDesktopReview() {
     status.className = "order-status";
   }
 
-  function mount() {
+  function mount(onDesktop) {
     const finish = template.content.firstElementChild.cloneNode(true);
     const original = new Map();
     function move(node, parent) {
@@ -29,14 +37,17 @@ export function setupDesktopReview() {
       parent.append(node);
     }
 
-    const agreement = finish.querySelector(".checkout-finish-terms");
+    const agreement = onDesktop ? finish.querySelector(".checkout-finish-terms") : mobileTerms;
+    mobileTerms.hidden = onDesktop;
     move(terms.closest(".terms-line"), agreement);
     move(status, agreement);
     status.setAttribute("role", "alert");
     terms.addEventListener("change", clearTermsError);
-    move(layout.querySelector(".checkout-final-total"), finish);
-    move(layout.querySelector("[data-submit-order]"), finish);
-    layout.append(finish);
+    if (onDesktop) {
+      move(layout.querySelector(".checkout-final-total"), finish);
+      move(layout.querySelector("[data-submit-order]"), finish);
+      layout.append(finish);
+    }
 
     for (const node of layout.querySelectorAll(
       "[data-summary-discount-line], [data-exit-discount-row], [data-summary-coupon-line], " +
@@ -48,7 +59,8 @@ export function setupDesktopReview() {
     const reserve = new ResizeObserver(() => {
       root.style.setProperty("--checkout-finish-height", finish.offsetHeight + "px");
     });
-    reserve.observe(finish);
+    if (onDesktop) reserve.observe(finish);
+    setExpanded(discounts.open);
     return () => {
       reserve.disconnect();
       root.style.removeProperty("--checkout-finish-height");
@@ -58,16 +70,21 @@ export function setupDesktopReview() {
       for (const [node, marker] of original) marker.replaceWith(node);
       discounts.open = false;
       discounts.hidden = true;
+      mobileTerms.hidden = true;
+      setExpanded(false);
       finish.remove();
     };
   }
 
   function sync() {
-    if (desktop.matches && layout.classList.contains("is-reviewing")) {
-      release ??= mount();
-    } else if (release) {
+    const reviewing = layout.classList.contains("is-reviewing");
+    if (release && (!reviewing || mountedDesktop !== desktop.matches)) {
       release();
       release = undefined;
+    }
+    if (reviewing && !release) {
+      mountedDesktop = desktop.matches;
+      release = mount(mountedDesktop);
     }
   }
   desktop.addEventListener("change", sync);

@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import "../styles/cart.css";
 import "../styles/checkout.css";
+import "../styles/checkout-review.css";
 import OrderBenefits from "../components/OrderBenefits.astro";
 import CartExitOffer from "../components/CartExitOffer.astro";
 import Header from "../components/Header.astro";
@@ -40,11 +41,11 @@ const title = "Pokladňa | ToneryMaxim.sk";
 
       <main class="wrap checkout-wrap">
         <nav class="checkout-progress" aria-label="Priebeh objednávky">
-          <a href="/kosik">← Košík</a>
-          <button type="button" data-desktop-step="contact" class="is-active" aria-current="step">1. Kontakt</button>
-          <button type="button" data-desktop-step="delivery" disabled>2. Doprava a platba</button>
-          <button type="button" data-desktop-step="billing" disabled>3. Fakturačné údaje</button>
-          <button type="button" data-desktop-step="summary" disabled>4. Kontrola</button>
+          <a href="/kosik"><svg class="review-ic ic-cart" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M2 3h3l3.1 12H19l2-9H6"/><circle cx="9.5" cy="19.5" r="1.25"/><circle cx="18" cy="19.5" r="1.25"/></svg><span class="step-index">← </span>Košík</a>
+          <button type="button" data-desktop-step="contact" class="is-active" aria-current="step"><span class="step-index">1. </span><span class="review-index" aria-hidden="true"><svg class="review-ic ic-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path stroke-width="2.7" d="m5 12 4.5 4.5L19 7"/></svg></span>Kontakt</button>
+          <button type="button" data-desktop-step="delivery" disabled><span class="step-index">2. </span><span class="review-index" aria-hidden="true"><svg class="review-ic ic-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path stroke-width="2.7" d="m5 12 4.5 4.5L19 7"/></svg></span>Doprava a platba</button>
+          <button type="button" data-desktop-step="billing" disabled><span class="step-index">3. </span><span class="review-index" aria-hidden="true"><svg class="review-ic ic-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path stroke-width="2.7" d="m5 12 4.5 4.5L19 7"/></svg></span>Fakturačné údaje</button>
+          <button type="button" data-desktop-step="summary" disabled><span class="step-index">4. </span><span class="review-index" aria-hidden="true">4</span>Kontrola</button>
           <button type="button" class="checkout-desktop-back" data-checkout-back-desktop>← Späť</button>
         </nav>
 
@@ -68,10 +69,10 @@ const title = "Pokladňa | ToneryMaxim.sk";
           <button class="checkout-top-summary" type="button" data-checkout-top-summary aria-controls="checkout-order-summary" aria-expanded="false"><span>Objednávka · <span data-checkout-item-count></span><i aria-hidden="true">⌄</i></span><span class="checkout-top-hint">Zobraziť súhrn</span><span class="checkout-top-price"><small data-top-total-caption>Za tovar s DPH</small><strong data-checkout-top-total>0,00 €</strong></span></button>
           <div class="checkout-review" data-checkout-review hidden>
             <h2>Skontrolujte údaje</h2>
-            <div class="checkout-review-row"><div><strong>Kontakt</strong><span data-review-contact></span></div><button type="button" data-review-edit="contact">Upraviť</button></div>
-            <div class="checkout-review-row"><div><strong>Doručenie</strong><span data-review-shipping></span><small data-review-eta></small></div><button type="button" data-review-edit="delivery">Upraviť</button></div>
-            <div class="checkout-review-row"><div><strong>Platba</strong><span data-review-payment></span></div><button type="button" data-review-edit="payment">Upraviť</button></div>
-            <div class="checkout-review-row"><div><strong>Fakturačné údaje</strong><span data-review-billing></span><small data-review-address></small></div><button type="button" data-review-edit="billing">Upraviť</button></div>
+            <div class="checkout-review-row"><svg class="review-ic ic-user" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1z"/></svg><div><strong>Kontakt</strong><span data-review-contact></span></div><button type="button" data-review-edit="contact" aria-label="Upraviť – Kontakt"><svg class="review-ic ic-edit" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM14 6l4 4"/></svg>Upraviť</button></div>
+            <div class="checkout-review-row"><svg class="review-ic ic-pin" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.8"/></svg><div><strong>Doručenie</strong><span data-review-shipping></span><small data-review-eta></small></div><button type="button" data-review-edit="delivery" aria-label="Upraviť – Doručenie"><svg class="review-ic ic-edit" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM14 6l4 4"/></svg>Upraviť</button></div>
+            <div class="checkout-review-row"><svg class="review-ic ic-card" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg><div><strong>Platba</strong><span data-review-payment></span></div><button type="button" data-review-edit="payment" aria-label="Upraviť – Platba"><svg class="review-ic ic-edit" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM14 6l4 4"/></svg>Upraviť</button></div>
+            <div class="checkout-review-row"><svg class="review-ic ic-bill" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M5 2h10l4 4v16H5zM14 2v5h5M9 11h6m-6 4h6"/></svg><div><strong>Fakturačné údaje</strong><span data-review-billing></span><small data-review-address></small></div><button type="button" data-review-edit="billing" aria-label="Upraviť – Fakturačné údaje"><svg class="review-ic ic-edit" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM14 6l4 4"/></svg>Upraviť</button></div>
           </div>
           <form class="checkout-form" onsubmit="return false;">
             <section class="checkout-card checkout-step is-active" data-checkout-step="contact">
@@ -96,7 +97,7 @@ const title = "Pokladňa | ToneryMaxim.sk";
                     <input id="heureka-opt-out" type="checkbox" autocomplete="off" />
                     <span><strong>Nechcem dostať</strong> e-mailový dotazník spokojnosti od Heureky.</span>
                   </label>
-                  <a href="/ochrana-osobnych-udajov#heureka" target="_blank" rel="noopener">Ako funguje Overené zákazníkmi</a>
+                  <a href="/ochrana-osobnych-udajov#heureka" target="_blank" rel="noopener" aria-label="Ako funguje Overené zákazníkmi" title="Ako funguje Overené zákazníkmi"><svg class="review-ic ic-info" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="9.3"/><path d="M11 11h1v5.5m-1 0h2M12 7.7v.1" stroke-width="2.1"/></svg><span>Ako funguje Overené zákazníkmi</span></a>
                 </div>
               </div>
 
@@ -257,8 +258,13 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <span>Súhrn objednávky</span>
                 <strong data-mobile-summary-total>0,00 €</strong>
               </button>
+              <button type="button" class="review-expand" data-review-expand aria-expanded="false">
+                <svg class="review-ic ic-bag" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M4 7h16l1 14H3L4 7ZM8 9V6a4 4 0 0 1 8 0v3"/></svg>Súhrn objednávky <small data-review-count></small>
+                <span data-review-action>Rozpis</span><svg class="review-ic ic-down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="m5 9 7 7 7-7" stroke-width="2.1"/></svg>
+              </button>
               <CartExitOffer />
               <div class="checkout-items" data-checkout-items></div>
+              <div class="review-costs"><strong data-review-saving></strong><span data-review-fees></span></div>
               <div class="free-shipping-box" data-free-shipping></div>
               <div class="summary-line"><span>Tovar pred zľavami</span><strong data-summary-subtotal>0,00 €</strong></div>
               <details class="checkout-review-discounts" hidden>
@@ -277,10 +283,10 @@ const title = "Pokladňa | ToneryMaxim.sk";
               <div class="checkout-available-shipping"><strong>Ceny dopravy</strong><div><span>Výdajné miesto / box</span><b data-summary-pickup-rate>2,90 €</b></div><div><span>Kuriér na adresu</span><b data-summary-courier-rate>3,90 €</b></div></div>
               <div class="summary-total checkout-final-total"><span>Celkom na úhradu</span><strong data-summary-total>0,00 €</strong></div>
               <label class="checkline terms-line">
-                <input id="terms" type="checkbox" />
+                <input id="terms" type="checkbox" aria-required="true" />
                 <span class="terms-copy">Potvrdzujem, že som sa oboznámil/a s <a href="/obchodne-podmienky" target="_blank" rel="noopener">obchodnými podmienkami</a> a <a href="/ochrana-osobnych-udajov" target="_blank" rel="noopener">zásadami ochrany osobných údajov</a>. <a href="/poradna#zakonna-zaruka" target="_blank" rel="noopener">Zákonná záruka – min. 2 roky</a>.</span>
               </label>
-              <button class="order-button" type="button" data-submit-order>🔒 Objednať s povinnosťou platby</button>
+              <button class="order-button" type="button" data-submit-order><svg class="review-ic ic-lock" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14.5v2"/></svg><span>Objednať s&nbsp;povinnosťou platby</span></button>
               <div class="secure-note">
                 <span data-secure-payment-note>🔒 Bezpečná online platba cez GoPay</span>
                 <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
@@ -289,6 +295,7 @@ const title = "Pokladňa | ToneryMaxim.sk";
                 <div><span>Základ bez DPH</span><strong data-summary-net>0,00 €</strong></div>
                 <div><span>DPH 23 %</span><strong data-summary-vat>0,00 €</strong></div>
               </div>
+              <a class="review-edit-cart" href="/kosik">Upraviť košík</a>
               <div class="order-status" data-order-status></div>
             </div>
           </aside>
@@ -306,6 +313,7 @@ const title = "Pokladňa | ToneryMaxim.sk";
             <a class="checkout-specialist-rating" href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer">
               <span class="checkout-specialist-rating-values"><HeurekaSummary header /></span><span class="checkout-specialist-rating-link">Recenzie na Heureke ↗</span>
             </a>
+            <span class="review-trust"><svg class="review-ic ic-shield" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5z"/><path d="m8 11 3 3 5-5"/></svg>Bezpečná platba</span>
             <div class="checkout-specialist-grid">
               <div>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg>
@@ -322,6 +330,7 @@ const title = "Pokladňa | ToneryMaxim.sk";
             </div>
             <div class="checkout-specialist-reward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v4H2zm2 4v9h16v-9M12 8v13M12 8C1 8 6-5 12 8c6-13 11 0 0 0"/></svg><span><strong>7 % na ďalší nákup</strong><small>Na kompatibilné tonery po dokončení objednávky.</small></span></div>
           </section>
+          <div class="checkout-review-terms" hidden></div>
         </div>
       </main>
 
@@ -331,7 +340,7 @@ const title = "Pokladňa | ToneryMaxim.sk";
       <div class="checkout-mobile-sticky" data-checkout-mobile-sticky hidden>
         <div class="checkout-bar-price"><small data-bar-caption>Spolu s DPH</small><strong data-mobile-total>0,00 €</strong></div>
         <button class="checkout-mobile-submit" type="button" data-bar-next>Pokračovať na dopravu a platbu</button>
-        <button class="checkout-mobile-submit" type="button" data-mobile-submit-order hidden>Objednať s povinnosťou platby</button>
+        <button class="checkout-mobile-submit" type="button" data-mobile-submit-order hidden><svg class="review-ic ic-lock" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14.5v2"/></svg><span>Objednať s&nbsp;povinnosťou platby</span></button>
       </div>
 
       <div class="checkout-submit-overlay" data-checkout-submit-overlay hidden role="status" aria-live="assertive" aria-atomic="true">

@@ -324,7 +324,24 @@ try {
        assert.equal(await page.locator('[data-submit-order]').count(),1);
        if (mobile) {
          assert.equal(await finish.count(),0);
-         assert.equal(await page.locator('.checkout-summary #terms').count(),1);
+         assert.equal(await page.locator('.checkout-review-terms #terms').count(),1);
+         const dockOrder=page.locator('[data-mobile-submit-order]');
+         await dockOrder.waitFor({state:'visible'});
+         assert.ok(await page.locator('[data-submit-order]').isHidden());
+         const costs=page.locator('[data-review-fees]');
+         await costs.waitFor({state:'visible'});
+         assert.match(await costs.textContent(),pickup?/2,90/:/3,90/);
+         assert.ok(await page.locator('.checkout-specialist-grid').isHidden());
+         await page.locator('[data-review-expand]').tap();
+         await page.locator('[data-summary-payment]').waitFor({state:'visible'});
+         await page.locator('[data-review-expand]').tap();
+         assert.ok(await costs.isVisible());
+         await dockOrder.tap();
+         await page.waitForFunction(()=>{
+           const box=document.querySelector('.checkout-review-terms #terms[aria-invalid=true]')?.getBoundingClientRect();
+           return box && box.top>=0 && box.bottom<document.querySelector('[data-checkout-mobile-sticky]').getBoundingClientRect().top;
+         });
+         assert.equal(state.create+state.offline,0);
        } else {
          await page.setViewportSize({width,height:720});
          // Hit testing also catches the floating cookie control covering the checkbox.
@@ -355,19 +372,10 @@ try {
        const inlineSubmit=page.locator('[data-submit-order]');
        if(mobile){
          const stickySubmit=page.locator('[data-mobile-submit-order]');
-         // The sticky purchase bar intentionally hides once the inline CTA is
-         // fully in view. Move to a deterministic scroll position before clicking,
-         // rather than sampling visibility while the review scroll is animating.
-         await inlineSubmit.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-         await page.waitForFunction(()=>document.querySelector('[data-checkout-mobile-sticky]').classList.contains('in-place'));
-         await stickySubmit.waitFor({state:'hidden'});
-         assert.ok(await inlineSubmit.isVisible());
-         if(width===320)await inlineSubmit.click();
-         else {
-           await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
-           await stickySubmit.waitFor({state:'visible'});
-           await stickySubmit.click();
-         }
+         // Only the fixed bar submits on mobile, even at the bottom of the review.
+         await page.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
+         assert.ok(await inlineSubmit.isHidden());
+         await stickySubmit.tap();
        }else await inlineSubmit.click();
        await page.waitForURL(method==='invoice_org'?'**/platba-dokoncena?**':'https://gateway.example.invalid/**');
        assert.equal(state.create+state.offline,1);assert.equal(state.last.payment,method);assert.equal(state.last.shipping.method,pickup?'dpd_pickup':'dpd_courier');assert.equal(state.last.billing.companyEnabled,company);

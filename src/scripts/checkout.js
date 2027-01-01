@@ -945,13 +945,19 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const reviewSaving = document.querySelector("[data-review-discount]");
     const savedCents = Math.round((subtotal - goodsAfterDiscounts) * 100);
     if (reviewSaving) reviewSaving.textContent = savedCents > 0 ? "−" + money(savedCents / 100) : "";
+    // Review uses the exact cart amounts, including free shipping and paid methods.
+    document.querySelector("[data-review-saving]").textContent =
+      savedCents > 0 ? "Zľava −" + money(savedCents / 100) : "";
+    document.querySelector("[data-review-fees]").textContent =
+      (shippingPrice ? "Doprava " + money(shippingPrice) : "Doprava zdarma") +
+      (paymentPrice ? " · Platba " + money(paymentPrice) : "");
     const discountLine = document.querySelector("[data-summary-discount-line]");
     if (discountLine) discountLine.hidden = discount <= 0;
     const discountValue = document.querySelector("[data-summary-discount]");
     if (discountValue) discountValue.textContent = discount > 0 ? `-${money(discount)}` : "";
     document.querySelector("[data-summary-shipping-label]").textContent = shipping.label;
     document.querySelector("[data-summary-shipping]").textContent = shippingPrice === 0 ? "Zdarma" : money(shippingPrice);
-    document.querySelector("[data-summary-payment-label]").textContent = payment.label;
+    document.querySelector("[data-summary-payment-label]").textContent = getSelected("payment") === "bank_prepaid" ? "Bankový prevod" : payment.label;
     document.querySelector("[data-summary-payment]").textContent = paymentPrice === 0 ? "Bez poplatku" : money(paymentPrice);
     let couponLine = document.querySelector("[data-summary-coupon-line]");
     const sticky = document.querySelector(".summary-sticky");
@@ -1033,6 +1039,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       const count = cart.reduce((sum, item) => sum + cleanQty(item.qty), 0);
       itemCount.textContent = count + " " + unitLabel(cart.length > 0 && cart.every(isPack), count);
     }
+    document.querySelector("[data-review-count]").textContent = itemCount?.textContent || "";
     const walletNote = document.querySelector("[data-wallet-note]");
     if (walletNote) walletNote.textContent = isOnlinePayment(getSelected("payment"))
       ? "Po potvrdení objednávky prejdete na zvolenú platbu v bezpečnej bráne GoPay."
@@ -1139,10 +1146,14 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const terms = document.querySelector("#terms");
     if (terms && !terms.checked) {
       terms.closest(".checkline").classList.add("is-invalid-line");
-      if (valid && terms.closest(".checkout-desktop-finish")) {
+      if (valid && terms.closest(".checkout-desktop-finish, .checkout-review-terms")) {
         trackCheckout("checkout_validation_error", { step: "summary", reason: "terms_missing" });
         terms.setAttribute("aria-invalid", "true");
         terms.focus({ preventScroll: true });
+        const mobileTerms = terms.closest(".checkout-review-terms");
+        if (mobileTerms) requestAnimationFrame(() => mobileTerms.scrollIntoView({
+          block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+        }));
         return false;
       }
       valid = false;
@@ -1943,7 +1954,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const resumeOnlinePayment = submittedGoPayForCart(cart) && isOnlinePayment(getSelected("payment") || "gopay");
     if (!resumeOnlinePayment) {
       if (!validateCheckout()) {
-        status.textContent = document.querySelector('.checkout-desktop-finish #terms[aria-invalid="true"]')
+        status.textContent = document.querySelector('#terms[aria-invalid="true"]')
           ? "Potvrďte oboznámenie sa s podmienkami."
           : "Skontrolujte zvýraznené povinné údaje.";
         status.className = "order-status is-error";
@@ -2177,7 +2188,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const isFinal = tmBenefitsReady && shippingConfirmed && deliverySelectionIsComplete()
       && (step === "billing" || step === "summary" || paymentChangedByCustomer);
     layout.dataset.costMode = isFinal ? "final" : shippingConfirmed && tmBenefitsReady ? "shipping" : "goods";
-    const caption = isFinal ? "Celkom s DPH" : tmBenefitsReady ? "Za tovar s DPH" : "Pred osobnými zľavami";
+    const caption = isFinal ? (step === "summary" ? "Celkom na úhradu" : "Celkom s DPH") : tmBenefitsReady ? "Za tovar s DPH" : "Pred osobnými zľavami";
     const amount = document.querySelector(isFinal ? "[data-summary-total]" : "[data-summary-goods]")?.textContent || "—";
     for (const selector of ["[data-bar-caption]","[data-top-total-caption]","[data-guide-total-caption]"]) {
       const el = document.querySelector(selector); if (el) el.textContent = caption;
@@ -2363,7 +2374,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     write("[data-review-contact]", [field("email"), field("phone")].filter(Boolean).join(" · "));
     write("[data-review-shipping]", [shipping, pickup?.pickup_name, pickup?.pickup_address, pickup?.pickup_city].filter(Boolean).join(" · "));
     write("[data-review-eta]", [document.querySelector("[data-dispatch]")?.textContent, document.querySelector("[data-arrival]")?.textContent].filter(Boolean).join(" · "));
-    write("[data-review-payment]", PAYMENT[getSelected("payment")]?.label || "");
+    write("[data-review-payment]", getSelected("payment") === "bank_prepaid" ? "Bankový prevod vopred" : PAYMENT[getSelected("payment")]?.label || "");
     write("[data-review-billing]", [company ? field("company") : "", field("first_name") + " " + field("last_name"), field("address"), field("zip") + " " + field("city")].filter(Boolean).join(" · "));
     write("[data-review-address]", different ? "Doručenie: " + [field("delivery_first_name") + " " + field("delivery_last_name"), field("delivery_street"), field("delivery_zip") + " " + field("delivery_city")].join(" · ") : "");
   }
@@ -2410,8 +2421,10 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       setSummaryOpen(true);
       updateMobileCheckoutGuide("summary");
       if (shouldScroll) window.requestAnimationFrame(() => {
-        const progress = !isCheckoutMobileLayout() && document.querySelector(".checkout-progress");
-        scrollToCheckoutElement(progress || review || summary);
+        // The fixed mobile guide gets shorter on review. Let its observer settle
+        // without animating to an obsolete offset from the billing step.
+        if (isCheckoutMobileLayout()) window.scrollTo({ top: 0, behavior: "instant" });
+        else scrollToCheckoutElement(document.querySelector(".checkout-progress") || review || summary);
       });
       return;
     }
