@@ -55,6 +55,8 @@ export type ValidatedCheckout = {
   delivery: Record<string, string | boolean | Record<string, string> | null>;
   pickup: Record<string, string> | null;
   termsAcceptedAt: string;
+  heurekaOptOut?: boolean;
+  heurekaChoiceAt?: string;
   heurekaConsent: boolean;
   heurekaConsentAt?: string;
   orderNote: string;
@@ -65,7 +67,11 @@ export function validateCheckoutRequest(
   allowedPayments: ReadonlySet<string>,
 ): ValidatedCheckout {
   const errors: string[] = [];
-  const heurekaConsent = raw?.heurekaConsent === true;
+  // Legacy pages can still submit a positive opt-in. Never infer a decision
+  // from a missing field, a string, or two conflicting checkout formats.
+  const heurekaOptOut = raw?.heurekaOptOut === true ? true
+    : raw?.heurekaOptOut === false && raw?.heurekaConsent === undefined ? false : undefined;
+  const heurekaConsent = raw?.heurekaOptOut === undefined && raw?.heurekaConsent === true;
   const orderNote = multilineText(raw?.orderNote, 1000);
   const shippingCode = text(typeof raw?.shipping === "string" ? raw.shipping : raw?.shipping?.method, 40);
   const paymentCode = text(typeof raw?.payment === "string" ? raw.payment : raw?.payment?.method, 40);
@@ -168,6 +174,8 @@ export function validateCheckoutRequest(
     delivery: { ...delivery, pickup },
     pickup,
     termsAcceptedAt: new Date().toISOString(),
+    heurekaOptOut,
+    heurekaChoiceAt: heurekaOptOut === undefined ? undefined : new Date().toISOString(),
     heurekaConsent,
     heurekaConsentAt: heurekaConsent ? new Date().toISOString() : undefined,
     orderNote,

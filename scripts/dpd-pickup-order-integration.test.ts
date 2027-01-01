@@ -29,7 +29,7 @@ if (process.env.TM_DPD_BASELINE_DIR) roots.baseline = resolve(process.env.TM_DPD
 for (const [label, root] of Object.entries(roots)) {
   const outfile = join(temporary, `${label}.mjs`);
   await build({
-    stdin: { contents: `export { createWooOrderFromCheckout } from ${JSON.stringify(join(root, "src/lib/checkout-order.ts"))}; export { validateCheckoutRequest } from ${JSON.stringify(join(root, "src/lib/checkout-validation.ts"))}; ${label === "current" ? `export { ensureDpdPickupRepairStarted } from ${JSON.stringify(join(root, "src/lib/dpd-pickup-repair-worker.ts"))}; export { readSignedJson } from ${JSON.stringify(join(root, "src/lib/secure-persistence.ts"))};` : ""}`, resolveDir: project, loader: "ts" },
+    stdin: { contents: `export { createWooOrderFromCheckout } from ${JSON.stringify(join(root, "src/lib/checkout-order.ts"))}; export { validateCheckoutRequest } from ${JSON.stringify(join(root, "src/lib/checkout-validation.ts"))}; ${label === "current" ? `export { sendHeurekaVerifiedOrder, rememberHeurekaObjection } from ${JSON.stringify(join(root, "src/lib/heureka-verified.ts"))}; export { unsubscribeNewsletter, importConfirmedNewsletterEmails } from ${JSON.stringify(join(root,"src/lib/newsletter.ts"))}; export { ensureDpdPickupRepairStarted } from ${JSON.stringify(join(root, "src/lib/dpd-pickup-repair-worker.ts"))}; export { readSignedJson } from ${JSON.stringify(join(root, "src/lib/secure-persistence.ts"))};` : ""}`, resolveDir: project, loader: "ts" },
     bundle: true, platform: "node", format: "esm", packages: "external", target: "node22",
     outfile, define: { "import.meta.env": "{}" }, logLevel: "silent",
   });
@@ -128,18 +128,28 @@ async function mapSelection(label: string, shippingCode: string, widgetPoint: un
   return runInNewContext(`(${script.slice(start, end).trim()})`, { getSelected: () => shippingCode })(widgetPoint);
 }
 
-async function captureOrder(label: string, shippingCode: string, paymentCode: string) {
+let surveyOrderId=712340;
+type SurveyFixture = { input: Record<string, unknown>; calls: URL[]; status?: string };
+async function captureOrder(label: string, shippingCode: string, paymentCode: string, survey?: SurveyFixture) {
   const isDpdPickup = ["dpd_box", "dpd_pickup"].includes(shippingCode);
   const widgetPoint = shippingCode === "dpd_pickup" ? { ...point, name: "Test výdajné miesto", type: "parcelshop" } : point;
   const pickup = isDpdPickup ? await mapSelection(label, shippingCode, widgetPoint) : shippingCode === "gls_pickup" ? gls : null;
   const validated = modules[label].validateCheckoutRequest({
-    termsAccepted: true, contact: { email: "test@example.sk", phone: "+421900123456" },
+    ...survey?.input, termsAccepted: true, contact: { email: "test@example.sk", phone: "+421900123456" },
     billing: { firstName: "Ján", lastName: "Novák", address: "Hlavná 1", city: "Banská Bystrica", zip: "97401" },
     delivery: { differentAddress: false }, shipping: { method: shippingCode, pickup }, payment: paymentCode,
   }, new Set([paymentCode]));
   let payload: any;
   globalThis.fetch = async (input, options) => {
     const url = new URL(String(input));
+    if (survey && url.hostname === "www.heureka.sk") {
+      survey.calls.push(url);
+      return new Response("ok");
+    }
+    if (survey && url.hostname === "woo.example.test" && url.pathname.endsWith("/orders/70001") && options?.method === "PUT") {
+      survey.status = JSON.parse(String(options.body)).meta_data.find((m:any)=>m.key==="tm_heureka_status").value;
+      return Response.json({id:70001});
+    }
     assert.equal(url.hostname, "woo.example.test", "No external service is called by this integration test");
     assert.equal(new Headers(options?.headers).get("authorization"), `Basic ${Buffer.from("ck_test:cs_test").toString("base64")}`);
     if (url.pathname === "/wp-json/wc/v3/orders" && options?.method === "POST") {
@@ -158,7 +168,7 @@ async function captureOrder(label: string, shippingCode: string, paymentCode: st
   };
   const paymentPrice = paymentCode === "cod" ? 1.2 : 0;
   const result = await modules[label].createWooOrderFromCheckout({
-    ...validated, orderNumber: `test-${shippingCode}-${paymentCode}`, currency: "EUR",
+    ...validated, orderNumber: survey ? String(++surveyOrderId) : `test-${shippingCode}-${paymentCode}`, currency: "EUR",
     cart: [{ id: "123", productId: 123, sku: "TEST-123", name: "Test kompatibilný toner", price: 10, qty: 2, product_type_key: "compatible" }],
     shippingCode, shippingLabel: shippingCode, shippingPrice: 2.9, paymentCode, paymentLabel: paymentCode, paymentPrice,
     originalSubtotal: 20, quantityDiscount: 2, subtotal: 18, total: 20.9 + paymentPrice,
@@ -207,3 +217,68 @@ for (const shipping of ["dpd_box", "dpd_pickup", "gls_pickup", "dpd_courier", "g
     });
   }
 }
+
+test("survey objection is independent of terms, shipping and online/offline payment", async () => {
+  process.env.HEUREKA_SECRET_KEY = "test-key-not-a-credential";
+  process.env.HEUREKA_VERIFIED_ENABLED = "1";
+  for (const payment of ["cod","gopay"]) {
+    for (const decline of [true,false]) {
+      const fixture: SurveyFixture = {input:{heurekaOptOut:decline},calls:[]};
+      const order = await captureOrder("current","dpd_courier",payment,fixture);
+      const meta = Object.fromEntries(order.meta_data.map((m:any)=>[m.key,m.value]));
+      assert.equal(meta.tm_heureka_opt_out, decline ? "1" : "0");
+      assert.ok(Date.parse(meta.tm_heureka_choice_at));
+      assert.equal(meta.tm_heureka_consent,"0");
+      assert.equal(meta.tm_heureka_consent_at ?? "","");
+      assert.equal(JSON.parse(meta.tm_order_snapshot).heurekaOptOut,decline);
+      assert.equal(fixture.calls.length,decline ? 0 : 1);
+      if (decline) assert.equal(meta.tm_heureka_status,"declined");
+      else {
+        const url=fixture.calls[0];
+        assert.equal(url.pathname,"/direct/dotaznik/objednavka.php");
+        assert.deepEqual([...url.searchParams.keys()].sort(),["email","id","itemId[]","orderid"]);
+        assert.equal(url.searchParams.get("itemId[]"),"123");
+        assert.equal(url.searchParams.get("orderid"),String(surveyOrderId));
+        assert.equal(fixture.status,"sent");
+      }
+    }
+  }
+});
+
+test("old or malformed checkout data never become an automatic survey",async()=>{
+  process.env.HEUREKA_SECRET_KEY="test-key-not-a-credential";
+  process.env.HEUREKA_VERIFIED_ENABLED="1";
+  for (const input of [{},{heurekaConsent:false},{heurekaOptOut:null},{heurekaOptOut:"false"},
+    {heurekaOptOut:0},{heurekaOptOut:false,heurekaConsent:false},{heurekaOptOut:true,heurekaConsent:true}]) {
+    const fixture:SurveyFixture={input,calls:[]};
+    await captureOrder("current","dpd_courier","cod",fixture);
+    assert.equal(fixture.calls.length,0);
+  }
+  const legacy:SurveyFixture={input:{heurekaConsent:true},calls:[]};
+  const order=await captureOrder("current","dpd_courier","cod",legacy);
+  assert.equal(legacy.calls.length,1);
+  assert.equal(order.meta_data.find((m:any)=>m.key==="tm_heureka_consent").value,"1");
+});
+
+test("a previous objection, an unreadable list or a disabled integration prevents handoff",async()=>{
+  const mod=modules.current;
+  const source={orderNumber:"71802",cart:[{id:"123"}],heurekaOptOut:false,heurekaChoiceAt:new Date().toISOString()};
+  const send=(email:string)=>mod.sendHeurekaVerifiedOrder({...source,contact:{email}});
+  let calls=0;
+  globalThis.fetch=async()=>{calls++;return new Response("ok")};
+  process.env.HEUREKA_VERIFIED_ENABLED="0";
+  assert.equal((await send("guest@example.invalid")).reason,"disabled");
+  process.env.HEUREKA_VERIFIED_ENABLED="1";
+  delete process.env.HEUREKA_SECRET_KEY;
+  assert.equal((await send("guest@example.invalid")).reason,"missing-key");
+  process.env.HEUREKA_SECRET_KEY="test-key-not-a-credential";
+  await Promise.all([mod.rememberHeurekaObjection(" Other@example.invalid "),mod.rememberHeurekaObjection("other@example.invalid")]);
+  assert.equal((await send("OTHER@example.invalid")).reason,"prior-objection");
+  await mod.importConfirmedNewsletterEmails(["mail@example.invalid"]);
+  await mod.unsubscribeNewsletter("mail@example.invalid");
+  assert.equal((await send("mail@example.invalid")).reason,"prior-objection");
+  const { writeFile } = await import("node:fs/promises");
+  await writeFile(join(temporary,"current-data","newsletter","subscribers.json"),"invalid fixture");
+  assert.equal((await send("guest@example.invalid")).reason,"preferences-unavailable");
+  assert.equal(calls,0);
+});

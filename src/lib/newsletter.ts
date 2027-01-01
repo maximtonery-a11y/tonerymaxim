@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import { stat } from 'node:fs/promises';
 import { readSignedJson, writeSignedJson, TM_DATA_ROOT } from './secure-persistence.ts';
 
 export type NewsletterSource='newsletter-page'|'footer'|'registration'|'account'|'unsubscribe-page'|'legacy-import';
@@ -20,6 +21,19 @@ const hash=(v:string)=>createHash('sha256').update(v).digest('hex');
 async function read():Promise<Db>{return(await readSignedJson<Db>(PATH))||{version:1,records:[]}}
 async function mutate(fn:(d:Db)=>void){const job=chain.then(async()=>{const d=await read();fn(d);await writeSignedJson(PATH,d)});chain=job.catch(()=>undefined);await job}
 export async function getNewsletterRecord(v:unknown){const e=norm(v),d=await read();return d.records.find(r=>r.email===e)||null}
+
+// An unreadable suppression list is not the same as an empty list.
+export async function hasMarketingObjection(email: string): Promise<boolean> {
+  const db = await readSignedJson<Db>(PATH);
+  if (!db) {
+    try { await stat(PATH); }
+    catch (error: any) { if (error?.code === "ENOENT") return false; }
+    throw new Error("Cannot verify marketing objections");
+  }
+  if (db.version !== 1 || !Array.isArray(db.records)) throw new Error("Invalid preference list");
+  return db.records.some(r => norm(r.email) === norm(email) &&
+    (r.status === "unsubscribed" || Boolean(r.unsubscribedAt)));
+}
 
 export async function createNewsletterConfirmation(v:unknown,source:NewsletterSource){
   const email=norm(v);if(!validNewsletterEmail(email))throw Error('Zadajte platný e-mail.');

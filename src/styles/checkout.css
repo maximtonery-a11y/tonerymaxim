@@ -501,16 +501,33 @@
   align-items: flex-start !important;
 }
 
-.heureka-consent-line {
-  margin: 14px 0 8px !important;
-  align-items: flex-start !important;
-  font-size: 13px !important;
+.heureka-survey {
+  margin: 10px 0 0;
+  color: #475467;
+  font-size: 14px;
   line-height: 1.4;
 }
-
-.heureka-consent-line span {
-  display: block;
-  min-width: 0;
+.checkout-maxim .heureka-survey .checkline {
+  align-items: flex-start;
+  font-size: inherit !important;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+.checkout-maxim .heureka-survey input {
+  flex: none;
+  margin: 1px 0 0;
+  accent-color: var(--co-green);
+}
+.heureka-survey a {
+  display: inline-block;
+  margin: 3px 0 0 28px;
+  color: #07577b;
+  text-decoration: underline;
+  font-size: 13px;
+}
+.checkout-review .heureka-survey {
+  padding-top: 12px;
+  border-top: 1px solid var(--co-line);
 }
 
 .terms-copy {
@@ -1350,10 +1367,8 @@ body.has-gls-modal {
     border-top: 1px solid rgba(11, 35, 68, 0.1);
   }
 
-  .heureka-consent-line {
-    font-size: 15px !important;
-    line-height: 1.45;
-  }
+  .heureka-survey {font-size:15px}
+  .heureka-survey a {margin-left:34px;padding:4px 0}
 
   .terms-copy {
     font-size: 15px;
@@ -2298,7 +2313,7 @@ html body .checkout-maxim .site-header .site-logo-link:after{content:none}
   .checkout-maxim .checkout-summary.is-open .checkout-items{display:grid}
   .checkout-maxim .checkout-summary.is-open .summary-total{display:flex}
   .checkout-maxim .checkout-summary.is-open .checkout-trust{display:grid}
-  .checkout-maxim .checkout-layout:not(.is-reviewing) .checkout-summary :is(.terms-line,.heureka-consent-line,[data-submit-order]){display:none!important}
+  .checkout-maxim .checkout-layout:not(.is-reviewing) .checkout-summary :is(.terms-line,[data-submit-order]){display:none!important}
   .checkout-maxim .checkout-layout.is-reviewing .checkout-form{display:none}
   .checkout-maxim .checkout-layout.is-reviewing .checkout-top-summary{display:none}
   .checkout-maxim .checkout-layout.is-reviewing .checkout-review{display:block;order:0;padding:14px}
@@ -2508,7 +2523,7 @@ body .page.checkout-maxim .checkout-card-brands .checkout-gopay{color:#155da6}
 .checkout-maxim .checkout-form{grid-column:1;grid-row:1}
 .checkout-maxim .checkout-layout.is-reviewing .checkout-form{display:none}
 .checkout-maxim .checkout-layout.is-reviewing .checkout-review{display:block;grid-column:1;grid-row:1;padding:20px}
-.checkout-maxim .checkout-layout:not(.is-reviewing) .checkout-summary :is(.terms-line,.heureka-consent-line,[data-submit-order]){display:none!important}
+.checkout-maxim .checkout-layout:not(.is-reviewing) .checkout-summary :is(.terms-line,[data-submit-order]){display:none!important}
 .checkout-maxim .checkout-layout:not([data-cost-mode=final]) :is(.checkout-confirmed-payment-cost,.checkout-final-total){display:none!important}
 .checkout-maxim .checkout-layout[data-cost-mode=goods] .checkout-confirmed-shipping-cost{display:none!important}
 .checkout-maxim .checkout-layout:not([data-cost-mode=goods]) .checkout-available-shipping{display:none!important}
@@ -2648,7 +2663,7 @@ body .page.checkout-maxim .checkout-shipping-group .option-tile.compact small{fo
   .checkout-maxim .checkout-desktop-finish .terms-copy a {
     color:var(--co-blue); text-decoration:underline; text-underline-offset:2px;
   }
-  .checkout-maxim .is-reviewing :is(.terms-line,.heureka-consent-line) input {
+  .checkout-maxim .is-reviewing :is(.terms-line,.heureka-survey) input {
     flex:none; margin:1px 0 0; accent-color:var(--co-green);
   }
   .checkout-maxim .checkout-desktop-finish .order-status {margin:8px 0 0 28px;overflow-wrap:anywhere}
@@ -2665,9 +2680,6 @@ body .page.checkout-maxim .checkout-shipping-group .option-tile.compact small{fo
   .checkout-maxim .is-reviewing .checkout-review h2 {margin:0 0 12px;font-size:21px}
   .checkout-maxim .is-reviewing .checkout-review-row {padding:9px 0;align-items:center}
   .checkout-maxim .is-reviewing .checkout-review-row :is(strong,span) {font-size:14px}
-  .checkout-maxim .is-reviewing .heureka-consent-line {
-    border-top:1px solid var(--co-line); padding-top:14px; margin:6px 0 0!important; font-weight:500!important;
-  }
   .checkout-maxim .is-reviewing .checkout-summary {position:static;grid-row:1}
   .checkout-maxim .is-reviewing .checkout-specialist {grid-column:1 / -1;margin-top:8px}
   .checkout-maxim .is-reviewing .checkout-summary :is(.free-shipping-box,.order-final,.checkout-goods-total,.secure-note) {

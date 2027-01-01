@@ -1,3 +1,4 @@
+import { rememberHeurekaObjection } from "../../lib/heureka-verified";
 import { ownsGoPayOrder, goPayOrderPreview } from "../../lib/gopay-access";
 import type { APIRoute } from "astro";
 import { readPendingGoPayOrder, savePendingGoPayOrder, updateWooOrderPayment } from "../../lib/checkout-order";
@@ -34,6 +35,12 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     if (paymentCode === "invoice_org" && (!pending.billing?.companyEnabled || !pending.billing?.company || !/^\d{8}$/.test(String(pending.billing?.ico || "")))) {
       return json({ ok: false, error: "Platba pre firmy vyžaduje firemné údaje v pôvodnej objednávke." }, 400);
+    }
+    // A payment change may add an objection, never undo the stored one.
+    if (body?.heurekaOptOut === true) {
+      await rememberHeurekaObjection(pending.contact?.email || pending.billing?.email);
+      pending.heurekaOptOut = true;
+      pending.heurekaChoiceAt = new Date().toISOString();
     }
     const storedState = String(pending.paymentState || "").toUpperCase();
     if (storedState === "RETRIED") {

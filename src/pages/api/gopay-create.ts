@@ -1,3 +1,4 @@
+import { rememberHeurekaObjection } from "../../lib/heureka-verified";
 import { MAXIM_GUARANTEE_ACTIVE } from "../../lib/maxim-guarantee.ts";
 import { termsVersion } from "../../data/vop-content.ts";
 import { requestOrderAttribution } from "../../lib/order-attribution";
@@ -225,6 +226,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
 
     const paymentUrl = `${getGoPayHost()}/api/payments/payment`;
 
+    if (checkout.heurekaOptOut === true) await rememberHeurekaObjection(checkout.contact.email);
     creationStarted = true;
     const paymentResponse = await profiler.measure("gopay-payment-create", () => fetch(paymentUrl, {
       method: "POST",
@@ -298,6 +300,8 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       total: Math.round((totalCents / 100) * 100) / 100,
       createdAt: new Date().toISOString(),
       termsAcceptedAt: checkout.termsAcceptedAt,
+      heurekaOptOut: checkout.heurekaOptOut,
+      heurekaChoiceAt: checkout.heurekaChoiceAt,
       heurekaConsent: checkout.heurekaConsent,
       heurekaConsentAt: checkout.heurekaConsentAt,
       customerId: session?.id || undefined,

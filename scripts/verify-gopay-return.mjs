@@ -270,6 +270,13 @@ try {
        await page.locator('[data-ai-panel]').waitFor({state:'hidden'});
        assert.equal(await page.locator('#email').inputValue(),'test@example.invalid');
        assert.equal(await page.locator('#phone').inputValue(),'+421900000000');
+       const survey=page.locator('#heureka-opt-out');
+       const decline=width===320 || method==='invoice_org';
+       assert.equal(await survey.count(),1);
+       assert.equal(await survey.isVisible(),true);
+       assert.equal(await survey.isChecked(),false);
+       assert.match(await survey.locator('..').innerText(),/Nechcem dostať.*Heureky/);
+       if (width===320) await survey.tap();
        await screenshot('contact');await advance('delivery');
        assert.equal(await page.locator('.checkout-shipping-options label:visible').count(),5,'All five carrier options visible');
        assert.equal(await page.locator('.checkout-final-total').isVisible(),false);
@@ -317,7 +324,25 @@ try {
        assert.equal(await page.locator('[data-submit-order]').count(),1);
        if (mobile) {
          assert.equal(await finish.count(),0);
-         assert.equal(await page.locator('.checkout-summary #terms').count(),1);
+         assert.equal(await page.locator('.checkout-review-terms #terms').count(),1);
+         const dockOrder=page.locator('[data-mobile-submit-order]');
+         await dockOrder.waitFor({state:'visible'});
+         assert.ok(await page.locator('[data-submit-order]').isHidden());
+         const costs=page.locator('[data-review-fees]');
+         await costs.waitFor({state:'visible'});
+         assert.match(await costs.textContent(),pickup?/2,90/:/3,90/);
+         assert.ok(await page.locator('.checkout-specialist-grid').isHidden());
+         await page.locator('[data-review-expand]').tap();
+         await page.locator('[data-summary-payment]').waitFor({state:'visible'});
+         await page.locator('[data-review-expand]').tap();
+         assert.ok(await costs.isVisible());
+         await dockOrder.tap();
+         await page.locator('.checkout-review-terms [data-order-status].is-error').waitFor({state:'visible'});
+         await page.waitForFunction(()=>{
+           const box=document.querySelector('.checkout-review-terms #terms[aria-invalid=true]')?.getBoundingClientRect();
+           return box && box.top>=0 && box.bottom<document.querySelector('[data-checkout-mobile-sticky]').getBoundingClientRect().top;
+         });
+         assert.equal(state.create+state.offline,0);
        } else {
          await page.setViewportSize({width,height:720});
          // Hit testing also catches the floating cookie control covering the checkbox.
@@ -335,32 +360,30 @@ try {
          assert.equal(state.create+state.offline,0);
          await page.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
          await hitTest();
-         assert.equal(await page.locator('#heureka-consent').isChecked(),false);
+         assert.equal(await page.locator('[data-checkout-review] #heureka-opt-out').count(),1);
        }
        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=2,'Checkout overflow '+overflow+'px at '+width);
-       await page.locator('#terms').check();await screenshot('summary');
+       assert.equal(await survey.isVisible(),true);
+       assert.equal(await survey.isChecked(),width===320);
+       if(method==='invoice_org') await survey.check();
+       assert.equal(await page.locator('#terms').isChecked(),false);
+       await page.locator('#terms').check();
+       assert.equal(await survey.isChecked(),decline);
+       await screenshot('summary');
        const inlineSubmit=page.locator('[data-submit-order]');
        if(mobile){
          const stickySubmit=page.locator('[data-mobile-submit-order]');
-         // The sticky purchase bar intentionally hides once the inline CTA is
-         // fully in view. Move to a deterministic scroll position before clicking,
-         // rather than sampling visibility while the review scroll is animating.
-         await inlineSubmit.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-         await page.waitForFunction(()=>document.querySelector('[data-checkout-mobile-sticky]').classList.contains('in-place'));
-         await stickySubmit.waitFor({state:'hidden'});
-         assert.ok(await inlineSubmit.isVisible());
-         if(width===320)await inlineSubmit.click();
-         else {
-           await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
-           await stickySubmit.waitFor({state:'visible'});
-           await stickySubmit.click();
-         }
+         // Only the fixed bar submits on mobile, even at the bottom of the review.
+         await page.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
+         assert.ok(await inlineSubmit.isHidden());
+         await stickySubmit.tap();
        }else await inlineSubmit.click();
        await page.waitForURL(method==='invoice_org'?'**/platba-dokoncena?**':'https://gateway.example.invalid/**');
        assert.equal(state.create+state.offline,1);assert.equal(state.last.payment,method);assert.equal(state.last.shipping.method,pickup?'dpd_pickup':'dpd_courier');assert.equal(state.last.billing.companyEnabled,company);
        if(pickup)assert.equal(state.last.shipping.pickup.pickup_id,'SKFIXTURE');
        assert.equal(state.last.termsAccepted,true);
-       assert.equal(state.last.heurekaConsent,false);
+       assert.equal(state.last.heurekaOptOut,decline);
+       assert.equal(Object.hasOwn(state.last,'heurekaConsent'),false);
        assert.deepEqual(state.errors,[]);
        reports.push(`${name} ${width}px: actual step buttons, ${method}, ${pickup?'pickup':'courier'}, ${company?'company':'person'}, review and one synthetic order`);
      }catch(error){console.error('Checkout redesign fixture',width,method,page.url(),state.errors,await page.evaluate(()=>({status:document.querySelector('[data-order-status]')?.textContent,invalid:[...document.querySelectorAll('.is-invalid')].map(e=>e.name),active:document.querySelector('.checkout-step.is-active')?.dataset.checkoutStep})));throw error;}
