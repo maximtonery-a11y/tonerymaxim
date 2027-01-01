@@ -35,7 +35,7 @@ import { buildProductSeo } from "../../lib/catalog-seo-text";
 import { webProductTitle, webProductDescription, webProductIntro } from "../../lib/web-discovery-snippet";
 import { breadcrumbJsonLd, organizationJsonLd, productJsonLd, absoluteUrl, websiteJsonLd } from "../../lib/seo";
 import { printerBadges } from "../../lib/printer-badges";
-import { printerBrandForName, printerLinksFromNames, productOemCodes, validIndexableProduct } from "../../lib/seo-catalog";
+import { canonicalPrinterEntitySlug, printerBrandForName, printerLinksFromNames, productOemCodes, validIndexableProduct } from "../../lib/seo-catalog";
 import { currentProductSlug, isLegacyProductSlug } from "../../lib/product-slug-aliases";
 import { productIdForHistoricalSlug } from "../../lib/product-slug-history";
 import { isAvailableNow } from "../../lib/product-availability";
@@ -148,6 +148,9 @@ const fallbackThousandCost = fallbackYield > 0 && Number(product.price || 0) > 0
   : '';
 const printers = productPrinterNames(product);
 const printerLinks = cache ? printerLinksFromNames(cache.products, printers, printers.length) : [];
+// Some assigned models have no dedicated landing page. Keep them in the
+// server-rendered list with the same catalogue fallback as the model picker.
+const modelUrls = new Map(printerLinks.map(link => [canonicalPrinterEntitySlug(link.label), link.href]));
 const badges = cache ? printerBadges(cache.products).byProduct.get(String(product.id)) : undefined;
 const badgeLinks = (badges || []).map(p => ({ href: `/tlaciarne/${p.brand.slug}/${p.slug}`, label: p.name }));
 // Family aliases stay searchable without inflating the compatibility count.
@@ -250,11 +253,11 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                   <h1>{product.name}</h1>
                   <p class="summary-subtitle">{description}</p>
                   {hpPlusRestriction(product) && <p class="tm-chip-limit">{hpPlusRestriction(product)} <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></p>}
-                  {printerLinks.length > 0 && (
+                  {printers.length > 0 && (
                     <details class="product-printer-links">
                       <summary>Kompatibilné tlačiarne ({printers.length})</summary>
                       <nav aria-label="Kompatibilné modely tlačiarní">
-                        {printerLinks.map((printer) => <a href={printer.href}>{printer.label}</a>)}
+                        {printers.map(name => <a href={modelUrls.get(canonicalPrinterEntitySlug(name)) ?? '/produkty?printer=' + encodeURIComponent(name)}>{name}</a>)}
                       </nav>
                     </details>
                   )}
