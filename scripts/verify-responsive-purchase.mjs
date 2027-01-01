@@ -490,7 +490,7 @@ async function checkLayout(page, origin, [width, height, touch]) {
       assert.equal(await page.locator('.offer-detail').getAttribute('href'), productPath + '31');
       const first = page.locator('.comparison-card').first();
       assert.equal(await first.getAttribute('data-alternative-id'), '31');
-      assert.match(await first.locator('[data-best]').innerText(), /Najnižšia cena za kus aj za stranu/);
+      assert.match(await first.locator('[data-best]').innerText(), /Najnižšia cena za kus aj za 1\s000 strán/);
       assert.equal(await page.locator('[data-alternative-id="33"] [data-best]').innerText(), 'Najvýhodnejší skladom');
       const teaser = await page.locator('.jump-to-alternatives').innerText();
       assert.match(teaser, /Pri kúpe alternatívy: Ušetríte 22,00/);

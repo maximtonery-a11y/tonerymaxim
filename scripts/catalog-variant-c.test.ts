@@ -2,6 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalogVariantC, catalogVariantHint } from '../src/lib/catalog-variant-c.ts';
 
+import { productPrinterNames } from '../src/lib/product-presentation.ts';
+import { indexPrinterModels, findPrinterModel } from '../src/scripts/product-printer-check.js';
+
+test('listing and detail count real models once and offer suffixes for a family search',()=>{
+  const models=['Brother MFC-L2712DN','Brother MFC-L2712DW'];
+  const product={compatible_printers:models, printers:[{name:'brother  mfc-l2712dn'},null], product_type_key:'compatible'};
+  const names=productPrinterNames(product);
+  assert.deepEqual(names, models);
+  assert.deepEqual(productPrinterNames({printer_models: models.join('; ')}),models);
+  const index=indexPrinterModels(names,product);
+  assert.deepEqual(findPrinterModel(index,'MFC-L2712'),{state:'choose',choices:models});
+  assert.equal(findPrinterModel(index,models[1]).state,'listed');
+});
+
 const canon=(id:number, code:string, color:string, capacity:string, price:number, patch:Record<string,unknown>={})=>({
   id, sku:'VC-'+id, slug:'variant-c-'+id, name:'Canon CRG-067'+code+' '+color+' kompatibilný toner',
   product_brand:'Canon', product_type_key:'compatible', color, capacity, price,
@@ -25,7 +39,7 @@ test('Canon: stocked better set, then grouped black/cyan/magenta/yellow capacity
   assert.match(r.info.get(h)?.badge||'',/NAJVÝHODNEJŠIA SADA/);
   assert.match(r.info.get(h)?.title||'',/0,73/);
   assert.match(r.info.get(h)?.text||'',/1\s780.+1\s100/);
-  assert.match(r.info.get(b)?.badge||'',/NAJVÝHODNEJŠÍ/);
+  assert.match(r.info.get(b)?.badge||'',/ODPORÚČAME/);
   assert.equal(r.info.get(original),undefined);
   assert.equal(catalogVariantHint(base,rows,r.info.get(base)),undefined);
   assert.deepEqual(skuOrder(rows),[1,2,3,5,9,7,4,6,8,10,11]);
@@ -41,14 +55,15 @@ test('HP XXL with smaller verified printer range is factual and conditional, not
   const a=hp(1,'A',1000,16.32), x=hp(2,'X',3000,17.55), xxl=hp(3,'XXL',5000,18.48,{compatible_printers:[models[0]],description:''});
   const r=catalogVariantC([a,x,xxl],false,true);
   assert.deepEqual(skuOrder(r.products),[3,2,1]);
-  assert.equal(r.info.get(xxl)?.badge,'NAJNIŽŠIA CENA / STR.');
+  assert.equal(r.info.get(xxl)?.badge,'NAJNIŽŠIA CENA TLAČE');
   assert.equal(r.info.get(xxl)?.verifyModel,true);
-  assert.match(r.info.get(xxl)?.text||'',/77 %/);
+  assert.match(r.info.get(xxl)?.title||'',/4\s000 strán viac za 2,16\s*€ navyše/);
+  assert.equal(r.info.get(xxl)?.text,undefined);
   const unavailable={...xxl,stock_quantity:0};
   const fallback=catalogVariantC([a,x,unavailable]);
   assert.deepEqual(skuOrder(fallback.products),[2,1,3]);
   assert.equal(fallback.info.get(x)?.badge,"VÝHODNÁ VOĽBA SKLADOM");
-  assert.match(fallback.info.get(x)?.text||"",/Rýchla expedícia/);
+  assert.equal(fallback.info.get(x)?.title,"Najnižšie náklady zo skladových variantov");
   assert.equal(fallback.info.get(unavailable)?.badge,undefined);
 });
 test('both sets in stock: better yield economics first; neither stock: no recommendation; explicit stock order remains',()=>{
@@ -89,7 +104,7 @@ test('renovated follows the same rules without changing original product positio
   assert.deepEqual(r.products,[original,b,a]);
   assert.equal(r.products[1],b);
   assert.equal(r.info.get(original),undefined);
-  assert.match(r.info.get(b)?.badge||'',/NAJVÝHODNEJŠÍ/);
+  assert.match(r.info.get(b)?.badge||'',/ODPORÚČAME/);
 });
 
 
@@ -100,7 +115,7 @@ test("gold price and delivery facts: gross unchanged, shared VAT rounding, no in
   assert.equal(netCatalogPrice(95.26),77.45);
   assert.equal(netCatalogPrice(undefined),null);
   assert.match(pageCostFacts(18.48,5000)?.unit||"",/3,70/);
-  assert.match(pageCostFacts(18.48,5000)?.cents||"",/0,37/);
+  assert.deepEqual(pageCostFacts(12.39,3000),{unit:"4,13 € / 1 000 strán"});
   assert.equal(pageCostFacts(95.26,0),null);
   const date=new Date("2026-12-30T12:30:00+01:00");
   assert.match(catalogDelivery(true,date).estimate,/5. 1. 2027.*7. 1. 2027/);
@@ -124,7 +139,7 @@ test('approved PC purchase: stock and backorder offer, existing limit, exact dis
   assert.match(desktopCatalogQuantityHtml(p),/2–3 ks.*−10 %.*4\+ ks.*−25 %/);
   assert.equal(catalogQuantityHtml(p),'','mobile UI unchanged');
   assert.equal(desktopPageYield(p),2000);
-  assert.match(desktopCatalogFactsHtml(p,'#111827'),/1,01 centa.*10,14 €/);
+  assert.match(desktopCatalogFactsHtml(p,'#111827'),/Za 1 000 strán.*10,14 €/);
   assert.match(desktopCatalogFactsHtml({...p,capacity:'',page_yield:'2000'},'#111827'),/2\s000 strán/);
   assert.match(desktopCatalogFactsHtml({...p,name:'CMYK sada tonerov',color:'CMYK',capacity:'Čierna: 3500 strán; Azúrová: 2500 strán; Purpurová: 2500 strán; Žltá: 2500 strán'},'#111827'),/Čierna 3500 strán\s+C, M, Y po 2500 strán/);
   assert.match(desktopCatalogFactsHtml({...p,name:'CMYK sada tonerov',color:'CMYK'},'#111827'),/data-pc-wide-capacity/);

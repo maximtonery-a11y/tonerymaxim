@@ -6,7 +6,7 @@ import { setupPanel } from "./catalog-panel.js";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
-import { drumNotice, storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
+import { drumNotice, storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating, productPrinterNames as getPrinters } from "../lib/product-presentation.ts";
 import { catalogDelivery, netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
 import { catalogFreightHtml, catalogQuantityHtml, desktopCatalogQuantityHtml, catalogSelectedQuantity } from "./catalog-quantity.js";
 import { desktopCatalogFactsHtml, desktopCatalogueNameHtml } from "./catalog-desktop-facts.js";
@@ -122,7 +122,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     const pages = numericPageYield(product);
     const price = Number(product?.price || 0);
     const facts=pageCostFacts(price,pages);
-    return facts ? `<small class="tm-cost-per-page">${esc(facts.unit)}<span class="tm-page-cents">${esc(facts.cents)}</span></small>` : "";
+    return facts ? `<small class="tm-cost-per-page">${esc(facts.unit)}</small>` : "";
   }
 
   const CART_KEY = "tm_cart_v1";
@@ -390,59 +390,6 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   function dispatchInfo(product) {
     return catalogDelivery(isAvailableNow(product));
-  }
-
-  function normalizePrinter(value) {
-    return String(value || "")
-      .replace(/\s+/g, " ")
-      .replace(/^(toner|kazeta|náplň|napln|produkt)\s+(je\s+)?(kompatibiln[ýáéy]|vhodn[ýáéy])\s+(s|pre)\s+(tlačiarňami|tlaciarnami|tlačiarne|tlaciarne)?\s*/i, "")
-      .replace(/^(kompatibiln[éey]|kompatibilne|vhodn[éey]|vhodne|pre|modely|tlačiarne|tlaciarne|printers?|models?)\s*:?-?\s*/i, "")
-      .replace(/\s*(a\s+ďalšie|a\s+dalsie|a\s+iné|a\s+ine|and\s+other).*$/i, "")
-      .replace(/[.。]+$/g, "")
-      .trim();
-  }
-
-  function isRealPrinterModel(value) {
-    const text = normalizePrinter(value);
-    if (text.length < 4 || text.length > 90) return false;
-    if (!/\d/.test(text)) return false;
-    if (/\b(toner|kazeta|náplň|napln|produkt|strán|stran|pages|záruka|zaruka|skladom|kompatibiln[ýáéy])\b/i.test(text)) return false;
-    return /\b(HP|Brother|Canon|Epson|Xerox|Samsung|Lexmark|Dell|Kyocera|OKI|Ricoh|Konica|Minolta|Utax|Panasonic|Toshiba|LaserJet|OfficeJet|DeskJet|PIXMA|i-SENSYS|DCP|MFC|HL|WorkForce|EcoTank|Expression)\b/i.test(text) ||
-      /\b[A-Z]{1,5}[- ]?[A-Z]?\d{2,5}[A-Z0-9-]*\b/.test(text);
-  }
-
-  function getPrinters(product) {
-    const candidates = [
-      product.compatible_printers,
-      product.printers,
-      product.compatibility,
-      product.compatible_models,
-      product.printer_models,
-      product.models,
-    ];
-
-    const values = [];
-
-    for (const item of candidates) {
-      if (Array.isArray(item) && item.length) {
-        item.forEach((x) => values.push(typeof x === "string" ? x : x.name || x.title || x.model));
-      }
-
-      if (typeof item === "string" && item.trim()) {
-        item.split(/[,;\n]/).forEach((x) => values.push(x));
-      }
-    }
-
-    const seen = new Set();
-    return values
-      .map(normalizePrinter)
-      .filter(isRealPrinterModel)
-      .filter((value) => {
-        const key = value.toLowerCase();
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
   }
 
   function productParams(product) {
@@ -787,7 +734,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           <div class="tm-row-type-copy">
             <span class="tm-type-badge">${esc(type.label)}</span>
             ${chip ? `<span class="tm-chip-variant tm-chip-variant--${esc(chip.key)}" title="${esc(chip.note)}">${esc(chip.label)}</span>` : ""}
-            ${variant?.badge ? `<span class="tm-variant-c-badge">★ ODPORÚČAME · ${esc(variant.badge)}</span>` : ""}
+            ${variant?.badge ? `<span class="tm-variant-c-badge">★ ${esc(variant.badge)}</span>` : ""}
             <p>${type.note}</p>
           </div>
         </div>
@@ -805,7 +752,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
             ${notice ? `<small class="part-note">${esc(notice)}</small>` : ""}
             ${tip ? `<a class="offer-link" ${tip.stockAlternative ? "data-alternative" : ""} href="/produkt/${esc(encodeURIComponent(tip.slug))}"><b>${esc(tip.title)} →</b> ${esc(tip.text)}</a>` : ""}
           </h2>
-          ${variant?.badge ? `<div class="tm-variant-c-reason" ${variant.title === "Dostupná skladová varianta" && !variant.verifyModel ? "data-pc-stock-reason" : ""}><b>${esc(variant.title)}</b><span>${esc(variant.text)}</span>${variant.verifyModel ? '<span class="tm-variant-c-check"> Overte svoj model a údaj o čipe.</span>' : ""}</div>` : ""}
+          ${variant?.badge ? `<div class="tm-variant-c-reason" ${variant.title === "Dostupná skladová varianta" && !variant.verifyModel ? "data-pc-stock-reason" : ""}><b>${esc(variant.title)}</b>${variant.text ? `<span>${esc(variant.text)}</span>` : ""}${variant.verifyModel ? '<span class="tm-variant-c-check"> Overte model a čip.</span>' : ""}</div>` : ""}
           ${rating ? `<a class="item-stars" href="${esc(cartProductUrl(product))}#recenzie">★ ${esc(rating.label)}</a>` : ""}
           <p class="tm-row-printers">${esc(compatibilityPreview(product))}</p>
           <div class="tm-row-info-line">

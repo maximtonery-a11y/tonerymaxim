@@ -1,3 +1,56 @@
+export function normalizePrinter(value: unknown) {
+  return String(value || "")
+    .replace(/\s+/g, " ")
+    .replace(/^(toner|kazeta|náplň|napln|produkt)\s+(je\s+)?(kompatibiln[ýáéy]|vhodn[ýáéy])\s+(s|pre)\s+(tlačiarňami|tlaciarnami|tlačiarne|tlaciarne)?\s*/i, "")
+    .replace(/^(kompatibiln[éey]|kompatibilne|vhodn[éey]|vhodne|pre|modely|tlačiarne|tlaciarne|printers?|models?)\s*:?-?\s*/i, "")
+    .replace(/\s*(a\s+ďalšie|a\s+dalsie|a\s+iné|a\s+ine|and\s+other).*$/i, "")
+    .replace(/[.。]+$/g, "")
+    .trim();
+}
+
+function isRealPrinterModel(text: string) {
+  if (text.length < 4 || text.length > 90) return false;
+  if (!/\d/.test(text)) return false;
+  if (/\b(toner|kazeta|náplň|napln|produkt|strán|stran|pages|záruka|zaruka|skladom|kompatibiln[ýáéy])\b/i.test(text)) return false;
+  return /\b(HP|Brother|Canon|Epson|Xerox|Samsung|Lexmark|Dell|Kyocera|OKI|Ricoh|Konica|Minolta|Utax|Panasonic|Toshiba|LaserJet|OfficeJet|DeskJet|PIXMA|i-SENSYS|DCP|MFC|HL|WorkForce|EcoTank|Expression)\b/i.test(text) ||
+    /\b[A-Z]{1,5}[- ]?[A-Z]?\d{2,5}[A-Z0-9-]*\b/.test(text);
+}
+
+// Count only assigned printer names. Short page slugs and verified family
+// aliases are useful for navigation but do not represent additional models.
+export function productPrinterNames(product: Record<string, unknown>) {
+  const candidates = [
+    product.compatible_printers,
+    product.printers,
+    product.compatibility,
+    product.compatible_models,
+    product.printer_models,
+    product.models,
+  ];
+
+  const values: unknown[] = [];
+
+  for (const item of candidates) {
+    if (Array.isArray(item) && item.length) {
+      item.forEach((x) => values.push(typeof x === "string" ? x : x?.name || x?.title || x?.model));
+    }
+    if (typeof item === "string" && item.trim()) {
+      item.split(/[,;\n]/).forEach((x) => values.push(x));
+    }
+  }
+
+  const seen = new Set<string>();
+  return values
+    .map(normalizePrinter)
+    .filter(isRealPrinterModel)
+    .filter((value) => {
+      const key = value.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 export function drumNotice(product: Record<string, any>) {
   const name = String(product.name || "");
   return /(?:optick[ýéých]*\s+val(?:ec|ce|cov)|fotovalec|\bdrum\b)/i.test(name)

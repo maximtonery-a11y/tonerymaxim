@@ -309,10 +309,10 @@ export function setupDesktopDetail(root, product, options) {
         const spec = [item.page_yield || item.capacity];
         if (card.dataset.measure === "pages" && Number(card.dataset.unit) > 0)
           spec.push(
-            (Number(card.dataset.unit) / 1000).toLocaleString("sk-SK", {
-              minimumFractionDigits: 3,
-              maximumFractionDigits: 3,
-            }) + " € / str.",
+            Number(card.dataset.unit).toLocaleString("sk-SK", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            }) + " € / 1 000 strán",
           );
         caption.append(
           type,

@@ -81,7 +81,7 @@ function recommendation(a: Offer, rows: Offer[]): Partial<VariantCInfo> | undefi
   const limited = comparable.some(b => !sameCoverage(a,b) || !sameChip(a,b) || !chipKey(a));
   const onlyStock = comparable.every(b => !stocked(b));
   const betterUnavailable = comparable.some(b => !stocked(b) && dominates(b,a));
-  if (betterUnavailable) return {badge:"VÝHODNÁ VOĽBA SKLADOM",title:onlyStock?"Dostupná skladová varianta":"Najnižšie náklady zo skladových variantov",text:"Rýchla expedícia bez čakania na naskladnenie.",verifyModel:limited};
+  if (betterUnavailable) return {badge:"VÝHODNÁ VOĽBA SKLADOM",title:onlyStock?"Dostupná skladová varianta":"Najnižšie náklady zo skladových variantov",verifyModel:limited};
   if (!ref) return;
   if (a.colour === 'cmyk') {
     const gains = a.pages.map((y,i) => y-ref.pages[i]);
@@ -94,11 +94,13 @@ function recommendation(a: Offer, rows: Offer[]): Partial<VariantCInfo> | undefi
     return {badge:'NAJVÝHODNEJŠIA SADA SKLADOM',title:'Nižšie náklady na každú farbu',text:'Porovnanie deklarovanej výťažnosti všetkých 4 tonerov.'};
   }
   const gain = a.pages[0]-ref.pages[0];
-  const saving = Math.floor((1-a.cents*ref.pages[0]/(ref.cents*a.pages[0]))*100+1e-8);
-  const badge = limited ? (a.basis==='ml'?'NAJNIŽŠIA CENA / ML':'NAJNIŽŠIA CENA / STR.') : 'NAJVÝHODNEJŠÍ';
-  return {badge, title:gain>0?'O '+whole.format(gain)+(a.basis==='ml'?' ml viac · ':' strán viac · ')+deltaText(a,ref).toLocaleLowerCase('sk'):deltaText(a,ref),
-    text:(saving>0?'O '+saving+' % nižšie náklady':'Nižšie náklady')+(a.basis==='ml'?' na ml':' na stranu')+' oproti '+ref.profile.code.toUpperCase()+(limited ? '.' : ''),
-    verifyModel:limited};
+  const badge = limited ? (a.basis === 'ml' ? 'NAJNIŽŠIA CENA / ML' : 'NAJNIŽŠIA CENA TLAČE') : 'ODPORÚČAME';
+  if (gain <= 0) return {badge, title:deltaText(a,ref), verifyModel:limited};
+  const increase = 'O ' + whole.format(gain) + (a.basis === 'ml' ? ' ml viac' : ' strán viac');
+  const extra = a.cents - ref.cents;
+  const price = extra > 0 ? ' za ' + euro.format(extra/100) + ' navyše'
+    : extra < 0 ? ' a o ' + euro.format(-extra/100) + ' lacnejšie' : ' za rovnakú cenu';
+  return {badge, title:increase + price, verifyModel:limited};
 }
 function orderedColour(rows: Offer[]) {
   // Availability wins, even if the out-of-stock offer would be cheaper per page.

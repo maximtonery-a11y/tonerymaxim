@@ -2383,7 +2383,6 @@ body :is(.catalog-page,.seo-catalog-page) .tm-list-controls :is(button,a,select)
 }
 
 /* Gold listing: factual delivery window and secondary VAT / unit prices. */
-body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-page-cents,
 body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-net-price {
   display:block; font-size:11px; line-height:1.28; font-weight:550; color:#465a67; letter-spacing:0;
 }
@@ -2473,14 +2472,8 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-lay
   justify-self:stretch; align-self:stretch; padding:5px 8px; margin:0;
   border:1px solid var(--catalog-type-line,#dce5ef); border-radius:7px;
   background:var(--catalog-type-tint,#f6f8fb);
-  color:#516574; font-family:inherit; font-size:11px; font-weight:500;
+  color:var(--catalog-type-ink,#0b2440); font-family:inherit; font-size:13px; font-weight:700;
   text-align:left; line-height:1.3; white-space:normal; overflow-wrap:anywhere;
-}
-body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-row-buy .tm-cost-per-page .tm-page-cents {
-  color:var(--catalog-type-ink,#0b2440); font-size:13px; font-weight:750; line-height:1.3;
-}
-body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-row-buy .tm-cost-per-page:not(:has(.tm-page-cents)) {
-  color:var(--catalog-type-ink,#0b2440); font-size:13px; font-weight:700;
 }
 @media(min-width:1024px) and (hover:hover) and (pointer:fine) {
   body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout .tm-row-meta {
