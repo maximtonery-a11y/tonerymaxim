@@ -241,6 +241,18 @@ try {
        assert.ok(ctaBox&&ctaBox.x>=-1&&ctaBox.x+ctaBox.width<=width+1&&ctaBox.height>=44,'A2 CTA must fit and be tappable');
        if(mobile){
          assert.ok(ctaBox.y+ctaBox.height<=901,'mobile sticky checkout is initially within the viewport');
+         // When the keyboard hides the bar, the sticky wrapper must not intercept taps.
+         if(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches)){
+           await quantity.focus();
+           await page.waitForFunction(()=>{
+             const bar=document.querySelector('[data-cart-mobile-sticky]');
+             const rect=bar.getBoundingClientRect();
+             const hit=document.elementFromPoint(innerWidth/2,rect.top+rect.height/2);
+             return getComputedStyle(bar).visibility==='hidden' && hit && !hit.closest('.cart-action-slot');
+           },null,{timeout:5000});
+           await quantity.blur();
+           await action.waitFor({state:'visible'});
+         }
          const cartEnd = async () => {
            await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
            await page.waitForFunction(()=>{

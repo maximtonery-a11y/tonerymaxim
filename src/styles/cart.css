@@ -1372,6 +1372,8 @@ body.has-add-cart-drawer { overflow: hidden; }
      including wrapped captions and the phone's bottom safe area. */
   .cart-action-slot:has(.cart-mobile-sticky:not([hidden])) {
     display:block;position:sticky;bottom:0;z-index:1400;margin-inline:-12px;
+    /* Only the visible bar accepts taps, never its empty slot over an input. */
+    pointer-events:none;
   }
   .cart-page .cart-mobile-sticky {
     padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
