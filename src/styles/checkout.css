@@ -2125,6 +2125,9 @@ body.has-checkout-submit-overlay {
     background:white;border-top:1px solid #dfe8ef;box-shadow:0 -4px 18px #07254616;
     padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:auto;
   }
+  /* A field can blur between pointerdown and pointerup. Keep the dock
+     out of the hit area until the pressed inline action is released. */
+  .checkout-page:has(.checkout-step-next:active, [data-submit-order]:active) .checkout-mobile-sticky,
   .checkout-page .checkout-mobile-sticky:is(.in-place,.typing),body:has(dialog[open],[data-dpd-modal]:not([hidden]),[data-gls-modal]:not([hidden])) .checkout-mobile-sticky,
   body.has-checkout-submit-overlay .checkout-mobile-sticky { visibility:hidden; pointer-events:none }
   .checkout-bar-price {display:grid;gap:3px;color:#0a2141;font-size:18px;font-weight:800;white-space:nowrap}

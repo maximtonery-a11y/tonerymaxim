@@ -64,7 +64,14 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
     title.textContent = 'O ' + percent + ' % lacnejší oproti originálu';
     const action = document.createElement('span');
     action.textContent = 'Porovnať ›';
-    link.append(title, action);
+    const detail = document.createElement('span');
+    detail.className = 'pc-saving-detail';
+    const saved = document.createElement('b');
+    saved.textContent = 'Ušetríte ' + euro.format((price(original) - price(current)) / 100) + ' (' + percent + ' %)';
+    const basis = document.createElement('small');
+    basis.textContent = 'Oproti originálu za ' + euro.format(price(original) / 100);
+    detail.append(saved, basis);
+    link.append(title, detail, action);
     return;
   }
   const lowest = ranked.length && unit(ranked[0]) === unit(current) && unit(ranked.at(-1)) > unit(current);

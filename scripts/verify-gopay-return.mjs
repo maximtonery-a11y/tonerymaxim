@@ -224,7 +224,12 @@ try {
      const advance=async (target)=>{
        // Use the canonical inline action: the mobile sticky action is intentionally
        // hidden when this button scrolls into view. Test sticky submit separately below.
-       await page.locator(`[data-checkout-next="${target}"]`).click();
+       // Reproduce the blur between pointerdown and pointerup on a narrow phone.
+       const next = page.locator(`[data-checkout-next="${target}"]`);
+       if (width === 320 && target === 'summary') {
+         await page.locator('[name="zip"]').focus();
+         await next.click({delay:100});
+       } else await next.click();
      };
      const screenshot=async suffix=>{if(process.env.TM_CHECKOUT_SCREENSHOTS&&name==='chromium'&&width!==320)await page.screenshot({path:`${process.env.TM_CHECKOUT_SCREENSHOTS}/${width}-${method}-${suffix}.png`,fullPage:true,animations:'disabled'});};
      try{

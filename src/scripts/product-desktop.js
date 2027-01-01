@@ -187,10 +187,17 @@ export function setupDesktopDetail(root, product, options) {
     move(q("#product-heading"), title);
     const gallery = q(".product-gallery");
     move(q(".badge-row"), gallery);
+    move(q(".badge-row .tm-maxim-benefits"), gallery);
     const meta = create(element("div", "pc-meta"));
     q(".product-gallery").prepend(meta);
-    if (options.productColor !== "Neuvedené") {
-      const color = element("span", "", options.productColor);
+    // Keep individual CMYK yield rows intact. Use a separate pair for sets.
+    const specs = q(".decision .pc-spec");
+    if (specs && options.productColor && options.productColor !== "Neuvedené") {
+      const byTone = specs.classList.contains("by-tone");
+      const list = byTone ? create(element("dl", "pc-spec")) : specs;
+      if (byTone) specs.before(list);
+      const row = create(element("div", "pc-color-row"));
+      const color = element("dd", "pc-color", options.productColor);
       const sample = {
         čierna: "#151e2f",
         azúrová: "#008ec7",
@@ -199,7 +206,10 @@ export function setupDesktopDetail(root, product, options) {
         cmyk: "conic-gradient(#09c 25%,#eb008b 25% 50%,#ffe000 50% 75%,#151e2f 75%)",
       }[options.productColor.toLowerCase()];
       if (sample) color.style.setProperty("--sample", sample);
-      meta.append(color);
+      row.append(element("dt", "", "Farba"), color);
+      const first = list.firstElementChild;
+      if (first?.querySelector("dt")?.textContent === "Označenie") first.after(row);
+      else list.prepend(row);
     }
     if (!options.maximCovered) meta.append(element("span", "pc-warranty", (options.productWarrantyLabel || "Záruka") + " " + options.productWarrantyValue));
     const brand = q("[data-decision] [data-brand]")?.dataset.brand;
@@ -348,7 +358,14 @@ export function setupDesktopDetail(root, product, options) {
         move(link, folds.get(label));
       }
     }
+    const center = q(".product-info");
     refresh = () => {
+      // A printer selection can change which alternatives may be compared.
+      if (value && center) {
+        const matched = value.querySelector(".tm-compact-original-saving:not([hidden])");
+        const parent = matched ? center : gallery;
+        if (value.parentElement !== parent) parent.append(value);
+      }
       if (check) {
         check.classList.toggle("pc-verified", selected && !regional);
         hint.textContent = selected

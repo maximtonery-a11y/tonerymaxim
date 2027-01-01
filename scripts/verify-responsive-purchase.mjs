@@ -453,7 +453,14 @@ async function checkLayout(page, origin, [width, height, touch]) {
       // 68% saving. The full alternative information stays in the comparison.
       const compact = page.locator('.tm-compact-original-saving');
       assert.equal(await compact.getAttribute('href'), '#alternativy');
-      assert.match(await compact.innerText(), /O 68 % lacnejší oproti originálu/);
+      if (await page.locator('[data-pc-detail]').count()) {
+        const saving = (await compact.innerText()).replace(/\s+/g, ' ');
+        assert.match(saving, /Ušetríte 22,00 € \(68 %\)/);
+        assert.match(saving, /Oproti originálu za 32,00 €/);
+        assert.equal(await page.locator('.product-info .tm-compact-original-saving').count(), 1);
+      } else {
+        assert.match(await compact.innerText(), /O 68 % lacnejší oproti originálu/);
+      }
       assert.equal(await compact.locator('.offer-reason').count(), 0);
       assert.ok(await page.locator('[data-alternative-id="32"]').isVisible());
       assert.equal(await page.locator('[data-alternative-id="32"]').getAttribute('data-original-saving'), '22');
