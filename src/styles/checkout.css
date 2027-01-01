@@ -2194,14 +2194,6 @@ body.has-checkout-submit-overlay {
 .checkout-maxim .delivery-payment-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 .checkout-maxim .delivery-payment-grid > div {min-width:0}
 .checkout-maxim .subsection-title {font-size:17px;margin:0 0 10px;color:var(--co-navy)}
-.checkout-maxim .order-perks:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;background:none;border:0;padding:0;margin:0 0 12px}
-.checkout-maxim .order-perks > div {border:0;border-radius:8px;padding:10px 9px;min-width:0;background:#e6f4ea;border-left:3px solid var(--co-green);gap:7px}
-.checkout-maxim .order-perks > div:nth-child(2) {background:#e5effb;border-left-color:var(--co-blue)}
-.checkout-maxim .order-perks > div:nth-child(2) :is(strong,svg) {color:var(--co-blue);stroke:var(--co-blue)}
-.checkout-maxim .order-perks > div:nth-child(n+3){display:none}
-.checkout-maxim .order-perks svg {width:16px;flex-shrink:0}
-.checkout-maxim .order-perks :is(strong,span){display:block;font-size:12px;line-height:1.3;overflow-wrap:normal}
-.checkout-maxim .order-perks span:before{content:none}
 .checkout-maxim .checkout-shipping-mode,.checkout-maxim .checkout-customer-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 11px}
 .checkout-maxim :is(.checkout-shipping-mode,.checkout-customer-type) button{
   display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:48px;gap:4px;
@@ -2365,38 +2357,6 @@ body .page.checkout-maxim .summary-sticky>h2{margin:-18px -18px 14px;padding:14p
   body .page.checkout-maxim .checkout-summary.is-open .summary-sticky>h2{margin:-14px -14px 14px;padding:13px 14px;font-size:18px}
 }
 
-/* Final checkout polish: cart-consistent trust, compact information and no
-   reserved space between the current form and the support card. */
-.checkout-maxim .checkout-specialist {
-  grid-column:1;
-  min-width:0;
-  background:#fff;border:1px solid var(--co-line);border-radius:14px;
-  padding:15px;display:grid;gap:12px;box-shadow:0 2px 6px #19344b08;
-}
-.checkout-maxim .checkout-specialist-head{display:flex;align-items:center;gap:10px}
-.checkout-maxim .checkout-specialist-icon{width:37px;height:37px;flex:none;display:grid;place-items:center;background:var(--co-blue);color:#fff;border-radius:10px}
-.checkout-maxim .checkout-specialist svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.checkout-maxim .checkout-specialist h2{font-size:17px;line-height:1.25;color:var(--co-navy);margin:0}
-.checkout-maxim .checkout-specialist p{font-size:13px;color:#526477;margin:3px 0 0}
-.checkout-maxim .checkout-specialist-rating{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:7px 12px;padding:10px 12px;border:1px solid #e6cf8d;border-radius:8px;background:#fff9e6;color:var(--co-blue);text-decoration:none}
-.checkout-maxim .checkout-specialist-rating-values{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}
-.checkout-maxim .checkout-specialist-rating [data-shop-stars]{display:inline!important;color:#956100;font-size:15px;letter-spacing:1px;line-height:1.2}
-.checkout-maxim .checkout-specialist-rating [data-shop-score]{color:var(--co-navy);font-size:17px;white-space:nowrap;margin:0}
-.checkout-maxim .checkout-specialist-rating [data-shop-detail]{display:inline!important;color:#526477;font-size:12px;font-weight:500;line-height:1.35;white-space:normal;margin:0}
-.checkout-maxim .checkout-specialist-rating-link{font-size:13px;font-weight:750}
-.checkout-maxim .checkout-specialist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
-.checkout-maxim .checkout-specialist-grid>div{display:flex;gap:8px;min-width:0;padding:2px 10px 2px 0}
-.checkout-maxim .checkout-specialist-grid>div+div{padding-left:12px;border-left:1px solid var(--co-line)}
-.checkout-maxim .checkout-specialist-grid>div>svg{color:var(--co-blue);width:19px;height:19px}
-.checkout-maxim .checkout-specialist-grid>div>div{min-width:0}
-.checkout-maxim .checkout-specialist-grid strong,.checkout-maxim .checkout-specialist-reward strong{display:block;color:var(--co-navy);font-size:13px;line-height:1.3}
-.checkout-maxim .checkout-specialist-grid small,.checkout-maxim .checkout-specialist-reward small{display:block;color:#526477;font-size:12px;line-height:1.4;margin:3px 0 5px}
-.checkout-maxim .checkout-specialist-grid :is(button,a){font:inherit;font-weight:700;font-size:12px;color:var(--co-blue);text-decoration:none;border:0;background:none;padding:0;cursor:pointer;line-height:1.5;overflow-wrap:anywhere}
-.checkout-maxim .checkout-specialist-links{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
-.checkout-maxim .checkout-specialist-links .tm-support-phone-hours{margin:2px 0 0}
-.checkout-maxim .checkout-specialist-reward{display:flex;align-items:center;gap:10px;background:#edf8f2;border:1px solid #cde8d9;border-radius:8px;padding:10px;color:var(--co-green)}
-.checkout-maxim .checkout-specialist-reward strong{color:#006743}
-.checkout-maxim .checkout-specialist-reward small{margin:2px 0 0}
 .checkout-maxim .checkout-tax-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;border-top:1px solid var(--co-line);padding:10px 0 0;font-size:12px;color:#526477}
 .checkout-maxim .checkout-tax-breakdown>div{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .checkout-maxim .checkout-tax-breakdown strong{color:#243c50;white-space:nowrap}
@@ -2415,28 +2375,13 @@ body .page.checkout-maxim .checkout-card-brands .checkout-gopay{color:#155da6}
 @media (min-width:921px) and (hover:hover) and (pointer:fine){
   .checkout-maxim .checkout-layout{column-gap:24px;row-gap:14px}
   .checkout-maxim .checkout-summary{grid-column:2;grid-row:1 / span 2}
-  .checkout-maxim .checkout-specialist{grid-column:1;grid-row:2}
   .checkout-maxim .checkout-summary .order-button{margin-top:8px}
 }
 @media (max-width:920px), (hover:none) and (pointer:coarse){
-  /* The reserve belongs after support/footer rather than between cards. */
+  /* Reserve the measured action bar on every step, including after opening contacts. */
+  .checkout-maxim .checkout-layout {padding-bottom:var(--checkout-bar-height, calc(76px + env(safe-area-inset-bottom,0px)))}
   .checkout-maxim .checkout-wrap{padding-bottom:12px!important}
-  .checkout-maxim .checkout-mobile-footer{padding:0 12px calc(14px + var(--checkout-bar-height, calc(76px + env(safe-area-inset-bottom,0px))));margin:0;font-size:12px;font-weight:550;line-height:1.4}
   .checkout-maxim .checkout-layout{gap:10px}
-  .checkout-maxim .checkout-specialist{order:4;grid-column:auto;padding:14px;gap:12px}
-  .checkout-maxim .checkout-specialist-head{align-items:flex-start}
-  .checkout-maxim .checkout-specialist h2{font-size:16px}
-  .checkout-maxim .checkout-specialist-rating{align-items:flex-start;flex-direction:column;gap:6px}
-  .checkout-maxim .checkout-specialist-grid{grid-template-columns:1fr}
-  .checkout-maxim .checkout-specialist-grid>div{padding:0 0 9px;gap:10px}
-  .checkout-maxim .checkout-specialist-grid>div+div{padding:10px 0 9px;border-left:0;border-top:1px solid var(--co-line)}
-  .checkout-maxim .checkout-specialist-grid>div:last-child{padding-bottom:0}
-  .checkout-maxim .checkout-specialist-grid strong{font-size:14px}
-  .checkout-maxim .checkout-specialist-grid small{font-size:13px}
-  .checkout-maxim .checkout-specialist-links a[href^="tel:"] {
-    flex-direction:column;align-items:flex-start;justify-content:center;white-space:nowrap;
-  }
-  .checkout-maxim .checkout-specialist-grid :is(button,a){display:inline-flex;align-items:center;min-height:32px;font-size:13px}
   .checkout-maxim .checkout-mobile-nav{gap:8px}
   .checkout-maxim .checkout-mobile-nav :is(button,a){min-height:36px}
   .checkout-maxim .checkout-mobile-nav .checkout-guide-total{display:flex;align-items:baseline;gap:5px;min-width:0;color:var(--co-navy);white-space:nowrap}
@@ -2459,7 +2404,6 @@ body .page.checkout-maxim .checkout-card-brands .checkout-gopay{color:#155da6}
 }
 @media(max-width:350px){
   .checkout-maxim .checkout-guide-total small{display:none}
-  .checkout-maxim .checkout-specialist h2{font-size:15px}
   .checkout-maxim .checkout-mobile-submit{font-size:13px}
 }
 /* Avoid three simultaneous total labels: the fixed header takes over only
@@ -2592,7 +2536,6 @@ body .page.checkout-maxim .checkout-shipping-group .option-tile.compact small{fo
  .checkout-maxim .checkout-step-next{display:flex;margin:16px 0 0 auto;padding:12px 22px;align-items:center;justify-content:center;gap:8px;font-size:14px;width:auto;cursor:pointer}
  .checkout-maxim [data-checkout-step=delivery] .section-head{display:none}
  .checkout-maxim .checkout-summary{grid-row:1 / span 2}
- .checkout-maxim .checkout-specialist{grid-row:2}
 }
 @media(min-width:921px) and (max-width:1180px) and (hover:hover) and (pointer:fine){
  .checkout-maxim .checkout-shipping-groups{grid-template-columns:minmax(0,1fr)}
@@ -2619,7 +2562,6 @@ body .page.checkout-maxim .checkout-shipping-group .option-tile.compact small{fo
  .checkout-maxim .checkout-mobile-guide-track i{background:repeating-linear-gradient(90deg,var(--co-green) 0,var(--co-green) calc((100vw - 24px)/4 - 3px),transparent calc((100vw - 24px)/4 - 3px),transparent calc((100vw - 24px)/4))}
  .checkout-maxim .checkout-mobile-sticky .checkout-bar-price strong{font-size:24px}
  .checkout-maxim .checkout-guide-total small{font-size:10px}
- .checkout-maxim .checkout-specialist .checkout-specialist-rating{flex-direction:row;align-items:center}
 }
 @media(max-width:350px){
  body .page.checkout-maxim .checkout-shipping-group .option-tile.compact{grid-template-columns:18px 29px minmax(0,1fr) auto;gap:6px}
@@ -2681,7 +2623,6 @@ body .page.checkout-maxim .checkout-shipping-group .option-tile.compact small{fo
   .checkout-maxim .is-reviewing .checkout-review-row {padding:9px 0;align-items:center}
   .checkout-maxim .is-reviewing .checkout-review-row :is(strong,span) {font-size:14px}
   .checkout-maxim .is-reviewing .checkout-summary {position:static;grid-row:1}
-  .checkout-maxim .is-reviewing .checkout-specialist {grid-column:1 / -1;margin-top:8px}
   .checkout-maxim .is-reviewing .checkout-summary :is(.free-shipping-box,.order-final,.checkout-goods-total,.secure-note) {
     display:none;
   }

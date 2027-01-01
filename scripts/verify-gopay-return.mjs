@@ -10,7 +10,7 @@ globalThis.fetch = async () => { throw new Error('Payment browser fixture prohib
 const { handler } = await import(pathToFileURL(resolve('dist/server/entry.mjs')));
 const server = http.createServer(handler); await new Promise(r => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const { chromium, webkit } = await import(process.env.TM_PLAYWRIGHT_MODULE || 'playwright');
+const { chromium, webkit, firefox } = await import(process.env.TM_PLAYWRIGHT_MODULE || 'playwright');
 const product = { id: '123', sku: 'FIXTURE-123', name: 'Testovací kompatibilný toner', qty: 1, price: 20, product_type_key: 'compatible', product_type_label: 'KOMPATIBILNÝ', source: '', stock_status: 'instock', stock_quantity: 99, image: '/images/tm-product-placeholder-box.jpg', url: '/produkt/fixture' };
 const extra = { ...product, id: '124', sku: 'NEW-PURCHASE', name: 'Nový nákup', price: 12 };
 const reports = [];
@@ -89,10 +89,53 @@ async function openCheckout(page){
 }
 async function submit(page){await page.evaluate(()=>document.querySelector('[data-submit-order]').click());}
 try {
- for(const name of (process.env.TM_BROWSER_ENGINES||'chromium,webkit').split(',')){
-  const engine=name==='webkit'?webkit:chromium;
+ for(const name of (process.env.TM_BROWSER_ENGINES||'chromium,webkit,firefox').split(',')){
+  const engine={chromium,webkit,firefox}[name];
   const browser=await engine.launch(name==='chromium'?{executablePath:process.env.TM_CHROMIUM_PATH,args:process.env.TM_CHROMIUM_ARGS?JSON.parse(process.env.TM_CHROMIUM_ARGS):['--no-sandbox']}:{});
   try{
+   // Same delivery promise at both steps, including the narrow-phone case.
+   // Freeze a Friday after cutoff so both dates contain two-digit parts.
+   {
+     const {context,page,state}=await fixture(browser,360);
+     try{
+       await page.clock.setFixedTime(new Date('2026-12-11T18:00:00Z'));
+       for(const path of ['/kosik','/pokladna']){
+         await page.goto(origin+path);
+         await page.evaluate(()=>document.querySelector('#tm-cookie-reject')?.click());
+         if(path==='/pokladna'){
+           await page.waitForFunction(()=>window.__TM_CHECKOUT_INIT__);
+           await page.fill('#email','test@example.invalid');await page.fill('#phone','+421900000000');
+           assert.ok(await page.locator('#heureka-opt-out').isHidden());
+           await page.locator('[data-checkout-next="delivery"]').click();
+           assert.ok(await page.locator('#heureka-opt-out').isHidden());
+         }
+         const panel=page.locator('[data-order-perks]');
+         await panel.locator('[data-arrival] .order-date').waitFor({state:'visible'});
+         await page.evaluate(()=>document.fonts.ready);
+         for(const width of [320,360,412,1366]){
+           await page.setViewportSize({width,height:820});
+           const result=await panel.evaluate(el=>{
+             const tiles=[...el.querySelectorAll(':scope > div')];
+             const freight=el.querySelector('[data-freight]');
+             const lines=[...el.querySelectorAll('.order-date')].map(node=>{
+               const range=document.createRange();range.selectNodeContents(node);
+               return {text:node.textContent.replace(/\s+/g,' '),lines:range.getClientRects().length};
+             });
+             return {lines,fit:tiles.every(t=>t.scrollWidth<=t.clientWidth+1),
+               separated:!freight||tiles.every(t=>t.getBoundingClientRect().bottom<=freight.getBoundingClientRect().top+1),
+               stacked:tiles[1].getBoundingClientRect().top>=tiles[0].getBoundingClientRect().bottom-1};
+           });
+           assert.deepEqual(result.lines,[{text:'v pondelok 14. 12.',lines:1},{text:'15. 12. – 16. 12.',lines:1}],name+path+width);
+           assert.ok(result.fit&&result.separated&&(width>412||result.stacked),name+path+width);
+           reports.push(name+': delivery '+path+' '+width);
+         }
+         await page.setViewportSize({width:360,height:820});
+       }
+       assert.equal(state.create+state.offline,0);
+       assert.deepEqual(state.errors,[]);
+     }finally{await context.close();}
+   }
+   if(name==='firefox')continue;
    // A2: run the real built cart and checkout at phone and PC widths, using only
    // isolated fixture responses. Verify prices, visible controls and delivery estimates.
    for(const width of (name==='chromium'?[320,390,768,1024,1280,1440]:[390,1280])){
@@ -144,11 +187,15 @@ try {
          const summaryBox=await summary.boundingBox();
          assert.ok(summaryBox&&Math.abs(summaryBox.y-deliveryBox.y)<=3,'Variant B desktop summary aligns with delivery block');
        }
-       const date=page.locator('[data-arrival] .cart-b-arrival-date');
+       const date=page.locator('[data-arrival] .order-date');
        await date.waitFor({state:'visible'});
        assert.match((await date.textContent()).replace(/\u00a0/g,' '),/\d+\. \d+\. – \d+\. \d+\./);
-       const help=page.locator('#pomoc-s-vyberom .cart-b-help-grid');
-       assert.equal(await help.locator(':scope > *').count(),4);
+       const help=page.locator('#pomoc-s-vyberom');
+       assert.equal(await page.locator('.site-footer,.footer-support-strip,.mobile-newsletter,.order-help,#heureka-opt-out').count(),0);
+       assert.ok(await help.locator('[data-ask-tomas]').isVisible());
+       assert.ok(await help.locator('[href^="tel:"]').isHidden());
+       assert.equal(await help.locator('[data-open-cookie-settings]').count(),1);
+       await help.locator('summary').click();
        for(const selector of ['[data-ask-tomas]','a[href^="mailto:"]','a[href^="tel:"]','a[href="/reklamacia-online"]','a[href*="heureka.sk"]']) {
          const control=help.locator(selector);assert.ok(await control.isVisible(),'Visible support control '+selector);
        }
@@ -156,6 +203,7 @@ try {
        assert.deepEqual(supportOrder,['ai','email','phone']);
        assert.match(await help.locator('a[href^="mailto:"]').textContent(),/info@tonerymaxim\.sk/);
        assert.match(await help.locator('a[href^="tel:"]').textContent(),/Pracovné dni 9:00–15:00/);
+       await help.locator('summary').click();
        // B+: test the real built styles and dynamically derived money, not a mockup.
        const style=(locator,prop)=>locator.evaluate((el,p)=>getComputedStyle(el)[p],prop);
        const offer=item.locator('.order-bulk-tiers');
@@ -173,8 +221,8 @@ try {
        const saving=summary.locator('[data-order-saving]');
        assert.equal(money(await saving.locator('strong').textContent()),100);
        assert.equal(await style(saving,'backgroundColor'),'rgb(255, 244, 207)');
-       assert.equal(await help.locator('.cart-bplus-rating [data-shop-score]').count(),1);
-       assert.equal(await help.locator('.cart-bplus-rating [data-shop-detail]').count(),1);
+       assert.equal(await help.locator('.purchase-rating [data-shop-score]').count(),1);
+       assert.equal(await help.locator('.purchase-rating [data-shop-detail]').count(),1);
        assert.equal(await style(page.locator('.order-perks > div').first(),'borderLeftColor'),'rgb(0, 122, 77)');
        const helpMetrics=await help.evaluate(el=>[...el.children].map(c=>({scroll:c.scrollWidth,client:c.clientWidth,right:c.getBoundingClientRect().right})));
        assert.ok(helpMetrics.every(c=>c.scroll<=c.client+2&&c.right<=width+1),'Support tiles must fit');
@@ -250,9 +298,9 @@ try {
          // The safe area can resize the fixed bar without changing its content.
          const checkReserve = () => page.waitForFunction(() => {
            const bar = document.querySelector('[data-checkout-mobile-sticky]');
-           const footer = document.querySelector('.checkout-mobile-footer');
-           const gap = parseFloat(getComputedStyle(footer).paddingBottom) - bar.offsetHeight;
-           return bar.offsetHeight > 0 && gap >= 10 && gap <= 20 && parseFloat(getComputedStyle(document.body).paddingBottom) === 0;
+           const layout = document.querySelector('[data-checkout-form]');
+           const gap = parseFloat(getComputedStyle(layout).paddingBottom) - bar.offsetHeight;
+           return bar.offsetHeight > 0 && Math.abs(gap) <= 1 && parseFloat(getComputedStyle(document.body).paddingBottom) === 0;
          }, null, { timeout: 5000 });
          await checkReserve();
          const dock = page.locator('[data-checkout-mobile-sticky]');
@@ -273,10 +321,10 @@ try {
        const survey=page.locator('#heureka-opt-out');
        const decline=width===320 || method==='invoice_org';
        assert.equal(await survey.count(),1);
-       assert.equal(await survey.isVisible(),true);
-       assert.equal(await survey.isChecked(),false);
-       assert.match(await survey.locator('..').innerText(),/Nechcem dostať.*Heureky/);
-       if (width===320) await survey.tap();
+       assert.equal(await page.locator('[data-checkout-step] #heureka-opt-out').count(),0);
+       assert.ok(await survey.isHidden());
+       assert.ok(await page.locator('.purchase-rating').isVisible());
+       assert.ok(await page.locator('.purchase-policy').first().isVisible());
        await screenshot('contact');await advance('delivery');
        assert.equal(await page.locator('.checkout-shipping-options label:visible').count(),5,'All five carrier options visible');
        assert.equal(await page.locator('.checkout-final-total').isVisible(),false);
@@ -297,11 +345,16 @@ try {
          const radio=await tile.locator('input').boundingBox(),description=await tile.locator('span:not(.option-icon)').first().boundingBox(),price=await tile.locator('b').boundingBox();
          assert.ok(radio&&description&&price&&radio.x+radio.width<=description.x+1&&description.x+description.width<=price.x+1,'Radio, label and price must not overlap');
        }
-       const checkoutHelp=page.locator('.checkout-specialist-grid');
+       assert.ok(await survey.isHidden());
+       const checkoutHelp=page.locator('#pomoc-s-objednavkou');
+       assert.ok(await checkoutHelp.locator('[href^="tel:"]').isHidden());
+       await checkoutHelp.locator('summary').click();
+       assert.ok(await checkoutHelp.locator('[href^="tel:"]').isVisible());
        assert.deepEqual(await checkoutHelp.evaluate(el=>Array.from(el.querySelectorAll('[data-ask-tomas],a[href^="mailto:"],a[href^="tel:"]')).map(a=>a.hasAttribute('data-ask-tomas')?'ai':a.href.startsWith('mailto:')?'email':'phone')),['ai','email','phone']);
        assert.match(await checkoutHelp.locator('a[href^="mailto:"]').textContent(),/info@tonerymaxim\.sk/);
        assert.match(await checkoutHelp.locator('a[href^="tel:"]').textContent(),/Pracovné dni 9:00–15:00/);
        if(mobile){const logo=await page.locator('.site-header > .site-logo-link').boundingBox(),safe=await page.locator('.checkout-header-safe').boundingBox();assert.ok(logo&&safe&&logo.x+logo.width<=safe.x+1,'Checkout header must not overlap');assert.ok(await page.locator('.tm-ai-assistant__launcher').isHidden());}
+       await checkoutHelp.locator('summary').click();
        await screenshot('payment');await advance('billing');
        const companyHint = page.locator('[data-company-box] .summary-note');
        assert.equal(await companyHint.count(),1);
@@ -318,13 +371,19 @@ try {
        else assert.ok(await page.locator('#different_address').isVisible());
        const finish = page.locator('.checkout-desktop-finish');
        assert.equal(await finish.count(),0,'No desktop actions during billing');
-       const footer = page.locator('.site-footer:visible, .footer-support-strip:visible, .checkout-mobile-footer:visible');
-       assert.equal(await footer.count(),mobile ? 1 : 2,'Billing keeps its regular footer');
+       const footer = page.locator('.site-footer,.footer-support-strip,.checkout-mobile-footer,.mobile-newsletter,.checkout-specialist-grid');
+       assert.equal(await footer.count(),0,'No storefront footer during billing');
+       assert.ok(await survey.isHidden());
        await screenshot('billing');await advance('summary');await page.locator('[data-checkout-review]').waitFor({state:'visible'});assert.match(await page.locator('[data-review-payment]').textContent(),method==='invoice_org'?/organizácie/:method==='applepay'?/Apple Pay/:/Google Pay/);
        assert.equal(await page.locator('[data-desktop-step]').count(),4);
        assert.equal(await footer.count(),0,'No store navigation or help strip on order review');
        assert.ok(await page.locator('.checkout-header-safe [data-ask-tomas]').isVisible());
-       assert.ok(await page.locator('.checkout-specialist-rating').isVisible());
+       assert.ok(await page.locator('.purchase-rating').isVisible());
+       assert.ok(await page.locator('.purchase-safe').isVisible());
+       assert.ok(await survey.isVisible());
+       assert.equal(await survey.isChecked(),false);
+       assert.match(await survey.locator('..').innerText(),/Nechcem dostať.*Heureky/);
+       if (width===320) await survey.tap();
        assert.equal(await page.locator('#terms').count(),1);
        assert.equal(await page.locator('[data-submit-order]').count(),1);
        if (mobile) {
@@ -336,7 +395,7 @@ try {
          const costs=page.locator('[data-review-fees]');
          await costs.waitFor({state:'visible'});
          assert.match(await costs.textContent(),pickup?/2,90/:/3,90/);
-         assert.ok(await page.locator('.checkout-specialist-grid').isHidden());
+         assert.ok(await checkoutHelp.locator('[href^="tel:"]').isHidden());
          await page.locator('[data-review-expand]').tap();
          await page.locator('[data-summary-payment]').waitFor({state:'visible'});
          await page.locator('[data-review-expand]').tap();

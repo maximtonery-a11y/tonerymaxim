@@ -31,18 +31,20 @@ export function orderBenefits(root, format) {
     const node = root.querySelector(selector);
     if (node && node.textContent !== value) node.textContent = value;
   };
-  // Cart variant B: a separate date line, without changing any delivery calculation
-  // or the wording used by the checkout and drawer.
-  const writeArrival = (value) => {
-    const node = root.querySelector("[data-arrival]");
-    const date = root.classList?.contains("cart-variant-b") && /^Odhad doručenia (.+)$/.exec(value);
-    if (!node || !date) { write("[data-arrival]", value); return; }
-    if (node.textContent.replace(/\u00a0/g, " ") === value && node.querySelector(".cart-b-arrival-date")) return;
-    const line = document.createElement("span");
-    line.className = "cart-b-arrival-date";
-    // Keep each day/month together even on the smallest mobile screen.
-    line.textContent = date[1].replace(/(\d{1,2}\.) (\d{1,2}\.)/g, "$1\u00a0$2");
-    node.replaceChildren(document.createTextNode("Odhad doručenia "), line);
+  // Keep the readable text for the review step, and let the two parts wrap
+  // independently. A date or a compact date range is one typographic unit.
+  const writeDate = (selector, label, value) => {
+    const node = root.querySelector(selector);
+    if (!node) return;
+    const text = value.replace(/(\d{1,2}\. \d{1,2}\.)(?: – \d{1,2}\. \d{1,2}\.)?/g,
+      date => date.replaceAll(" ", "\u00a0")).replace(/^(v|vo) /, "$1\u00a0");
+    if (node.textContent === label + " " + text) return;
+    const caption = document.createElement("span");
+    caption.textContent = label + " ";
+    const timing = document.createElement("span");
+    timing.className = "order-date";
+    timing.textContent = text;
+    node.replaceChildren(caption, timing);
   };
   let refresh;
   const tick = () => refresh?.();
@@ -55,21 +57,21 @@ export function orderBenefits(root, format) {
     const prepaid = payment === "bank_prepaid";
     const { subtotal, total, missingForFreeShipping: gap } = totals;
     const shipping = !verified ? "Doprava podľa sumy po zľavách" :
-      gap === 0 ? "Doprava zadarmo" : "Do dopravy zadarmo chýba " + format(gap);
+      gap === 0 ? "Doprava zadarmo" : "Do dopravy zadarmo chýba " + format(gap).replace(/ (?=€)/, "\u00a0");
     write("[data-freight]", shipping);
     write("[data-bar-freight]", !verified ? "Overujeme dopravu" : gap === 0 ? "Doprava zadarmo" : "Doprava od 2,90 €");
     write("[data-mobile-freight]", verified && !gap ? "Doprava 0 €." : "Box od 2,90 € · kuriér 3,90 € · zdarma od 29 € po zľavách.");
     write("[data-freight-cost]", !verified ? "Po overení zliav" : gap === 0 ? "Zadarmo" : "Box od 2,90 € · kuriér 3,90 €");
     refresh = () => {
       const info = orderWindow(cart, prepaid);
-      if (root.classList?.contains("cart-bplus")) {
-        strip.classList.toggle("cart-bplus-delayed", info.dispatch === "Odošleme po naskladnení");
-      }
-      write("[data-dispatch]", info.dispatch);
-      write("[data-dispatch-info]", info.detail);
+      const delayed = info.dispatch === "Odošleme po naskladnení";
+      const arrival = prepaid && !delayed ? info.option : info.arrival;
+      strip.classList.toggle("cart-bplus-delayed", delayed);
+      writeDate("[data-dispatch]", "Odošleme", info.dispatch.replace(/^Odošleme /, ""));
+      write("[data-dispatch-info]", delayed || info.dispatch.endsWith("dnes") ? info.detail : "");
       write("[data-contact-dispatch]", info.dispatch);
-      write("[data-contact-arrival]", prepaid && info.arrival === "Doručenie po odoslaní" ? info.option : info.arrival);
-      writeArrival(prepaid && info.arrival === "Doručenie po odoslaní" ? info.option : info.arrival);
+      write("[data-contact-arrival]", arrival);
+      writeDate("[data-arrival]", "Odhad doručenia", arrival.replace(/^(Odhad doručenia|Predpokladané dodanie) /, ""));
       write("[data-order-eta]", prepaid ? info.dispatch : info.arrival);
       root.querySelectorAll('input[name="shipping"]').forEach(input => {
         const small = input.closest("label")?.querySelector("small:not([data-shipping-description])");

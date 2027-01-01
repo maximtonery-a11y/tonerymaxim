@@ -1,0 +1,99 @@
+---
+import HeurekaSummary from "./HeurekaSummary.astro";
+const { cart = false } = Astro.props;
+---
+<section class="purchase-support" id={cart ? "pomoc-s-vyberom" : "pomoc-s-objednavkou"} aria-label="Pomoc a informácie o nákupe">
+  <div class="purchase-trust">
+    <a class="purchase-rating" href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer" title="Recenzie obchodu na Heureke">
+      <HeurekaSummary header />
+    </a>
+    <span class="purchase-safe">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg>
+      Bezpečná platba
+    </span>
+  </div>
+  <div class="purchase-actions">
+    {cart && <button type="button" class="purchase-ai" data-ask-tomas>Overiť náplň s AI Tomášom</button>}
+    <details class="purchase-contact" id="kontakt">
+      <summary>Kontakt</summary>
+      <div class="purchase-options">
+        {!cart && <button type="button" class="purchase-ai" data-ask-tomas>Poradiť sa s AI Tomášom</button>}
+        <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>
+        <a href="tel:+421917859206">+421 917 859 206 <small>Pracovné dni 9:00–15:00</small></a>
+        <a href="/reklamacia-online" target="_blank" rel="noopener">Reklamácia online</a>
+      </div>
+    </details>
+    {cart && <a href="/doprava-a-platba" target="_blank" rel="noopener">Doprava a platba</a>}
+    {cart && <a href="/odstupenie-od-zmluvy" target="_blank" rel="noopener">Vrátenie tovaru</a>}
+    <a class="purchase-policy" href="/obchodne-podmienky" target="_blank" rel="noopener">Podmienky</a>
+    <a class="purchase-policy" href="/ochrana-osobnych-udajov" target="_blank" rel="noopener">Ochrana údajov</a>
+    <a href="/cookies#nastavenia" data-open-cookie-settings aria-label="Nastavenia cookies">Cookies</a>
+  </div>
+</section>
+<style>
+  .purchase-support {
+    min-width: 0;
+    padding: 8px 0 0;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #435c72;
+  }
+  .purchase-trust, .purchase-actions, .purchase-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0 16px;
+  }
+  .purchase-rating, .purchase-safe, .purchase-actions a, .purchase-actions button, summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .purchase-rating { flex-wrap: wrap; gap: 0 6px; }
+  .purchase-rating :global([data-shop-stars]) { display: inline; color: #ab6600; letter-spacing: 1px; font-size: 15px; }
+  .purchase-rating :global([data-shop-score]) { font-size: 14px; color: #102b45; font-weight: 800; }
+  .purchase-rating :global([data-shop-detail]) { display: inline; font-size: 12px; color: #435c72; margin: 0; font-weight: 500; }
+  .purchase-safe svg { color: #00724f; }
+  .purchase-actions { font-size: 13px; }
+  .purchase-actions a, summary { color: #17557b; }
+  .purchase-actions button, summary {
+    border: 0; padding: 0; background: transparent; cursor: pointer; font: inherit; font-weight: 700;
+  }
+  .purchase-actions .purchase-ai { color: #006744; }
+  .purchase-support :is(a,button,summary):hover { text-decoration: underline; text-underline-offset: 3px; }
+  .purchase-support :is(a,button,summary):focus-visible { outline: 2px solid #00699e; outline-offset: 2px; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  details[open] { flex-basis: 100%; }
+  .purchase-options { padding: 6px 12px; background: #f0f7fb; border-radius: 10px; }
+  .purchase-options a { flex-wrap: wrap; gap: 0 6px; }
+  .purchase-options small { font-size: 12px; color: #42586e; }
+  :global(.is-reviewing) .purchase-actions a.purchase-policy { display: none; }
+  @media (min-width:921px) and (hover:hover) and (pointer:fine) {
+    :global(.checkout-layout) .purchase-support { grid-column:1; grid-row:2; }
+    :global(.is-reviewing) .purchase-support { grid-column:1 / -1; display:flex; flex-wrap:wrap; justify-content:center; gap:0 20px; }
+    :global(.is-reviewing) .purchase-support:has(details[open]) { display:block; }
+  }
+  @media (max-width:920px), (hover:none) and (pointer:coarse) {
+    :global(.checkout-layout) .purchase-support { order:4; padding-top:0; }
+    :global(.is-reviewing) .purchase-support { order:1; }
+    .purchase-trust { gap:0 12px; }
+    .purchase-rating { min-height:36px; }
+    .purchase-safe { min-height:26px; }
+    .purchase-actions { gap:0 14px; }
+    .purchase-actions :is(a,button,summary) { min-height:44px; }
+    .purchase-options { flex-direction:column; }
+    :global(.is-reviewing) .purchase-support { display: flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 12px; }
+    :global(.is-reviewing) .purchase-trust { display:contents; }
+    :global(.is-reviewing) .purchase-rating { flex-basis:100%; min-height:32px; }
+    :global(.is-reviewing) .purchase-actions:has(details[open]) { flex-basis:100%; }
+  }
+</style>

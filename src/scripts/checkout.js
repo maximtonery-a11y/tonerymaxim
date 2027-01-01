@@ -2421,10 +2421,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     layout?.classList.toggle("is-reviewing", reviewing);
     syncDesktopReview();
     const review = document.querySelector("[data-checkout-review]");
-    // A single checkbox keeps the same choice when editing contact details or resizing.
-    const survey = layout?.querySelector("[data-heureka-survey]");
-    const slot = reviewing ? review : layout?.querySelector("[data-survey-contact]");
-    if (survey && slot && survey.parentElement !== slot) slot.append(survey);
+    // The survey stays in the review, preserving the choice across edits.
     if (review) review.hidden = !reviewing;
     if (reviewing) renderReviewDetails();
     else setSummaryOpen(false);
