@@ -299,11 +299,11 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
       const amount = cents => moneyPlain(cents / 100) + " €";
       root.querySelector("[data-dock-count]").textContent = String(qty);
       root.querySelector("[data-dock-total]").textContent = amount(total);
-      root.querySelector("[data-dock-shipped]").textContent = amount(total + shipping);
+      root.querySelector("[data-dock-freight]").textContent = shipping ? amount(shipping) : "Zadarmo";
       root.querySelector("[data-dock-method]").textContent = shipping
-        ? (method.selectedIndex === 0 ? "S dopravou od" : "S kuriérom") : "Doprava zdarma";
+        ? (method.selectedIndex === 0 ? "Doprava · výdajné miesto" : "Doprava · kuriér") : "Doprava zdarma";
       root.querySelector(".dock-total").classList.toggle("is-free", !missing);
-      root.querySelector("[data-dock-label]").textContent = (missing ? "Tovar s DPH" : "Spolu s DPH") + (discount ? " · zľava " + amount(discount) : "");
+      root.querySelector("[data-dock-label]").textContent = "Tovar s DPH" + (discount ? " · zľava " + amount(discount) : "");
       root.querySelector("[data-dock-minus]").disabled = qty <= 1;
       root.querySelector("[data-dock-plus]").disabled = qty >= 99;
       const desktop = root.hasAttribute("data-pc-detail");
@@ -318,7 +318,6 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
         ? "Do dopravy zdarma chýba " + amount(missing)
         : desktop ? "od 29 € po zľavách" : "Doprava zdarma od 29 € po zľavách";
       box.toggleAttribute("data-free-shipping", !missing);
-      box.querySelector("[data-delivery-total]").textContent = amount(total + shipping);
       box.querySelector("[data-delivery-fee]").textContent = shipping ? amount(shipping) : "Zadarmo";
       if (isProductInStock(product)) {
         const available = Number(product.stock_quantity);
@@ -900,7 +899,9 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           <div class="tm-mobile-facts">
             ${shortYield ? '<div><strong>' + esc(shortYield) + '</strong><small>Výťažnosť / kapacita</small></div>' : ""}
             ${quickCost ? '<div><strong>' + esc(quickCost) + '</strong><small>Za 1 000 strán</small></div>' : ""}
-            <div><strong>${esc(productWarrantyValue)}</strong><small>${productWarrantyLabel}</small></div>
+            ${maximCovered
+              ? (knownSpec(productColor) ? `<div><strong>${esc(productColor)}</strong><small>Farba</small></div>` : "")
+              : `<div><strong>${esc(productWarrantyValue)}</strong><small>${productWarrantyLabel}</small></div>`}
           </div>
         </div>
 
@@ -950,7 +951,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           <div class="chips chips-inline">
             ${knownSpec(productColor) ? `<span class="chip chip-color">${colorEmoji(productColor)} ${esc(productColor)}</span>` : ""}
             ${knownSpec(productYield) ? `<span class="chip chip-yield">📄 ${esc(productYield)}</span>` : ""}
-            <span class="chip">🛡️ ${esc(productWarrantyValue)}</span>
+            ${maximCovered ? "" : `<span class="chip">🛡️ ${esc(productWarrantyValue)}</span>`}
           </div>
 
           <div class="stock-line ${isProductInStock(product) ? "is-available" : "is-unavailable"}">
@@ -983,19 +984,15 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           <div class="delivery-box">
             <div class="delivery-method">
               <b class="delivery-heading">Doprava</b>
-              <select aria-label="Spôsob dopravy pre odhad ceny">
+              <select aria-label="Spôsob dopravy">
                 <option value="290">Výdajné miesto / box</option>
                 <option value="390">Kuriér na adresu</option>
               </select>
               <b data-delivery-fee></b>
             </div>
-            <div class="delivery-choices" role="group" aria-label="Spôsob dopravy pre odhad ceny" hidden></div>
+            <div class="delivery-choices" role="group" aria-label="Spôsob dopravy" hidden></div>
             <small><a href="/doprava-a-platba"></a></small>
-            <div aria-live="polite">
-              <b data-delivery-gap></b>
-              <div class="delivery-estimate">Spolu s dopravou <strong data-delivery-total></strong></div>
-            </div>
-            <small>Odhad bez osobných zliav. Pri prevode odosielame po prijatí platby.</small>
+            <b data-delivery-gap aria-live="polite"></b>
           </div>
 
           <label for="tm-product-quantity">Množstvo</label>
@@ -1092,7 +1089,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
         </a>
         <div class="dock-total" aria-live="polite" aria-atomic="true">
           <span data-dock-label></span><strong data-dock-total></strong>
-          <span data-dock-method></span><strong data-dock-shipped></strong>
+          <span data-dock-method></span><strong data-dock-freight></strong>
         </div>
         <div class="dock-step" role="group" aria-label="Množstvo">
           <button type="button" data-dock-minus aria-label="Odobrať jeden kus">−</button>
@@ -1313,7 +1310,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     };
     const desktop = setupDesktopDetail(root, product, {
       getModelNames,
-      printers, printerProductsUrl, productYield, productColor, productWarrantyValue, productWarrantyLabel, refreshDelivery,
+      printers, printerProductsUrl, productYield, productColor, productWarrantyValue, productWarrantyLabel, maximCovered, refreshDelivery,
       bulk: hasCompatibleBulkDiscount(product), qtyInput,
     });
 

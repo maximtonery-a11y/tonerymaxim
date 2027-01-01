@@ -64,6 +64,7 @@
     overflow-wrap: anywhere;
   }
   [data-pc-detail] .product-gallery .badge-row {
+    width: 100%;
     order: 2;
     margin: 6px 0 0;
     gap: 10px;
@@ -148,14 +149,15 @@
     align-items: center;
     gap: 8px;
   }
-  .pc-meta span[style]:first-child:not(:only-child):before {
+  [data-pc-detail] .pc-meta:empty {display:none}
+  .pc-meta span[style]:first-child:before {
     content: "";
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: var(--sample);
   }
-  [data-pc-detail] .pc-meta span:last-child:before {
+  [data-pc-detail] .pc-meta .pc-warranty:before {
     content: "✓";
     color: #08724b;
     font-weight: 700;
@@ -1010,10 +1012,6 @@
   .tm-detail[data-pc-detail] .delivery-box small a {
     display:block;margin:0;font:inherit;color:#195777;text-wrap:pretty;min-height:2.6em;
   }
-  .tm-detail[data-pc-detail] .delivery-estimate {
-    margin:0;padding-top:clamp(4px,1.5vh - 6px,9px);font-size:var(--ship-size);font-weight:700;
-  }
-  .tm-detail[data-pc-detail] .delivery-estimate strong {font-size:clamp(19px,1.25vw,24px)}
   .pc-actions {display:contents}
   .pc-actions .buy-now {grid-column:1/-1}
   .tm-detail[data-pc-detail] .pc-services {
@@ -1040,7 +1038,6 @@
   .tm-detail[data-pc-detail] .product-info .compat-preview:not(.pc-verified) [data-check-summary] {margin:2px 0}
   .tm-detail[data-pc-detail] .pc-title .tm-rate button {min-height:30px}
   .tm-detail[data-pc-detail] .purchase-panel .delivery-box {gap:3px}
-  .tm-detail[data-pc-detail] .delivery-estimate {margin-top:3px;padding-top:3px}
   .tm-detail[data-pc-detail] .purchase-panel .qty-row {height:44px}
   .tm-detail[data-pc-detail] .purchase-panel .add-main {min-height:44px}
 }

@@ -115,7 +115,11 @@ try {
               if (await reject.isVisible()) await reject.click();
               const price = page.locator('.purchase-panel .price-row > strong');
               await price.waitFor({state:'visible'});
-              await page.locator('.tm-detail-quantities').waitFor({state:'visible'});
+              const quantityGroup = page.locator('.tm-detail-quantities');
+              await quantityGroup.waitFor({state:'attached'});
+              assert.equal(await quantityGroup.isVisible(), item.product_type_key === 'compatible', 'only show tiers for eligible products');
+              assert.ok(await quantityGroup.locator('.pc-total').isHidden(), 'do not repeat single item price');
+              assert.equal(await page.locator('[data-delivery-total],[data-dock-shipped]').count(),0);
               const value = page.locator('.tm-variant-wrap > :is(.jump-to-alternatives,.tm-variant-static):visible');
               await value.waitFor({state:'visible'});
               assert.match(await value.innerText(),item.product_type_key==='original'?/Originál je originál/:item.product_type_key==='renovated'?/Druhý život kazety|lacnejší oproti originálu/:/kompatibiln|Odporúčame|lacnejší oproti originálu/i);
@@ -135,7 +139,7 @@ try {
                     imageEnd:box('.main-image').bottom,quantity:box('.tm-detail-quantities').top,
                     quantityEnd:box('.tm-detail-quantities').bottom,links:box('.tm-detail-quick-links').top};
                 });
-                assert.ok(order.price<=order.dispatch && order.dispatchEnd<=order.image && order.imageEnd<=order.quantity && order.quantityEnd<=order.links, 'mobile purchase hierarchy '+JSON.stringify(order));
+                assert.ok(order.price<=order.dispatch && order.dispatchEnd<=order.image && (item.product_type_key==='compatible' ? order.imageEnd<=order.quantity && order.quantityEnd<=order.links : order.imageEnd<=order.links), 'mobile purchase hierarchy '+JSON.stringify(order));
                 const models=page.locator('.tm-quick-compatible');
                 if(await models.count()){
                   await models.click();
@@ -184,7 +188,15 @@ try {
                 if (mobile) assert.equal(parsePrice(await page.locator('[data-dock-total]').innerText()),79.38);
                 await page.locator('[data-qty-plus]').click();
                 assert.equal(await presets.locator('[data-count="4"]').getAttribute('aria-pressed'),'true');
-              } else assert.equal(await presets.count(),0);
+              } else {
+                assert.equal(await presets.count(),0);
+                await page.locator('[data-qty-plus]').click();
+                const goods = quantityGroup.locator('.pc-total strong');
+                assert.ok(await goods.isVisible(), 'show merchandise subtotal when buying two');
+                assert.equal(parsePrice(await goods.innerText()), Math.round(item.price * 200) / 100);
+                await page.locator('[data-qty-minus]').click();
+                assert.ok(await goods.isHidden());
+              }
               assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+2),'no horizontal page overflow');
               console.log(JSON.stringify({detail:item.product_type_key,width,priceAndLayout:true,unitPricing:item.product_type_key==='compatible'}));
             }

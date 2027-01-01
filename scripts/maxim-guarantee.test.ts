@@ -122,23 +122,26 @@ test("legal information is independent of the activation flag and exact artwork 
 test("catalogue and detail present two independently linked, versioned benefits", async () => {
   const { readFileSync } = await import("node:fs");
   const { maximBenefitLinks } = await import("../src/lib/maxim-benefit-links.ts");
-  const { MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL } = await import("../src/lib/maxim-guarantee-copy.ts");
+  const { MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY } = await import("../src/lib/maxim-guarantee-copy.ts");
   assert.equal(maximBenefitLinks(undefined,"catalog"), "");
   assert.equal(maximBenefitLinks("unknown","detail"), "");
   const catalogue=maximBenefitLinks(policy.version,"catalog"), detail=maximBenefitLinks(policy.version,"detail");
   for (const html of [catalogue,detail]) {
-    assert.ok(html.includes(MAXIM_COMPATIBILITY_LABEL)); assert.ok(html.includes(MAXIM_WARRANTY_LABEL));
+    assert.ok(html.includes(MAXIM_COMPATIBILITY_LABEL)); assert.ok(html.includes("MAXIM záruka " + MAXIM_WARRANTY));
     assert.ok(html.includes(MAXIM_COMPATIBILITY_PATH)); assert.ok(html.includes(MAXIM_WARRANTY_PATH));
-    assert.match(html,/Prvé použitie do 12 mesiacov/); assert.match(html,/36 mesiacov na vady/);
+    assert.doesNotMatch(html,/<small>|Prvé použitie do 12 mesiacov|36 mesiacov na vady/);
+    assert.match(html,/data-maxim-guarantee-open="compatibility"/);
+    assert.match(html,/data-maxim-guarantee-open="warranty"/);
+    assert.doesNotMatch(html,/data-maxim-set/);
   }
-  assert.match(detail,/data-maxim-guarantee-open="compatibility"/);assert.match(detail,/data-maxim-guarantee-open="warranty"/);assert.doesNotMatch(catalogue,/data-maxim-guarantee-open/);
+  assert.match(maximBenefitLinks(policy.version, "catalog", true),/data-maxim-set/);
   for (const file of ["src/components/CatalogInitialRows.astro", "src/scripts/catalog.js"]) {
-    const source=readFileSync(file,"utf8");assert.match(source,/maximBenefitLinks\(product\.maxim_guarantee_version, "catalog"\)/);
+    const source=readFileSync(file,"utf8");assert.match(source,/maximBenefitLinks\(product\.maxim_guarantee_version, "catalog", isPack\(product\)\)/);
     assert.doesNotMatch(source,/tm-list-maxim-guarantee/);
   }
   const css=readFileSync("src/styles/products-catalog.css","utf8");
-  assert.match(css,/tm-maxim-benefits--catalog\s*\{\s*grid-column:1\/-1/);
-  assert.match(css,/tm-maxim-benefits--catalog\s*\{grid-area:6\/1\/7\/-1/);
+  assert.match(css,/tm-row-identity > \.tm-maxim-benefits--catalog\s*\{\s*grid-column:1\/-1/);
+  assert.match(css,/tm-row-identity > \.tm-maxim-benefits--catalog\s*\{grid-area:6\/1\/7\/-1/);
 });
 
 test("explicit bundle component IDs are mandatory, with declared count and no nested bundles", ()=>{

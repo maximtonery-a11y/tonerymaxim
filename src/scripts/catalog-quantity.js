@@ -5,6 +5,16 @@ import { isAvailableNow } from "../lib/product-availability.ts";
 
 const money = new Intl.NumberFormat("sk-SK", { style: "currency", currency: "EUR" });
 
+function freightLabel(missing) {
+  return missing ? "Doprava od 2,90 €" : "Doprava zdarma";
+}
+
+export function catalogFreightHtml(product) {
+  if (!(Number(product.price) > 0)) return "";
+  const { missing } = lineEstimate(product.price, 1, false);
+  return '<span class="tm-row-freight"' + (missing ? '' : ' data-free') + '>' + freightLabel(missing) + '</span>';
+}
+
 // A compact purchase shortcut, only for products eligible for the cart's
 // compatible quantity discount and immediately available tier quantities.
 export function catalogQuantityHtml(product) {
@@ -83,7 +93,7 @@ function updateDesktopQuantity(control, quantity) {
   const max = Number(control.dataset.pcMax);
   const qty = Math.max(1, Math.min(max, 99, Math.trunc(quantity) || 1));
   const bulk = control.dataset.pcBulk === "1";
-  const { total, discount } = lineEstimate(price, qty, bulk);
+  const { total, discount, missing } = lineEstimate(price, qty, bulk);
   const roundedUnit = Math.round(total / qty);
   control.dataset.pcSelected = String(qty);
   control.querySelector("[data-pc-qty-value]").textContent = qty + " " + unitLabel(control.hasAttribute("data-pc-pack"), qty);
@@ -101,8 +111,11 @@ function updateDesktopQuantity(control, quantity) {
   const saving = control.querySelector("[data-pc-saving]");
   saving.hidden = discount === 0;
   saving.textContent = discount > 0 ? "Ušetríte " + money.format(discount / 100) : "";
-  const free = row.querySelector(".tm-pc-free");
-  if (free) free.hidden = qty > 1;
+  const freight = row.querySelector(".tm-row-freight");
+  if (freight) {
+    freight.toggleAttribute("data-free", !missing);
+    freight.textContent = freightLabel(missing);
+  }
   // Running cost follows the selected unit price when a single verified page
   // capacity is known. Mixed-color kits never receive a fabricated cost.
   const facts = row.querySelector(".tm-pc-specs[data-pc-pages]");

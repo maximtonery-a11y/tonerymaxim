@@ -12,6 +12,8 @@ import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import SeoHead from "../components/SeoHead.astro";
 import CatalogListControls from "../components/CatalogListControls.astro";
 import CatalogInitialRows from "../components/CatalogInitialRows.astro";
+import MaximGuaranteeDialog from "../components/MaximGuaranteeDialog.astro";
+import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
 import PhotoSearchFallback from "../components/PhotoSearchFallback.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 import { breadcrumbJsonLd } from "../lib/seo";
@@ -300,6 +302,7 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
         </div>
       </section>
 
+      {MAXIM_GUARANTEE_ACTIVE && <MaximGuaranteeDialog catalog />}
       <Footer showTrust={false} showMobileSupport={false} />
 
       <script is:inline id="tm-catalog-initial-data" type="application/json" set:html={initialCatalogJson}></script>

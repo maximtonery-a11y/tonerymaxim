@@ -8,7 +8,7 @@ import { saveShoppingCart } from './submitted-order.js';
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { drumNotice, storefrontImage, illustration, productCountLabel, printerCountLabel, knownSpec, compactYield, productRating } from "../lib/product-presentation.ts";
 import { catalogDelivery, netCatalogPrice, pageCostFacts } from "../lib/catalog-row-facts.ts";
-import { catalogQuantityHtml, desktopCatalogQuantityHtml, catalogSelectedQuantity } from "./catalog-quantity.js";
+import { catalogFreightHtml, catalogQuantityHtml, desktopCatalogQuantityHtml, catalogSelectedQuantity } from "./catalog-quantity.js";
 import { desktopCatalogFactsHtml, desktopCatalogueNameHtml } from "./catalog-desktop-facts.js";
 import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../lib/product-availability.ts";
 
@@ -815,6 +815,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
             </div>
           </div>
         </div>
+          ${maximBenefitLinks(product.maxim_guarantee_version, "catalog", isPack(product))}
         </div>
         ${desktopCatalogFactsHtml(product, colorHex(product.color))}
         <div class="tm-row-delivery">
@@ -829,19 +830,17 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
               <span class="tm-catalog-eta"><small>Predpoklad doručenia</small><b>${esc(dispatch.estimate)}</b></span>
         </div>
         <div class="tm-row-buy">
-          <strong><span data-pc-unit>${money(product.price)}</span>${Number(product.price)>=29 ? '<small class="row-free">Doprava zdarma</small>' : ""}</strong>
-          <small>s DPH<span class="tm-pc-per-unit"> / ${isPack(product) ? "sada" : "ks"}</span>${net!==null ? `<span class="tm-net-price">${money(net)} bez DPH</span>` : ""}</small>
+          <strong><span data-pc-unit>${money(product.price)}</span><span class="tm-pc-per-unit">s DPH / ${isPack(product) ? "sada" : "ks"}</span></strong>
+          <small><span class="tm-mobile-vat">s DPH</span>${net!==null ? `<span class="tm-net-price">${money(net)} bez DPH</span>` : ""}${catalogFreightHtml(product)}</small>
           ${variant?.unitPrice ? `<small class="tm-cost-per-page">${esc(variant.unitPrice)}</small>` : costPerPageHtml(product)}
           ${lowestPriceHtml(product)}
           <button type="button" ${!String(product.sku || "").trim() || !(Number(product.price) > 0) ? "disabled" : ""} aria-label="Pridať do košíka ${esc(product.name)}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h16l-2 8H7zM5 6 4 3H2M8 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>Do košíka
           </button>
           <span class="tm-pc-total" data-pc-total hidden></span>
-          ${Number(product.price)>=29 ? '<span class="tm-pc-free">Doprava zdarma</span>' : ""}
           ${desktopCatalogQuantityHtml(product)}
         </div>
         ${catalogQuantityHtml(product)}
-        ${maximBenefitLinks(product.maxim_guarantee_version, "catalog")}
       `;
 
       row.querySelector("[data-open-printers]")?.addEventListener("click", () => openPrinterModal(product));

@@ -156,8 +156,8 @@ export async function verifyStoreServices(request, origin, responsive) {
       for (const name of ['DPD Pickup Boxy', 'GLS Balíkomaty', 'Výdajné miesta', 'GLS ParcelShop', 'AlzaBoxy']) {
         await visible('.delivery-box a', name);
       }
-      await visible('.delivery-box .delivery-estimate', 'Spolu s dopravou');
-      await visible('.delivery-box small:last-of-type', 'Odhad bez osobných zliav');
+      assert.equal(await page.locator('[data-delivery-total],[data-dock-shipped],.delivery-estimate').count(), 0);
+      assert.doesNotMatch(await page.locator('.delivery-box').innerText(), /Spolu s dopravou|Odhad bez osobných zliav/i);
       assert.equal(await page.locator('.pc-services small').count(), 0);
       // Mobile has the same stock status beside the price, rather than a
       // duplicate line in the dispatch panel. Check the visible ordering, not
@@ -220,7 +220,7 @@ export async function verifyStoreServices(request, origin, responsive) {
             assert.ok(rect && rect.y >= 0 && rect.y + rect.height <= h + 1, selector + ' at ' + w);
           }
         }
-        const total = () => page.locator('[data-delivery-total]').evaluate(el => el.textContent.replace(/\s/g,''));
+        const total = () => page.locator('.tm-detail-quantities .pc-total strong').evaluate(el => el.textContent.replace(/\s/g,''));
         await page.locator('.pc-presets [data-count="2"]').evaluate(el => el.click());
         assert.equal(await total(), '241,06€');
         await page.locator('[data-qty-plus]').evaluate(el => el.click());
@@ -250,9 +250,11 @@ export async function verifyStoreServices(request, origin, responsive) {
           const r = el.getBoundingClientRect();
           return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
         }), 'Back link must not be obscured by the trust bar');
-        await visible('[data-dock-shipped]', '15,29');
+        await visible('[data-dock-total]', '12,39');
+        await visible('[data-dock-freight]', '2,90');
         await page.locator('.delivery-choices button').last().click();
-        await visible('[data-dock-shipped]', '16,29');
+        await visible('[data-dock-total]', '12,39');
+        await visible('[data-dock-freight]', '3,90');
         await page.evaluate(() => window.scrollTo({top:0, behavior:'instant'}));
         const warning = await page.locator('.tm-chip-limit').boundingBox();
         const price = await page.locator('.purchase-panel .price-row').boundingBox();

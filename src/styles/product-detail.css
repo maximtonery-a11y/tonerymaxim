@@ -3028,7 +3028,7 @@ body.product-detail-body .purchase-panel .delivery-box {
   display:grid; gap:5px; padding:10px; margin:6px 0; min-width:0;
   background:#f2f8fc; border:0; border-radius:12px; color:#102e4c; line-height:1.4;
 }
-.delivery-method, .delivery-estimate {
+.delivery-method {
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
   gap:5px; font-size:15px;
 }
@@ -3036,10 +3036,8 @@ body.product-detail-body .purchase-panel .delivery-box {
   max-width:100%; min-height:40px; padding:4px; background:white;
   border:1px solid #c9daea; border-radius:8px; color:inherit; font:inherit;
 }
-.delivery-method b, .delivery-estimate strong { white-space:nowrap; }
+.delivery-method b { white-space:nowrap; }
 .delivery-box [data-delivery-gap] { display:block; font-size:14px; color:#00683e; }
-.delivery-estimate { margin-top:8px; border-top:1px solid #d5e4ed; padding-top:7px; }
-.delivery-box .delivery-estimate strong { font-size:1.12rem; color:#071b3a; }
 .delivery-box small { font-size:13px; color:#425c72; }
 .tm-detail .purchase-panel .tm-help-link {
   display:block; font-size:14px; line-height:1.4; font-weight:600; text-align:center;
@@ -3083,13 +3081,15 @@ body.product-detail-body .purchase-panel .purchase-status strong { font-size:17p
 
 .product-gallery .main-image:has(img[data-photo-pending="true"])::before { content:"Načítavame fotografiu…"; position:absolute; inset:0; display:grid; place-items:center; color:#526472; font-size:13px; pointer-events:none; }
 
-/* Compact guarantee link; the original product flow and CTA order stay intact. */
-/* Keep the established detail order: two independent links in the existing badge area. */
-body.product-detail-body .badge-row > .tm-maxim-benefits--detail {flex:0 0 100%;width:100%;margin:0;gap:6px;}
-body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit {padding:6px;gap:5px;grid-template-columns:auto minmax(0,1fr);}
-body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-arrow {display:none}
-body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-mark {width:17px;height:17px;font-size:11px}
+body.product-detail-body .badge-row > .tm-maxim-benefits--detail {flex:0 0 100%;width:100%;margin:0}
 @media(min-width:761px) and (hover:hover) and (pointer:fine) {
-  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit {grid-template-columns:minmax(0,1fr);padding:7px 8px}
-  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-mark {display:none}
+  body.product-detail-body .tm-maxim-benefits--detail {grid-template-columns:1fr}
+  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit {padding:8px 11px;gap:10px;min-height:54px}
+  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-mark {width:36px;height:36px}
+  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-copy {font-size:clamp(12.4px,1vw,14px)}
+  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-copy span {display:inline}
+  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-arrow {display:block}
 }
+.tm-detail .tm-detail-quantities .pc-total[hidden],
+.tm-detail .tm-detail-quantities:has(> .pc-total[hidden]:only-child) {display:none!important}
+.tm-detail .tm-detail-quantities .pc-presets button:first-child .tm-tier-count {grid-column:1/-1}

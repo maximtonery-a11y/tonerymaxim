@@ -15,6 +15,8 @@ import { refineProducts, type CatalogTypeCounts } from "../lib/catalog-choice";
 import CatalogFilter from "./CatalogFilter.astro";
 import { catalogVariantC, catalogVariantHint } from "../lib/catalog-variant-c";
 import CatalogInitialRows from "./CatalogInitialRows.astro";
+import MaximGuaranteeDialog from "./MaximGuaranteeDialog.astro";
+import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { catalogStats, collectionJsonLd, type EntityLink, type TmProduct } from "../lib/seo-catalog";
 import { EXPERT_EXPERIENCE, EXPERT_NAME, EXPERT_PATH, expertPersonJsonLd } from "../lib/expert";
@@ -581,6 +583,7 @@ const jsonLd = [
         )}
       </main>
 
+      {MAXIM_GUARANTEE_ACTIVE && <MaximGuaranteeDialog catalog />}
       <Footer showTrust={false} />
       <FloatingAdvisor />
     </div>

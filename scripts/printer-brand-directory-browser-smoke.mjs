@@ -312,7 +312,7 @@ try {
         const qty=el.querySelector('.tm-pc-quantity[data-pc-bulk="1"]');
         const options=qty?.querySelector('.tm-pc-quantity-options');
         const color=specs.querySelector('.tm-pc-color');
-        return {pairs,specs:box(specs),wide:specs.hasAttribute('data-pc-wide-capacity'),color:{text:color.textContent.trim(),height:box(color).height,lineHeight:parseFloat(getComputedStyle(color).lineHeight)},bulk:options?{label:box(qty.querySelector('.tm-pc-quantity-label')),options:box(options),buttons:[...options.children].map(box),overflow:[options,...options.querySelectorAll('.tm-pc-stepper,output,.tm-pc-tier')].some(n=>n.scrollWidth>n.clientWidth+1)}:null};
+        return {pairs,specs:box(specs),wide:specs.hasAttribute('data-pc-wide-capacity'),color:{text:color.textContent.trim(),height:box(color).height,lineHeight:parseFloat(getComputedStyle(color).lineHeight)},bulk:options?{cta:box(el.querySelector('.tm-row-buy > button')),options:box(options),buttons:[...options.children].map(box),overflow:[options,...options.querySelectorAll('.tm-pc-stepper,output,.tm-pc-tier')].some(n=>n.scrollWidth>n.clientWidth+1)}:null};
       });
       for(const {label:caption,caption:a,value:b} of layout.pairs){
         assert.ok(a.right+6<=b.left || a.bottom+3<=b.top,label+' overlapping specification '+caption+' '+JSON.stringify(layout));
@@ -321,14 +321,15 @@ try {
       if(layout.wide){const {caption,value}=layout.pairs.find(p=>p.label==='Výťažnosť');assert.ok(value.top>=caption.bottom+3,label+' mixed capacity must use its own line');}
       if(layout.color.text==='CMYK')assert.ok(layout.color.height<=layout.color.lineHeight+1,label+' CMYK swatch label must stay on one line '+JSON.stringify(layout.color));
       if(layout.bulk){
-        const {label:caption,options,buttons,overflow}=layout.bulk;
+        const {cta,options,buttons,overflow}=layout.bulk;
         assert.equal(buttons.length,3,label+' stepper and both tiers');
-        assert.ok(caption.bottom<=options.top+1,label+' quantity label above controls');
+        assert.ok(buttons[0].right+4<=cta.left && Math.abs(buttons[0].top-cta.top)<=1,label+' stepper next to cart');
+        assert.ok(buttons[1].top>=Math.max(buttons[0].bottom,cta.bottom)-1,label+' tiers below controls');
         assert.ok(!overflow,label+' quantity control text overflow '+JSON.stringify(layout.bulk));
         for(const [i,b] of buttons.entries()){
-          assert.ok(Math.abs(b.top-buttons[0].top)<=1&&Math.abs(b.bottom-buttons[0].bottom)<=1,label+' quantity tiers must stay aligned');
+          if(i)assert.ok(Math.abs(b.top-buttons[1].top)<=1&&Math.abs(b.bottom-buttons[1].bottom)<=1,label+' quantity tiers must stay aligned');
           assert.ok(b.height>=44&&b.width>=44,label+' usable quantity targets');
-          if(i)assert.ok(b.left>=buttons[i-1].right+4,label+' quantity controls overlap');
+          if(i>1)assert.ok(b.left>=buttons[i-1].right+4,label+' quantity controls overlap');
         }
         assert.ok(buttons.at(-1).right<=options.right+1,label+' all controls within purchase column');
       }
@@ -374,15 +375,15 @@ try {
         const desktop=await row.evaluate(el=>{
           const rect=n=>{const b=n.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height}};
           const cols=['.tm-row-identity','.tm-pc-specs','.tm-row-delivery','.tm-row-buy'].map(sel=>rect(el.querySelector(sel)));
-          const control=el.querySelector('.tm-pc-quantity');
+          const control=el.querySelector('.tm-pc-stepper');
           const btn=el.querySelector('.tm-row-buy > button');
           const qty=control?rect(control):null;
           return {cols,qty,cta:rect(btn),price:rect(el.querySelector('.tm-row-buy > strong')),old:el.querySelector('.tm-row-quantity')?.getClientRects().length,overflow:Array.from(el.querySelectorAll('.tm-pc-specs,.tm-row-buy,.tm-row-delivery,.tm-row-identity')).some(n=>n.scrollWidth>n.clientWidth+2)};
         });
         assert.ok(desktop.cols.every((c,i)=>!i||c.left>=desktop.cols[i-1].right-2),label+' aligned four columns');
         assert.ok(!desktop.overflow,label+' desktop column overflow '+JSON.stringify(desktop));
-        assert.ok(desktop.price.right<=desktop.cta.left+2,label+' price CTA overlap');
-        assert.ok(desktop.qty&&desktop.qty.top>=desktop.cta.bottom-2,label+' quantity beneath purchase');
+        assert.ok(desktop.price.bottom<=desktop.cta.top+1,label+' price CTA overlap');
+        assert.ok(desktop.qty&&desktop.qty.right<=desktop.cta.left-4&&Math.abs(desktop.qty.top-desktop.cta.top)<=1,label+' quantity adjacent to purchase');
         assert.ok(!desktop.old,label+' mobile full-width promo hidden');
         await checkDesktopPolish(row,label);
         return;
