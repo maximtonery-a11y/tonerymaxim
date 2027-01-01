@@ -111,3 +111,16 @@ test("legal information is independent of the activation flag and exact artwork 
   assert.match(STATUTORY_DEFECTS.join(" "),/prvej oprave.*12 mesiacov/);
   assert.match(STATUTORY_CLAIM_DEADLINE,/30 dní.*preukážeme objektívny dôvod/);
 });
+
+test("catalogue guarantee stays visible as a dedicated link on desktop and compact mobile", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const file of ["src/components/CatalogInitialRows.astro", "src/scripts/catalog.js"]) {
+    const source = readFileSync(file, "utf8");
+    assert.match(source, /product\.maxim_guarantee_version === MAXIM_GUARANTEE_V1\.version/);
+    assert.match(source, /class="tm-list-maxim-guarantee" href=/);
+    assert.match(source, /MAXIM_WARRANTY_LABEL/);
+  }
+  const css = readFileSync("src/styles/products-catalog.css", "utf8");
+  assert.match(css, /\.tm-row-meta:has\(> \.tm-list-maxim-guarantee\)\s*\{display:grid/);
+  assert.match(css, /\.tm-row-meta:has\(> \.tm-list-maxim-guarantee\)\s*\{\s*display:block!important/);
+});

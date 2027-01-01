@@ -2872,3 +2872,23 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
   body main.seo-catalog-model-evolution .tm-list-controls--model > .catalog-perks {padding-block:5px}
   body main.seo-catalog-model-evolution .tm-list-controls--model {gap:6px;margin-bottom:8px}
 }
+
+
+/* The compact catalogue deliberately hides generic warranty fields. Keep the
+   explicit, versioned MAXIM promise visible without changing other cards. */
+body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-row-meta:has(> .tm-list-maxim-guarantee) {display:grid;}
+body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-list-maxim-guarantee {
+  display:inline-flex;grid-column:1/-1;align-items:center;justify-self:start;
+  min-width:0;max-width:100%;min-height:26px;margin:4px 0 0;padding:3px 6px;
+  border:1px solid #b1dfc5;border-radius:6px;background:#eefaf2;color:#08734e;
+  font-family:inherit;font-size:12px;font-weight:700;line-height:1.3;text-decoration:none;
+  white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;
+}
+body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-list-maxim-guarantee:focus-visible {outline:2px solid #08734e;outline-offset:2px}
+@media(min-width:761px) and (hover:hover) and (pointer:fine) {
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-row-meta:has(> .tm-list-maxim-guarantee) {
+    display:block!important;border:0;background:none;margin:0;padding:0;
+  }
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-row-meta:has(> .tm-list-maxim-guarantee) > :not(.tm-list-maxim-guarantee) {display:none!important}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout .tm-list-maxim-guarantee {margin:0}
+}
