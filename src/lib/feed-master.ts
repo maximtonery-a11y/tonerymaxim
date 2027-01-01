@@ -113,7 +113,7 @@ export function masterFeedRecord(product: TmProduct, origin = FEED_ORIGIN) {
     mpnStatus: explicitMpn ? "catalogue_value" : "unverified_or_missing",
     oemReferences: displayOemCodes(product), searchCodes: feedSearchCodes(product),
     compatibility, color: feedVariantColor(product), capacity: feedText(product.capacity),
-    warranty: feedText(product.warranty), maximGuaranteeVersion: feedText(product.maxim_guarantee_version), chip: chip.value, chipLimitation: chip.limitation,
+    warranty: feedText(product.warranty), maximGuaranteeVersion: feedText(product.maxim_guarantee_version), maximBundleVerified: product.maxim_bundle_verified === true, chip: chip.value, chipLimitation: chip.limitation,
     chipGuarantee: supplierCurrentChipGuarantee(product), restriction: hpPlusRestriction(product),
     packContents: packContents(product), facts, sourceSummary,
     price, regularPrice, salePrice: regularPrice > price ? price : null,

@@ -1,4 +1,4 @@
-import { MAXIM_GUARANTEE_V1 } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT } from "../lib/maxim-guarantee-copy.ts";
 import { maximBenefitLinks } from "../lib/maxim-benefit-links.ts";
 import { isPack } from "../lib/purchase-units.ts";
 import { previewAttributes, gallerySource } from "./product-previews.js";
@@ -867,7 +867,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     const pageCost = costPerPageHtml(product);
     const rating = productRating(product);
     const productWarrantyValue = productWarranty(product);
-    const maximCovered = product.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version;
+    const maximCovered = product.maxim_guarantee_version === MAXIM_GUARANTEE_CURRENT.version;
     const productWarrantyLabel = maximCovered ? "Záruka na vady" : "Záruka";
     const priceWithoutVat = Number(product.price || 0) / 1.23;
     const printers = getPrinters(product);

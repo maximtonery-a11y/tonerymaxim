@@ -42,9 +42,13 @@ def footer(c,d):
  c.setFont("TMRegular",8);c.setFillColor(colors.HexColor("#536277"));c.drawString(43,25,"ToneryMAXIM.sk  |  "+d.version)
  c.drawRightString(A4[0]-43,25,str(d.page))
  c.setTitle("Všeobecné obchodné podmienky | ToneryMAXIM.sk");c.setAuthor("Roman Babčan INkarus")
-manifest={}
+manifest=json.loads((ROOT/"public/legal/vop-manifest.json").read_text())
 for v in variants:
  out=ROOT/"public/legal"/(v["version"]+".pdf")
+ if v["version"] in manifest and out.exists():
+  sha=hashlib.sha256(json.dumps(v,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+  assert sha==manifest[v["version"]]["source_sha256"] and hashlib.sha256(out.read_bytes()).hexdigest()==manifest[v["version"]]["pdf_sha256"], "Existing legal version differs; issue a new version instead"
+  continue
  doc=SimpleDocTemplate(str(out),pagesize=A4,leftMargin=39,rightMargin=39,topMargin=36,bottomMargin=53,allowSplitting=1)
  doc.version=v["version"]
  story=[Paragraph("ToneryMAXIM.sk",styles["h3"]),Paragraph("Všeobecné obchodné podmienky",styles["title"]),Paragraph(escape(v["note"]),styles["meta"])]

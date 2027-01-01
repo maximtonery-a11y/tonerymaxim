@@ -1,4 +1,4 @@
-import { publicMaximGuarantee } from "./maxim-guarantee.ts";
+import { publicMaximGuarantee, maximBundleInput, verifyMaximBundles, type MaximBundleInput } from "./maxim-guarantee.ts";
 import { applyVerifiedCatalogCorrections } from "./verified-catalog-corrections.ts";
 import { hpDetailCopy, legacy220 } from "./hp-plus.ts";
 import { deriveChipEvidence } from './product-chip.ts';
@@ -1397,6 +1397,7 @@ async function fetchAllWooProducts(detailsWriter: ProductCacheWriter) {
   // Private evidence from the existing Woo request, never a second fetch.
   const shadowEnabled = Boolean(feedShadowRoot());
   const feedEvidence = new Map<string, FeedEvidence>();
+  const maximBundleInputs = new Map<string, MaximBundleInput>();
   let feedConsistent = true;
   let feedFirstTotal: number | undefined;
   let feedFirstPages: number | undefined;
@@ -1421,7 +1422,11 @@ async function fetchAllWooProducts(detailsWriter: ProductCacheWriter) {
     // až potom vytvorili runtime produkty, webový proces má naraz starú cache,
     // celý surový katalóg aj nový katalóg a môže prekročiť 512 MB. Každú stranu
     // preto normalizujeme hneď a surovú odpoveď necháme uvoľniť.
-    const mapped = result.products.map((product: any) => mapProduct(product, { includeSearchText: false }));
+    const mapped = result.products.map((product: any) => {
+      const input=maximBundleInput(product);
+      if (input) maximBundleInputs.set(String(product.id),input);
+      return mapProduct(product, { includeSearchText: false });
+    });
     for (const product of mapped) {
       // Keep full descriptions and attributes on disk from the very first page.
       // Enrichment below uses canonical fields, aliases, plain description,
@@ -1454,7 +1459,7 @@ async function fetchAllWooProducts(detailsWriter: ProductCacheWriter) {
     all.map((product) => [String(product?.id || product?.sku || product?.slug || ""), product])
   ).values()].filter((product) => product && (product.id || product.sku || product.slug));
 
-  return { products: deduplicated, pages: page, reportedTotalPages, reportedTotal, feedEvidence, feedConsistent };
+  return { products: deduplicated, pages: page, reportedTotalPages, reportedTotal, feedEvidence, feedConsistent, maximBundleInputs };
 }
 
 async function syncProductsCacheInternal(options: { force?: boolean } = {}): Promise<ProductsSyncResult> {
@@ -1490,6 +1495,7 @@ async function syncProductsCacheInternal(options: { force?: boolean } = {}): Pro
     }
 
     const products = sortProducts(enrichProductsFromRelated(raw.products, false));
+    verifyMaximBundles(products, raw.maximBundleInputs);
     sampleCatalogSync('enrichment');
     await recordAndAnnotatePrices(products).catch((error) => {
       console.error('[TM price history] Zápis histórie zlyhal, údaj o 30-dňovej cene sa nezverejní:', error?.message || error);
@@ -1582,7 +1588,7 @@ async function syncProductsCacheInternal(options: { force?: boolean } = {}): Pro
         status: 'failed',
         error: String(error?.message || error || 'IndexNow zlyhal').slice(0, 300),
       }));
-    return { cache: next, refreshed: true, sync: { products: raw.products, pages: raw.pages, reportedTotalPages: raw.reportedTotalPages, reportedTotal: raw.reportedTotal, feedEvidence: new Map(), feedConsistent: raw.feedConsistent }, indexNow };
+    return { cache: next, refreshed: true, sync: { products: raw.products, pages: raw.pages, reportedTotalPages: raw.reportedTotalPages, reportedTotal: raw.reportedTotal, feedEvidence: new Map(), feedConsistent: raw.feedConsistent, maximBundleInputs: new Map() }, indexNow };
   } finally {
     // Failure, truncation and retries must never leave an unpublished generation
     // or replace the old complete catalogue. A published generation is retained.

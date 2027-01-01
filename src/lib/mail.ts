@@ -1,5 +1,5 @@
-import { termsPdfPath, TERMS_MAXIM_VERSION } from "../data/vop-content.ts";
-import { MAXIM_GUARANTEE_V1, MAXIM_GUARANTEE_SECTIONS, MAXIM_PROGRAM_LABEL, maximGuaranteeText } from "./maxim-guarantee-copy.ts";
+import { termsPdfPath, TERMS_MAXIM_VERSION, TERMS_MAXIM_V1_VERSION } from "../data/vop-content.ts";
+import { MAXIM_GUARANTEE_CURRENT, MAXIM_GUARANTEE_V1, isMaximGuaranteeVersion, maximGuaranteeSections, MAXIM_PROGRAM_LABEL, maximGuaranteeText } from "./maxim-guarantee-copy.ts";
 import { validTmOrderNumber } from './order-display';
 import { existsSync } from "node:fs";
 import { checkoutGrossLines, discountedGrossLine, grossVatTotals } from './checkout-vat';
@@ -272,18 +272,19 @@ export function buildOrderConfirmationContent(input: {
   const availabilityNotice = orderAvailabilityNotice(items);
   // Read only the saved checkout snapshot. Do not recalculate eligibility
   // from today's catalogue when deferred confirmation emails are sent.
-  const guaranteeItems = items.filter((item: any) => item.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version);
+  const guaranteeItems = items.filter((item: any) => isMaximGuaranteeVersion(item.maxim_guarantee_version));
+  const guaranteeVersion = guaranteeItems.some((item: any) => item.maxim_guarantee_version === MAXIM_GUARANTEE_CURRENT.version) ? MAXIM_GUARANTEE_CURRENT.version : MAXIM_GUARANTEE_V1.version;
   const guaranteeText = guaranteeItems.length
     ? "\n\n" + MAXIM_PROGRAM_LABEL + " – položky objednávky:\n" +
       guaranteeItems.map((item: any) => "- " + item.name + " (" + item.sku + "), " + item.qty + " ks").join("\n") +
-      "\n\n" + maximGuaranteeText(MAXIM_GUARANTEE_V1.version)
+      "\n\n" + maximGuaranteeText(guaranteeVersion)
     : "";
   const guaranteeHtml = guaranteeItems.length ? `
     <div style="background:#effaf4;border:1px solid #c0e0cb;border-radius:12px;padding:16px;margin:18px 0">
       <h2 style="font-size:18px;margin:0 0 8px">${escapeHtml(MAXIM_PROGRAM_LABEL)}</h2>
       <ul>${guaranteeItems.map((item: any) => '<li>' + escapeHtml(String(item.name)) + ' (' + escapeHtml(String(item.sku)) + '), ' + escapeHtml(String(item.qty)) + ' ks</li>').join("")}</ul>
-      <p>Podmienky: ${escapeHtml(MAXIM_GUARANTEE_V1.version)}</p>
-      ${MAXIM_GUARANTEE_SECTIONS.map(section => '<h3>' + escapeHtml(section.title) + '</h3>' + section.text.map(p => '<p>' + escapeHtml(p) + '</p>').join("")).join("")}
+      <p>Podmienky: ${escapeHtml(guaranteeVersion)}</p>
+      ${maximGuaranteeSections(guaranteeVersion).map(section => '<h3>' + escapeHtml(section.title) + '</h3>' + section.text.map(p => '<p>' + escapeHtml(p) + '</p>').join("")).join("")}
     </div>` : "";
 
   const originalSubtotalGross = toNumber(source.originalSubtotal || source.subtotal);
@@ -357,7 +358,7 @@ export function buildOrderConfirmationContent(input: {
     subject: `Objednávka č. ${orderNumber} bola prijatá | ToneryMAXIM.sk`,
     text,
     html,
-    attachments: legalAttachments(guaranteeItems.length ? TERMS_MAXIM_VERSION : source.termsVersion),
+    attachments: legalAttachments(guaranteeItems.length ? (guaranteeVersion === MAXIM_GUARANTEE_CURRENT.version ? TERMS_MAXIM_VERSION : TERMS_MAXIM_V1_VERSION) : source.termsVersion),
   };
 }
 

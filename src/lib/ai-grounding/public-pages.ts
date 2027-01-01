@@ -1,5 +1,5 @@
 import { MAXIM_GUARANTEE_ACTIVE } from '../maxim-guarantee.ts';
-import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SECTIONS, MAXIM_WARRANTY_LABEL } from '../maxim-guarantee-copy.ts';
+import { MAXIM_GUARANTEE_CURRENT as maxim, MAXIM_GUARANTEE_SECTIONS, MAXIM_WARRANTY_LABEL } from '../maxim-guarantee-copy.ts';
 // Only explicitly approved public pages. No user-controlled URL or network fetch.
 import shipping from '../../pages/doprava-a-platba.astro?raw';
 import terms from '../../pages/obchodne-podmienky.astro?raw';

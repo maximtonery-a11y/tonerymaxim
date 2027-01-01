@@ -8,7 +8,7 @@ import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import InfoPageShell from "../components/InfoPageShell.astro";
 import SeoHead from "../components/SeoHead.astro";
 import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
-import { MAXIM_GUARANTEE_V1 as policy, MAXIM_GUARANTEE_SECTIONS, MAXIM_GUARANTEE_SUMMARY, MAXIM_PROGRAM_LABEL, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT as policy, MAXIM_GUARANTEE_SECTIONS, MAXIM_GUARANTEE_SUMMARY, MAXIM_PROGRAM_LABEL, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH } from "../lib/maxim-guarantee-copy.ts";
 export const prerender = false;
 if (!MAXIM_GUARANTEE_ACTIVE) return Astro.redirect("/reklamacie", 302);
 ---

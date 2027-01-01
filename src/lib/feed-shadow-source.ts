@@ -1,5 +1,5 @@
 import { MAXIM_GUARANTEE_ACTIVE } from "./maxim-guarantee.ts";
-import { MAXIM_GUARANTEE_V1 } from "./maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT } from "./maxim-guarantee-copy.ts";
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir,open,rename,rm,writeFile,readFile,lstat,readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -53,7 +53,7 @@ export async function writeFeedShadowSource(root:string,input:SourceInput) {
       hash.update(line);await stream.write(line);count++;
     }
     await stream.sync();await stream.close();stream=undefined;
-    const manifest={schema:1,maxim_guarantee_version:MAXIM_GUARANTEE_ACTIVE?MAXIM_GUARANTEE_V1.version:'',generated_at:input.generatedAt,woo_total:input.reportedTotal,record_count:count,excluded_woo_ids:empty,sha256:hash.digest('hex'),mode:'shadow_only'};
+    const manifest={schema:1,maxim_guarantee_version:MAXIM_GUARANTEE_ACTIVE?MAXIM_GUARANTEE_CURRENT.version:'',generated_at:input.generatedAt,woo_total:input.reportedTotal,record_count:count,excluded_woo_ids:empty,sha256:hash.digest('hex'),mode:'shadow_only'};
     await writeFile(path.join(staging,'manifest.json'),JSON.stringify(manifest),{mode:0o600,flag:'wx'});
     await rename(staging,target);
     // Compare again before pointer flip: a delayed older job cannot replace newer.

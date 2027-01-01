@@ -1,6 +1,6 @@
 import { STATUTORY_DEFECT_TERM, STATUTORY_FIRST_REPAIR, STATUTORY_NOTICE, STATUTORY_CLAIM_DEADLINE } from "../lib/consumer-defects-copy.ts";
 import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
-import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_PROGRAM_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_SET_REMEDY, MAXIM_PROGRAM_LABEL } from "../lib/maxim-guarantee-copy.ts";
 import { MAXIM_PRINTER_SAFETY } from "../lib/maxim-guarantee-copy.ts";
 import { xeroxRegionAdvice, XEROX_REGION_SLUG, XEROX_IDENTIFY_SLUG, XEROX_ERROR_SLUG } from './xerox-region-advice.ts';
 import { STORE_SERVICES } from '../lib/store-services.ts';
@@ -25,8 +25,8 @@ export const AI_CONTACT_FALLBACK = [
 export const aiKnowledge: AiKnowledgeItem[] = [
   ...(MAXIM_GUARANTEE_ACTIVE ? [{
     id: 'maxim-garancia', intent: 'claim', title: MAXIM_PROGRAM_LABEL, priority: 185,
-    triggers: ['maxim garancia', '36 mesiacov zaruka', 'trojrocna zaruka', 'predlzena zaruka', 'garancia kompatibility', 'zaruka na toner', 'zaruka na napln'],
-    answer: [MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, 'Platí iba pre označené náplne a objednávky po aktivácii programu. Pri konkrétnom produkte skontrolujte označenie, pri staršej objednávke podmienky z potvrdenia. Zákonné práva zostávajú nedotknuté.', 'Úplné podmienky: https://www.tonerymaxim.sk' + maxim.path],
+    triggers: ['maxim garancia', '36 mesiacov zaruka', 'trojrocna zaruka', 'predlzena zaruka', 'garancia kompatibility', 'zaruka na toner', 'zaruka na napln', 'garancia sady', 'zaruka na sadu', 'reklamacia sady', 'chybny toner zo sady', 'reklamovat jeden toner zo sady'],
+    answer: [MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_SET_REMEDY, 'Platí iba pre označené náplne a objednávky po aktivácii programu. Pri konkrétnom produkte skontrolujte označenie, pri staršej objednávke podmienky z potvrdenia. Zákonné práva zostávajú nedotknuté.', 'Úplné podmienky: https://www.tonerymaxim.sk' + maxim.path],
   }] : []),
   {
     id: 'xerox-region', intent: 'compatibility', title: 'Xerox – východná a západná norma (EEU / WEU)', priority: 125,
