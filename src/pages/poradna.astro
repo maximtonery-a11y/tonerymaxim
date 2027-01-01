@@ -70,6 +70,8 @@ const jsonLd = [
             </aside>
           </header>
 
+          <p class="advice-statutory-link"><a href="#zakonna-zaruka">Zákonná záruka – informácie pre spotrebiteľov</a></p>
+
           <section aria-labelledby="advice-list-title">
             <div class="advice-section-head">
               <div><p class="advice-eyebrow">Tematický rozcestník</p><h2 id="advice-list-title">S čím potrebujete pomôcť?</h2></div>
@@ -116,6 +118,17 @@ const jsonLd = [
             </div>
           </section>
 
+          <section id="zakonna-zaruka" class="advice-statutory-notice" aria-labelledby="statutory-notice-title">
+            <div class="advice-statutory-copy">
+              <h2 id="statutory-notice-title">Zákonná záruka a práva pri vadách</h2>
+              <p>Oficiálne oznámenie EÚ o zákonnej zodpovednosti za vady platí pri spotrebiteľských nákupoch nezávisle od dobrovoľných MAXIM garancií.</p>
+              <p><a href="/reklamacie">Práva pri vadách a postup reklamácie</a></p>
+            </div>
+            <a class="advice-statutory-image" href="/legal/eu-zakonna-zaruka-sk.webp" aria-label="Zväčšiť oficiálne oznámenie EÚ o zákonnej záruke">
+              <img src="/legal/eu-zakonna-zaruka-sk.webp" alt="Zákonná záruka – oficiálne slovenské oznámenie EÚ o minimálnej dvojročnej zákonnej zodpovednosti za vady" width="1350" height="1743" loading="eager" decoding="async" />
+            </a>
+          </section>
+
           <section class="advice-help" id="ai-tomas">
             <div><p class="advice-eyebrow">Potrebujete konkrétnu odpoveď?</p><h2>Napíšte Tomášovi model tlačiarne alebo kód náplne.</h2><p>Overíme kompatibilitu ešte pred objednávkou.</p></div>
             <SupportActions />
@@ -127,3 +140,19 @@ const jsonLd = [
     </div>
   </body>
 </html>
+
+<style>
+  .advice-statutory-link { margin: -24px 0 28px; }
+  .advice-statutory-link a,.advice-statutory-copy a { color:#0a54a6; text-decoration:underline; text-underline-offset:2px; font-weight:700; }
+  .advice-statutory-notice { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,500px); align-items:start; gap:28px; margin-top:48px; padding:24px; background:#fff; border:1px solid #dfe9f5; border-radius:20px; scroll-margin-top:110px; }
+  .advice-statutory-copy h2 { margin:0 0 10px; font-size:26px; }
+  .advice-statutory-copy p { margin:0 0 12px; color:#52657e; line-height:1.55; }
+  .advice-statutory-image { display:block; min-width:0; }
+  .advice-statutory-image img { display:block; width:100%; height:auto; }
+  @media(max-width:800px) {
+    .advice-statutory-link { margin:0 0 20px; }
+    .advice-statutory-notice { grid-template-columns:1fr; gap:14px; padding:14px; margin-top:28px; border-radius:14px; scroll-margin-top:96px; }
+    .advice-statutory-copy h2 { font-size:21px; }
+    .advice-statutory-image { max-width:500px; width:100%; margin:auto; }
+  }
+</style>
