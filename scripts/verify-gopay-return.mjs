@@ -880,11 +880,15 @@ try {
    for (const arm of ['control','offer']) {
      const {context,page,state}=await fixture(browser,1280,{exitArm:arm});
      try {
-       await context.route(origin+'/tonery',r=>r.fulfill({contentType:'text/html',body:'<p>Tonery</p>'}));
+       await context.route(origin+'/produkty',r=>r.fulfill({contentType:'text/html',body:'<p>Produkty</p>'}));
        await context.route(origin+'/',r=>r.fulfill({contentType:'text/html',body:'<p>Úvod</p>'}));
        await openCheckout(page);await page.waitForFunction(()=>document.querySelector('[data-summary-total]').textContent.includes('23,90'));
-       await page.locator('a[href="/tonery"]:visible').first().click();
-       await page.waitForURL('**/tonery');
+       // Checkout has a back link to the cart; the cart offers continued shopping.
+       await page.locator('a[href="/kosik"]:visible').first().click();
+       await page.waitForURL('**/kosik');
+       await page.locator('.cart-toolbar .cart-a2-back[href="/produkty"]').click();
+       await page.waitForURL('**/produkty');
+       assert.equal(await page.evaluate(()=>Boolean(JSON.parse(localStorage.getItem('tm_cart_exit_v1'))?.seen)),false);
        await page.goto(origin+'/kosik');
        await page.waitForFunction(()=>document.querySelector('[data-cart-total]').textContent.includes('20,00'));
        await page.locator('.site-logo-link:visible').click();await page.waitForURL(origin+'/');
