@@ -61,3 +61,13 @@ test("policy keeps warranty separate from first-use guarantee",()=>{
   for(const exp of [/HP\+/,/bežné spotrebovanie/,/Zákonné práva/,/Roman Babčan INkarus/,/podmienok platná pri kúpe/]) assert.match(text,exp);
   assert.equal(maximGuaranteeText("unknown"),"");
 });
+
+test("marked product replaces generic legacy 24-month text in every public field without altering original",()=>{
+  const q = {...p, description:"Záruka: 24 mesiacov. Životnosť 24 mesiacov.", short_description_html:"<strong>Záruka:</strong> 24 mesiacov",description_html:"24-mesačná záruka. Záruka výrobcu 24 mesiacov.",attributes:[{name:"Záruka",value:"24 mesiacov"}]};
+  const result=publicMaximGuarantee(q,true);
+  assert.match(result.description,/Záruka: 36 mesiacov\. Životnosť 24 mesiacov/);
+  assert.match(result.short_description_html,/36 mesiacov/);
+  assert.match(result.description_html,/36-mesačná záruka\. Záruka výrobcu 24 mesiacov/);
+  assert.equal(result.attributes[0].value,"36 mesiacov");
+  assert.equal(q.attributes[0].value,"24 mesiacov");
+});

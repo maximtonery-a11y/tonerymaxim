@@ -1,3 +1,5 @@
+import { MAXIM_GUARANTEE_ACTIVE } from "../../lib/maxim-guarantee.ts";
+import { termsVersion } from "../../data/vop-content.ts";
 import { requestOrderAttribution } from "../../lib/order-attribution";
 import { purchaseMeasurement } from "../../lib/purchase-measurement";
 import { checkoutCartExit } from "../../lib/cart-exit-assignment";
@@ -102,6 +104,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       : await nextTmOrderNumber();
 
     const orderSource = {
+      termsVersion: termsVersion(MAXIM_GUARANTEE_ACTIVE),
       attribution: requestOrderAttribution(request, body?.attribution),
       orderNumber,
       currency: "EUR",

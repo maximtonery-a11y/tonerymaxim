@@ -32,7 +32,7 @@ def validate_bridge(root,fixture=False):
  folder=root/name;manifest=folder/'manifest.json'
  if sha(manifest)!=pointer['manifest_sha256']:raise ValueError('Source manifest hash mismatch')
  m=json.loads(manifest.read_text())
- if m['schema']!=1 or m['mode']!='shadow_only' or m['generated_at']!=pointer['generated_at']:raise ValueError('Source mode/generation mismatch')
+ if m['schema']!=1 or m['mode']!='shadow_only' or m['generated_at']!=pointer['generated_at'] or m.get('maxim_guarantee_version','')!=pointer.get('maxim_guarantee_version',''):raise ValueError('Source mode/generation mismatch')
  path=folder/'records.jsonl'
  if sha(path)!=m['sha256']:raise ValueError('Source records hash mismatch')
  at=datetime.fromisoformat(m['generated_at'].replace('Z','+00:00'))
@@ -43,6 +43,7 @@ def validate_bridge(root,fixture=False):
  ids=set();skus=set()
  for x in raw:
   r=x['record'];e=x['e'];i=str(r['id']);sku=str(r['sku'])
+  if r.get('maximGuaranteeVersion') and (r['maximGuaranteeVersion']!=m.get('maxim_guarantee_version') or r['warranty']!='36 mesiacov'):raise ValueError('Guarantee policy version/warranty mismatch')
   if x['sourceGeneration']!=m['generated_at'] or i!=e['id'] or sku!=e['sku'] or not e['published'] or i in ids or sku in skus:raise ValueError('Mixed or duplicate source identity')
   ids.add(i);skus.add(sku)
  excluded=[s.split(':',1)[0] for s in m['excluded_woo_ids']]

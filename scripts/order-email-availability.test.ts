@@ -141,11 +141,12 @@ test('Woo line metadata and the persisted order snapshot retain checkout availab
     './dpd-pickup.ts': { normalizeDpdPickup: nothing },
   }, '\nexport { orderSnapshot, lineItems };');
   const item = { id: '11', product_id: 11, sku: 'SKU11', name: 'Toner', price: 10, maxim_guarantee_version: 'maxim-36-v1', ...stockItem(3, 1) };
-  const source = { cart: [item], delivery: {}, shippingCode: 'dpd', total: 30 };
+  const source = { cart: [item], delivery: {}, shippingCode: 'dpd', total: 30, termsVersion:'vop-maxim-36-v1' };
   const snapshot = server.orderSnapshot(source, 'Dobierka');
   assert.equal(snapshot.items[0].availability.status, 'partial');
   assert.equal(snapshot.items[0].availability.onOrderQuantity, 2);
   assert.equal(snapshot.items[0].maxim_guarantee_version,'maxim-36-v1');
+  assert.equal(snapshot.termsVersion,'vop-maxim-36-v1');
   const [line] = await server.lineItems(source, 1);
   const meta = new Map(line.meta_data.map((entry: any) => [entry.key, entry.value]));
   assert.deepEqual(JSON.parse(String(meta.get('tm_availability'))), item.availability);
@@ -290,7 +291,11 @@ test('MAXIM guarantee is recorded from trusted product data and survives order e
   assert.match(result.text,/maxim-36-v1/);
   assert.match(result.text,/prvom použití do 12 mesiacov/);
   assert.match(result.html,/Zákonné práva/);
+  assert.ok(result.attachments.some((a:any)=>a.path.endsWith('/legal/vop-maxim-36-v1.pdf')));
   assert.match(result.text,/MAXIM záruka 36 mesiacov – položky objednávky:\n- Brother TN-2421 kompatibilný toner \(SKU11\), 1 ks/);
   const old = mail.buildOrderConfirmationContent({orderNumber:'301101',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],total:10,subtotal:10,originalSubtotal:10,billing:{firstName:'Test'}}});
   assert.doesNotMatch(old.text,/maxim-36-v1|MAXIM záruka 36 mesiacov/);
+  assert.ok(old.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2026-07-09.pdf')));
+  const base=mail.buildOrderConfirmationContent({orderNumber:'301103',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],termsVersion:'vop-2026-08-v2'}});
+  assert.ok(base.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2026-08-v2.pdf')));
 });

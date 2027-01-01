@@ -1,5 +1,5 @@
 import { chipEvidence } from "./product-chip.ts";
-import { MAXIM_GUARANTEE_V1 as policy, MAXIM_WARRANTY } from "./maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_V1 as policy, MAXIM_WARRANTY, maximWarrantyCopy } from "./maxim-guarantee-copy.ts";
 
 // Launch remains off until the merchant has approved the complete terms,
 // storefront, durable order email and all distribution channels. Activate
@@ -47,5 +47,14 @@ export function maximGuaranteeVersion(product: Product, active = MAXIM_GUARANTEE
 export function publicMaximGuarantee<T extends Product>(product: T, active = MAXIM_GUARANTEE_ACTIVE): T & { warranty?: string; zaruka?: string; maxim_guarantee_version?: string } {
   const version = maximGuaranteeVersion(product, active);
   if (!version) return product;
-  return { ...product, warranty: MAXIM_WARRANTY, zaruka: MAXIM_WARRANTY, maxim_guarantee_version: version };
+  const copy: Product = { ...product, warranty: MAXIM_WARRANTY, zaruka: MAXIM_WARRANTY, maxim_guarantee_version: version };
+  for (const field of ["description", "description_html", "short_description_html", "seo_description"]) {
+    if (typeof copy[field] === "string") copy[field] = maximWarrantyCopy(copy[field]);
+  }
+  for (const field of ["attributes", "attributes_all"]) {
+    if (Array.isArray(copy[field])) copy[field] = copy[field].map((a: Product) =>
+      /^(?:pa[-_])?(?:zaruka|warranty)$/.test(fold(a?.name || a?.slug))
+        ? {...a, value:MAXIM_WARRANTY, values:[MAXIM_WARRANTY], options:[MAXIM_WARRANTY]} : a);
+  }
+  return copy as T & { warranty?: string; zaruka?: string; maxim_guarantee_version?: string };
 }

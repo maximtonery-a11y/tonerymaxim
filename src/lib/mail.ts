@@ -1,3 +1,4 @@
+import { termsPdfPath, TERMS_MAXIM_VERSION } from "../data/vop-content.ts";
 import { MAXIM_GUARANTEE_V1, MAXIM_GUARANTEE_SECTIONS, MAXIM_WARRANTY_LABEL, maximGuaranteeText } from "./maxim-guarantee-copy.ts";
 import { validTmOrderNumber } from './order-display';
 import { existsSync } from "node:fs";
@@ -221,9 +222,9 @@ function siteUrl(): string {
   return STOREFRONT_ORIGIN;
 }
 
-function legalAttachments() {
+function legalAttachments(version: unknown) {
   const files = [
-    ["obchodne-podmienky.pdf", "obchodne-podmienky.pdf"],
+    ["obchodne-podmienky.pdf", termsPdfPath(version)],
     ["reklamacny-formular.pdf", "reklamacny-formular.pdf"],
     ["odstupenie-od-zmluvy.pdf", "odstupenie-od-zmluvy.pdf"],
   ] as const;
@@ -356,7 +357,7 @@ export function buildOrderConfirmationContent(input: {
     subject: `Objednávka č. ${orderNumber} bola prijatá | ToneryMAXIM.sk`,
     text,
     html,
-    attachments: legalAttachments(),
+    attachments: legalAttachments(guaranteeItems.length ? TERMS_MAXIM_VERSION : source.termsVersion),
   };
 }
 

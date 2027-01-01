@@ -1,3 +1,5 @@
+import { MAXIM_GUARANTEE_ACTIVE } from "../../lib/maxim-guarantee.ts";
+import { termsVersion } from "../../data/vop-content.ts";
 import { requestOrderAttribution } from "../../lib/order-attribution";
 import { checkoutCartExit } from "../../lib/cart-exit-assignment";
 import { redeemableLoyaltyDiscount } from "../../lib/checkout-vat";
@@ -266,6 +268,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
     }
 
     const pendingSource = {
+      termsVersion: termsVersion(MAXIM_GUARANTEE_ACTIVE),
       attribution: requestOrderAttribution(request, body?.attribution),
       orderNumber,
       paymentId: String(paymentData.id),

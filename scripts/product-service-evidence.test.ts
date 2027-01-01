@@ -213,7 +213,7 @@ test('merchant-confirmed current-chip guarantee is visible in all general AI pro
     assert.match(output,claim);
   }
   const component = readFileSync(new URL('../src/components/ProductCustomerService.astro',import.meta.url), 'utf8');
-  assert.match(component,/chipGuarantee &&[\s\S]*<strong>\{chipGuarantee\}\.<\/strong>/);
+  assert.match(component,/chipGuarantee &&[\s\S]*<strong>\{chipGuarantee\} v čase predaja\.<\/strong>/);
 });
 
 import { compatibleCatalogService, modelServiceSummary, repeatPurchaseSection } from '../src/lib/catalog-service-evidence.ts';

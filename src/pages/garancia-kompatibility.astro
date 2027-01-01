@@ -16,7 +16,7 @@ if (!MAXIM_GUARANTEE_ACTIVE) return Astro.redirect("/reklamacie", 302);
 <body><div class="page"><Header/><main>
 <InfoPageShell active="/reklamacie" eyebrow="Právne informácie" title={MAXIM_WARRANTY_LABEL} intro={MAXIM_GUARANTEE_SUMMARY}>
   <article class="legal-panel"><div class="legal-content">
-    <p>Verzia podmienok: <strong>{policy.version}</strong></p>
+    <p>Verzia podmienok: <strong>{policy.version}</strong> · <a href="/obchodne-podmienky.pdf" download>Obchodné podmienky vrátane garancie (PDF)</a></p>
     {MAXIM_GUARANTEE_SECTIONS.map(section => <section><h2>{section.title}</h2>{section.text.map(text => <p>{text}</p>)}</section>)}
     <p><a href="/reklamacia-online">Uplatniť garanciu alebo reklamáciu online</a> · <a href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a> · <a href="/reklamacie">Reklamačné podmienky</a></p>
   </div></article>

@@ -52,7 +52,7 @@ def build(source: Path, output: Path):
             "capacity": get("tm:capacity"), "warranty": get("tm:warranty"),
             "compatible_printers": models, "oem_codes": get("tm:oem_codes"),
             "gtin": get("g:gtin"), "mpn": get("g:mpn"),
-            "chip": get("tm:chip"),
+            "chip": get("tm:chip"), "catalog_chip_evidence": {"value": get("tm:chip"), "limitation": get("tm:chip_limitation")},
         }
         rows.append(row)
     if not rows:

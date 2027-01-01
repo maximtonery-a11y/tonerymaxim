@@ -50,3 +50,13 @@ export function maximGuaranteeText(version: unknown): string {
   if (version !== policy.version) return "";
   return [policy.name + " – podmienky (" + policy.version + ")", ...MAXIM_GUARANTEE_SECTIONS.flatMap(section => [section.title, ...section.text])].join("\n\n");
 }
+
+
+// Public catalogue prose can contain an explicit, stale generic warranty.
+// Rewrite only warranty numbers adjoining the warranty label (including HTML
+// label markup), never unrelated 24-month statements or manufacturer terms.
+export function maximWarrantyCopy(value: string): string {
+  return value
+    .replace(/((?:MAXIM\s+)?záruk(?:a|y|e|u|ou)?\s*(?::|je|v trvaní)?\s*(?:<\/[^>]+>\s*)*)(?:24|36)\s*(?:mesiacov|mesiace|mesiac|mes\.?)/giu, (_m, label) => label + MAXIM_WARRANTY)
+    .replace(/\b24[ -]mesačn(á|ej|ú|ou)\s+záruk/giu, (_m, ending) => '36-mesačn' + ending + ' záruk');
+}

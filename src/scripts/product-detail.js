@@ -907,7 +907,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           <div class="badge-row">
             <span class="type-badge">${esc(theme.label)}</span>
             ${chip ? `<span class="chip-variant chip-variant--${esc(chip.key)}" title="${esc(chip.note)}">${esc(chip.label)}<small>${esc(chip.note)}</small></span>` : ""}
-            ${maximCovered ? `<a class="tm-maxim-guarantee-badge" data-maxim-guarantee-open href="${MAXIM_GUARANTEE_V1.path}" aria-label="${esc(MAXIM_WARRANTY_LABEL)} – podmienky">✓ MAXIM garancia</a>` : ""}
+            ${maximCovered ? `<a class="tm-maxim-guarantee-badge" data-maxim-guarantee-open href="${MAXIM_GUARANTEE_V1.path}" aria-label="${esc(MAXIM_WARRANTY_LABEL)} – podmienky">✓ ${esc(MAXIM_WARRANTY_LABEL)}</a>` : ""}
             <span class="type-note">${theme.icon} ${esc(theme.note)}</span>
           </div>
 

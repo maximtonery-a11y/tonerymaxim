@@ -72,6 +72,7 @@ export type CheckoutOrderSource = {
   total: number;
   createdAt: string;
   termsAcceptedAt?: string;
+  termsVersion?: string;
   heurekaConsent?: boolean;
   heurekaConsentAt?: string;
   customerId?: number;
@@ -374,6 +375,7 @@ function shippingLine(source: CheckoutOrderSource, taxRateId = 0) {
 function orderSnapshot(source: CheckoutOrderSource, paymentTitle: string) {
   return {
     version: 2,
+    termsVersion: source.termsVersion || "",
     orderNumber: source.orderNumber,
     currency: source.currency || "EUR",
     originalSubtotal: money(source.originalSubtotal),
@@ -457,6 +459,7 @@ function orderMeta(source: CheckoutOrderSource, paymentId: string, isCompany: bo
     { key: "tm_customer_note", value: String(source.orderNote || "") },
     { key: "tm_terms_accepted", value: source.termsAcceptedAt ? "1" : "0" },
     { key: "tm_terms_accepted_at", value: String(source.termsAcceptedAt || "") },
+    { key: "tm_terms_version", value: String(source.termsVersion || "") },
     { key: "tm_heureka_consent", value: source.heurekaConsent === true ? "1" : "0" },
     { key: "tm_heureka_consent_at", value: String(source.heurekaConsentAt || "") },
     { key: "tm_shipping_pickup", value: JSON.stringify(p.raw) },
