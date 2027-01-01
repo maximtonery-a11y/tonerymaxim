@@ -1,3 +1,4 @@
+import { statutoryClaimConfirmation } from "./consumer-defects-copy.ts";
 import { join } from "node:path";
 import { readdir } from "node:fs/promises";
 import { sendMail } from "./mail";
@@ -137,7 +138,7 @@ export async function deliverCustomerCareCase(record: CareRecord): Promise<{ cus
     if (!persisted) throw new Error("Customer care record missing or invalid");
     const state = persisted.delivery || { customer: false, admin: false, attempts: 0 };
     const submissionDate = new Intl.DateTimeFormat("sk-SK", { dateStyle: "medium", timeStyle: "medium", timeZone: "Europe/Bratislava" }).format(new Date(persisted.createdAt));
-    const content = buildCustomerCareText(persisted.kind, persisted.caseNumber, persisted.payload);
+    const content = buildCustomerCareText(persisted.kind, persisted.caseNumber, persisted.payload) + (persisted.kind === "reklamacia" ? "\n\n" + statutoryClaimConfirmation(persisted.createdAt) : "");
     const text = `${content}\nDátum a čas doručenia podania: ${submissionDate}\n`;
     const html = buildCustomerCareHtml(persisted.kind, persisted.caseNumber, persisted.payload)
       + `<div style="font-family:Arial,sans-serif;max-width:680px;margin:0 auto;padding:0 24px 24px"><p><strong>Dátum a čas prijatia:</strong> ${escapeHtml(submissionDate)}</p><h2 style="font-size:17px">Obsah podania</h2><pre style="white-space:pre-wrap;font:13px/1.6 Arial,sans-serif;background:#f5f8fd;padding:14px;border-radius:12px">${escapeHtml(content)}</pre></div>`;

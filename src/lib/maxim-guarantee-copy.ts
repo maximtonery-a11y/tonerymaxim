@@ -13,37 +13,54 @@ export const MAXIM_GUARANTEE_V1 = {
 const policy = MAXIM_GUARANTEE_V1;
 export const MAXIM_WARRANTY = `${policy.warrantyMonths} mesiacov`;
 export const MAXIM_WARRANTY_LABEL = `MAXIM záruka ${MAXIM_WARRANTY}`;
-export const MAXIM_GUARANTEE_SUMMARY = `Na označené nové kompatibilné náplne poskytujeme obchodnú záruku na vady ${MAXIM_WARRANTY} od doručenia. Pri prvom použití do ${policy.firstUseMonths} mesiacov zároveň garantujeme riešenie nekompatibility pre správne zvolený model tlačiarne.`;
-export const MAXIM_GUARANTEE_REMEDY = `Oprávnenú vadu alebo nekompatibilitu vyriešime bezplatnou nápravou či výmenou vrátane potrebnej dopravy. Ak funkčnú náhradu nezabezpečíme do ${policy.replacementWorkdays} pracovných dní od prevzatia náplne, vrátime zaplatenú cenu dotknutej náplne.`;
+// These are the same commitments in the product dialog, FAQ, terms and order document.
+export const MAXIM_DEFECTS = `Na označené nové kompatibilné náplne poskytujeme vlastnú záruku na vady počas ${policy.warrantyMonths} mesiacov od doručenia, bez príplatku.`;
+export const MAXIM_FIRST_USE = `Ak správne vybranú náplň tlačiareň pri prvom použití do ${policy.firstUseMonths} mesiacov od doručenia nerozpozná alebo odmietne, problém vyriešime aj vtedy, ak sa od kúpy zmenil firmvér.`;
+export const MAXIM_FREE_REMEDY = "Pri oprávnenom nároku náplň bezplatne opravíme alebo vymeníme; potrebnú dopravu na reklamáciu aj späť hradíme my.";
+export const MAXIM_REFUND = `Ak náplň neopravíme ani nezabezpečíme funkčnú náhradu do ${policy.replacementWorkdays} pracovných dní od jej prevzatia, bez zbytočného odkladu vrátime cenu, ktorú ste za ňu zaplatili.`;
+export const MAXIM_GUARANTEE_SUMMARY = MAXIM_DEFECTS + " " + MAXIM_FIRST_USE;
+export const MAXIM_GUARANTEE_REMEDY = MAXIM_FREE_REMEDY + " " + MAXIM_REFUND;
+export const MAXIM_DISPATCH_REPLACEMENT = "Po dohode o výmene odošleme náhradu, ktorú máme skladom, najbližší pracovný deň.";
+export const MAXIM_NO_LIMITATION = "MAXIM Garancia je navyše. Nijako neobmedzuje vaše zákonné práva pri vadách, vrátane práva na bezplatné riešenie od predávajúceho.";
+export const MAXIM_DIALOG_NOTE = "Bežné spotrebovanie náplne nie je vada. Funkčnosť negarantujeme pri dodatočnej aktivácii nepodporovaného HP+ alebo pri blokácii už používanej náplne po neskoršej aktualizácii firmvéru. Zákonné práva zostávajú zachované.";
 export const MAXIM_CHIP_FACT = "Pri kompatibilnej kazete, pri ktorej je v detaile výslovne uvedená garancia aktuálnej verzie čipu, dodávateľ garantuje aktuálnu verziu čipu v čase predaja.";
-export const MAXIM_CHIP_SUPPORT = "Po aktualizácii firmvéru preveríme dostupnosť vhodného čipu alebo funkčnej náhrady; nie každý čip je možné upraviť a nejde o bezpodmienečnú garanciu funkčnosti po všetkých budúcich aktualizáciách.";
-export const MAXIM_PRINTER_SAFETY = "Správne zvolená kvalitná kompatibilná náplň spravidla tlačiareň nepoškodzuje, ale mechanická vada alebo nesprávny typ môžu spôsobiť problém. Ak máte podozrenie na poškodenie, náplň nepoužívajte a kontaktujte nás. Zákonné práva zostávajú zachované.";
+export const MAXIM_CHIP_SUPPORT = "Po aktualizácii firmvéru overíme, či je dostupný vhodný čip alebo náhradná kazeta. Ak sa problém prejaví pri prvom použití označenej náplne do 12 mesiacov od doručenia, platí MAXIM Garancia podľa podmienok. Neskoršiu blokáciu už používanej náplne posúdime individuálne; nesľubujeme funkčnosť po každej aktualizácii.";
+export const MAXIM_PRINTER_SAFETY = "Samotné použitie kompatibilnej náplne nie je dôkazom, že spôsobila poruchu tlačiarne. Dôležitý je presný model a správna montáž. Ak sa z kazety sype prášok, uniká atrament alebo máte podozrenie na poškodenie, náplň ďalej nepoužívajte a kontaktujte nás. Prípadné poškodenie posúdime podľa príčiny; vaše zákonné práva zostávajú zachované.";
 
 export const MAXIM_GUARANTEE_SECTIONS = [
-  { title: "Poskytovateľ, rozsah a trvanie", text: [
-    `Poskytovateľ: ${policy.provider}, ${policy.email}. Garancia je dobrovoľný záväzok predávajúceho pre spotrebiteľov aj podnikateľov. Vzťahuje sa na nové kompatibilné náplne označené MAXIM garanciou pri kúpe prostredníctvom ToneryMAXIM.sk, objednané po jej aktivácii. Začína doručením konkrétnej náplne.`,
-    MAXIM_GUARANTEE_SUMMARY,
-    "Rozhoduje presný model tlačiarne, označenie kazety a kompatibilita uvedená v našej ponuke alebo potvrdená našou podporou. Nesprávne odporúčanie alebo chybný údaj z našej strany riešime v rámci garancie.",
+  { title: "Kto poskytuje záruku a na čo platí", text: [
+    `Poskytovateľ: ${policy.provider}, ${policy.email}. Ide o dobrovoľnú záruku predávajúceho, nie výrobcu tlačiarne ani záruku životnosti náplne. Je bez príplatku pre spotrebiteľov aj podnikateľov. Vzťahuje sa na nové kompatibilné náplne označené MAXIM zárukou pri objednaní na ToneryMAXIM.sk od účinnosti programu. Rozhodujú údaje konkrétnej položky objednávky.`,
+    MAXIM_DEFECTS,
+    "Rozhoduje presný model tlačiarne, označenie kazety a kompatibilita uvedená v našej ponuke alebo potvrdená našou podporou. Ak sme vám odporučili nesprávnu náplň alebo uviedli chybnú kompatibilitu, nárok neodmietneme iba z dôvodu nesprávneho výberu.",
   ] },
-  { title: "Čo pokrýva", text: [
-    "Predĺžená obchodná záruka pokrýva vady náplne, ktoré sa prejavia pri riadnom používaní počas jej platnosti (vrátane vady čipu, netesnosti alebo chybnej tlače spôsobenej vadou náplne), nie bežné spotrebovanie.",
-    `Garancia prvého použitia do ${policy.firstUseMonths} mesiacov od doručenia pokrýva aj odmietnutie správne vybranej náplne pri prvom vložení vrátane zmeny firmvéru od nákupu. Pri neskoršej blokácii už používanej náplne preveríme možnosť nápravy a zákonné alebo dohodnuté nároky; negarantujeme funkčnosť po každej budúcej aktualizácii firmvéru.`,
-    MAXIM_GUARANTEE_REMEDY,
-    "Skladovú náhradu odošleme najbližší pracovný deň po dohode o výmene. Ak nie je možné zabezpečiť nápravu skôr, peniaze vrátime bez zbytočného odkladu po rozhodnutí. Iný produkt či doplatok len po dohode so zákazníkom. Pri zákonných nárokoch platí aj prípadná skoršia lehota alebo iný zákonný spôsob nápravy.",
+  { title: "36 mesiacov – záruka na vady", text: [
+    "Kryje vady náplne, ktoré sa prejavia pri riadnom používaní počas prvých 36 mesiacov od jej doručenia. Napríklad chybný čip, únik tonerového prášku alebo atramentu či pruhy a iné chyby tlače, ak je ich príčinou vada náplne. Nekryje bežné spotrebovanie náplne.",
+    "Vadu nám oznámte čo najskôr, najneskôr do dvoch mesiacov od jej zistenia. Ak sa vada prejaví pred uplynutím 36 mesiacov, môžete ju v tejto dvojmesačnej lehote oznámiť aj po skončení záruky. Rovnaké pravidlo platí pre oznámenie nekompatibility zistenej pri prvom použití do 12 mesiacov. Zákonné lehoty tým nie sú dotknuté.",
   ] },
-  { title: "Primerané podmienky a výnimky", text: [
-    "Garancia nekryje vyčerpanie náplne, bežné opotrebovanie ani problém preukázateľne spôsobený nesprávnym skladovaním, manipuláciou alebo mechanickým poškodením zákazníkom. Deklarovaná výťažnosť sa posudzuje podľa metodiky a pokrytia; nejde o záruku presného počtu strán.",
-    "Garancia kompatibility nekryje nesprávne vybraný model napriek správnym informáciám pri nákupe ani dodatočne aktivovaný nepodporovaný režim HP+; výnimka neplatí, ak sme náplň nesprávne odporučili. Náplne bez čipu, renovované náplne, originály, príslušenstvo a neoverené sady nie sú v tomto programe, pokiaľ pri nich výslovne nebola poskytnutá osobitná MAXIM garancia.",
-    "Otvorenie obalu alebo prvé vyskúšanie garanciu samo osebe neruší. Nevyžadujeme pôvodný obal. Týmto nie je dotknutá zákonná zodpovednosť za vady ani prípadné nároky na náhradu škody.",
+  { title: "12 mesiacov – kompatibilita pri prvom použití", text: [
+    MAXIM_FIRST_USE,
+    "Garancia platí aj pri nákupe náplne do zásoby, ak ju prvýkrát vložíte do správnej tlačiarne do 12 mesiacov od doručenia. Ak už používanú náplň zablokuje až neskoršia aktualizácia, preveríme možnosť nápravy a vaše zákonné alebo dohodnuté nároky, ale nesľubujeme funkčnosť po každej budúcej aktualizácii.",
+  ] },
+  { title: "Výmena, oprava alebo vrátenie peňazí", text: [
+    MAXIM_FREE_REMEDY,
+    MAXIM_REFUND,
+    MAXIM_DISPATCH_REPLACEMENT,
+    "Spôsob nápravy dohodneme so zákazníkom pri zachovaní jeho zákonného práva výberu. Pri výmene sa MAXIM záruka neskráti: trvá najmenej do konca pôvodnej doby, prípadná dlhšia záruka na náhradu a zákonná zodpovednosť za vymenený tovar zostávajú zachované. Inú náplň alebo doplatok ponúkneme iba s jeho súhlasom. Ak zo zákona vyplýva priaznivejší spôsob nápravy alebo skoršia lehota, použije sa zákon. Desať pracovných dní je záväzok tejto dobrovoľnej garancie – nie zákonná lehota na reklamáciu.",
+  ] },
+  { title: "Čo garancia nepokrýva", text: [
+    "Bežné spotrebovanie, opotrebenie a problém preukázateľne spôsobený nesprávnym skladovaním, manipuláciou alebo mechanickým poškodením zákazníkom nie sú vadou, ktorú kryje táto záruka. Výťažnosť je deklarovaná podľa testovacej metodiky; skutočný počet výtlačkov závisí od pokrytia a používania.",
+    "Garancia kompatibility nepokrýva zákazníkom nesprávne zvolený model napriek správnym informáciám pri kúpe ani dodatočne aktivovaný nepodporovaný režim HP+. Výnimka sa neuplatní, ak sme náplň nesprávne odporučili. Náplne bez čipu, renovované náplne, originály, príslušenstvo a neoverené sady nie sú automaticky súčasťou programu.",
+    "Otvorenie obalu alebo prvé vyskúšanie garanciu neruší. Pôvodný obal nie je podmienkou. Zárukou nie sú dotknuté zákonné nároky pri vadách ani nároky na náhradu škody.",
   ] },
   { title: "Ako garanciu uplatniť", text: [
-    "Kontaktujte AI Tomáša, online reklamačný formulár bez registrácie (/reklamacia-online), e-mail info@tonerymaxim.sk alebo telefón +421 917 859 206 (pracovné dni 9:00–15:00). AI nie je povinným krokom reklamácie.",
-    "Uveďte číslo objednávky alebo iný doklad o kúpe, presný model tlačiarne, označenie náplne a opis problému. Fotografia alebo verzia firmvéru môže pomôcť pri diagnostike, nie je všeobecnou podmienkou uplatnenia. Potrebnú dopravu pri oprávnenom nároku zabezpečíme na naše náklady po dohode.",
-    "Na e-mail odpovieme najneskôr do 24 hodín. To nie je lehota na vyriešenie reklamácie. Ak máte podozrenie na poškodenie tlačiarne, náplň ďalej nepoužívajte.",
+    "Vadu nám môžete oznámiť online bez registrácie na https://www.tonerymaxim.sk/reklamacia-online, e-mailom na info@tonerymaxim.sk alebo písomne na adresu Roman Babčan INkarus, Tajov 265, 976 34 Tajov. Telefonická pomoc: +421 917 859 206 (pracovné dni 9:00–15:00). AI Tomáš vám môže poradiť, ale jeho využitie ani predchádzajúci telefonát nie sú podmienkou reklamácie.",
+    "Uveďte doklad alebo číslo objednávky, presný model tlačiarne, označenie náplne a opis problému. Nákup možno preukázať aj iným hodnoverným spôsobom. Fotografia, výtlačok alebo verzia firmvéru pomôžu pri diagnostike, nie sú však povinné vo všetkých prípadoch. Pri oprávnenom nároku hradíme potrebnú prepravu; odporúčame vopred dohodnúť spôsob odoslania.",
+    "Na e-mail odpovieme najneskôr do 24 hodín. To nie je lehota na vybavenie reklamácie. Ak z kazety uniká prášok či atrament alebo máte podozrenie na poškodenie tlačiarne, náplň ďalej nepoužívajte.",
   ] },
-  { title: "Zákonné práva", text: [
-    "Táto obchodná záruka nijako nenahrádza, neobmedzuje ani nepodmieňuje práva spotrebiteľa voči predávajúcemu zo zákonnej zodpovednosti za vady, vrátane bezplatného odstránenia vady, výmeny, zľavy alebo odstúpenia za zákonných podmienok. Pri podnikateľských nákupoch zostávajú zachované dohodnuté a zákonné nároky.",
-    "Rozhoduje verzia podmienok platná pri kúpe. Text podmienok a označenie dotknutých položiek sú súčasťou potvrdenia objednávky na trvanlivom médiu.",
+  { title: "Zákonné práva a záručný list", text: [
+    MAXIM_NO_LIMITATION,
+    "Spotrebiteľ má podľa Občianskeho zákonníka právo na bezplatnú nápravu vady od predávajúceho, prípadne zľavu alebo odstúpenie od zmluvy za zákonných podmienok. Pri podnikateľskom nákupe zostávajú zachované dohodnuté a zákonné nároky.",
+    "Záručný list s označením dotknutých položiek a znením podmienok v slovenčine poskytujeme v e-mailovom potvrdení objednávky najneskôr pri dodaní. Platí znenie účinné pri kúpe; priaznivejšie podmienky z reklamy, ktoré neboli pred uzavretím zmluvy riadne zosúladené, zostávajú zachované.",
   ] },
 ] as const;
 export function maximGuaranteeText(version: unknown): string {
@@ -56,7 +73,12 @@ export function maximGuaranteeText(version: unknown): string {
 // Rewrite only warranty numbers adjoining the warranty label (including HTML
 // label markup), never unrelated 24-month statements or manufacturer terms.
 export function maximWarrantyCopy(value: string): string {
-  return value
-    .replace(/((?:MAXIM\s+)?záruk(?:a|y|e|u|ou)?\s*(?::|je|v trvaní)?\s*(?:<\/[^>]+>\s*)*)(?:24|36)\s*(?:mesiacov|mesiace|mesiac|mes\.?)/giu, (_m, label) => label + MAXIM_WARRANTY)
-    .replace(/\b24[ -]mesačn(á|ej|ú|ou)\s+záruk/giu, (_m, ending) => '36-mesačn' + ending + ' záruk');
+  return value.split(/(?<=[.!?;])(?=\s|<)|(?=<\/(?:p|li|div|tr)>)/giu).map(part => {
+    // Attributed third-party and statutory warranties must remain untouched, even
+    // when the qualifier is before or after a duration.
+    if (/(?:výrobc|dodávateľ|originál|zákonn|zodpovednosť za vady|manufacturer|supplier)/iu.test(part)) return part;
+    return part
+      .replace(/((?:MAXIM\s+)?záruk(?:a|y|e|u|ou)?\s*(?::|je|v trvaní)?\s*(?:<\/[^>]+>\s*)*)(?:24|36)\s*(?:mesiacov|mesiace|mesiac|mes\.?)/giu, (_m, label) => label + MAXIM_WARRANTY)
+      .replace(/\b24[ -]mesačn(á|ej|ú|ou)\s+záruk/giu, (_m, ending) => '36-mesačn' + ending + ' záruk');
+  }).join("");
 }

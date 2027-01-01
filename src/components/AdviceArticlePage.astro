@@ -1,6 +1,7 @@
 ---
 import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
-import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_V1 as maxim } from "../lib/maxim-guarantee-copy.ts";
+import { maximGuaranteeArticleCopy } from "../lib/maxim-guarantee-article.ts";
 import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/advice.css";
@@ -22,7 +23,7 @@ const cameraGuide = article.slug === PHOTO_GUIDE_SLUG && showPhotoSearch(Astro.u
 const origin = "https://www.tonerymaxim.sk";
 const canonical = `${origin}/poradna/${article.slug}`;
 const category = findAdviceCategory(article.category)!;
-const guaranteeArticle = /kompatibil|firmver|nerozpozn|bez-cipu|hp-plus|supply-memory-error|replace-toner|oem-kodu|vybrat-toner|vybere-naplne/.test(article.slug) || article.slug.startsWith("xerox-");
+const guaranteeArticle = MAXIM_GUARANTEE_ACTIVE ? maximGuaranteeArticleCopy(article.slug) : undefined;
 const xeroxArticle = article.slug.startsWith("xerox-") || article.slug === "ako-zistit-region-tlaciarne-xerox";
 const related = (xeroxArticle
   ? adviceArticles.filter((item) => item.slug !== article.slug && (item.slug.startsWith("xerox-") || item.slug === "ako-zistit-region-tlaciarne-xerox"))
@@ -129,7 +130,7 @@ const jsonLd = [
               )}
             </div>
 
-            {MAXIM_GUARANTEE_ACTIVE && guaranteeArticle && <section class="advice-conversion"><div><h2>{MAXIM_WARRANTY_LABEL}</h2><p>{MAXIM_GUARANTEE_SUMMARY}</p></div><a href={maxim.path}>Podmienky garancie →</a></section>}
+            {MAXIM_GUARANTEE_ACTIVE && guaranteeArticle && <section class="advice-conversion"><div><h2>{guaranteeArticle.heading}</h2><p>{guaranteeArticle.text}</p></div><a href={maxim.path}>Podmienky garancie →</a></section>}
             {article.slug === "aktualizacia-firmveru-a-kompatibilny-toner" && <FirmwareStatusPanel />}
 
             {xeroxArticle && (

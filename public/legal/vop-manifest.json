@@ -1,10 +1,10 @@
 {
-  "vop-2026-08-v2": {
-    "source_sha256": "75882b29150124cce3bc9c6a873ce1ee4913ed32cf56f8339ae8a75b97b17113",
-    "pdf_sha256": "dee3dfe28969858017bad8cdd84562e7752a6d901b70158fc19811fe90fcb61d"
+  "vop-2027-01-v1": {
+    "source_sha256": "b079dc8aba28cac4fe9044feb3f1a09b33dc86faa8fa342b1455d3184e2cbbf3",
+    "pdf_sha256": "ed5a8b06849197f89959d56643210392ae934cefe61b59dda01ba4f6587f32e6"
   },
   "vop-maxim-36-v1": {
-    "source_sha256": "ae8d853cb9db5d47aa2a197a0de3dfc3b22c03723e3c8dfed351ce53b8db84b8",
-    "pdf_sha256": "a9144ba58e4a3593ebd26d6d3dbb8e07e17b66cc71caa84e9146faf58dd6f5c5"
+    "source_sha256": "9be8fb34fe833c428c40d25334c4564d38f5cbd99be01cdc51848292470e76e0",
+    "pdf_sha256": "07fc4fa1e25c3173045db1b4d8413577864b4e6f6b51dfa076c1fb288073b285"
   }
 }

@@ -1,3 +1,4 @@
+import { STATUTORY_DEFECT_TERM, STATUTORY_FIRST_REPAIR, STATUTORY_NOTICE, STATUTORY_CLAIM_DEADLINE } from "../lib/consumer-defects-copy.ts";
 import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
 import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
 import { MAXIM_PRINTER_SAFETY } from "../lib/maxim-guarantee-copy.ts";
@@ -556,8 +557,8 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     id: 'reklamacia-lehoty', intent: 'claim', title: 'Reklamačné lehoty a práva', priority: 115,
     triggers: ['ako dlho reklamacia', 'lehota reklamacie', '30 dni reklamacia', 'dva roky vada', 'zaruka dva roky', 'doklad k reklamacii', 'kto plati reklamaciu'],
     answer: [
-      'Pri spotrebiteľskom nákupe zodpovedáme za vadu, ktorú mal tovar pri dodaní a ktorá sa prejaví do dvoch rokov od dodania. Vadu oznámte bez zbytočného odkladu, podľa reklamačných podmienok.',
-      'Pri reklamácii dostanete potvrdenie s primeranou lehotou na odstránenie vady; tá spravidla nepresiahne 30 dní, ak dlhšiu dobu neodôvodňuje objektívny dôvod.',
+      STATUTORY_DEFECT_TERM, STATUTORY_FIRST_REPAIR, STATUTORY_NOTICE,
+      STATUTORY_CLAIM_DEADLINE,
       'Presný postup a úplné podmienky sú na stránke Reklamácie. Pri podnikateľskom nákupe sa pravidlá môžu líšiť.',
     ],
   },

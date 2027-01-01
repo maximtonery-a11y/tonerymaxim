@@ -296,6 +296,6 @@ test('MAXIM guarantee is recorded from trusted product data and survives order e
   const old = mail.buildOrderConfirmationContent({orderNumber:'301101',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],total:10,subtotal:10,originalSubtotal:10,billing:{firstName:'Test'}}});
   assert.doesNotMatch(old.text,/maxim-36-v1|MAXIM záruka 36 mesiacov/);
   assert.ok(old.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2026-07-09.pdf')));
-  const base=mail.buildOrderConfirmationContent({orderNumber:'301103',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],termsVersion:'vop-2026-08-v2'}});
-  assert.ok(base.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2026-08-v2.pdf')));
+  const base=mail.buildOrderConfirmationContent({orderNumber:'301103',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],termsVersion:'vop-2027-01-v1'}});
+  assert.ok(base.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2027-01-v1.pdf')));
 });

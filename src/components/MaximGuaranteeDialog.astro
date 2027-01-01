@@ -1,19 +1,19 @@
 ---
-import { MAXIM_GUARANTEE_V1 as policy, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_V1 as policy, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_FREE_REMEDY, MAXIM_REFUND, MAXIM_DIALOG_NOTE, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
 ---
 <dialog id="maxim-guarantee-dialog" aria-labelledby="maxim-guarantee-title" class="maxim-guarantee-dialog">
   <header>
     <h2 id="maxim-guarantee-title">{MAXIM_WARRANTY_LABEL}</h2>
     <button type="button" class="maxim-close" data-maxim-guarantee-close aria-label="Zavrieť">×</button>
-    <p>{MAXIM_GUARANTEE_SUMMARY}</p>
+    <p>{MAXIM_DEFECTS}</p>
   </header>
   <div class="maxim-content">
     <ul>
-      <li><b>Správny výber</b><span>Riešime nekompatibilitu správne zvolenej náplne pri prvom použití do {policy.firstUseMonths} mesiacov.</span></li>
-      <li><b>Bezplatná náprava</b><span>Oprávnenú vadu vyriešime nápravou či výmenou vrátane potrebnej dopravy.</span></li>
-      <li><b>Vrátenie peňazí</b><span>{MAXIM_GUARANTEE_REMEDY}</span></li>
+      <li><b>Tlačiareň náplň nerozpozná?</b><span>{MAXIM_FIRST_USE}</span></li>
+      <li><b>Chybná náplň? Bezplatná oprava alebo výmena.</b><span>{MAXIM_FREE_REMEDY}</span></li>
+      <li><b>Ak problém nevyriešime, vrátime peniaze.</b><span>{MAXIM_REFUND}</span></li>
     </ul>
-    <p class="maxim-note">Nevzťahuje sa na bežné spotrebovanie náplne. Samostatné podmienky platia pre HP+ a budúce aktualizácie firmvéru. Zákonné práva pri vadách zostávajú zachované.</p>
+    <p class="maxim-note">{MAXIM_DIALOG_NOTE}</p>
     <nav>
       <a href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
       <a href={policy.path}>Úplné podmienky garancie</a>

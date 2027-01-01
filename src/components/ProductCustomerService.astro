@@ -1,4 +1,5 @@
 ---
+import { MAXIM_DISPATCH_REPLACEMENT } from "../lib/maxim-guarantee-copy.ts";
 import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_WARRANTY_LABEL, MAXIM_CHIP_SUPPORT } from '../lib/maxim-guarantee-copy.ts';
 import { STORE_SERVICES as service } from '../lib/store-services.ts';
 import HeurekaSummary from "./HeurekaSummary.astro";
@@ -40,7 +41,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
     {product.maxim_guarantee_version === maxim.version && <><a href={maxim.path} data-maxim-guarantee-open>{MAXIM_WARRANTY_LABEL}</a>. {MAXIM_GUARANTEE_SUMMARY} </>}
     {chipGuarantee && <><strong>{chipGuarantee} v čase predaja.</strong> <a href="/poradna/aktualizacia-firmveru-a-kompatibilny-toner">{MAXIM_CHIP_SUPPORT}</a> </>}
     {printer && <>Ak tlačiareň náplň nerozpozná, <a href="#pomoc-s-naplnou">pomôžeme s výberom a výmenou</a>. </>}
-    {service.email} <a href="/reklamacia-online">Online reklamácia</a> aj bez registrácie; po dohode o výmene odošleme náhradu obratom.
+    {service.email} <a href="/reklamacia-online">Online reklamácia</a> aj bez registrácie. {MAXIM_DISPATCH_REPLACEMENT}
     <a href="/odstupenie-od-zmluvy">Odstúpenie do 14 dní</a> pre spotrebiteľov podľa podmienok.
     DPD a GLS: <a href="/doprava-a-platba">boxy, výdajné miesta aj kuriér</a>.
   </p>
@@ -110,7 +111,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
         <summary><Icon name="pages"/><span><b>Ako reklamovať tovar?</b><small>Online aj bez registrácie</small></span><Icon name="chevron"/></summary>
         <div class="answer">
           <p>Vo formulári uveďte číslo objednávky, názov produktu a stručný opis chyby. <strong>Fotografie a doklady môžete doposlať odpoveďou na potvrdzovací e-mail.</strong></p>
-          <p>Ak nemáte číslo objednávky, napíšte nám na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>. Ak sa dohodneme na výmene, náhradný produkt odošleme obratom.</p>
+          <p>Ak nemáte číslo objednávky, napíšte nám na <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>. {MAXIM_DISPATCH_REPLACEMENT}</p>
           <div class="actions"><a class="action" href="/reklamacia-online">Podať reklamáciu</a><a href="/reklamacie">Podmienky reklamácie</a></div>
         </div>
       </details>

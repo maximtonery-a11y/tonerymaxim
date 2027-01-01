@@ -1,6 +1,8 @@
 import { MAXIM_GUARANTEE_V1, MAXIM_GUARANTEE_SECTIONS, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
 
-export const TERMS_BASE_VERSION = "vop-2026-08-v2";
+import { STATUTORY_DEFECTS, STATUTORY_CLAIM_DEADLINE } from "../lib/consumer-defects-copy.ts";
+
+export const TERMS_BASE_VERSION = "vop-2027-01-v1";
 export const TERMS_MAXIM_VERSION = "vop-maxim-36-v1";
 export const TERMS_LEGACY_PDF = "legal/vop-2026-07-09.pdf";
 export function termsVersion(maximActive: boolean) { return maximActive ? TERMS_MAXIM_VERSION : TERMS_BASE_VERSION; }
@@ -9,11 +11,6 @@ export function termsPdfPath(version: unknown) {
     : version === TERMS_BASE_VERSION ? "legal/" + TERMS_BASE_VERSION + ".pdf" : TERMS_LEGACY_PDF;
 }
 
-export const STATUTORY_DEFECTS = [
-  "Pri spotrebiteľskom nákupe zodpovedáme za vadu, ktorú mal tovar pri dodaní a ktorá sa prejaví do dvoch rokov od dodania. Osobitná obchodná záruka uvedená pri produkte rozširuje zákonné práva, nenahrádza ich ani neobmedzuje.",
-  "Pri nákupe podnikateľa sa práva z vád riadia Obchodným zákonníkom a dohodnutými podmienkami. Neuvádzame automatickú jednoročnú záruku, pokiaľ nebola výslovne poskytnutá.",
-  "Pri produktoch bez označenia MAXIM garancie ostávajú zachované záruky a dohodnuté podmienky uvedené pri ich kúpe; údaj 24 mesiacov pri týchto produktoch nie je novou MAXIM garanciou."
-] as const;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const baseSections = [
   {
@@ -83,7 +80,7 @@ const baseSections = [
   }
 ];
 
-const claims = { id:"clanok-10a", title:"Článok X.A. Zodpovednosť za vady a reklamácia", html: STATUTORY_DEFECTS.map(p => "<p>" + esc(p) + "</p>").join("") + '<p>Postup uplatnenia vady je uvedený v <a href="/reklamacie">reklamačných podmienkach</a>; vadu môžete oznámiť aj prostredníctvom <a href="/reklamacia-online">online formulára</a>.</p>' };
+const claims = { id:"clanok-10a", title:"Článok X.A. Zodpovednosť za vady a reklamácia", html: [...STATUTORY_DEFECTS, STATUTORY_CLAIM_DEADLINE].map(p => "<p>" + esc(p) + "</p>").join("") + '<p>Postup uplatnenia vady je uvedený v <a href="/reklamacie">reklamačných podmienkach</a>; vadu môžete oznámiť aj prostredníctvom <a href="/reklamacia-online">online formulára</a>. <a href="/legal/eu-zakonna-zaruka-sk.webp">Oficiálne oznámenie EÚ o zákonnej záruke</a>.</p>' };
 const maxim = { id:"maxim-garancia", title: MAXIM_WARRANTY_LABEL, html: MAXIM_GUARANTEE_SECTIONS.map(s => "<h3>" + esc(s.title) + "</h3>" + s.text.map(p=>"<p>"+esc(p)+"</p>").join("")).join("") + '<p><a href="'+MAXIM_GUARANTEE_V1.path+'">Samostatné podmienky MAXIM Garancie</a>. Verzia: '+MAXIM_GUARANTEE_V1.version+'.</p>' };
 
 export function termsSections(active: boolean) {
@@ -91,5 +88,5 @@ export function termsSections(active: boolean) {
 }
 export function termsVersionNote(active: boolean) {
   return active ? "Verzia " + TERMS_MAXIM_VERSION + ". MAXIM garancia platí až od jej aktivácie, len na označené položky pri nákupe. Na staršie objednávky sa nevzťahuje spätne."
-    : "Verzia " + TERMS_BASE_VERSION + ". Znenie nadväzuje na online podmienky účinné od 5. augusta 2026. Pri uzavretej objednávke platí znenie účinné pri jej odoslaní.";
+    : "Verzia " + TERMS_BASE_VERSION + ". Aktualizované znenie obchodných podmienok. Pri uzavretej objednávke platí znenie účinné pri jej odoslaní.";
 }

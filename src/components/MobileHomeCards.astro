@@ -1,4 +1,5 @@
 ---
+import { MAXIM_DISPATCH_REPLACEMENT } from "../lib/maxim-guarantee-copy.ts";
 import MobileFooter from "./MobileFooter.astro";
 import Icon from "./MobileIcon.astro";
 ---
@@ -7,7 +8,7 @@ import Icon from "./MobileIcon.astro";
     <h2>Pomôžeme vám aj po nákupe</h2>
     <p><a href="/poradna" data-ask-tomas class="tm-support-ai">AI Tomáš</a> poradí s výberom. Ak potrebujete osobnú pomoc, <a href="/kontakt">napíšte nám</a>. Odpovieme najneskôr do 24 hodín.</p>
     <p><a href="/doprava-a-platba">DPD a GLS</a> doručujú na adresu, na výdajné miesta aj do boxov vrátane vybraných AlzaBoxov.</p>
-    <p><a href="/reklamacia-online">Reklamácia bez registrácie</a> · Po dohode o výmene odošleme náhradu obratom.</p>
+    <p><a href="/reklamacia-online">Reklamácia bez registrácie</a> · {MAXIM_DISPATCH_REPLACEMENT}</p>
   </section>
   <section class="card" data-guest-link>
     <h2>Výhody zákazníckeho účtu</h2>

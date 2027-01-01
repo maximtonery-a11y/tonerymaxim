@@ -1,4 +1,4 @@
-import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_WARRANTY_LABEL, MAXIM_CHIP_FACT, MAXIM_CHIP_SUPPORT } from './maxim-guarantee-copy.ts';
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_WARRANTY_LABEL, MAXIM_CHIP_FACT, MAXIM_CHIP_SUPPORT, MAXIM_DISPATCH_REPLACEMENT } from './maxim-guarantee-copy.ts';
 import { STORE_SERVICES as service } from './store-services.ts';
 import { supplierCurrentChipGuarantee } from './product-chip.ts';
 
@@ -41,7 +41,7 @@ export function modelServiceSummary(products: Record<string, any>[], kind: Suppl
     support: { href: issue.href, label: kind === 'toner' ? 'Pomoc pri nerozpoznaní tonera' : 'Pomoc pri probléme s náplňou' },
     response: service.email,
     claim: { href: '/reklamacia-online', label: 'Online reklamácia aj bez registrácie' },
-    exchange: 'Po dohode o výmene odošleme náhradný produkt obratom.',
+    exchange: MAXIM_DISPATCH_REPLACEMENT,
     delivery: { href: '/doprava-a-platba', label: 'DPD a GLS: kuriér, boxy aj výdajné miesta' },
     firmware: firmware ? {
       href: firmware.href,
