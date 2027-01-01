@@ -56,7 +56,10 @@ const hasCode = (name: unknown, code:string) => String(name??"").toUpperCase().s
 export type MaximBundleInput = { ids: string[]; count: number | null; legacy?: boolean };
 export function maximBundleInput(raw: Product): MaximBundleInput | undefined {
   const entries = Array.isArray(raw.meta_data) ? raw.meta_data : [];
-  const values = entries.filter((m: Product) => m?.key === "tm_bundle_component_ids").map((m: Product) => m.value);
+  // Woo import creates empty metadata keys on individual cartridges as well.
+  const present = (value: unknown) => Array.isArray(value) ? value.length > 0 : typeof value === "string" ? value.trim().length > 0 : value !== null && value !== undefined && value !== false;
+  const bundleEntries = entries.filter((m: Product) => ["tm_bundle_components","tm_bundle_component_ids"].includes(m?.key) && present(m.value));
+  const values = bundleEntries.filter((m: Product) => m?.key === "tm_bundle_component_ids").map((m: Product) => m.value);
   const declared = new Set<number>();
   const name = fold(raw.name);
   for (const m of name.matchAll(/\b(\d+)\s*ks\b/g)) declared.add(Number(m[1]));
@@ -66,13 +69,13 @@ export function maximBundleInput(raw: Product): MaximBundleInput | undefined {
     if (!/^(?:pocet kusov v baleni|pocet kusov|pack quantity)$/.test(fold(a?.name))) continue;
     for (const n of Array.isArray(a.options) ? a.options : []) if (/^\d+(?:\s*ks)?$/i.test(String(n).trim())) declared.add(parseInt(n,10));
   }
-  const candidate = maximIsBundle(raw) || [...declared].some(n=>n>1) || entries.some((m: Product) => ["tm_bundle_components","tm_bundle_component_ids"].includes(m?.key));
+  const candidate = maximIsBundle(raw) || [...declared].some(n=>n>1) || bundleEntries.length > 0;
   if (!candidate) return undefined;
   // Existing store sets have CSV IDs. Also support an explicit array of IDs.
   // Never pick arbitrary numbers out of unstructured text or ambiguous metadata.
   const list = values.length===1 ? (Array.isArray(values[0]) ? values[0] : typeof values[0]==="string" ? values[0].split(",") : []) : [];
   const legacy = LEGACY_EPSON[String(raw.id)];
-  const useLegacy = values.length===0 && !entries.some((m: Product)=>m?.key==="tm_bundle_components") &&
+  const useLegacy = values.length===0 && !bundleEntries.some((m: Product)=>m?.key==="tm_bundle_components") &&
     legacy && String(raw.sku)===legacy.sku && hasCode(raw.name,legacy.code) && /\bepson\b/.test(name);
   const ids = useLegacy ? legacy.members.map(m=>m[0]) : list.map((id: unknown) => String(id).trim());
   const count = declared.size===1 ? [...declared][0] : declared.size>1 ? -1 : null;
@@ -90,6 +93,7 @@ export function verifyMaximBundles(products: Product[], inputs: ReadonlyMap<stri
   // Identify every candidate first: metadata-only packs cannot qualify as
   // constituents just because their row appears later in the catalogue.
   for (const p of products) {
+    delete p.maxim_bundle_candidate;
     if (inputs.has(String(p.id)) || maximIsBundle(p)) p.maxim_bundle_candidate=true;
     delete p.maxim_bundle_verified;
   }
