@@ -1,5 +1,5 @@
 import { MAXIM_GUARANTEE_ACTIVE } from "./maxim-guarantee.ts";
-import { MAXIM_GUARANTEE_V1 } from "./maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT } from "./maxim-guarantee-copy.ts";
 import { createHash } from 'node:crypto';
 import { lstat, open } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -75,7 +75,7 @@ export async function v10OrLegacy(feed:ReleaseFeed,legacy:()=>Response|Promise<R
     const cache=await readProductsCache();
     const q=await obj(join(wooRoot,'current-source.json'));
     if(!cache||Date.parse(cache.generated_at)!==Date.parse(q.generated_at))return legacy();
-    const bytes=await certifiedRelease(feed,{root,wooRoot,maximVersion:MAXIM_GUARANTEE_ACTIVE?MAXIM_GUARANTEE_V1.version:''});
+    const bytes=await certifiedRelease(feed,{root,wooRoot,maximVersion:MAXIM_GUARANTEE_ACTIVE?MAXIM_GUARANTEE_CURRENT.version:''});
     if(bytes) {
       const headers=new Headers({'Content-Type':feed.endsWith('.csv')?'text/csv; charset=utf-8':feed.endsWith('.txt')?'text/plain; charset=utf-8':'application/xml; charset=utf-8','Cache-Control':'public, max-age=60','X-Content-Type-Options':'nosniff'});
       if(feed==='chatgpt-product-feed-full.csv'||alias){

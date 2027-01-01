@@ -9,7 +9,7 @@ import { productDelivery } from "./product-delivery.ts";
 import { shippingWindow } from "../scripts/dispatch-message.js";
 import { chipEvidence, hpPlusRestriction } from "./product-chip.ts";
 
-import { MAXIM_GUARANTEE_V1 as maxim } from "./maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT as maxim } from "./maxim-guarantee-copy.ts";
 const ORIGIN = "https://www.tonerymaxim.sk";
 
 function xml(value: unknown): string {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { maximGuaranteeEnabled, maximGuaranteeEligible, maximGuaranteeVersion, publicMaximGuarantee } from "../src/lib/maxim-guarantee.ts";
-import { MAXIM_GUARANTEE_V1 as policy, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_WARRANTY, maximGuaranteeText, maximWarrantyCopy } from "../src/lib/maxim-guarantee-copy.ts";
+import { maximGuaranteeEnabled, maximGuaranteeEligible, maximGuaranteeVersion, publicMaximGuarantee, maximBundleInput, verifyMaximBundles, maximIsBundle } from "../src/lib/maxim-guarantee.ts";
+import { MAXIM_GUARANTEE_CURRENT as policy, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_WARRANTY, maximGuaranteeText, maximWarrantyCopy } from "../src/lib/maxim-guarantee-copy.ts";
 import { mergeCurrentCartProduct } from "../src/lib/cart-product-refresh.ts";
 
 const p = {id: 15048, sku: "15048", name: "Brother TN-2421 čierny kompatibilný toner", product_type_key: "compatible",
@@ -132,4 +132,70 @@ test("catalogue and detail present two independently linked, versioned benefits"
   const css=readFileSync("src/styles/products-catalog.css","utf8");
   assert.match(css,/tm-maxim-benefits--catalog\s*\{\s*grid-column:1\/-1/);
   assert.match(css,/tm-maxim-benefits--catalog\s*\{grid-area:6\/1\/7\/-1/);
+});
+
+test("explicit bundle component IDs are mandatory, with declared count and no nested bundles", ()=>{
+  const components=Array.from({length:6},(_,i)=>({...p,id:100+i,sku:"C"+i,name:"Canon test "+i+" kompatibilný toner"}));
+  const getSet=(id:number,ids:number[],name="Canon test CMYK kompatibilná sada tonerov (4 ks)")=>{
+    const pack={...p,id,sku:"SET-CAN-TEST-KOM",name,warranty:"24 mesiacov"};
+    const input=maximBundleInput({...pack,meta_data:[{key:"tm_bundle_component_ids",value:ids.join(",")}]})!;
+    return {pack,input};
+  };
+  for (const [ids,valid,name] of [
+    [[100,101,102,103],true,undefined],[[100,101],true,"Canon kompatibilná sada tonerov (2 ks)"],
+    [[100,101,102,103,104,105],true,"Canon kompatibilná sada tonerov (6 ks)"],
+    [[100,101,102],false,undefined],[[100,101,101,102],false,undefined],[[100,101,102,999],false,undefined],
+  ] as const) {
+    const {pack,input}=getSet(200,[...ids],name);
+    assert.equal(maximGuaranteeEligible(pack),false);
+    verifyMaximBundles([...components,pack],new Map([["200",input]]));
+    assert.equal(maximGuaranteeEligible(pack),valid,pack.name+" "+JSON.stringify(ids));
+    assert.equal(publicMaximGuarantee(pack,true).warranty,valid?"36 mesiacov":"24 mesiacov");
+    assert.equal(publicMaximGuarantee(pack,false).warranty,"24 mesiacov");
+    assert.ok(!Object.hasOwn(pack,"maxim_bundle_component_ids"));
+  }
+  assert.equal(maximIsBundle({sku:"SET-X",name:"Canon kompatibilný toner"}),true);
+  assert.deepEqual(maximBundleInput({sku:"SET-X",name:"Canon kompatibilná sada (4 ks)",meta_data:[]})?.ids,[]);
+  for (const v of ["100,101,102,other103", "100,101,102,103,104", "100,101,102,100"])
+    assert.deepEqual(maximBundleInput({sku:"SET-X-4PK",name:"Canon kompatibilná sada (4 ks)",meta_data:[{key:"tm_bundle_component_ids",value:v}]})?.ids,[]);
+  assert.deepEqual(maximBundleInput({sku:"SET-X-4PK",name:"Canon kompatibilná sada (3 ks)",meta_data:[{key:"tm_bundle_component_ids",value:"100,101,102,103"}]})?.ids,[]);
+});
+test("verify all components and printer compatibility; fail closed and re-evaluate after import", ()=>{
+  const rows=Array.from({length:4},(_,i)=>({...p,id:100+i,sku:"C"+i,name:"Canon test "+i+" kompatibilný toner"}));
+  const pack:any={...p,id:200,sku:"SET-CAN-X-4PK",name:"Canon test CMYK kompatibilná sada tonerov (4 ks)",catalog_chip_evidence:{value:"",limitation:""}};
+  const input=maximBundleInput({...pack,meta_data:[{key:"tm_bundle_component_ids",value:[100,101,102,103]}]})!;
+  const map=new Map([["200",input]]);
+  verifyMaximBundles([...rows,pack],map);
+  assert.equal(maximGuaranteeEligible(pack),true);
+  assert.equal(pack.catalog_chip_evidence.value,"");
+  assert.equal((publicMaximGuarantee(pack,true) as any).catalog_chip_evidence.value,"S čipom");
+  for (const bad of [{product_type_key:"renovated"},{product_type_key:"original"},{catalog_chip_evidence:{value:"Bez čipu",limitation:""}},{catalog_chip_evidence:{value:"S OEM čipom",limitation:""}},{compatible_printers:["Other model"]},{sku:"SET-X"},{warranty:"60 mesiacov"},{name:"Canon drum"}]) {
+    verifyMaximBundles([...rows.slice(0,3),{...rows[3],...bad},pack],map);
+    assert.equal(maximGuaranteeEligible(pack),false,JSON.stringify(bad));
+  }
+  verifyMaximBundles([...rows,{...pack,product_type_key:"original"}],map);
+  verifyMaximBundles([...rows,pack],new Map());
+  assert.equal(maximGuaranteeEligible(pack),false);
+  for(const chip of ["Bez čipu","S OEM čipom"]) {
+    const q={...pack,catalog_chip_evidence:{value:chip,limitation:""}};
+    verifyMaximBundles([...rows,q],map);
+    assert.equal(maximGuaranteeEligible(q),false);
+  }
+  assert.match(maximGuaranteeText(policy.version),/každú náplň z označenej kompatibilnej sady/);
+  assert.match(maximGuaranteeText(policy.version),/primeranú časť skutočne zaplatenej ceny sady/);
+  assert.doesNotMatch(maximGuaranteeText("maxim-36-v1"),/každú náplň z označenej kompatibilnej sady/);
+});
+
+test("verified legacy Epson set inherits only its exact identifiable components",()=>{
+  const models=["Epson Stylus SX130"];
+  const pack={...p,id:36582,sku:"525",name:"Epson T1285 CMYK kompatibilná sada atramentových náplní (4 ks)",compatible_printers:models};
+  const rows=[[36560,"513","T1281"],[36561,"514","T1282"],[36572,"515","T1283"],[36573,"516","T1284"]].map(([id,sku,code])=>({...p,id,sku,name:"Epson "+code+" kompatibilná atramentová náplň",compatible_printers:models}));
+  const input=maximBundleInput({...pack,meta_data:[]})!;
+  assert.equal(input.legacy,true);
+  verifyMaximBundles([...rows,pack],new Map([["36582",input]]));
+  assert.equal(maximGuaranteeEligible(pack),true);
+  verifyMaximBundles([...rows.slice(0,3),{...rows[3],sku:"unexpected"},pack],new Map([["36582",input]]));
+  assert.equal(maximGuaranteeEligible(pack),false);
+  assert.deepEqual(maximBundleInput({...pack,meta_data:[{key:"tm_bundle_component_ids",value:"invalid"}]})?.ids,[]);
+  assert.deepEqual(maximBundleInput({...pack,sku:"unknown",meta_data:[]})?.ids,[]);
 });

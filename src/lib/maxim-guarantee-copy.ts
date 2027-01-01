@@ -10,7 +10,11 @@ export const MAXIM_GUARANTEE_V1 = {
   provider: "Roman Babčan INkarus, Tajov 265, 976 34 Tajov, IČO 37 328 344",
   email: "info@tonerymaxim.sk",
 } as const;
-const policy = MAXIM_GUARANTEE_V1;
+export const MAXIM_GUARANTEE_CURRENT = { ...MAXIM_GUARANTEE_V1, version: "maxim-36-v2" } as const;
+const policy = MAXIM_GUARANTEE_CURRENT;
+export function isMaximGuaranteeVersion(version: unknown): boolean {
+  return version === MAXIM_GUARANTEE_V1.version || version === policy.version;
+}
 export const MAXIM_WARRANTY = `${policy.warrantyMonths} mesiacov`;
 export const MAXIM_COMPATIBILITY_LABEL = "MAXIM Garancia kompatibility";
 export const MAXIM_WARRANTY_LABEL = `MAXIM predĺžená záruka ${MAXIM_WARRANTY}`;
@@ -24,7 +28,10 @@ export const MAXIM_DEFECTS = `Na označené nové kompatibilné náplne poskytuj
 export const MAXIM_FIRST_USE = `Ak správne vybranú náplň tlačiareň pri prvom použití do ${policy.firstUseMonths} mesiacov od doručenia nerozpozná alebo odmietne, problém vyriešime aj vtedy, ak sa od kúpy zmenil firmvér.`;
 export const MAXIM_FREE_REMEDY = "Pri oprávnenom nároku náplň bezplatne opravíme alebo vymeníme; potrebnú dopravu na reklamáciu aj späť hradíme my.";
 export const MAXIM_REFUND = `Ak náplň neopravíme ani nezabezpečíme funkčnú náhradu do ${policy.replacementWorkdays} pracovných dní od jej prevzatia, bez zbytočného odkladu vrátime cenu, ktorú ste za ňu zaplatili.`;
-export const MAXIM_GUARANTEE_SUMMARY = MAXIM_DEFECTS + " " + MAXIM_FIRST_USE;
+export const MAXIM_SET_SCOPE = "Obe garancie platia aj na každú náplň z označenej kompatibilnej sady. Prvé použitie každej náplne posudzujeme samostatne, do 12 mesiacov od doručenia sady; záruka na vady trvá 36 mesiacov od doručenia sady.";
+export const MAXIM_SET_REMEDY = "Ak je chybná len jedna náplň zo sady, môžete reklamovať iba túto náplň. Ostatné funkčné náplne nemusíte vracať, pokiaľ ich posúdenie nie je nevyhnutné na zistenie vady. Ak do 10 pracovných dní od prevzatia reklamovanej náplne nezabezpečíme opravu ani funkčnú náhradu, vrátime primeranú časť skutočne zaplatenej ceny sady zodpovedajúcu hodnote dotknutej náplne; ak vznikne právo na vrátenie celej sady, vrátime celú zaplatenú cenu. Priaznivejšie zákonné práva na nápravu, zľavu alebo odstúpenie od zmluvy zostávajú zachované.";
+export const MAXIM_SET_SHORT = "Pri označenej sade platia obe garancie na každú náplň. Reklamovať môžete aj jediný chybný toner alebo atramentovú kazetu.";
+export const MAXIM_GUARANTEE_SUMMARY = MAXIM_DEFECTS + " " + MAXIM_FIRST_USE + " " + MAXIM_SET_SHORT;
 export const MAXIM_GUARANTEE_REMEDY = MAXIM_FREE_REMEDY + " " + MAXIM_REFUND;
 export const MAXIM_DISPATCH_REPLACEMENT = "Po dohode o výmene odošleme náhradu, ktorú máme skladom, najbližší pracovný deň.";
 export const MAXIM_NO_LIMITATION = "Obe výhody MAXIM sú navyše. Nijako neobmedzuje vaše zákonné práva pri vadách, vrátane práva na bezplatné riešenie od predávajúceho.";
@@ -33,7 +40,7 @@ export const MAXIM_CHIP_FACT = "Pri kompatibilnej kazete, pri ktorej je v detail
 export const MAXIM_CHIP_SUPPORT = "Po aktualizácii firmvéru overíme, či je dostupný vhodný čip alebo náhradná kazeta. Ak sa problém prejaví pri prvom použití označenej náplne do 12 mesiacov od doručenia, platí MAXIM Garancia kompatibility podľa podmienok. Neskoršiu blokáciu už používanej náplne posúdime individuálne; nesľubujeme funkčnosť po každej aktualizácii.";
 export const MAXIM_PRINTER_SAFETY = "Samotné použitie kompatibilnej náplne nie je dôkazom, že spôsobila poruchu tlačiarne. Dôležitý je presný model a správna montáž. Ak sa z kazety sype prášok, uniká atrament alebo máte podozrenie na poškodenie, náplň ďalej nepoužívajte a kontaktujte nás. Prípadné poškodenie posúdime podľa príčiny; vaše zákonné práva zostávajú zachované.";
 
-export const MAXIM_GUARANTEE_SECTIONS = [
+export const MAXIM_GUARANTEE_SECTIONS_V1 = [
   { title: "Kto poskytuje záruku a na čo platí", text: [
     `Poskytovateľ: ${policy.provider}, ${policy.email}. Ide o dobrovoľnú záruku predávajúceho, nie výrobcu tlačiarne ani záruku životnosti náplne. Je bez príplatku pre spotrebiteľov aj podnikateľov. Obe výhody sa vzťahujú na nové kompatibilné náplne označené MAXIM garanciou kompatibility a predĺženou zárukou pri objednaní na ToneryMAXIM.sk od účinnosti programu. Rozhodujú údaje konkrétnej položky objednávky.`,
     MAXIM_DEFECTS,
@@ -69,11 +76,21 @@ export const MAXIM_GUARANTEE_SECTIONS = [
     "Záručný list s označením dotknutých položiek a znením podmienok v slovenčine poskytujeme v e-mailovom potvrdení objednávky najneskôr pri dodaní. Platí znenie účinné pri kúpe; priaznivejšie podmienky z reklamy, ktoré neboli pred uzavretím zmluvy riadne zosúladené, zostávajú zachované.",
   ] },
 ] as const;
-export function maximGuaranteeText(version: unknown): string {
-  if (version !== policy.version) return "";
-  return [policy.name + " – podmienky (" + policy.version + ")", ...MAXIM_GUARANTEE_SECTIONS.flatMap(section => [section.title, ...section.text])].join("\n\n");
+// V1 is preserved verbatim for previous purchase documents and deferred mail.
+// V2 only adds protection for verified sets; all existing single-cassette terms stay.
+export const MAXIM_GUARANTEE_SECTIONS = MAXIM_GUARANTEE_SECTIONS_V1.map((section,index) => ({
+  ...section,
+  text: index === 0 ? [...section.text, MAXIM_SET_SCOPE, "Označenie sady udeľujeme len vtedy, ak zloženie a kompatibilitu všetkých náplní vieme overiť a každá z nich spĺňa podmienky programu."]
+    : index === 3 ? [...section.text, MAXIM_SET_REMEDY] : [...section.text],
+}));
+export function maximGuaranteeSections(version: unknown) {
+  return version === MAXIM_GUARANTEE_V1.version ? MAXIM_GUARANTEE_SECTIONS_V1
+    : version === policy.version ? MAXIM_GUARANTEE_SECTIONS : [];
 }
-
+export function maximGuaranteeText(version: unknown): string {
+  if (!isMaximGuaranteeVersion(version)) return "";
+  return [policy.name + " – podmienky (" + version + ")", ...maximGuaranteeSections(version).flatMap(section => [section.title, ...section.text])].join("\n\n");
+}
 
 // Public catalogue prose can contain an explicit, stale generic warranty.
 // Rewrite only warranty numbers adjoining the warranty label (including HTML

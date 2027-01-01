@@ -44,6 +44,9 @@ def validate_bridge(root,fixture=False):
  for x in raw:
   r=x['record'];e=x['e'];i=str(r['id']);sku=str(r['sku'])
   if r.get('maximGuaranteeVersion') and (r['maximGuaranteeVersion']!=m.get('maxim_guarantee_version') or r['warranty']!='36 mesiacov'):raise ValueError('Guarantee policy version/warranty mismatch')
+  if r.get('maximGuaranteeVersion')=='maxim-36-v2':
+   if r.get('type')!='compatible' or r.get('chip')!='S čipom' or not r.get('compatibility'):raise ValueError('MAXIM guarantee lacks eligible supply evidence')
+   if e.get('bundle') and r.get('maximBundleVerified') is not True:raise ValueError('MAXIM guarantee lacks verified set constituents')
   if x['sourceGeneration']!=m['generated_at'] or i!=e['id'] or sku!=e['sku'] or not e['published'] or i in ids or sku in skus:raise ValueError('Mixed or duplicate source identity')
   ids.add(i);skus.add(sku)
  excluded=[s.split(':',1)[0] for s in m['excluded_woo_ids']]

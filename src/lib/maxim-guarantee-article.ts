@@ -1,4 +1,4 @@
-import { MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_REFUND, MAXIM_FREE_REMEDY } from "./maxim-guarantee-copy.ts";
+import { MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_REFUND, MAXIM_FREE_REMEDY, MAXIM_SET_SHORT } from "./maxim-guarantee-copy.ts";
 
 /** Different customer questions need different answers, not the same banner everywhere. */
 export function maximGuaranteeArticleCopy(slug: string): { heading: string; text: string } | undefined {
@@ -14,9 +14,10 @@ export function maximGuaranteeArticleCopy(slug: string): { heading: string; text
     heading: "Ak sa pomýlime pri odporúčaní náplne",
     text: "Porovnajte kód kazety s presným modelom tlačiarne. Pri náplni označenej MAXIM Garanciou kompatibility nárok neodmietneme iba preto, že výber bol nesprávny, ak sme vám nesprávnu náplň odporučili. " + MAXIM_FIRST_USE,
   };
+  if (/sada|sady|multipack|cmyk/.test(slug)) return { heading: "Garancia pri nákupe sady", text: MAXIM_SET_SHORT + " " + MAXIM_FIRST_USE };
   if (/kompatibil/.test(slug)) return {
     heading: "Čo kryje MAXIM predĺžená záruka na kompatibilnú náplň?",
-    text: MAXIM_DEFECTS + " Kryje napríklad chybný čip, únik prášku alebo atramentu či chybnú tlač spôsobenú vadou náplne. " + MAXIM_FREE_REMEDY,
+    text: MAXIM_DEFECTS + " Kryje napríklad chybný čip, únik prášku alebo atramentu či chybnú tlač spôsobenú vadou náplne. " + MAXIM_FREE_REMEDY + " " + MAXIM_SET_SHORT,
   };
   return undefined;
 }

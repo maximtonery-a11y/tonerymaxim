@@ -18,7 +18,7 @@ import { displayChip, chipEvidence, hpPlusRestriction } from "../../lib/product-
 import { shippingWindow, backorderDispatchLabel } from "../../scripts/dispatch-message.js";
 import ProductCustomerService from "../../components/ProductCustomerService.astro";
 import MaximGuaranteeDialog from "../../components/MaximGuaranteeDialog.astro";
-import { MAXIM_GUARANTEE_V1 } from "../../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT } from "../../lib/maxim-guarantee-copy.ts";
 import { maximBenefitLinks } from "../../lib/maxim-benefit-links.ts";
 import { productMaterial } from "../../lib/product-alternatives";
 import { productSpecifications } from "../../lib/product-information";
@@ -273,7 +273,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
               </section>
               </div>
             </div>
-            {product.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version && <MaximGuaranteeDialog />}
+            {product.maxim_guarantee_version === MAXIM_GUARANTEE_CURRENT.version && <MaximGuaranteeDialog bundle={product.maxim_bundle_verified === true} />}
             {cache && <ProductAlternatives {specs} product={product} catalog={cache.products} printerLinks={printerLinks} />}
             {buyingGuide && <PurchaseGuide guide={buyingGuide} />}
             {guide && <ColourTonerGuide guide={guide} />}

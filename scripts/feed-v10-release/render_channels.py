@@ -243,7 +243,7 @@ def description(r,limit=5000,append_models=True):
     seen={norm(x) for x in parts}
     for s in source_sentences:
         if not s or SHOP.search(s) or norm(s) in seen:continue
-        if r.get("maxim_guarantee_version")=="maxim-36-v1" and re.fullmatch(r"(?:MAXIM\s+)?Záruka\s*:?\s*(?:24|36)\s*mesiacov[.!]?",s,re.I):continue
+        if r.get("maxim_guarantee_version") in {"maxim-36-v1","maxim-36-v2"} and re.fullmatch(r"(?:MAXIM\s+)?Záruka\s*:?\s*(?:24|36)\s*mesiacov[.!]?",s,re.I):continue
         if any(re.match("^"+p+r"\s*:?\s*",s,re.I) and norm(re.sub("^"+p+r"\s*:?\s*","",s,flags=re.I))==norm(r[k]) for p,k in [("Výťažnosť","capacity"),("Kapacita","capacity"),("Záruka","warranty"),("Farba","color"),("Čip","chip")]):continue
         if s.startswith(("Modely tlačiarní:","Určené pre tlačiarne ","Medzi uvedené modely tlačiarní patria:")):continue
         if norm(s)==norm(r["title"]):continue
@@ -537,7 +537,7 @@ def validate_outputs(rows,out,stats):
     check("DSA valid URLs/labels",all(candidate(byurl[r["Page URL"]],"dsa") and r["Custom label"] for r in rr))
 
     r=next(r for r in rows if r["id"]=="43964")
-    check("CE285X capacity / chip / versioned warranty",r["capacity"]=="3 000 strán" and r["chip"]=="S čipom" and r["warranty"]==("36 mesiacov" if r.get("maxim_guarantee_version")=="maxim-36-v1" else "24 mesiacov"))
+    check("CE285X capacity / chip / versioned warranty",r["capacity"]=="3 000 strán" and r["chip"]=="S čipom" and r["warranty"]==("36 mesiacov" if r.get("maxim_guarantee_version") in {"maxim-36-v1","maxim-36-v2"} else "24 mesiacov"))
     # Future stock/price changes: mutate one master record, not four channels.
     x=deepcopy(r); x["price"]="19.99 EUR";x["regular_price"]="19.99 EUR";x["sale_price"]=""
     for ch in ("google","heureka","ai"):
