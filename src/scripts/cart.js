@@ -16,7 +16,7 @@ import { setExitPreview, exitStateKey } from './cart-exit-state.js';
 
 (() => {
   installDesktopCatalogQuantity();
-  purchaseBar(document.querySelector("[data-cart-mobile-sticky]"), document.querySelector(".cart-action-slot"));
+  purchaseBar(document.querySelector("[data-cart-mobile-sticky]"));
   const TM_PRODUCT_PLACEHOLDER_IMAGE = "/images/tm-product-placeholder-box.jpg";
 
   function isCalendarCartItem(item) {

@@ -239,7 +239,24 @@ try {
        assert.equal(await style(mobile?action.locator(':scope > strong'):action,'backgroundColor'),'rgb(0, 122, 77)');
        const ctaBox=await action.boundingBox();
        assert.ok(ctaBox&&ctaBox.x>=-1&&ctaBox.x+ctaBox.width<=width+1&&ctaBox.height>=44,'A2 CTA must fit and be tappable');
-       if(mobile)assert.ok(ctaBox.y+ctaBox.height<=901,'mobile sticky checkout is initially within the viewport');
+       if(mobile){
+         assert.ok(ctaBox.y+ctaBox.height<=901,'mobile sticky checkout is initially within the viewport');
+         const cartEnd = async () => {
+           await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+           await page.waitForFunction(()=>{
+             const bar = document.querySelector('[data-cart-mobile-sticky]').getBoundingClientRect();
+             const link = document.querySelector('.purchase-support [data-open-cookie-settings]');
+             const box = link.getBoundingClientRect();
+             return Math.abs(bar.bottom-innerHeight)<=1 && box.bottom<=bar.top &&
+               link.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+           },null,{timeout:5000});
+         };
+         await cartEnd();
+         await help.locator('summary').click();
+         await cartEnd();
+         await help.locator('summary').click();
+         await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+       }
        const overflow=await page.locator('.cart-layout').evaluate(el=>el.scrollWidth-el.clientWidth);
        assert.ok(overflow<=2,'cart layout must not overflow horizontally: '+overflow);
        await item.locator('[data-cart-action="plus"]').click();
@@ -299,10 +316,23 @@ try {
          const checkReserve = () => page.waitForFunction(() => {
            const bar = document.querySelector('[data-checkout-mobile-sticky]');
            const layout = document.querySelector('[data-checkout-form]');
-           const gap = parseFloat(getComputedStyle(layout).paddingBottom) - bar.offsetHeight;
-           return bar.offsetHeight > 0 && Math.abs(gap) <= 1 && parseFloat(getComputedStyle(document.body).paddingBottom) === 0;
+           const reserve = parseFloat(getComputedStyle(layout).paddingBottom);
+           const measured = parseFloat(getComputedStyle(layout).getPropertyValue('--checkout-bar-height'));
+           const visible = getComputedStyle(bar).visibility === 'visible';
+           return bar.offsetHeight > 0 && Math.abs(measured-bar.offsetHeight)<=1 &&
+             Math.abs(reserve-(visible?bar.offsetHeight:0))<=1 && parseFloat(getComputedStyle(document.body).paddingBottom)===0;
          }, null, { timeout: 5000 });
+         await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+         await page.waitForFunction(()=>{
+           const link = document.querySelector('.purchase-support [data-open-cookie-settings]');
+           const box = link.getBoundingClientRect();
+           const end = document.querySelector('.checkout-wrap').getBoundingClientRect().bottom;
+           return end-box.bottom<=16 && box.bottom<=innerHeight+1 &&
+             document.documentElement.scrollHeight<=Math.max(innerHeight,end+scrollY)+1 &&
+             link.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+         },null,{timeout:5000});
          await checkReserve();
+         await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
          const dock = page.locator('[data-checkout-mobile-sticky]');
          await dock.evaluate(el => el.style.setProperty('padding-bottom', '38px', 'important'));
          await checkReserve();

@@ -2378,8 +2378,13 @@ body .page.checkout-maxim .checkout-card-brands .checkout-gopay{color:#155da6}
   .checkout-maxim .checkout-summary .order-button{margin-top:8px}
 }
 @media (max-width:920px), (hover:none) and (pointer:coarse){
-  /* Reserve the measured action bar on every step, including after opening contacts. */
+  /* The fixed header is already offset on body. The last step always needs
+     the measured bar. Earlier steps release its space when the inline CTA is visible. */
+  .page.checkout-maxim {min-height:0}
   .checkout-maxim .checkout-layout {padding-bottom:var(--checkout-bar-height, calc(76px + env(safe-area-inset-bottom,0px)))}
+  .checkout-maxim:has(.checkout-mobile-sticky:is(.in-place,[hidden]):not(.is-checkout-final)) .checkout-layout {
+    padding-bottom:env(safe-area-inset-bottom,0px)
+  }
   .checkout-maxim .checkout-wrap{padding-bottom:12px!important}
   .checkout-maxim .checkout-layout{gap:10px}
   .checkout-maxim .checkout-mobile-nav{gap:8px}
