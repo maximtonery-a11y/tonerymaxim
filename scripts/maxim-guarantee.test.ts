@@ -216,3 +216,14 @@ test("empty Woo bundle metadata on ordinary cartridges does not remove eligibili
   verifyMaximBundles([stale],new Map());
   assert.equal(maximGuaranteeEligible(stale),true);
 });
+
+
+test("HP CMYK set with verified toner members inherits both guarantees even if title only says sada",()=> {
+  const members=Array.from({length:4},(_,i)=>({...p,id:100+i,sku:"C"+i,name:"HP test kompatibilný toner"}));
+  const pack={...p,id:52652,sku:"SET-HP-207A-KOM-CIP",name:"HP 207A / W2210-1-2-3A CMYK – kompatibilná sada (4 ks)"};
+  const input=maximBundleInput({...pack,meta_data:[{key:"tm_bundle_component_ids",value:"100,101,102,103"}]})!;
+  assert.equal(maximGuaranteeEligible(pack),false);
+  verifyMaximBundles([...members,pack],new Map([[String(pack.id),input]]));
+  assert.equal(maximGuaranteeEligible(pack),true);
+  assert.equal(maximGuaranteeEligible({...pack,name:"HP zapekacia jednotka sada (4 ks)"}),false);
+});
