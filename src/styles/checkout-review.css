@@ -1,6 +1,6 @@
 /* Last step only. Cart amounts, labels and actions stay in the checkout DOM. */
 .checkout-maxim .checkout-progress .step-index{background:none;border:0;padding:0}
-.checkout-maxim :is(.review-index,.review-expand,.review-costs,.review-edit-cart,.review-trust,.checkout-progress svg,.heureka-survey svg){display:none}
+.checkout-maxim :is(.review-index,.review-expand,.review-costs,.review-edit-cart,.checkout-progress svg,.heureka-survey svg){display:none}
 .checkout-maxim .is-reviewing {--co-line:#dce6ee}
 .checkout-maxim .is-reviewing .review-ic {display:inline-block;vertical-align:middle;flex:none}
 .checkout-maxim .is-reviewing .checkout-review-row:first-of-type{border-top:none}
@@ -17,26 +17,10 @@
 .checkout-maxim .is-reviewing .heureka-survey .checkline{margin:0;padding:14px 0;line-height:1.45;flex:1}
 .checkout-maxim .is-reviewing :is(.terms-line,.heureka-survey) input{width:20px;height:20px;margin-top:1px;accent-color:var(--co-green);flex:none}
 .checkout-maxim .is-reviewing .terms-line{cursor:pointer;align-items:flex-start;gap:10px}
-.checkout-maxim .is-reviewing .checkout-specialist {
- display:flex;flex-flow:row wrap;align-items:center;justify-content:center;gap:6px 16px;
- padding:0;margin:0;background:transparent;border:0;box-shadow:none
-}
-.checkout-maxim .is-reviewing .checkout-specialist > :not(.checkout-specialist-rating,.review-trust),
-.checkout-maxim .is-reviewing .checkout-specialist-rating-link{display:none}
-.checkout-maxim .is-reviewing .checkout-specialist-rating{padding:0;min-height:40px;background:transparent;border:none;margin:0}
-.checkout-maxim .is-reviewing .checkout-specialist-rating-values{gap:6px}
-.checkout-maxim .is-reviewing .checkout-specialist-rating [data-shop-stars]{color:#b77506}
-.checkout-maxim .is-reviewing .checkout-specialist-rating [data-shop-score]{font-size:14px}
-.checkout-maxim .is-reviewing .review-trust{display:flex;align-items:center;gap:5px;border-left:1px solid #cdd9e2;padding-left:16px;color:#465e72;font-size:13px}
-.checkout-maxim .is-reviewing .review-trust svg{color:var(--co-green)}
 .checkout-maxim .is-reviewing .checkout-product-name{text-wrap:pretty;overflow-wrap:anywhere}
 .checkout-maxim .is-reviewing .order-button,.checkout-maxim .checkout-mobile-sticky.is-checkout-final [data-mobile-submit-order]:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px}
 .checkout-maxim [data-mobile-submit-order] svg{flex:none}
 .checkout-maxim .checkout-review-terms[hidden]{display:none}
-/* Keep the shared footer (including cookie controls) mounted across checkout steps. */
-.checkout-maxim:has(.checkout-layout.is-reviewing:not([hidden])) > :is(.footer-support-strip,.site-footer,.checkout-mobile-footer){
- display:none
-}
 @media(min-width:921px) and (hover:hover) and (pointer:fine){
  /* Release the initial viewport reserve once the review and its fixed bar are ready. */
  .checkout-maxim:has(.checkout-desktop-finish){min-height:0}
@@ -96,12 +80,9 @@
  }
  .checkout-maxim .checkout-layout.is-reviewing{
    gap:8px;max-width:660px;margin-inline:auto;display:flex;flex-direction:column;align-items:stretch;
-   /* The hidden mobile footer normally reserves space for the fixed submit bar. */
-   padding-bottom:var(--checkout-bar-height,calc(76px + env(safe-area-inset-bottom,0px)))
  }
  .checkout-maxim .checkout-layout.is-reviewing .checkout-summary{order:-1;position:static;display:block}
  .checkout-maxim .checkout-layout.is-reviewing .checkout-review{order:0;padding:12px 14px}
- .checkout-maxim .checkout-layout.is-reviewing .checkout-specialist{order:1}
  .checkout-maxim .checkout-layout.is-reviewing .checkout-review-terms{order:2;border-top:1px solid var(--co-line);padding:9px 3px 3px;scroll-margin-block:96px}
  .checkout-maxim .checkout-review-terms .terms-line{display:flex;margin:0!important;font-size:13px!important;font-weight:400!important;line-height:1.5}
  .checkout-maxim .checkout-review-terms .terms-copy{font-size:inherit;line-height:inherit}
@@ -117,10 +98,6 @@
  .checkout-maxim .is-reviewing .checkout-review-row small{font-size:12px}
  .checkout-maxim .is-reviewing .heureka-survey{padding-left:10px;font-size:13px}
  .checkout-maxim .is-reviewing .heureka-survey .checkline{padding:9px 0}
- .checkout-maxim .checkout-layout.is-reviewing .checkout-specialist{gap:0 9px;margin:-5px 0}
- .checkout-maxim .is-reviewing .review-trust{padding-left:9px;font-size:12px}
- .checkout-maxim .is-reviewing .checkout-specialist-rating [data-shop-stars]{font-size:13px;letter-spacing:0}
- .checkout-maxim .is-reviewing .checkout-specialist-rating [data-shop-detail]{font-size:11px}
  .checkout-maxim .is-reviewing .checkout-summary .summary-sticky > :is(h2,.checkout-mobile-summary-toggle,.checkout-final-total,.free-shipping-box,.order-final,.checkout-goods-total,.secure-note,[data-submit-order]){display:none!important}
  .checkout-maxim .is-reviewing:not(.review-expanded) .summary-sticky > :is(.summary-line,.checkout-tax-breakdown,.checkout-review-discounts){display:none!important}
  .checkout-maxim .is-reviewing .review-expand{display:flex;align-items:center;width:100%;gap:6px;background:none;border:0;border-bottom:1px solid var(--co-line);font:inherit;font-size:14px;font-weight:700;color:var(--co-navy);padding:0 0 0 2px;min-height:44px;cursor:pointer}
@@ -134,13 +111,10 @@
  .checkout-maxim .is-reviewing .checkout-product b{font-size:14px}
  .checkout-maxim .is-reviewing .checkout-review-row small{line-height:1.28}
  .checkout-maxim .is-reviewing .checkout-review-terms .terms-copy a{color:var(--co-blue);text-decoration:underline;text-underline-offset:2px}
- .checkout-maxim .checkout-layout.is-reviewing .checkout-specialist{border:0;padding:0;box-shadow:none}
- .checkout-maxim .is-reviewing .checkout-specialist .checkout-specialist-rating{padding:0;border:none}
  .checkout-maxim .is-reviewing .checkout-summary .checkout-product .single-unit{display:inline}
  .checkout-maxim .is-reviewing:not(.review-expanded) .checkout-summary .checkout-product:only-child .single-unit{display:none}
  .checkout-maxim .is-reviewing:not(.review-expanded) .checkout-summary .checkout-product:only-child{padding-bottom:4px}
  .checkout-maxim .is-reviewing .checkout-product:only-child .checkout-product-name{text-wrap:balance}
- .checkout-maxim .is-reviewing .checkout-specialist-rating-values{gap:4px}
  .checkout-maxim .is-reviewing .checkout-review-row small:empty{display:none}
  .checkout-maxim .is-reviewing:not(.review-expanded) .checkout-review-row small .review-arrival{display:none}
  .checkout-maxim .checkout-layout.is-reviewing .checkout-review-terms:not(:has(.is-invalid-line)){border-top:0;padding-top:1px}

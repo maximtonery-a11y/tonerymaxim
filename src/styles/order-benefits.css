@@ -3,23 +3,41 @@
   line-height: 1.4;
   color: #102949;
 }
+/* The same two tiles are used in both the basket and delivery selection.
+   Size them by available space, including the narrower desktop cart column. */
 .order-perks:not([hidden]) {
-  display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
-  border: 1px solid #bee6db;
-  background: linear-gradient(110deg,#edf9f4, #f3faff);
-  border-radius: 16px;
-  margin: 0 0 18px;
-  padding: 16px 0;
+  grid-column:1; min-width:0; display:grid; gap:7px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  container:order-dates / inline-size;
 }
-.order-perks > div {display:flex; align-items:flex-start; padding:0 clamp(10px,1vw,20px); gap:10px}
-.order-perks > div + div {border-left:1px solid #cfe1e7}
-.order-perks svg {width:23px;flex:none;stroke:#00805a;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.order-perks :is(strong,span) {display:block}
-.order-perks :is(span,a) {font-size:14px;color:#405776;margin-top:3px}
-.order-perks a,.order-check,.order-help a,.order-back {font-weight:650;color:#075b91;text-decoration:underline;text-underline-offset:3px}
-.order-perks [data-dispatch],.order-perks [data-freight],.order-account strong,.order-final strong {color:#00683e}
-.order-perks [data-freight] {font-weight:650}
+.checkout-maxim .order-perks {margin:0 0 12px}
+.order-perks > div {
+  --tile:#007a4d; display:flex; align-items:center; gap:8px; min-width:0;
+  background:#e7f5ed; border-left:3px solid var(--tile); border-radius:8px; padding:9px;
+}
+.order-perks > div:nth-child(2) {--tile:#1458a5; background:#e9f3ff}
+.order-perks.cart-bplus-delayed > div:first-child {--tile:#8c4700; background:#fff1db}
+.order-perks svg {
+  flex:none; width:27px; height:27px; padding:5px; box-sizing:border-box; border-radius:7px;
+  fill:none; stroke:#fff; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; background:var(--tile);
+}
+.order-perks > div > div {flex:1; min-width:0}
+.order-perks strong {
+  display:flex; flex-direction:column; gap:2px 6px; color:var(--tile);
+  font-size:.875rem; line-height:1.35; font-weight:700; overflow-wrap:normal;
+}
+.order-perks .order-date {color:#102c45; font-weight:750}
+.order-perks small:not(:empty) {display:block; font-size:.8125rem; color:#405776; margin-top:3px}
+.order-perks [data-freight] {
+  grid-column:1/-1; margin:2px 0 0; color:#00683e; font-weight:700; font-size:.875rem;
+}
+@container order-dates (width < 29rem) {
+  .order-perks > div {grid-column:1/-1;padding:7px 8px;gap:6px}
+  .order-perks svg {width:23px;height:23px;padding:4px}
+  .order-perks strong {flex-direction:row;flex-wrap:wrap;justify-content:space-between;font-size:.8125rem}
+}
+.order-check,.order-help a,.order-back {font-weight:650;color:#075b91;text-decoration:underline;text-underline-offset:3px}
+.order-account strong,.order-final strong {color:#00683e}
 .cart-content {container-type:inline-size}
 .order-back {font-size:14px}
 .order-check {display:inline-block;margin:7px 12px 0 0;font-size:14px}
@@ -62,21 +80,7 @@
 .order-final [hidden],.order-perks[hidden],.order-account[hidden],.cart-page [data-order-saving][hidden],.page [data-paper-offer][hidden],.checkout-page [data-free-shipping][hidden] {display:none!important}
 .order-final span {color:#254265;font-weight:550;font-size:14px}
 .cart-page .order-mobile-fees,.cart-page .order-mobile-saving:not([hidden]) {display:none}
-@container (max-width: 860px) {
-  .order-perks:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
-  .order-perks > div:nth-child(3) {border:0}
-}
-@media (max-width: 980px) {
-  .order-perks:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}
-  .order-perks > div:nth-child(3) {border:0}
-}
 @media (max-width: 767px) {
-  .page .order-perks:not([hidden]) {padding:10px 12px;margin:10px 0 12px;grid-template-columns:1fr;gap:6px;font-size:14px}
-  .page .order-perks > div {padding:0;border:none;gap:8px}
-  .order-perks svg {width:18px}
-  .order-perks span,.order-perks strong {display:inline;font-size:14px}
-  .order-perks span:before {content:" · "}
-  .page .order-perks > div:nth-child(n+3) {display:none}
   .cart-page .order-mobile-fees,.cart-page .order-mobile-saving:not([hidden]) {display:block;margin:10px 0}
   .cart-page .order-account:not([hidden]) {display:block;padding:12px 14px;font-size:14px}
   .order-account a {display:inline-block;margin-top:8px}
@@ -97,8 +101,6 @@
 }
 
 .page [data-guest-perks][hidden],.page [data-member-perks][hidden] {display:none!important}
-.order-perks [data-freight] {display:block}
-.order-perks [data-freight]:before {content:none}
 .cart-page .order-account p {font-size:14px}
 .order-mobile-fees:has([data-mobile-freight]:empty) {display:none}
 

@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import "../styles/cart.css";
 import OrderBenefits from "../components/OrderBenefits.astro";
-import HeurekaSummary from "../components/HeurekaSummary.astro";
+import PurchaseSupport from "../components/PurchaseSupport.astro";
 import CartExitOffer from "../components/CartExitOffer.astro";
 import Header from "../components/Header.astro";
 import "../styles/footer.css";
@@ -76,26 +76,6 @@ const title = "Košík | ToneryMaxim.sk";
                 <div><dt>DPH 23 %</dt><dd data-cart-breakdown-vat></dd></div></dl>
             </details>
           </section>
-          <section class="order-help" id="pomoc-s-vyberom">
-            <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg><span>Nakupujete u špecialistov na tonery<small>Pomôžeme pred nákupom aj po ňom.</small></span></h2>
-            <div class="cart-b-help-grid">
-              <a class="cart-b-help-review cart-bplus-rating" href="https://obchody.heureka.sk/tonerymaxim-sk/recenze/" target="_blank" rel="noopener noreferrer" aria-label="Overené recenzie na Heureke">
-                <span class="cart-bplus-rating-values"><HeurekaSummary header /></span><span class="cart-bplus-rating-link">Recenzie na Heureke <span aria-hidden="true">↗</span></span>
-              </a>
-              <section class="cart-b-help-compat">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg>
-                <div><strong>AI Tomáš · pomoc s nákupom</strong><small>Poradí s výberom, kompatibilitou aj objednávkou.</small><button type="button" data-ask-tomas>Poradiť sa s AI Tomášom <span aria-hidden="true">→</span></button></div>
-              </section>
-              <section class="cart-b-help-contact">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 18 18 0 0 1-8-2.8 18 18 0 0 1-5.5-5.5 18 18 0 0 1-2.8-8A2 2 0 0 1 5.5 3h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 2l-1.3 1.3a14 14 0 0 0 4 4l1.3-1.3a2 2 0 0 1 2-.6l3 .5a2 2 0 0 1 2 2Z"/></svg>
-                <div><strong>Osobná zákaznícka podpora</strong><small>Na e-mail odpovieme do 24 hodín.</small><div class="cart-b-help-links"><a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a><a href="tel:+421917859206">+421 917 859 206 <small class="tm-support-phone-hours">Pracovné dni 9:00–15:00</small></a></div></div>
-              </section>
-
-              <a class="cart-b-help-claim" href="/reklamacia-online">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span><strong>Istota aj po nákupe</strong><small>Reklamácia aj bez registrácie.</small><span class="cart-bplus-claim-link">Reklamácia online <span aria-hidden="true">→</span></span></span>
-              </a>
-            </div>
-          </section>
           <div class="cart-hybrid-rewards">
             <p class="order-reward-mobile cart-a2-reward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v4H2zm2 4v9h16v-9M12 8v13M12 8C1 8 6-5 12 8c6-13 11 0 0 0"/></svg><span><strong>7 % na ďalší nákup</strong><small>Na kompatibilné tonery po dokončení objednávky.</small></span></p>
             <section class="order-account" id="vyhody-uctu" data-guest-perks hidden>
@@ -109,6 +89,7 @@ const title = "Košík | ToneryMaxim.sk";
               <a href="/ucet/odmeny">Moje odmeny</a>
             </section>
           </div>
+          <PurchaseSupport cart />
           <CartExitOffer />
           <div class="cart-action-slot">
             <div class="cart-mobile-sticky" data-cart-mobile-sticky hidden>
@@ -151,8 +132,7 @@ const title = "Košík | ToneryMaxim.sk";
           <button class="clear-cart" type="button" data-cart-action="clear">Vyprázdniť košík</button>
         </aside>
       </main>
-      <div class="cart-mobile-footer" aria-label="Päta stránky">© 2026 ToneryMaxim.sk</div>
-      <Footer />
+      <Footer purchase />
       <FloatingAdvisor />
     </div>
   </body>

@@ -784,7 +784,10 @@ async function checkDiscountJourney(page, origin, guest) {
     await form.locator("[data-coupon-apply]").click();
   }
   await amount(page, total, 2837);
-  await page.waitForFunction(() => document.querySelector("[data-freight]")?.textContent.includes("0,63"));
+  // Check the actual cart progress label after discounts, not the former hidden copy in the arrival tile.
+  const freight = page.locator("[data-cart-a2-progress-title]:visible");
+  await freight.waitFor();
+  assert.match(await freight.innerText(), /Do dopravy zdarma chýba 0,63\s*€/);
   assert.match(await page.locator("[data-order-saving]:visible").innerText(), /12,31/);
   assert.equal(await page.locator(".order-account[data-guest-perks]").isVisible(), guest);
   assert.equal(await page.locator(".order-account[data-member-perks]").isVisible(), !guest);
@@ -829,7 +832,8 @@ async function checkDiscountJourney(page, origin, guest) {
     await page.goto(origin + "/kosik");
     const status = page.locator("[data-cart-benefits-status]");
     await status.getByText(/Osobné zľavy sa nepodarilo overiť/).waitFor();
-    assert.doesNotMatch(await page.locator("[data-freight]").textContent(), /Doprava zadarmo/);
+    assert.match(await page.locator("[data-cart-a2-progress-caption]:visible").innerText(), /osobné zľavy neoverené/);
+    assert.doesNotMatch(await freight.innerText(), /^(?:Dopravu máte zdarma|Doprava zadarmo)/i);
     assert.equal(await page.locator("[data-order-saving]:visible").count(), 0);
     unavailable = false;
     await status.getByRole("button", { name: "Skúsiť znova" }).click();
