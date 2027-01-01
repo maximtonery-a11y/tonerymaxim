@@ -103,8 +103,15 @@ test("written claim deadline uses the original Bratislava civil date, not retry 
 test("legal information is independent of the activation flag and exact artwork is publicly linked", async () => {
   const { readFileSync } = await import("node:fs");
   const footer=readFileSync("src/components/Footer.astro","utf8");
-  assert.match(footer,/src="\/legal\/eu-zakonna-zaruka-sk\.webp"/);
-  assert.match(footer,/loading="lazy"/);
+  const advice=readFileSync("src/pages/poradna.astro","utf8");
+  const checkout=readFileSync("src/pages/pokladna.astro","utf8");
+  assert.doesNotMatch(footer,/eu-zakonna-zaruka-sk\.webp|tm-statutory-notice/);
+  assert.match(footer,/href="\/poradna#zakonna-zaruka"/);
+  assert.match(advice,/id="zakonna-zaruka"/);
+  assert.match(advice,/href="#zakonna-zaruka"/);
+  assert.equal((advice.match(/src="\/legal\/eu-zakonna-zaruka-sk\.webp"/g)||[]).length,1);
+  assert.match(checkout,/href="\/poradna#zakonna-zaruka"[^>]*>Zákonná záruka – min\. 2 roky<\/a>/);
+  assert.doesNotMatch(checkout,/src="\/legal\/eu-zakonna-zaruka-sk\.webp"/);
   const { createHash } = await import("node:crypto");
   assert.equal(createHash("sha256").update(readFileSync("public/legal/eu-zakonna-zaruka-sk.webp")).digest("hex"),"74f2bfa2a1cf6c8b4dd37b9f1db385b921526bc47d7d5f0d236a9154a3868b2e");
   const { STATUTORY_DEFECTS, STATUTORY_CLAIM_DEADLINE } = await import("../src/lib/consumer-defects-copy.ts");
