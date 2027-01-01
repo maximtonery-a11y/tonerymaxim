@@ -105,6 +105,7 @@ export function useDetailSpace(root, product, getNames, signal) {
     }
   }
   function reset() {
+    specs.classList.remove("pc-roomy");
     if (calc?.isConnected) calc.remove();
     restoreGuide();
     if (!direct) return;
@@ -130,6 +131,15 @@ export function useDetailSpace(root, product, getNames, signal) {
     if (free < 120 || !before.width) return;
     const fits = el => rect().height <= before.height + 0.5 && el.scrollWidth <= el.clientWidth + 1;
     function fitGuide() {
+      // Keep general advice in the lower product notes when the model checker
+      // already explains what to verify. Use the extra room for readable specs.
+      if (check) {
+        if (remaining() >= 120) {
+          specs.classList.add("pc-roomy");
+          if (!fits(specs)) specs.classList.remove("pc-roomy");
+        }
+        return;
+      }
       if (!guide || remaining() < 145) return;
       guide.classList.add("pc-help");
       info.append(guide);

@@ -412,10 +412,12 @@ try {
         assert.match(await control.innerText(),/4\+ ks.*−25 %/s);
         await control.locator('[data-pc-qty="2"]').click();
         assert.match(await row.locator('[data-pc-total]').innerText(),/22,30/);
+        assert.match(await row.locator('[data-pc-thousand-cost]').innerText(),/3,72/);
         await control.locator('[data-pc-step="1"]').click();
         assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'3 ks');
         await control.locator('[data-pc-qty="4"]').click();
         assert.match(await row.locator('[data-pc-total]').innerText(),/37,17/);
+        assert.match(await row.locator('[data-pc-thousand-cost]').innerText(),/3,10/);
         assert.match(await control.locator('[data-pc-saving]').innerText(),/12,39/);
         await control.locator('[data-pc-step="1"]').click();
         assert.equal(await control.locator('[data-pc-qty-value]').innerText(),'5 ks');

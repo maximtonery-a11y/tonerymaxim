@@ -55,7 +55,7 @@ const rows=[
   ['Objem',single && b.kind==='ink' && b.ml && b.ml.toLocaleString('sk-SK')+' ml'],
   ['Cena za ml',single && b.kind==='ink' && b.ml && price>0 && money(price/b.ml)],
   [consumable?'Výťažnosť':'Životnosť',b.pages ? count(b.pages)+' strán' : !b.hasVolume && (specs.capacity || field('Výťažnosť'))],
-  ['Cena za 1 000 strán',consumable && costPages && price>0 && money(price*1000/costPages)],
+  ['Cena za 1 000 strán',consumable && costPages && price>0 && money(price*1000/costPages),costPages],
   ['Čip',specs.chip],
   ['Kód produktu',!paper && !code && p.sku]
 ].filter(([,v])=>v && !/^(neuveden.|n\/a|-)$/i.test(String(v)));
@@ -64,7 +64,7 @@ const rows=[
   <h2>{yields.length ? 'Obsah sady a výťažnosť' : paper ? 'Čo obsahuje balenie' : consumable ? 'Parametre náplne' : 'Parametre dielu'}</h2>
   {yields.length ? <dl class="pc-spec by-tone">
     {yields.map(y=><div><dt data-swatch={y.key}>{y.name}</dt><dd>{y.code}</dd><dd>{y.pages} strán</dd></div>)}
-  </dl> : <dl class="pc-spec">{rows.slice(0,6).map(([k,v])=><div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+  </dl> : <dl class="pc-spec">{rows.slice(0,6).map(([k,v,pages])=><div><dt>{k}</dt><dd data-thousand-pages={pages}>{v}</dd></div>)}</dl>}
   {!single && consumable && (setCodes || setWarranty || (yields.length > 0 && specs.chip)) && (
     <dl class="pc-spec">
       {setCodes && <div><dt>Nahrádza OEM</dt><dd style="overflow-wrap:anywhere">{setCodes}</dd></div>}

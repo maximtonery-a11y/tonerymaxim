@@ -295,6 +295,11 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     }
     function refresh() {
       const { qty, total, discount, missing } = lineEstimate(product.price, qtyInput.value, bulk);
+      // Match the listing's per-thousand cost, including the selected tier.
+      for (const field of root.querySelectorAll("[data-thousand-pages]")) {
+        const pages = Number(field.dataset.thousandPages);
+        if (pages > 0) field.textContent = money(total / qty / 100 * 1000 / pages);
+      }
       const shipping = missing ? Number(method.value) : 0;
       const amount = cents => moneyPlain(cents / 100) + " €";
       root.querySelector("[data-dock-count]").textContent = String(qty);
@@ -635,7 +640,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     const price = Number(product?.price || 0);
     if (!pages || !Number.isFinite(price) || price <= 0) return "";
     const cost = money(price * 1000 / pages);
-    return `<div class="cost-per-page"><strong>${esc(cost)} / 1 000 strán</strong><small>Orientačný výpočet podľa ceny s DPH a výťažnosti. Skutočná spotreba závisí od pokrytia tlače.</small></div>`;
+    return `<div class="cost-per-page"><strong><span data-thousand-pages="${pages}">${esc(cost)}</span> / 1 000 strán</strong><small>Orientačný výpočet podľa ceny s DPH a výťažnosti. Skutočná spotreba závisí od pokrytia tlače.</small></div>`;
   }
 
   function productWarranty(product) {
@@ -842,7 +847,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           </div>
           <div class="tm-mobile-facts">
             ${shortYield ? '<div><strong>' + esc(shortYield) + '</strong><small>Výťažnosť / kapacita</small></div>' : ""}
-            ${quickCost ? '<div><strong>' + esc(quickCost) + '</strong><small>Za 1 000 strán</small></div>' : ""}
+            ${quickCost ? '<div><strong data-thousand-pages="' + quickPages + '">' + esc(quickCost) + '</strong><small>Za 1 000 strán</small></div>' : ""}
             ${maximCovered
               ? (knownSpec(productColor) ? `<div><strong>${esc(productColor)}</strong><small>Farba</small></div>` : "")
               : `<div><strong>${esc(productWarrantyValue)}</strong><small>${productWarrantyLabel}</small></div>`}
@@ -1116,7 +1121,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     if (pageCost) {
       const rate = root.querySelector(".purchase-panel .cost-per-page strong");
       const summary = root.querySelector(".price-row .mobile-yield");
-      if (rate && summary) summary.append(document.createElement("br"), rate.textContent);
+      if (rate && summary) summary.append(document.createElement("br"), ...Array.from(rate.childNodes, node => node.cloneNode(true)));
     }
     const decision = root.querySelector("[data-decision]");
     if (decision) root.querySelector(".chips-inline").before(decision);

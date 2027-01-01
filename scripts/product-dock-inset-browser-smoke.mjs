@@ -150,6 +150,9 @@ try {
               }
 
               assert.equal(await page.locator('.tm-product-benefits').count(),1);
+              assert.equal(await page.locator('.product-info .pc-benefits').count(),0);
+              assert.deepEqual(await page.locator('[data-compat-modal] .compat-grid a').allTextContents(), item.compatible_printers);
+              assert.equal(await page.locator('.printer-check-actions [data-show-compatible]').first().getAttribute('aria-label'),'Všetky modely (2)');
               await page.evaluate(()=>window.scrollTo(0,0));
               if (mobile) {
                 const dock = page.locator('[data-mobile-sticky-cart].is-visible');
@@ -176,13 +179,17 @@ try {
               if (item.product_type_key==='compatible') {
                 assert.equal(await presets.count(),1);
                 const tiles=presets.locator('button');
+                const rate=page.locator(mobile?'.tm-mobile-facts [data-thousand-pages]':'.pc-spec [data-thousand-pages]');
+                assert.equal(parsePrice(await rate.innerText()),8.45);
                 assert.deepEqual(await tiles.locator('.tm-tier-unit').allInnerTexts().then(xs=>xs.map(parsePrice)),[26.46,23.82,19.85]);
                 await presets.locator('[data-count="2"]').click();
                 assert.equal(await page.locator('[data-qty]').inputValue(),'2');
+                assert.equal(parsePrice(await rate.innerText()),7.61);
                 assert.equal(parsePrice(await page.locator('.tm-detail-quantities .pc-total strong').innerText()),47.63);
                 assert.match(await page.locator('.tm-line-savings').innerText(),/23,82.*Ušetríte 5,29/);
                 await presets.locator('[data-count="4"]').click();
                 assert.equal(await page.locator('[data-qty]').inputValue(),'4');
+                assert.equal(parsePrice(await rate.innerText()),6.34);
                 assert.equal(parsePrice(await page.locator('.tm-detail-quantities .pc-total strong').innerText()),79.38);
                 assert.match(await page.locator('.tm-line-savings').innerText(),/19,85.*Ušetríte 26,46/);
                 if (mobile) assert.equal(parsePrice(await page.locator('[data-dock-total]').innerText()),79.38);

@@ -1168,3 +1168,5 @@
   border:1px solid #c8ddeb;border-radius:14px;line-height:1.45;
 }
 .pc-samples button[hidden] {display:none}
+[data-pc-detail] .product-info .decision.pc-roomy {padding-top:12px;gap:15px}
+[data-pc-detail] .decision.pc-roomy .pc-spec:not(.by-tone) > div {padding-block:18px}
