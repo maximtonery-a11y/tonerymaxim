@@ -1150,10 +1150,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         trackCheckout("checkout_validation_error", { step: "summary", reason: "terms_missing" });
         terms.setAttribute("aria-invalid", "true");
         terms.focus({ preventScroll: true });
-        const mobileTerms = terms.closest(".checkout-review-terms");
-        if (mobileTerms) requestAnimationFrame(() => mobileTerms.scrollIntoView({
-          block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
-        }));
+        showMobileOrderError();
         return false;
       }
       valid = false;
@@ -1936,6 +1933,15 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     document.body.classList.toggle("has-checkout-submit-overlay", visible);
   }
 
+  // The final action stays fixed on a phone even when the customer is
+  // reading the first item. Surface any changed price or failure above it.
+  function showMobileOrderError() {
+    const mobileTerms = document.querySelector(".checkout-review-terms:not([hidden])");
+    if (mobileTerms) requestAnimationFrame(() => mobileTerms.scrollIntoView({
+      block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    }));
+  }
+
   async function submitOrder(event) {
     event?.preventDefault?.();
     if (tmOrderSubmitting) return;
@@ -1973,6 +1979,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         trackCheckout("checkout_submit_error", { step:"summary", reason:"benefits_unavailable" });
         status.textContent = "Osobné zľavy sa nepodarilo overiť. Skúste odoslanie o chvíľu znova.";
         status.className = "order-status is-error";
+        showMobileOrderError();
         return;
       }
       if (pendingBenefits) {
@@ -2148,7 +2155,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       setSubmitDisabled(false);
       setSubmitProgress(false);
       tmOrderSubmitting = false;
-      openCheckoutStep("summary", true);
+      openCheckoutStep("summary", !isCheckoutMobileLayout());
+      showMobileOrderError();
     }
   }
 

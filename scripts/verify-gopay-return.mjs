@@ -337,6 +337,7 @@ try {
          await page.locator('[data-review-expand]').tap();
          assert.ok(await costs.isVisible());
          await dockOrder.tap();
+         await page.locator('.checkout-review-terms [data-order-status].is-error').waitFor({state:'visible'});
          await page.waitForFunction(()=>{
            const box=document.querySelector('.checkout-review-terms #terms[aria-invalid=true]')?.getBoundingClientRect();
            return box && box.top>=0 && box.bottom<document.querySelector('[data-checkout-mobile-sticky]').getBoundingClientRect().top;

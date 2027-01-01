@@ -97,7 +97,7 @@
  .checkout-maxim .checkout-review-terms .terms-copy{font-size:inherit;line-height:inherit}
  .checkout-maxim .checkout-review-terms:has(.is-invalid-line){border:1px solid #edafa9;border-radius:10px;background:#fff6f5;padding:11px}
  .checkout-maxim .checkout-review-terms .order-status:empty{display:none}
- .checkout-maxim .checkout-review-terms .order-status{font-size:13px;margin:5px 0 0 30px}
+ .checkout-maxim .checkout-review-terms .order-status{display:block;font-size:13px;margin:5px 0 0 30px;overflow-wrap:anywhere;line-height:1.45}
  .checkout-maxim .is-reviewing .checkout-review h2{margin-bottom:4px}
  .checkout-maxim .is-reviewing .checkout-review-row{position:relative;gap:10px;padding:8px 0}
  .checkout-maxim .is-reviewing .checkout-review-row > svg{width:29px;height:29px;padding:6px}
