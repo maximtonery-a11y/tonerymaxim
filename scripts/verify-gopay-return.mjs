@@ -31,6 +31,10 @@ async function fixture(browser, width, options = {}) {
    if(url.hostname==='gateway.example.invalid') return route.fulfill({contentType:'text/html',body:`<h1>Testovacia brána</h1><a id="return" href="${origin}/platba-dokoncena?id=1001">Vrátiť sa</a>`});
    if(url.origin!==origin) return route.fulfill({contentType:req.resourceType()==='script'?'application/javascript':'text/plain',body:''});
    if(!url.pathname.startsWith('/api/')) return route.continue();
+   // Mirror the real warmup contract so each checkout navigation can reuse
+   // the completed search warmup rather than starting it again.
+   if(url.pathname==='/api/smart-search' && url.searchParams.get('q')==='__tm_warm__')
+     return json(route,{ok:true,warmed:true,query:'',printers:[],productGroups:[],products:[],brands:[],categories:[]});
    if(url.pathname==='/api/dpd-pickup-points'){
      const mode=url.searchParams.get("mode");
      state.dpdMode=mode;
