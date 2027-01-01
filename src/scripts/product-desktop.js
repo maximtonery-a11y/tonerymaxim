@@ -27,10 +27,8 @@ export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
   const unit = n => unitLabel(pack, n);
   if (bulk) {
     const heading = element("div", "tm-quantity-heading");
-    heading.append(
-      element("strong", "", "Množstevné zľavy"),
-      element("small", "tm-unit-rounding", "Jednotkové ceny sú zaokrúhlené."),
-    );
+    heading.append(element("strong", "", "Množstevné zľavy"));
+    presets.title = "Jednotkové ceny sú zaokrúhlené.";
     group.append(heading, presets);
     // Display the rounded price per piece / set, not the line total.
     // The existing lineEstimate continues to determine the actual order estimate.
@@ -38,7 +36,7 @@ export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
       const button = element("button", "");
       button.append(
         element("span", "tm-tier-count", count + " " + unit(n)),
-        element("span", "tm-tier-discount", n === 1 ? "Bežná cena" : "−" + rate + " %"),
+        ...(rate ? [element("span", "tm-tier-discount", "−" + rate + " %")] : []),
         element("strong", "tm-tier-unit", euros(Math.round(lineEstimate(product.price, n, true).total / n))),
         element("small", "tm-tier-caption", pack ? "za sadu s DPH" : "za kus s DPH"),
       );
@@ -62,6 +60,7 @@ export function quantityControls(panel, product, { qtyInput, bulk }, signal) {
       btn.querySelector(".tm-tier-unit").textContent = euros(Math.round(estimate.total / pricedQty));
     }
     const label = pack ? (qty === 1 ? "sadu" : unit(qty)) : unit(qty);
+    total.hidden = qty === 1;
     total.replaceChildren(
       element("span", "", "Spolu za " + qty + " " + label),
       element("strong", "", euros(gross - discount)),
@@ -202,7 +201,7 @@ export function setupDesktopDetail(root, product, options) {
       if (sample) color.style.setProperty("--sample", sample);
       meta.append(color);
     }
-    meta.append(element("span", "", (options.productWarrantyLabel || "Záruka") + " " + options.productWarrantyValue));
+    if (!options.maximCovered) meta.append(element("span", "pc-warranty", (options.productWarrantyLabel || "Záruka") + " " + options.productWarrantyValue));
     const brand = q("[data-decision] [data-brand]")?.dataset.brand;
     const galleryInfo = create(element("div","gallery-info"));
     galleryInfo.append(element("b","",brand || product.product_type_label),element("span","",q("[data-pack][data-brand]")?.dataset.pack || (product.sku ? "Kód " + product.sku : "")));

@@ -475,14 +475,16 @@ async function checkLayout(page, origin, [width, height, touch]) {
       } else {
         await page.locator('.delivery-method select').selectOption('390');
       }
-      assert.match(await page.locator('[data-delivery-total]').innerText(), /21,90/);
+      assert.equal(await page.locator('[data-delivery-total],[data-dock-shipped]').count(), 0);
+      assert.match(await page.locator('[data-delivery-fee]').textContent(), /3,90/);
+      assert.match(await page.locator('[data-dock-total]').textContent(), /18,00/);
       await quantity.fill('4');
       if (await page.locator('.delivery-choices button b').first().isVisible()) {
         assert.deepEqual(await page.locator('.delivery-choices button b').allInnerTexts(), ['Zadarmo', 'Zadarmo']);
       } else {
         assert.match(await page.locator('[data-delivery-fee]').innerText(), /Zadarmo/);
       }
-      assert.match(await page.locator('[data-delivery-total]').innerText(), /30,00/);
+      assert.match(await page.locator('[data-dock-total]').textContent(), /30,00/);
     }
     if (id === 32) {
       assert.equal(await page.locator('.offer-detail').getAttribute('href'), productPath + '31');

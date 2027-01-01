@@ -284,11 +284,6 @@
   .tm-detail .delivery-box small {font-size:13px;line-height:1.4;color:#495f72;text-wrap:pretty}
   .tm-detail .delivery-box small a {margin:0;color:#16577b;font:inherit}
   .tm-detail .delivery-box [data-delivery-gap] {font-size:14px;color:#006340;font-weight:600}
-  .tm-detail .delivery-box .delivery-estimate {
-    border-top:1px solid #ccdce8;margin-top:9px;padding-top:8px;
-    font-size:16px;font-weight:700;
-  }
-  .tm-detail .delivery-box .delivery-estimate strong {font-size:21px;letter-spacing:-.5px}
   @media(max-width:365px) {
     .product-detail-body .tm-detail .detail-hero-card .purchase-panel > :is(.purchase-status,.delivery-box) {padding:10px}
     .tm-detail .delivery-choices button {font-size:12px}
@@ -381,12 +376,12 @@
     text-align: right;
     white-space: nowrap;
   }
-  .product-detail-body .tm-detail .dock-total :is([data-dock-method],[data-dock-shipped]) {
+  .product-detail-body .tm-detail .dock-total :is([data-dock-method],[data-dock-freight]) {
     font-size: 14px;
     color: #056444;
     font-weight: 650;
   }
-  .product-detail-body .tm-detail .dock-total.is-free [data-dock-shipped] {display:none}
+  .product-detail-body .tm-detail .dock-total.is-free [data-dock-freight] {display:none}
   .product-detail-body .tm-detail .dock-total.is-free [data-dock-method] {grid-column:1/-1}
   .product-detail-body .tm-detail .is-visible .dock-step {
     display: flex;

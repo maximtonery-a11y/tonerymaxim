@@ -9,6 +9,8 @@ import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import SeoHead from "../components/SeoHead.astro";
 import CatalogInitialRows from "../components/CatalogInitialRows.astro";
+import MaximGuaranteeDialog from "../components/MaximGuaranteeDialog.astro";
+import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
 import { absoluteUrl, breadcrumbJsonLd, organizationJsonLd } from "../lib/seo";
 import { entitySlug, findPrinterEntity } from "../lib/seo-catalog";
 import { getProductsCache } from "../lib/tm-products-cache";
@@ -227,6 +229,7 @@ const jsonLd = catalogMatch
         </main>
       )}
 
+      {MAXIM_GUARANTEE_ACTIVE && <MaximGuaranteeDialog catalog />}
       <Footer showTrust={false} />
       <FloatingAdvisor />
     </div>
