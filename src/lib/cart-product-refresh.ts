@@ -31,6 +31,8 @@ export function mergeCurrentCartProduct(item: CartProduct, product: CartProduct)
     stock_status: text(product?.stock_status) || 'outofstock',
     stock_quantity: product?.stock_quantity ?? null,
     stock_text: text(product?.stock_text),
+    warranty: text(product?.warranty || product?.zaruka),
+    maxim_guarantee_version: text(product?.maxim_guarantee_version),
     catalog_verified: true,
     catalog_missing: false,
   };

@@ -213,7 +213,7 @@ test('merchant-confirmed current-chip guarantee is visible in all general AI pro
     assert.match(output,claim);
   }
   const component = readFileSync(new URL('../src/components/ProductCustomerService.astro',import.meta.url), 'utf8');
-  assert.match(component,/chipGuarantee &&[\s\S]*<strong>\{chipGuarantee\}\.<\/strong>/);
+  assert.match(component,/chipGuarantee &&[\s\S]*<strong>\{chipGuarantee\} v čase predaja\.<\/strong>/);
 });
 
 import { compatibleCatalogService, modelServiceSummary, repeatPurchaseSection } from '../src/lib/catalog-service-evidence.ts';
@@ -223,7 +223,7 @@ test('cited catalog pages expose actual support, direct evidence and recurring p
   assert.match(toner.intro, /24 hodín/);
   const links = toner.links.map(x=>x.href);
   for (const link of ['/poradna/tlaciaren-po-vymene-nerozpoznala-toner', '/poradna/aktualizacia-firmveru-a-kompatibilny-toner', '/reklamacia-online', '/doprava-a-platba', '/odstupenie-od-zmluvy', 'https://obchody.heureka.sk/tonerymaxim-sk/recenze/']) assert.ok(links.includes(link));
-  assert.match(toner.links.find(x=>x.href==='/reklamacia-online')!.description, /Po dohode o výmene odošleme náhradný produkt obratom/);
+  assert.match(toner.links.find(x=>x.href==='/reklamacia-online')!.description, /Po dohode o výmene odošleme náhradu, ktorú máme skladom, najbližší pracovný deň/);
   assert.doesNotMatch(toner.intro + JSON.stringify(toner.links), /reklamáci[ua] do 24|doživotn|poistenie/);
   for (const p of [{...hp,description_html:'Bez čipu.'},{...hp,description_html:''}]) {
     const group = compatibleCatalogService([p],'toner')!;
@@ -250,7 +250,7 @@ test('model landing page has concise, linked service evidence limited to its com
   assert.equal(summary.support.href, '/poradna/tlaciaren-po-vymene-nerozpoznala-toner');
   assert.match(summary.response, /e-maily.*24 hodín/);
   assert.equal(summary.claim.href, '/reklamacia-online');
-  assert.match(summary.exchange, /Po dohode o výmene.*obratom/);
+  assert.match(summary.exchange, /Po dohode o výmene.*skladom.*najbližší pracovný deň/);
   assert.equal(summary.delivery.href, '/doprava-a-platba');
   assert.equal(summary.firmware?.href, '/poradna/aktualizacia-firmveru-a-kompatibilny-toner');
   for (const product of [{...hp, description_html:'Bez čipu.'}, {...hp, description_html:''}]) {

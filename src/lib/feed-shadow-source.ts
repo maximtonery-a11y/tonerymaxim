@@ -1,3 +1,5 @@
+import { MAXIM_GUARANTEE_ACTIVE } from "./maxim-guarantee.ts";
+import { MAXIM_GUARANTEE_V1 } from "./maxim-guarantee-copy.ts";
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir,open,rename,rm,writeFile,readFile,lstat,readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -51,13 +53,13 @@ export async function writeFeedShadowSource(root:string,input:SourceInput) {
       hash.update(line);await stream.write(line);count++;
     }
     await stream.sync();await stream.close();stream=undefined;
-    const manifest={schema:1,generated_at:input.generatedAt,woo_total:input.reportedTotal,record_count:count,excluded_woo_ids:empty,sha256:hash.digest('hex'),mode:'shadow_only'};
+    const manifest={schema:1,maxim_guarantee_version:MAXIM_GUARANTEE_ACTIVE?MAXIM_GUARANTEE_V1.version:'',generated_at:input.generatedAt,woo_total:input.reportedTotal,record_count:count,excluded_woo_ids:empty,sha256:hash.digest('hex'),mode:'shadow_only'};
     await writeFile(path.join(staging,'manifest.json'),JSON.stringify(manifest),{mode:0o600,flag:'wx'});
     await rename(staging,target);
     // Compare again before pointer flip: a delayed older job cannot replace newer.
     try{const before=JSON.parse(await readFile(oldPointer,'utf8'));if(Date.parse(before.generated_at)>=at.getTime())return {status:'newer_source_retained'};}catch(e:any){if(e?.code!=='ENOENT')throw e;}
     const pointer=path.join(root,'.pointer-'+token);
-    await writeFile(pointer,JSON.stringify({generation:path.basename(target),generated_at:input.generatedAt,manifest_sha256:createHash('sha256').update(JSON.stringify(manifest)).digest('hex')}),{mode:0o600,flag:'wx'});
+    await writeFile(pointer,JSON.stringify({generation:path.basename(target),generated_at:input.generatedAt,maxim_guarantee_version:manifest.maxim_guarantee_version,manifest_sha256:createHash('sha256').update(JSON.stringify(manifest)).digest('hex')}),{mode:0o600,flag:'wx'});
     await rename(pointer,oldPointer);
     // Bound disk usage; only derived generations older than 48h can expire,
     // keeping the latest three and never touching external/source files.

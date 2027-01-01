@@ -1,3 +1,7 @@
+import { STATUTORY_DEFECT_TERM, STATUTORY_FIRST_REPAIR, STATUTORY_NOTICE, STATUTORY_CLAIM_DEADLINE } from "../lib/consumer-defects-copy.ts";
+import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_PROGRAM_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_PRINTER_SAFETY } from "../lib/maxim-guarantee-copy.ts";
 import { xeroxRegionAdvice, XEROX_REGION_SLUG, XEROX_IDENTIFY_SLUG, XEROX_ERROR_SLUG } from './xerox-region-advice.ts';
 import { STORE_SERVICES } from '../lib/store-services.ts';
 
@@ -19,6 +23,11 @@ export const AI_CONTACT_FALLBACK = [
 ];
 
 export const aiKnowledge: AiKnowledgeItem[] = [
+  ...(MAXIM_GUARANTEE_ACTIVE ? [{
+    id: 'maxim-garancia', intent: 'claim', title: MAXIM_PROGRAM_LABEL, priority: 185,
+    triggers: ['maxim garancia', '36 mesiacov zaruka', 'trojrocna zaruka', 'predlzena zaruka', 'garancia kompatibility', 'zaruka na toner', 'zaruka na napln'],
+    answer: [MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, 'Platí iba pre označené náplne a objednávky po aktivácii programu. Pri konkrétnom produkte skontrolujte označenie, pri staršej objednávke podmienky z potvrdenia. Zákonné práva zostávajú nedotknuté.', 'Úplné podmienky: https://www.tonerymaxim.sk' + maxim.path],
+  }] : []),
   {
     id: 'xerox-region', intent: 'compatibility', title: 'Xerox – východná a západná norma (EEU / WEU)', priority: 125,
     triggers: ['vychodna norma', 'zapadna norma', 'xerox eeu', 'xerox weu', 'region tlaciarne xerox', 'region tonera xerox', 'regionalizacia xerox', 'vychodny a zapadny toner'],
@@ -256,7 +265,7 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     id: 'zaruka-kompatibilny', intent: 'compatibility', title: 'Kompatibilný toner a záruka tlačiarne', priority: 70,
     triggers: ['poskodi kompatibilny toner tlaciaren', 'zaruka tlaciarne kompatibilny toner', 'pridem o zaruku', 'pokazi tlaciaren', 'neoriginalny toner zaruka'],
     answer: [
-      'Kvalitný kompatibilný toner určený pre správny model tlačiarne by tlačiareň poškodiť nemal.',
+      MAXIM_PRINTER_SAFETY,
       'Dôležité je použiť presne správny typ kazety a pri probléme netlačiť nasilu. Ak si nie ste istý kompatibilitou, napíšte model tlačiarne a toneru.',
     ],
   },
@@ -548,8 +557,8 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     id: 'reklamacia-lehoty', intent: 'claim', title: 'Reklamačné lehoty a práva', priority: 115,
     triggers: ['ako dlho reklamacia', 'lehota reklamacie', '30 dni reklamacia', 'dva roky vada', 'zaruka dva roky', 'doklad k reklamacii', 'kto plati reklamaciu'],
     answer: [
-      'Pri spotrebiteľskom nákupe zodpovedáme za vadu, ktorú mal tovar pri dodaní a ktorá sa prejaví do dvoch rokov od dodania. Vadu oznámte bez zbytočného odkladu, podľa reklamačných podmienok.',
-      'Pri reklamácii dostanete potvrdenie s primeranou lehotou na odstránenie vady; tá spravidla nepresiahne 30 dní, ak dlhšiu dobu neodôvodňuje objektívny dôvod.',
+      STATUTORY_DEFECT_TERM, STATUTORY_FIRST_REPAIR, STATUTORY_NOTICE,
+      STATUTORY_CLAIM_DEADLINE,
       'Presný postup a úplné podmienky sú na stránke Reklamácie. Pri podnikateľskom nákupe sa pravidlá môžu líšiť.',
     ],
   },

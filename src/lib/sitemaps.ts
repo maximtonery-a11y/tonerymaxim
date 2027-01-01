@@ -1,3 +1,5 @@
+import { MAXIM_GUARANTEE_ACTIVE } from "./maxim-guarantee.ts";
+import { MAXIM_GUARANTEE_V1 } from "./maxim-guarantee-copy.ts";
 import { lastProductChange } from './catalog-freshness.ts';
 import { createHash } from "node:crypto";
 import { getProductsCache, type TmProduct } from "./tm-products-cache.ts";
@@ -46,6 +48,7 @@ export const INDEXABLE_STATIC_PATHS = [
   "/ako-overujeme-kompatibilitu",
   ...adviceArticles.map((article) => `/poradna/${article.slug}`),
   "/reklamacie",
+  ...(MAXIM_GUARANTEE_ACTIVE ? [MAXIM_GUARANTEE_V1.path] : []),
   "/reklamacia-online",
   "/odstupenie-od-zmluvy",
   "/obchodne-podmienky",

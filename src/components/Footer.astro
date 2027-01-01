@@ -45,6 +45,13 @@ const shippingLogos = [
   </section>
 )}
 
+  <section id="zakonna-zaruka" class="wrap tm-statutory-notice" aria-label="Zákonná záruka – informácie pre spotrebiteľov">
+    <a href="/legal/eu-zakonna-zaruka-sk.webp" aria-label="Zväčšiť oficiálne oznámenie EÚ o zákonnej záruke">
+      <img src="/legal/eu-zakonna-zaruka-sk.webp" alt="Zákonná záruka – oficiálne slovenské oznámenie EÚ o minimálnej dvojročnej zákonnej zodpovednosti za vady" width="1350" height="1743" loading="lazy" decoding="async" />
+    </a>
+    <div><h3>Zákonné práva pri vadách</h3><p>Oznámenie EÚ platí pre spotrebiteľské nákupy nezávisle od dobrovoľnej MAXIM Garancie.</p><a href="/reklamacie">Práva pri vadách a postup reklamácie</a></div>
+  </section>
+
 {mobileNewsletter && <div class="mobile-newsletter"><MobileFooter showSupport={showMobileSupport} /></div>}
 
 <footer class="site-footer" id="kontakt">
@@ -220,3 +227,14 @@ const shippingLogos = [
     try { const email=String(new FormData(form).get("email")||""); const response=await fetch("/api/newsletter/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,source:"footer"})}); const data=await response.json(); message.textContent=data.message||data.error||"Hotovo."; message.className=response.ok?"is-success":"is-error"; message.hidden=false; if(response.ok)form.reset(); } catch { message.textContent="Prihlásenie sa nepodarilo. Skúste to neskôr."; message.className="is-error"; message.hidden=false; } finally { button.disabled=false; }
   }));
 </script>
+
+<style>
+  .tm-statutory-notice{display:flex;align-items:center;justify-content:center;gap:24px;padding:24px 12px;color:#10243a;background:#fff;margin-block:16px;border:1px solid #d5e0eb;border-radius:12px}
+  .tm-statutory-notice>a{display:block;flex:0 1 420px;min-width:0}
+  .tm-statutory-notice img{display:block;width:100%;height:auto}
+  .tm-statutory-notice div{flex:0 1 310px}
+  .tm-statutory-notice h3{margin:0 0 8px;font-size:1.04rem}
+  .tm-statutory-notice p{margin:0 0 8px;line-height:1.5}
+  .tm-statutory-notice div a{color:#073c75;text-decoration:underline}
+  @media(max-width:640px){.tm-statutory-notice{flex-direction:column;align-items:stretch;gap:12px}.tm-statutory-notice>a,.tm-statutory-notice div{flex:auto}.tm-statutory-notice img{max-width:420px;margin:auto}}
+</style>

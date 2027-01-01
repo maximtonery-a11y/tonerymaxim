@@ -84,7 +84,7 @@ export function offerFacts(product: TmProduct) {
   add('Obmedzenie čipu', field(chip.limitation, 100));
   add('HP+', hpPlusRestriction(product));
   add('Obsah sady', packContents(product));
-  add('Záruka', field(product.warranty, 100));
+  add(product.maxim_guarantee_version ? 'MAXIM záruka' : 'Záruka', field(product.warranty, 100));
   add('Modely tlačiarní', catalogPrinterList(product));
   return facts;
 }

@@ -156,7 +156,7 @@ def bootstrap(path,dims):
           "brand_evidence":"existing_google_or_named_catalogue_brand" if verified_brand else ("storefront_label_only" if brand else "missing"),
           "printer_brand":f(x,T+"printer_brand"),"oem_references":f(x,T+"oem_codes"),"search_codes":f(x,T+"search_codes"),
           "gtin":gtin if gtin_ok(gtin) else "","mpn":mpn,"gtin_raw":gtin,
-          "color":f(x,T+"color"),"capacity":f(x,T+"capacity"),"warranty":f(x,T+"warranty"),
+          "color":f(x,T+"color"),"capacity":f(x,T+"capacity"),"warranty":f(x,T+"warranty"),"maxim_guarantee_version":f(x,T+"maxim_guarantee_version"),
           "chip":chip,"chip_limitation":f(x,T+"chip_limitation"),"restriction":f(x,T+"compatibility_restriction"),"pack_contents":f(x,T+"pack_contents"),
           "models":list(dict.fromkeys(clean(z.text) for z in x.findall(T+"compatible_printer") if clean(z.text))),
           "price":price,"regular_price":regular,"sale_price":f(x,T+"sale_price"),"availability":f(x,G+"availability"),
@@ -239,10 +239,11 @@ def description(r,limit=5000,append_models=True):
             color=norm(v);stem={"čierna":"čiern","azúrová":"azúrov","purpurová":"purpurov","žltá":"žlt","sivá":"siv"}.get(color,color)
             if stem in lead_key:continue
         if norm(v) in lead_key:continue
-        parts.append(label+": "+v.rstrip(".")+".")
+        parts.append(("MAXIM záruka" if key=="warranty" and r.get("maxim_guarantee_version") else label)+": "+v.rstrip(".")+".")
     seen={norm(x) for x in parts}
     for s in source_sentences:
         if not s or SHOP.search(s) or norm(s) in seen:continue
+        if r.get("maxim_guarantee_version")=="maxim-36-v1" and re.fullmatch(r"(?:MAXIM\s+)?Záruka\s*:?\s*(?:24|36)\s*mesiacov[.!]?",s,re.I):continue
         if any(re.match("^"+p+r"\s*:?\s*",s,re.I) and norm(re.sub("^"+p+r"\s*:?\s*","",s,flags=re.I))==norm(r[k]) for p,k in [("Výťažnosť","capacity"),("Kapacita","capacity"),("Záruka","warranty"),("Farba","color"),("Čip","chip")]):continue
         if s.startswith(("Modely tlačiarní:","Určené pre tlačiarne ","Medzi uvedené modely tlačiarní patria:")):continue
         if norm(s)==norm(r["title"]):continue
@@ -263,6 +264,9 @@ def create_item(record,channel):
     if channel=="ai":
         for k,v in [("id",r["id"]),("title",r["title"]),("description",description(r,10000)),("link",r["url"]),("image_link",r["image"]),("price",money(r["price"])),("condition",r["condition"]),("availability",r["availability"]),("gtin",r["gtin"]),("mpn",r["mpn"])]:add(x,G+k,v)
         for k,v in [("sku",r["sku"]),("product_type",r["type"]),("product_type_label",r["type_label"]),("brand",r["brand"]),("printer_brand",r["printer_brand"]),("oem_codes",r["oem_references"]),("search_codes",r["search_codes"]),("color",r["color"]),("capacity",r["capacity"]),("warranty",r["warranty"]),("chip",r["chip"]),("chip_limitation",r["chip_limitation"]),("compatibility_restriction",r["restriction"]),("pack_contents",r["pack_contents"]),("stock_status",r["stock_status"]),("stock_quantity",r["stock_quantity"]),("delivery_estimate",r["delivery_estimate"]),("estimated_dispatch_date",r["dispatch"]),("estimated_delivery_from",r["delivery_from"]),("estimated_delivery_to",r["delivery_to"]),("regular_price",r["regular_price"] if r["sale_price"] else ""),("sale_price",r["sale_price"])]:add(x,T+k,v)
+        if r.get("maxim_guarantee_version"):
+            add(x,T+"maxim_guarantee_version",r["maxim_guarantee_version"])
+            add(x,T+"maxim_guarantee_url",ORIGIN+"/garancia-kompatibility")
         for model in r["models"]:add(x,T+"compatible_printer",model)
     elif channel=="google":
         q=r["google"];assert q
@@ -533,7 +537,7 @@ def validate_outputs(rows,out,stats):
     check("DSA valid URLs/labels",all(candidate(byurl[r["Page URL"]],"dsa") and r["Custom label"] for r in rr))
 
     r=next(r for r in rows if r["id"]=="43964")
-    check("CE285X capacity / chip / 24-month existing warranty",r["capacity"]=="3 000 strán" and r["chip"]=="S čipom" and r["warranty"]=="24 mesiacov")
+    check("CE285X capacity / chip / versioned warranty",r["capacity"]=="3 000 strán" and r["chip"]=="S čipom" and r["warranty"]==("36 mesiacov" if r.get("maxim_guarantee_version")=="maxim-36-v1" else "24 mesiacov"))
     # Future stock/price changes: mutate one master record, not four channels.
     x=deepcopy(r); x["price"]="19.99 EUR";x["regular_price"]="19.99 EUR";x["sale_price"]=""
     for ch in ("google","heureka","ai"):

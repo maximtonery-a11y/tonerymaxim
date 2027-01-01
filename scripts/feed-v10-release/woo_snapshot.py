@@ -32,7 +32,7 @@ def validate_bridge(root,fixture=False):
  folder=root/name;manifest=folder/'manifest.json'
  if sha(manifest)!=pointer['manifest_sha256']:raise ValueError('Source manifest hash mismatch')
  m=json.loads(manifest.read_text())
- if m['schema']!=1 or m['mode']!='shadow_only' or m['generated_at']!=pointer['generated_at']:raise ValueError('Source mode/generation mismatch')
+ if m['schema']!=1 or m['mode']!='shadow_only' or m['generated_at']!=pointer['generated_at'] or m.get('maxim_guarantee_version','')!=pointer.get('maxim_guarantee_version',''):raise ValueError('Source mode/generation mismatch')
  path=folder/'records.jsonl'
  if sha(path)!=m['sha256']:raise ValueError('Source records hash mismatch')
  at=datetime.fromisoformat(m['generated_at'].replace('Z','+00:00'))
@@ -43,6 +43,7 @@ def validate_bridge(root,fixture=False):
  ids=set();skus=set()
  for x in raw:
   r=x['record'];e=x['e'];i=str(r['id']);sku=str(r['sku'])
+  if r.get('maximGuaranteeVersion') and (r['maximGuaranteeVersion']!=m.get('maxim_guarantee_version') or r['warranty']!='36 mesiacov'):raise ValueError('Guarantee policy version/warranty mismatch')
   if x['sourceGeneration']!=m['generated_at'] or i!=e['id'] or sku!=e['sku'] or not e['published'] or i in ids or sku in skus:raise ValueError('Mixed or duplicate source identity')
   ids.add(i);skus.add(sku)
  excluded=[s.split(':',1)[0] for s in m['excluded_woo_ids']]
@@ -144,7 +145,7 @@ def build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes=frozen
   if identity_changed and 'Shopping_ads' not in g['destinations']:g['destinations'].append('Shopping_ads')
   if not same_title:
    g['title']=r['title'];g['structured_title']='';g['approved_description']=''
- out={'id':str(r['id']),'sku':r['sku'],'title':r['title'],'url':r['url'],'type':r['type'],'condition':r['condition'],'material':r['material'] or '', 'brand':brand,'verified_brand':vb,'brand_evidence':r['brandStatus'],'printer_brand':r['printerBrand'],'oem_references':r['oemReferences'],'search_codes':r['searchCodes'],'gtin':r['gtin'],'mpn':r['mpn'],'gtin_raw':x['rawGtin'],'color':r['color'],'capacity':r['capacity'],'warranty':r['warranty'],'chip':r['chip'],'chip_limitation':r['chipLimitation'],'restriction':r['restriction'],'pack_contents':r['packContents'] or e.get('woo_pack',''),'models':r['compatibility'],'price':eur(r['price']),'regular_price':eur(r['regularPrice']),'sale_price':eur(r['salePrice']) if r['salePrice'] is not None else '', 'availability':r['availability'],'stock_quantity':str(r['stockQuantity']) if r['stockQuantity'] is not None else '', 'stock_status':x['stockStatus'],'delivery_estimate':d['deliveryEstimate'],'dispatch':d['dispatchDate'],'delivery_from':d['arrivalFrom'],'delivery_to':d['arrivalTo'],'image':r['image'],'source_description':r['sourceSummary'],'blocked':r['blockedReason'],'source_generation':generation,'google':g,'heureka':h,'gpt_direct':True,'gpt_full':True,'dsa':conf.get('dsa','') if not identity_changed else '','type_label':r['typeLabel'],'channel_disagreements':[],'source_control':sc}
+ out={'id':str(r['id']),'sku':r['sku'],'title':r['title'],'url':r['url'],'type':r['type'],'condition':r['condition'],'material':r['material'] or '', 'brand':brand,'verified_brand':vb,'brand_evidence':r['brandStatus'],'printer_brand':r['printerBrand'],'oem_references':r['oemReferences'],'search_codes':r['searchCodes'],'gtin':r['gtin'],'mpn':r['mpn'],'gtin_raw':x['rawGtin'],'color':r['color'],'capacity':r['capacity'],'warranty':r['warranty'],'maxim_guarantee_version':r.get('maximGuaranteeVersion',''),'chip':r['chip'],'chip_limitation':r['chipLimitation'],'restriction':r['restriction'],'pack_contents':r['packContents'] or e.get('woo_pack',''),'models':r['compatibility'],'price':eur(r['price']),'regular_price':eur(r['regularPrice']),'sale_price':eur(r['salePrice']) if r['salePrice'] is not None else '', 'availability':r['availability'],'stock_quantity':str(r['stockQuantity']) if r['stockQuantity'] is not None else '', 'stock_status':x['stockStatus'],'delivery_estimate':d['deliveryEstimate'],'dispatch':d['dispatchDate'],'delivery_from':d['arrivalFrom'],'delivery_to':d['arrivalTo'],'image':r['image'],'source_description':r['sourceSummary'],'blocked':r['blockedReason'],'source_generation':generation,'google':g,'heureka':h,'gpt_direct':True,'gpt_full':True,'dsa':conf.get('dsa','') if not identity_changed else '','type_label':r['typeLabel'],'channel_disagreements':[],'source_control':sc}
  # Fix classification using explicit source attributes, not title similarity.
  apply_quality(out,e,changes)
  # Woo explicitly named product/cartridge brand outranks printer-brand heuristics.

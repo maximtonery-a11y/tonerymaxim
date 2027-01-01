@@ -1,4 +1,7 @@
 ---
+import { MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
+import { STATUTORY_DEFECT_TERM, STATUTORY_FIRST_REPAIR } from "../lib/consumer-defects-copy.ts";
 import SeoCatalogPage from "../components/SeoCatalogPage.astro";
 import { compatibleCatalogService, repeatPurchaseSection } from "../lib/catalog-service-evidence";
 import { getProductsCache } from "../lib/tm-products-cache";
@@ -32,7 +35,7 @@ const serviceEvidence = compatibleCatalogService(products, "toner");
   ]}
   faq={[
     { question: "Ako zistím, či bude kompatibilný toner fungovať v mojej tlačiarni?", answer: "Porovnajte presný model tlačiarne a označenie tonera. Naše kompatibilné tonery sú určené pre zariadenia uvedené v zozname kompatibility. Pri niektorých modeloch môže funkčnosť ovplyvniť aj verzia firmvéru alebo čipu. Ak si nie ste istí, radi vám pred nákupom poradíme." },
-    { question: "Aké práva mám pri vadnom kompatibilnom toneri?", answer: "Na kompatibilné tonery sa vzťahujú práva zo zodpovednosti za vady podľa platných právnych predpisov. Pri spotrebiteľskom nákupe zodpovedáme za vady, ktoré sa prejavia do dvoch rokov od dodania tovaru, za zákonom stanovených podmienok. Ak toner nefunguje správne, kontaktujte nás a pomôžeme vám problém vyriešiť." },
+    { question: "Aké práva mám pri vadnom kompatibilnom toneri?", answer: STATUTORY_DEFECT_TERM + " " + STATUTORY_FIRST_REPAIR + (MAXIM_GUARANTEE_ACTIVE ? " " + MAXIM_GUARANTEE_SUMMARY + " " + MAXIM_GUARANTEE_REMEDY : "") },
   ]}
   contentSections={[
     ...(serviceEvidence ? [repeatPurchaseSection] : []),

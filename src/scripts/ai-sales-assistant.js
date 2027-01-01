@@ -335,6 +335,7 @@ import { readAiJson, aiRequestErrorMessage } from '../lib/ai-http-response.ts';
       color: product.color || '',
       capacity: product.capacity || '',
       warranty: product.warranty || '24 mesiacov',
+      maxim_guarantee_version: product.maxim_guarantee_version || '',
       stock_status: product.stock_status || 'instock',
       stock_quantity: product.stock_quantity || null,
       stock_text: product.stock_text || '',

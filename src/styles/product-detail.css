@@ -1,3 +1,4 @@
+@import "./maxim-benefits.css";
 /* ToneryMaxim product detail – desktop clean layout, unified product type colors */
 
 .product-detail-page {
@@ -3081,3 +3082,14 @@ body.product-detail-body .purchase-panel .purchase-status strong { font-size:17p
 .product-gallery .thumbs[hidden], .product-gallery .thumbs button[hidden], .product-gallery [data-zoom-image][hidden] { display:none !important; }
 
 .product-gallery .main-image:has(img[data-photo-pending="true"])::before { content:"Načítavame fotografiu…"; position:absolute; inset:0; display:grid; place-items:center; color:#526472; font-size:13px; pointer-events:none; }
+
+/* Compact guarantee link; the original product flow and CTA order stay intact. */
+/* Keep the established detail order: two independent links in the existing badge area. */
+body.product-detail-body .badge-row > .tm-maxim-benefits--detail {flex:0 0 100%;width:100%;margin:0;gap:6px;}
+body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit {padding:6px;gap:5px;grid-template-columns:auto minmax(0,1fr);}
+body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-arrow {display:none}
+body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-mark {width:17px;height:17px;font-size:11px}
+@media(min-width:761px) and (hover:hover) and (pointer:fine) {
+  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit {grid-template-columns:minmax(0,1fr);padding:7px 8px}
+  body.product-detail-body .tm-maxim-benefits--detail .tm-maxim-benefit-mark {display:none}
+}

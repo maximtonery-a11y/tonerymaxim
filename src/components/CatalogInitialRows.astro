@@ -1,4 +1,6 @@
 ---
+import { MAXIM_GUARANTEE_V1 } from "../lib/maxim-guarantee-copy.ts";
+import { maximBenefitLinks } from "../lib/maxim-benefit-links.ts";
 import { isPack } from "../lib/purchase-units.ts";
 import { chipVariant, displayChip } from "../lib/product-chip.ts";
 import { catalogThumbnail } from "../lib/catalog-thumbnail";
@@ -163,7 +165,7 @@ const specialGroups = [
             <div class="tm-row-meta">
               {knownSpec(color) && <span class="tm-meta-color"><i style={`--swatch:${colorHex(color)}`}></i>{color}</span>}
               {knownSpec(capacity) && <span class="tm-yield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>{compactYield(capacity)}</span>}
-              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z"></path><path d="m8.5 12 2.2 2.2 4.8-5"></path></svg>24 mes. záruka</span>
+              {product.maxim_guarantee_version !== MAXIM_GUARANTEE_V1.version && <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z"></path><path d="m8.5 12 2.2 2.2 4.8-5"></path></svg>{product.warranty || "24 mesiacov"}</span>}
             </div>
             <div class="tm-row-compat">
               {productPrinters.length ? (catalogProps.linkToDetail
@@ -196,6 +198,7 @@ const specialGroups = [
             data-image={product.image} data-url={productDetailUrl(product)} data-slug={product.slug}
             data-product-type-key={type.key} data-product-type-label={product.product_type_label}
             data-color={color} data-capacity={capacity} data-stock-status={product.stock_status}
+            data-warranty={product.warranty} data-maxim-guarantee-version={product.maxim_guarantee_version}
             data-stock-quantity={product.stock_quantity} data-stock-text={stockText(product)}
             data-series-pack-key={product.series_pack_key} data-series-pack-label={product.series_pack_label}
             data-series-pack-discount-rate={product.series_pack_discount_rate}
@@ -207,6 +210,7 @@ const specialGroups = [
           <Fragment set:html={desktopCatalogQuantityHtml(product)} />
         </div>
         <Fragment set:html={catalogQuantityHtml(product)} />
+        <Fragment set:html={maximBenefitLinks(product.maxim_guarantee_version, "catalog")} />
       </article>
     </>
   );

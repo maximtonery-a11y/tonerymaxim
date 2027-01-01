@@ -1,3 +1,4 @@
+@import "./maxim-benefits.css";
 /* ToneryMaxim real product list – horizontal modern rows */
 
 .catalog-page {
@@ -2871,4 +2872,32 @@ body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.t
   body main.seo-catalog-model-evolution .seo-model-facts {padding-block:4px}
   body main.seo-catalog-model-evolution .tm-list-controls--model > .catalog-perks {padding-block:5px}
   body main.seo-catalog-model-evolution .tm-list-controls--model {gap:6px;margin-bottom:8px}
+}
+
+
+/* A dedicated full-width benefit strip, never inside the technical parameters. */
+body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout > .tm-maxim-benefits--catalog {
+  grid-column:1/-1;min-width:0;align-self:stretch;margin:4px 0;
+}
+/* Desktop: retain all four approved columns; a separate horizontal row below them. */
+@media(min-width:761px) and (hover:hover) and (pointer:fine) {
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout > .tm-maxim-benefits--catalog {grid-row:auto;margin:12px var(--tm-pc-pad) 0;gap:8px;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout > .tm-maxim-benefits--catalog .tm-maxim-benefit {grid-template-columns:auto minmax(0,1fr) auto;padding:7px 10px;min-height:42px;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout > .tm-maxim-benefits--catalog .tm-maxim-benefit-copy {display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-product-row.tm-variant-c-layout > .tm-maxim-benefits--catalog .tm-maxim-benefit-copy small {margin:0}
+}
+/* Phone: use the whole width between specifications and price/delivery. Shift
+   only the lower rows of eligible compact cards, leaving other cards unchanged. */
+@media(max-width:760px), (hover:none) and (pointer:coarse) {
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card > .tm-maxim-benefits--catalog {grid-area:6/1/7/-1;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-stock-dot {grid-area:7/1/8/3;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-dispatch {grid-area:7/3/8/-1;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-row-buy > strong {grid-area:8/1/9/3;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-row-buy > small:first-of-type {grid-area:9/1/10/3;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-row-buy > button {grid-area:8/3/10/-1;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-row-buy .tm-lowest-price {grid-area:10/1/11/-1;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-row-compat :is(button,a) {grid-area:11/1/12/3;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-catalog-eta {grid-area:11/3/12/-1;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) .tm-variant-c-reason {grid-area:12/1/13/-1;}
+  body :is(.catalog-page,.seo-catalog-page) .catalog-list article.tm-variant-c-layout.tm-compact-mobile-card:has(> .tm-maxim-benefits--catalog) > .tm-row-quantity {grid-row:13;}
 }

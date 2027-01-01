@@ -1,3 +1,4 @@
+import { MAXIM_PRINTER_SAFETY } from "../lib/maxim-guarantee-copy.ts";
 import { xeroxRegionAdvice } from "./xerox-region-advice.ts";
 import { additionalAdviceArticles } from "./advice-extra.ts";
 import type { AdviceCategorySlug } from "./advice-categories";
@@ -61,7 +62,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
       },
     ],
     faq: [
-      { question: "Poškodí kompatibilný toner tlačiareň?", answer: "Kvalitný kompatibilný toner určený pre správny model tlačiarne spravidla nespôsobuje poškodenie. Dôležité je však overiť celý OEM kód, konkrétny model a pri niektorých zariadeniach aj čip či firmvér. Pri nesprávnej kazete alebo mechanickej chybe produktu môže vzniknúť problém; v prípade neistoty vám poradíme." },
+      { question: "Poškodí kompatibilný toner tlačiareň?", answer: MAXIM_PRINTER_SAFETY },
       { question: "Je originálny toner vždy kvalitnejší?", answer: "Originál poskytuje najpredvídateľnejšiu zhodu s tlačiarňou. Kvalitná alternatíva však môže byť pre bežnú tlač plne postačujúca a ekonomicky výhodnejšia." },
       { question: "Ako porovnať cenu tonerov?", answer: "Porovnajte cenu s DPH, deklarovanú výťažnosť, pokrytie stránky, kapacitu a podmienky záruky. Samotná najnižšia cena kazety nestačí." },
     ],

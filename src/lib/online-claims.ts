@@ -1,3 +1,4 @@
+import { statutoryClaimConfirmation } from "./consumer-defects-copy.ts";
 import { tmOrderNumber } from './order-display';
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
@@ -98,7 +99,7 @@ async function processRecord(record: ClaimRecord): Promise<ClaimRecord> {
   const contact = { ...record.contact, orderNumber: record.displayOrderNumber || '—' };
   const caseNumber = displayClaimNumber(record.wooClaim);
   const submitted = new Intl.DateTimeFormat('sk-SK', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Europe/Bratislava' }).format(new Date(record.createdAt));
-  const content = buildCustomerCareText('reklamacia', caseNumber, contact);
+  const content = buildCustomerCareText('reklamacia', caseNumber, contact) + '\n\n' + statutoryClaimConfirmation(record.createdAt);
   const plain = `${content}\nDátum a čas prijatia podania: ${submitted}\n`;
   const html = buildCustomerCareHtml('reklamacia', caseNumber, contact);
   for (const recipient of ['customer', 'admin'] as const) {

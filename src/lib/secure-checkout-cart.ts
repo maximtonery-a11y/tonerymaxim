@@ -1,3 +1,4 @@
+import { maximGuaranteeVersion } from "./maxim-guarantee.ts";
 import type { NormalizedCartItem } from "./checkout-order";
 import { getProductsCache, compactKey, type TmProduct } from "./tm-products-cache";
 import { wooRequest } from "./woo-client";
@@ -242,6 +243,7 @@ export async function normalizeSecureCheckoutCart(rawCart: unknown, options: {
       product_type_key: String(product.product_type_key || ""),
       product_type_label: String(product.product_type_label || ""),
       loyalty_reward: isReward,
+      maxim_guarantee_version: isReward ? undefined : maximGuaranteeVersion(product),
       availability: captureOrderAvailability(live, qty),
     });
   }

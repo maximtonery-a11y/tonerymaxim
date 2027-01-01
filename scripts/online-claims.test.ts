@@ -115,7 +115,7 @@ test('guest claim is written and read back in Woo before both complete confirmat
   assert.equal(f.claims[0].order_number, '301092'); assert.equal(f.claims[0].product_id, 201);
   assert.match(f.claims[0].message, /IBAN.*SK-TEST/); assert.match(f.claims[0].message, /Telefón.*421900000000/);
   assert.equal(f.outgoing.length, 2);
-  for (const outgoing of f.outgoing) { assert.match(outgoing.text, /čierne pásy/); assert.match(outgoing.subject, new RegExp(r.data.caseNumber)); }
+  for (const outgoing of f.outgoing) { assert.match(outgoing.text, /čierne pásy/); assert.match(outgoing.text, /30 kalendárnych dní od oznámenia vady/); assert.match(outgoing.html, /10 pracovných dní od prevzatia náplne/); assert.match(outgoing.subject, new RegExp(r.data.caseNumber)); }
   assert.deepEqual(f.order, f.originalOrder);
   const [record] = await f.diskRecords(); assert.equal(record.wooClaim.wp_id, f.claims[0].wp_id);
   const encrypted = await readFile(join(f.directory, 'online-claims', `${record.caseNumber}.json`), 'utf8');

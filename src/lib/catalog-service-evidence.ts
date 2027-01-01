@@ -1,3 +1,4 @@
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_FIRST_USE, MAXIM_DEFECTS, MAXIM_CHIP_FACT, MAXIM_CHIP_SUPPORT, MAXIM_DISPATCH_REPLACEMENT } from './maxim-guarantee-copy.ts';
 import { STORE_SERVICES as service } from './store-services.ts';
 import { supplierCurrentChipGuarantee } from './product-chip.ts';
 
@@ -14,10 +15,11 @@ export function compatibleCatalogService(products: Record<string, any>[], kind: 
     intro: 'S výberom náplne aj s problémami po výmene vám poradí AI Tomáš. ' + service.email,
     links: [
       { ...issueLink, description: service.problem },
+      ...(compatible.some(product => product.maxim_guarantee_version === maxim.version) ? [{ href: MAXIM_COMPATIBILITY_PATH, label: MAXIM_COMPATIBILITY_LABEL, description: MAXIM_FIRST_USE }, { href: MAXIM_WARRANTY_PATH, label: MAXIM_WARRANTY_LABEL, description: MAXIM_DEFECTS }] : []),
       ...(hasCurrentChip ? [{
         href: '/poradna/aktualizacia-firmveru-a-kompatibilny-toner',
         label: 'Aktuálne čipy a pomoc po aktualizácii firmvéru',
-        description: 'Pri kompatibilnej kazete, pri ktorej je v detaile uvedené „S čipom“ a garancia aktuálnej verzie čipu, túto verziu garantuje dodávateľ. Pri probléme po aktualizácii pomôžeme s funkčnou náhradou alebo výmenou čipu.',
+        description: MAXIM_CHIP_FACT + ' ' + MAXIM_CHIP_SUPPORT,
       }] : []),
       { href: '/reklamacia-online', label: 'Online reklamácia a rýchla výmena', description: service.exchange },
       { href: '/doprava-a-platba', label: 'DPD a GLS: kuriér, boxy aj výdajné miesta', description: service.delivery + ' ' + service.transit },
@@ -39,7 +41,7 @@ export function modelServiceSummary(products: Record<string, any>[], kind: Suppl
     support: { href: issue.href, label: kind === 'toner' ? 'Pomoc pri nerozpoznaní tonera' : 'Pomoc pri probléme s náplňou' },
     response: service.email,
     claim: { href: '/reklamacia-online', label: 'Online reklamácia aj bez registrácie' },
-    exchange: 'Po dohode o výmene odošleme náhradný produkt obratom.',
+    exchange: MAXIM_DISPATCH_REPLACEMENT,
     delivery: { href: '/doprava-a-platba', label: 'DPD a GLS: kuriér, boxy aj výdajné miesta' },
     firmware: firmware ? {
       href: firmware.href,

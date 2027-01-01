@@ -1,3 +1,5 @@
+import { MAXIM_GUARANTEE_ACTIVE } from "./maxim-guarantee.ts";
+import { MAXIM_GUARANTEE_V1 } from "./maxim-guarantee-copy.ts";
 import { createHash } from 'node:crypto';
 import { lstat, open } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -35,7 +37,7 @@ function fresh(value:unknown,now:number) {
 }
 function hash(b:Buffer) {return createHash('sha256').update(b).digest('hex');}
 
-export async function certifiedRelease(feed:ReleaseFeed,options:{root:string,wooRoot:string,now?:number}):Promise<Buffer|null> {
+export async function certifiedRelease(feed:ReleaseFeed,options:{root:string,wooRoot:string,now?:number,maximVersion?:string}):Promise<Buffer|null> {
   const names=group(feed);
   if (!names.includes(feed) || !isAbsolute(options.root) || !isAbsolute(options.wooRoot)) return null;
   try {
@@ -43,6 +45,7 @@ export async function certifiedRelease(feed:ReleaseFeed,options:{root:string,woo
     await privateDir(options.root);await privateDir(options.wooRoot);
     const p=await obj(join(options.root,'current-release.json'));
     const q=await obj(join(options.wooRoot,'current-source.json'));
+    if(options.maximVersion!==undefined && String(q.maxim_guarantee_version||'')!==options.maximVersion)return null;
     if(p.schema!==2 || p.source_kind!=='woo_only' || !HEX.test(p.review_sha256) || p.directory!=='release-'+p.review_sha256 || !HEX.test(p.woo_manifest_sha256) || !fresh(p.source_generation,now) || !fresh(p.published_at,now)) return null;
     // Never serve last-good V10 with today's changed Woo price/stock. The original
     // live feed is the availability fallback until a matching V10 release exists.
@@ -72,7 +75,7 @@ export async function v10OrLegacy(feed:ReleaseFeed,legacy:()=>Response|Promise<R
     const cache=await readProductsCache();
     const q=await obj(join(wooRoot,'current-source.json'));
     if(!cache||Date.parse(cache.generated_at)!==Date.parse(q.generated_at))return legacy();
-    const bytes=await certifiedRelease(feed,{root,wooRoot});
+    const bytes=await certifiedRelease(feed,{root,wooRoot,maximVersion:MAXIM_GUARANTEE_ACTIVE?MAXIM_GUARANTEE_V1.version:''});
     if(bytes) {
       const headers=new Headers({'Content-Type':feed.endsWith('.csv')?'text/csv; charset=utf-8':feed.endsWith('.txt')?'text/plain; charset=utf-8':'application/xml; charset=utf-8','Cache-Control':'public, max-age=60','X-Content-Type-Options':'nosniff'});
       if(feed==='chatgpt-product-feed-full.csv'||alias){

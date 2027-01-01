@@ -1,3 +1,5 @@
+import { MAXIM_GUARANTEE_V1 } from "../lib/maxim-guarantee-copy.ts";
+import { maximBenefitLinks } from "../lib/maxim-benefit-links.ts";
 import { isPack } from "../lib/purchase-units.ts";
 import { previewAttributes, gallerySource } from "./product-previews.js";
 import { observeAction } from "./mobile-purchase-bar.js";
@@ -466,7 +468,8 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
       existing.capacity = existing.capacity || cartProductCapacity(product);
       existing.yield = existing.yield || product.yield || "";
       existing.page_yield = existing.page_yield || product.page_yield || "";
-      existing.warranty = existing.warranty || product.warranty || "";
+      existing.warranty = product.warranty || existing.warranty || "";
+      existing.maxim_guarantee_version = product.maxim_guarantee_version || "";
       existing.stock_status = product.stock_status || existing.stock_status || "";
       existing.stock_quantity = product.stock_quantity ?? existing.stock_quantity ?? null;
       existing.stock_text = existing.stock_text || (typeof stockText === "function" ? stockText(product) : "");
@@ -491,6 +494,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
         yield: product.yield || "",
         page_yield: product.page_yield || "",
         warranty: product.warranty || "",
+        maxim_guarantee_version: product.maxim_guarantee_version || "",
         stock_status: product.stock_status || "",
         stock_quantity: product.stock_quantity ?? null,
         stock_text: stockText(product),
@@ -863,6 +867,8 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     const pageCost = costPerPageHtml(product);
     const rating = productRating(product);
     const productWarrantyValue = productWarranty(product);
+    const maximCovered = product.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version;
+    const productWarrantyLabel = maximCovered ? "Záruka na vady" : "Záruka";
     const priceWithoutVat = Number(product.price || 0) / 1.23;
     const printers = getPrinters(product);
     const printerRelated = isPrinterRelatedProduct(product);
@@ -894,7 +900,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           <div class="tm-mobile-facts">
             ${shortYield ? '<div><strong>' + esc(shortYield) + '</strong><small>Výťažnosť / kapacita</small></div>' : ""}
             ${quickCost ? '<div><strong>' + esc(quickCost) + '</strong><small>Za 1 000 strán</small></div>' : ""}
-            <div><strong>${esc(productWarrantyValue)}</strong><small>Záruka</small></div>
+            <div><strong>${esc(productWarrantyValue)}</strong><small>${productWarrantyLabel}</small></div>
           </div>
         </div>
 
@@ -902,6 +908,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           <div class="badge-row">
             <span class="type-badge">${esc(theme.label)}</span>
             ${chip ? `<span class="chip-variant chip-variant--${esc(chip.key)}" title="${esc(chip.note)}">${esc(chip.label)}<small>${esc(chip.note)}</small></span>` : ""}
+            ${maximBenefitLinks(product.maxim_guarantee_version, "detail")}
             <span class="type-note">${theme.icon} ${esc(theme.note)}</span>
           </div>
 
@@ -1306,7 +1313,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     };
     const desktop = setupDesktopDetail(root, product, {
       getModelNames,
-      printers, printerProductsUrl, productYield, productColor, productWarrantyValue, refreshDelivery,
+      printers, printerProductsUrl, productYield, productColor, productWarrantyValue, productWarrantyLabel, refreshDelivery,
       bulk: hasCompatibleBulkDiscount(product), qtyInput,
     });
 

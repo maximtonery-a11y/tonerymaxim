@@ -16,6 +16,7 @@ test('private V10 release is exact, fresh, mode-safe, Woo-bound, and fail-closed
   await writeFile(wp,JSON.stringify(q),{mode:0o600});await writeFile(rp,JSON.stringify(p),{mode:0o600});
   for(const n of names) await writeFile(join(dir,n),'test',{mode:0o600});
   const read=()=>certifiedRelease('merchant-feed.xml',{root,wooRoot:woo,now:time});
+ assert.equal(await certifiedRelease('merchant-feed.xml',{root,wooRoot:woo,now:time,maximVersion:'maxim-36-v1'}),null);
   assert.equal((await read())?.toString(),'test');
   await writeFile(wp,JSON.stringify({...q,manifest_sha256:H('new')}));assert.equal(await read(),null);await writeFile(wp,JSON.stringify(q));
   await chmod(dir,0o755);assert.equal(await read(),null);await chmod(dir,0o700);

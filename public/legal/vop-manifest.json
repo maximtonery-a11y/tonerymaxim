@@ -1,0 +1,10 @@
+{
+  "vop-2027-01-v1": {
+    "source_sha256": "b079dc8aba28cac4fe9044feb3f1a09b33dc86faa8fa342b1455d3184e2cbbf3",
+    "pdf_sha256": "ed5a8b06849197f89959d56643210392ae934cefe61b59dda01ba4f6587f32e6"
+  },
+  "vop-maxim-36-v1": {
+    "source_sha256": "20df195086834ea171771e4e0a7bc4d30ae64f85959854ce9d4d18897b1c1e2d",
+    "pdf_sha256": "84595a96d806c606f5dd927fa77d34099b9054430707dbab7462217be3af0c81"
+  }
+}

@@ -1,6 +1,10 @@
+---
+import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_PROGRAM_LABEL } from "../lib/maxim-guarantee-copy.ts";
+---
 <div class="tm-trust-bar" aria-label="Istota pri nákupe">
   <div class="tm-trust-bar-inner">
-    <span><b aria-hidden="true">✓</b> Garantovaná kompatibilita</span>
+    <span><b aria-hidden="true">✓</b> {MAXIM_GUARANTEE_ACTIVE ? <a href={maxim.path}>{MAXIM_PROGRAM_LABEL} na označené náplne</a> : "Overenie kompatibility"}</span>
     <span><b aria-hidden="true">✓</b> Skladom · <span data-tm-dispatch-message>Expedujeme najbližší pracovný deň</span></span>
     <span><b aria-hidden="true">✓</b> Doprava zdarma od 29 €</span>
     <span><b aria-hidden="true">✓</b> 17 rokov skúseností</span>

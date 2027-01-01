@@ -37,7 +37,7 @@ export async function verifyStoreServices(request, origin, responsive) {
   const summary = model.match(/<p class="seo-model-service-summary"[^>]*>[\s\S]*?<\/p>/)?.[0];
   assert.ok(summary, 'compatible model SSR evidence missing');
   assert.ok(model.indexOf(summary) < model.indexOf('id="produkty"'));
-  for (const piece of ['24 hodín', '/poradna/tlaciaren-po-vymene-nerozpoznala-toner', '/reklamacia-online', 'bez registrácie', 'náhradný produkt obratom', '/doprava-a-platba', 'boxy aj výdajné miesta']) assert.ok(summary.includes(piece), piece);
+  for (const piece of ['24 hodín', '/poradna/tlaciaren-po-vymene-nerozpoznala-toner', '/reklamacia-online', 'bez registrácie', 'najbližší pracovný deň', '/doprava-a-platba', 'boxy aj výdajné miesta']) assert.ok(summary.includes(piece), piece);
   const original = await get(modelPath+'?typ=original');
   assert.doesNotMatch(original, /data-model-service-evidence/);
   for (const path of ['/poradna/tlaciaren-po-vymene-nerozpoznala-toner','/poradna/aktualizacia-firmveru-a-kompatibilny-toner']) {

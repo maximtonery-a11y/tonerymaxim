@@ -1,3 +1,4 @@
+import { MAXIM_GUARANTEE_V1 } from "./maxim-guarantee-copy.ts";
 import { attributionMeta, type OrderAttribution } from "./order-attribution";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -34,6 +35,7 @@ export type NormalizedCartItem = {
   loyalty_reward?: boolean;
   source?: string;
   availability?: OrderItemAvailability;
+  maxim_guarantee_version?: string;
 };
 
 export type CheckoutOrderSource = {
@@ -70,6 +72,7 @@ export type CheckoutOrderSource = {
   total: number;
   createdAt: string;
   termsAcceptedAt?: string;
+  termsVersion?: string;
   heurekaConsent?: boolean;
   heurekaConsentAt?: string;
   customerId?: number;
@@ -263,6 +266,8 @@ async function lineItems(source: CheckoutOrderSource, taxRateId: number) {
         { key: "tm_loyalty_reward", value: item.loyalty_reward === true ? "yes" : "no" },
         { key: "tm_availability", value: JSON.stringify(item.availability || null) },
         { key: "tm_availability_text", value: orderAvailabilityText(item) },
+        ...(item.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version
+          ? [{ key: "tm_maxim_guarantee_version", value: item.maxim_guarantee_version }] : []),
       ],
     };
 
@@ -370,6 +375,7 @@ function shippingLine(source: CheckoutOrderSource, taxRateId = 0) {
 function orderSnapshot(source: CheckoutOrderSource, paymentTitle: string) {
   return {
     version: 2,
+    termsVersion: source.termsVersion || "",
     orderNumber: source.orderNumber,
     currency: source.currency || "EUR",
     originalSubtotal: money(source.originalSubtotal),
@@ -399,6 +405,7 @@ function orderSnapshot(source: CheckoutOrderSource, paymentTitle: string) {
       qty: item.qty,
       unitGross: money(item.price),
       availability: item.availability,
+      ...(item.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version ? { maxim_guarantee_version: item.maxim_guarantee_version } : {}),
       originalGross: money(item.price * item.qty),
       discountRate: discountRate(item),
       discountGross: money(item.price * item.qty - discountedLineTotal(item)),
@@ -452,6 +459,7 @@ function orderMeta(source: CheckoutOrderSource, paymentId: string, isCompany: bo
     { key: "tm_customer_note", value: String(source.orderNote || "") },
     { key: "tm_terms_accepted", value: source.termsAcceptedAt ? "1" : "0" },
     { key: "tm_terms_accepted_at", value: String(source.termsAcceptedAt || "") },
+    { key: "tm_terms_version", value: String(source.termsVersion || "") },
     { key: "tm_heureka_consent", value: source.heurekaConsent === true ? "1" : "0" },
     { key: "tm_heureka_consent_at", value: String(source.heurekaConsentAt || "") },
     { key: "tm_shipping_pickup", value: JSON.stringify(p.raw) },

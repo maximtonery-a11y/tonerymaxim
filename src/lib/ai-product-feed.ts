@@ -9,6 +9,7 @@ import { productDelivery } from "./product-delivery.ts";
 import { shippingWindow } from "../scripts/dispatch-message.js";
 import { chipEvidence, hpPlusRestriction } from "./product-chip.ts";
 
+import { MAXIM_GUARANTEE_V1 as maxim } from "./maxim-guarantee-copy.ts";
 const ORIGIN = "https://www.tonerymaxim.sk";
 
 function xml(value: unknown): string {
@@ -108,6 +109,7 @@ export function buildAiProductFeed(products: TmProduct[], generatedAt: string, w
       ...(color ? [`      <tm:color>${xml(color)}</tm:color>`] : []),
       ...(product.capacity ? [`      <tm:capacity>${xml(product.capacity)}</tm:capacity>`] : []),
       ...(product.warranty ? [`      <tm:warranty>${xml(product.warranty)}</tm:warranty>`] : []),
+      ...(product.maxim_guarantee_version === maxim.version ? [`      <tm:maxim_guarantee_version>${xml(maxim.version)}</tm:maxim_guarantee_version>`, `      <tm:maxim_guarantee_url>${xml(ORIGIN + maxim.path)}</tm:maxim_guarantee_url>`] : []),
       ...compatible.map((printer) => `      <tm:compatible_printer>${xml(printer)}</tm:compatible_printer>`),
       "    </item>",
     ].join("\n");

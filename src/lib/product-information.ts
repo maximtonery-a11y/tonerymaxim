@@ -188,7 +188,7 @@ export function productSpecifications(product: Product) {
   const chip = evidence.value || (!['compatible','renovated','original'].includes(product.product_type_key) ? field(chipKeys) || present(product.catalog_chip) : '');
   add('Čip', toner && normalize(chip) === 's cipom' ? 'Súčasť kazety' : chip, 'chip');
   add('Obmedzenie čipu', evidence.limitation, 'chip');
-  add('Záruka', present(product.warranty) || present(product.zaruka) || field(warrantyKeys), 'shield');
+  add(product.maxim_guarantee_version ? 'MAXIM záruka' : 'Záruka', present(product.warranty) || present(product.zaruka) || field(warrantyKeys), 'shield');
   if (codes.length === 1) add(alternative ? 'Nahrádza OEM kód' : 'Kód výrobcu (OEM)', codes[0], 'tag');
   add('Kód produktu', present(product.sku) || field(skuKeys), 'barcode');
   for (const attr of fields) {
