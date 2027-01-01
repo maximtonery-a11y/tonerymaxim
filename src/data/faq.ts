@@ -19,7 +19,7 @@ export const faqCategories = [
 
 export const faqItems: FaqItem[] = [
   ...(MAXIM_GUARANTEE_ACTIVE ? [{
-    id: 'maxim-garancia', category: 'kompatibilita', question: 'Čo zahŕňa MAXIM Garancia?',
+    id: 'maxim-garancia', category: 'kompatibilita', question: 'Aký je rozdiel medzi MAXIM Garanciou kompatibility a predĺženou zárukou?',
     answer: MAXIM_GUARANTEE_SUMMARY + ' ' + MAXIM_GUARANTEE_REMEDY + ' Úplné podmienky: https://www.tonerymaxim.sk' + maxim.path + '. Zákonné práva zostávajú zachované.',
     keywords: ['MAXIM', 'garancia', 'predĺžená záruka', '36 mesiacov', 'kompatibilita'],
   }] : []),

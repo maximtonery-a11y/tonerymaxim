@@ -1,27 +1,33 @@
 ---
-import { MAXIM_GUARANTEE_V1 as policy, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_FREE_REMEDY, MAXIM_REFUND, MAXIM_DIALOG_NOTE, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_FREE_REMEDY, MAXIM_REFUND } from "../lib/maxim-guarantee-copy.ts";
 ---
 <dialog id="maxim-guarantee-dialog" aria-labelledby="maxim-guarantee-title" class="maxim-guarantee-dialog">
   <header>
-    <h2 id="maxim-guarantee-title">{MAXIM_WARRANTY_LABEL}</h2>
+    <h2 id="maxim-guarantee-title">{MAXIM_COMPATIBILITY_LABEL}</h2>
     <button type="button" class="maxim-close" data-maxim-guarantee-close aria-label="Zavrieť">×</button>
-    <p>{MAXIM_DEFECTS}</p>
+    <p data-maxim-topic="compatibility">{MAXIM_FIRST_USE}</p>
+    <p data-maxim-topic="warranty" hidden>{MAXIM_DEFECTS}</p>
   </header>
   <div class="maxim-content">
     <ul>
-      <li><b>Tlačiareň náplň nerozpozná?</b><span>{MAXIM_FIRST_USE}</span></li>
+      <li data-maxim-topic="compatibility"><b>Platí aj pri nákupe do zásoby.</b><span>Správne vybranú náplň môžete prvýkrát vložiť do tlačiarne do 12 mesiacov od doručenia.</span></li>
+      <li data-maxim-topic="warranty" hidden><b>Čo záruka kryje?</b><span>Chybný čip, únik prášku alebo atramentu či chybnú tlač, ak ju spôsobila vada náplne.</span></li>
       <li><b>Chybná náplň? Bezplatná oprava alebo výmena.</b><span>{MAXIM_FREE_REMEDY}</span></li>
       <li><b>Ak problém nevyriešime, vrátime peniaze.</b><span>{MAXIM_REFUND}</span></li>
     </ul>
-    <p class="maxim-note">{MAXIM_DIALOG_NOTE}</p>
+    <p class="maxim-note" data-maxim-topic="compatibility">Garancia sa nevzťahuje na nesprávny výber napriek správnym informáciám, dodatočnú aktiváciu nepodporovaného HP+ ani neskoršiu blokáciu už používanej náplne po aktualizácii firmvéru. Ak sme vám náplň nesprávne odporučili, nárok neodmietneme iba z tohto dôvodu. Zákonné práva zostávajú zachované.</p>
+    <p class="maxim-note" data-maxim-topic="warranty" hidden>Bežné spotrebovanie náplne nie je vada. Záruka sa nevzťahuje na problém preukázateľne spôsobený nesprávnou manipuláciou. Zákonné práva zostávajú zachované.</p>
     <nav>
       <a href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
-      <a href={policy.path}>Úplné podmienky garancie</a>
+      <a href={MAXIM_COMPATIBILITY_PATH} data-maxim-terms>Úplné podmienky</a>
     </nav>
   </div>
 </dialog>
 <style>
   .maxim-guarantee-dialog{margin:auto;padding:0;border:0;border-radius:17px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:white;color:#10243a;box-shadow:0 12px 50px #12243a55}
+  .maxim-guarantee-dialog [hidden]{display:none!important}
+  .maxim-guarantee-dialog.maxim-warranty header {background:#eef5fe;border-color:#bfd4ed}
+  .maxim-guarantee-dialog.maxim-warranty h2 {color:#225c91}
   .maxim-guarantee-dialog::backdrop{background:#12243a99}
   header{background:#edf9f2;padding:20px 24px;position:relative;border-bottom:1px solid #d5e8dc}
   h2{color:#08734e;font-size:1.35rem;margin:0 38px 8px 0}
@@ -39,13 +45,22 @@ import { MAXIM_GUARANTEE_V1 as policy, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_FRE
   @media(max-width:600px){.maxim-guarantee-dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0}.maxim-content,header{padding:15px 16px}}
 </style>
 <script>
+  import { MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH } from "../lib/maxim-guarantee-copy.ts";
   const dialog = document.querySelector<HTMLDialogElement>("#maxim-guarantee-dialog");
   if (dialog) {
     document.addEventListener("click", event => {
       const target = event.target as HTMLElement | null;
       if (!target) return;
-      if (target.closest("[data-maxim-guarantee-open]") && !dialog.open && typeof dialog.showModal === "function") {
+      const trigger = target.closest<HTMLElement>("[data-maxim-guarantee-open]");
+      if (trigger && !dialog.open && typeof dialog.showModal === "function") {
+        const topic = trigger.dataset.maximGuaranteeOpen === "warranty" ? "warranty" : "compatibility";
         event.preventDefault();
+        dialog.querySelectorAll<HTMLElement>("[data-maxim-topic]").forEach(node => { node.hidden = node.dataset.maximTopic !== topic; });
+        const title = dialog.querySelector<HTMLElement>("#maxim-guarantee-title");
+        if (title) title.textContent = topic === "warranty" ? MAXIM_WARRANTY_LABEL : MAXIM_COMPATIBILITY_LABEL;
+        const terms = dialog.querySelector<HTMLAnchorElement>("[data-maxim-terms]");
+        if (terms) terms.href = topic === "warranty" ? MAXIM_WARRANTY_PATH : MAXIM_COMPATIBILITY_PATH;
+        dialog.classList.toggle("maxim-warranty", topic === "warranty");
         dialog.showModal();
       }
       if (target.closest("[data-maxim-guarantee-close]") || target === dialog || target.closest("#maxim-guarantee-dialog [data-ask-tomas]")) {

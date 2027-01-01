@@ -1,4 +1,4 @@
-import { MAXIM_GUARANTEE_V1, MAXIM_GUARANTEE_SECTIONS, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_V1, MAXIM_GUARANTEE_SECTIONS, MAXIM_PROGRAM_LABEL } from "../lib/maxim-guarantee-copy.ts";
 
 import { STATUTORY_DEFECTS, STATUTORY_CLAIM_DEADLINE } from "../lib/consumer-defects-copy.ts";
 
@@ -81,7 +81,7 @@ const baseSections = [
 ];
 
 const claims = { id:"clanok-10a", title:"Článok X.A. Zodpovednosť za vady a reklamácia", html: [...STATUTORY_DEFECTS, STATUTORY_CLAIM_DEADLINE].map(p => "<p>" + esc(p) + "</p>").join("") + '<p>Postup uplatnenia vady je uvedený v <a href="/reklamacie">reklamačných podmienkach</a>; vadu môžete oznámiť aj prostredníctvom <a href="/reklamacia-online">online formulára</a>. <a href="/legal/eu-zakonna-zaruka-sk.webp">Oficiálne oznámenie EÚ o zákonnej záruke</a>.</p>' };
-const maxim = { id:"maxim-garancia", title: MAXIM_WARRANTY_LABEL, html: MAXIM_GUARANTEE_SECTIONS.map(s => "<h3>" + esc(s.title) + "</h3>" + s.text.map(p=>"<p>"+esc(p)+"</p>").join("")).join("") + '<p><a href="'+MAXIM_GUARANTEE_V1.path+'">Samostatné podmienky MAXIM Garancie</a>. Verzia: '+MAXIM_GUARANTEE_V1.version+'.</p>' };
+const maxim = { id:"maxim-garancia", title: MAXIM_PROGRAM_LABEL, html: MAXIM_GUARANTEE_SECTIONS.map(s => "<h3>" + esc(s.title) + "</h3>" + s.text.map(p=>"<p>"+esc(p)+"</p>").join("")).join("") + '<p><a href="'+MAXIM_GUARANTEE_V1.path+'">Samostatné podmienky MAXIM Garancie</a>. Verzia: '+MAXIM_GUARANTEE_V1.version+'.</p>' };
 
 export function termsSections(active: boolean) {
   return [...baseSections.slice(0,10), claims, ...(active ? [maxim] : []), ...baseSections.slice(10)];

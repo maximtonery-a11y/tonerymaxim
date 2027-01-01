@@ -1,4 +1,5 @@
-import { MAXIM_GUARANTEE_V1, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_V1 } from "../lib/maxim-guarantee-copy.ts";
+import { maximBenefitLinks } from "../lib/maxim-benefit-links.ts";
 import { isPack } from "../lib/purchase-units.ts";
 import { previewAttributes, gallerySource } from "./product-previews.js";
 import { observeAction } from "./mobile-purchase-bar.js";
@@ -867,7 +868,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     const rating = productRating(product);
     const productWarrantyValue = productWarranty(product);
     const maximCovered = product.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version;
-    const productWarrantyLabel = maximCovered ? "MAXIM záruka" : "Záruka";
+    const productWarrantyLabel = maximCovered ? "Záruka na vady" : "Záruka";
     const priceWithoutVat = Number(product.price || 0) / 1.23;
     const printers = getPrinters(product);
     const printerRelated = isPrinterRelatedProduct(product);
@@ -907,7 +908,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           <div class="badge-row">
             <span class="type-badge">${esc(theme.label)}</span>
             ${chip ? `<span class="chip-variant chip-variant--${esc(chip.key)}" title="${esc(chip.note)}">${esc(chip.label)}<small>${esc(chip.note)}</small></span>` : ""}
-            ${maximCovered ? `<a class="tm-maxim-guarantee-badge" data-maxim-guarantee-open href="${MAXIM_GUARANTEE_V1.path}" aria-label="${esc(MAXIM_WARRANTY_LABEL)} – podmienky">✓ ${esc(MAXIM_WARRANTY_LABEL)}</a>` : ""}
+            ${maximBenefitLinks(product.maxim_guarantee_version, "detail")}
             <span class="type-note">${theme.icon} ${esc(theme.note)}</span>
           </div>
 

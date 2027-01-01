@@ -287,14 +287,14 @@ test('MAXIM guarantee is recorded from trusted product data and survives order e
   // Mail worker has an inactive flag to prove that it uses the order snapshot.
   const mail = await loadServer('src/lib/mail.ts', { nodemailer: { default: { createTransport: () => ({ sendMail: async () => ({}) }) } } });
   const result = mail.buildOrderConfirmationContent({orderNumber:'301102',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart,total:20,subtotal:20,originalSubtotal:20,billing:{firstName:'Test'}}});
-  assert.match(result.text,/MAXIM záruka 36 mesiacov/);
+  assert.match(result.text,/MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov/);
   assert.match(result.text,/maxim-36-v1/);
   assert.match(result.text,/prvom použití do 12 mesiacov/);
   assert.match(result.html,/Zákonné práva/);
   assert.ok(result.attachments.some((a:any)=>a.path.endsWith('/legal/vop-maxim-36-v1.pdf')));
-  assert.match(result.text,/MAXIM záruka 36 mesiacov – položky objednávky:\n- Brother TN-2421 kompatibilný toner \(SKU11\), 1 ks/);
+  assert.match(result.text,/MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov – položky objednávky:\n- Brother TN-2421 kompatibilný toner \(SKU11\), 1 ks/);
   const old = mail.buildOrderConfirmationContent({orderNumber:'301101',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],total:10,subtotal:10,originalSubtotal:10,billing:{firstName:'Test'}}});
-  assert.doesNotMatch(old.text,/maxim-36-v1|MAXIM záruka 36 mesiacov/);
+  assert.doesNotMatch(old.text,/maxim-36-v1|MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov/);
   assert.ok(old.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2026-07-09.pdf')));
   const base=mail.buildOrderConfirmationContent({orderNumber:'301103',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],termsVersion:'vop-2027-01-v1'}});
   assert.ok(base.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2027-01-v1.pdf')));

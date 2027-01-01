@@ -1,0 +1,20 @@
+/* Two promises: compatibility at first use, and coverage of cartridge defects. */
+.tm-maxim-benefits {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0;
+}
+.tm-maxim-benefits .tm-maxim-benefit {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;
+  padding:6px 8px;min-width:0;min-height:44px;border:1px solid var(--maxim-line);
+  border-radius:7px;background:var(--maxim-bg);color:var(--maxim-ink);
+  text-decoration:none;font-family:inherit;line-height:1.28;box-sizing:border-box;
+}
+.tm-maxim-benefit--compatibility {--maxim-bg:#edf9f2;--maxim-line:#b8dfc9;--maxim-ink:#086443}
+.tm-maxim-benefit--warranty {--maxim-bg:#eef5fe;--maxim-line:#bfd4ed;--maxim-ink:#225c91}
+.tm-maxim-benefits .tm-maxim-benefit-copy {display:block;min-width:0;overflow-wrap:normal}
+.tm-maxim-benefits .tm-maxim-benefit-copy strong {display:block;font:inherit;font-size:12px;font-weight:750;color:inherit;line-height:1.25;overflow-wrap:normal}
+.tm-maxim-benefits .tm-maxim-benefit-copy small {display:block;font:inherit;font-size:11px;font-weight:550;line-height:1.3;margin:2px 0 0;color:inherit;white-space:normal;overflow-wrap:normal}
+.tm-maxim-benefits .tm-maxim-benefit-mark {display:grid;place-items:center;flex:none;width:19px;height:19px;border-radius:50%;border:1px solid currentColor;font-size:12px;font-weight:800;line-height:1}
+.tm-maxim-benefits .tm-maxim-benefit-arrow {font-size:19px;line-height:1;font-weight:600}
+.tm-maxim-benefits .tm-maxim-benefit:is(:hover,:focus-visible) {outline:2px solid var(--maxim-ink);outline-offset:1px}
+@media(max-width:400px) {.tm-maxim-benefits .tm-maxim-benefit {padding:6px;gap:5px}.tm-maxim-benefits .tm-maxim-benefit-arrow {display:none}}
+@media(max-width:350px) {.tm-maxim-benefits .tm-maxim-benefit-mark {display:none}.tm-maxim-benefits .tm-maxim-benefit {grid-template-columns:minmax(0,1fr)}}

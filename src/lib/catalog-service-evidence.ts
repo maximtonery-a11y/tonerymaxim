@@ -1,4 +1,4 @@
-import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_WARRANTY_LABEL, MAXIM_CHIP_FACT, MAXIM_CHIP_SUPPORT, MAXIM_DISPATCH_REPLACEMENT } from './maxim-guarantee-copy.ts';
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_FIRST_USE, MAXIM_DEFECTS, MAXIM_CHIP_FACT, MAXIM_CHIP_SUPPORT, MAXIM_DISPATCH_REPLACEMENT } from './maxim-guarantee-copy.ts';
 import { STORE_SERVICES as service } from './store-services.ts';
 import { supplierCurrentChipGuarantee } from './product-chip.ts';
 
@@ -15,7 +15,7 @@ export function compatibleCatalogService(products: Record<string, any>[], kind: 
     intro: 'S výberom náplne aj s problémami po výmene vám poradí AI Tomáš. ' + service.email,
     links: [
       { ...issueLink, description: service.problem },
-      ...(compatible.some(product => product.maxim_guarantee_version === maxim.version) ? [{ href: maxim.path, label: MAXIM_WARRANTY_LABEL, description: MAXIM_GUARANTEE_SUMMARY }] : []),
+      ...(compatible.some(product => product.maxim_guarantee_version === maxim.version) ? [{ href: MAXIM_COMPATIBILITY_PATH, label: MAXIM_COMPATIBILITY_LABEL, description: MAXIM_FIRST_USE }, { href: MAXIM_WARRANTY_PATH, label: MAXIM_WARRANTY_LABEL, description: MAXIM_DEFECTS }] : []),
       ...(hasCurrentChip ? [{
         href: '/poradna/aktualizacia-firmveru-a-kompatibilny-toner',
         label: 'Aktuálne čipy a pomoc po aktualizácii firmvéru',

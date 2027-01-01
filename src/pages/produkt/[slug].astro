@@ -18,7 +18,8 @@ import { displayChip, chipEvidence, hpPlusRestriction } from "../../lib/product-
 import { shippingWindow, backorderDispatchLabel } from "../../scripts/dispatch-message.js";
 import ProductCustomerService from "../../components/ProductCustomerService.astro";
 import MaximGuaranteeDialog from "../../components/MaximGuaranteeDialog.astro";
-import { MAXIM_GUARANTEE_V1, MAXIM_WARRANTY_LABEL } from "../../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_V1 } from "../../lib/maxim-guarantee-copy.ts";
+import { maximBenefitLinks } from "../../lib/maxim-benefit-links.ts";
 import { productMaterial } from "../../lib/product-alternatives";
 import { productSpecifications } from "../../lib/product-information";
 import ProductInformation from "../../components/ProductInformation.astro";
@@ -250,7 +251,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                   </picture>
                 </div></div>
                 <div class="product-info">
-                  <div class="badge-row"><span class="type-badge">{product.product_type_label}</span>{detailChipVariant && <span class={`chip-variant chip-variant--${detailChipVariant.key}`}>{detailChipVariant.label}<small>{detailChipVariant.note}</small></span>}{product.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version && <a class="tm-maxim-guarantee-badge" data-maxim-guarantee-open href={MAXIM_GUARANTEE_V1.path} aria-label={MAXIM_WARRANTY_LABEL + " – podmienky"}>✓ {MAXIM_WARRANTY_LABEL}</a>}</div>
+                  <div class="badge-row"><span class="type-badge">{product.product_type_label}</span>{detailChipVariant && <span class={`chip-variant chip-variant--${detailChipVariant.key}`}>{detailChipVariant.label}<small>{detailChipVariant.note}</small></span>}<Fragment set:html={maximBenefitLinks(product.maxim_guarantee_version, "detail")} /></div>
                   <h1>{product.name}</h1>
                   <p class="summary-subtitle">{description}</p>
                   {hpPlusRestriction(product) && <p class="tm-chip-limit">{hpPlusRestriction(product)} <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></p>}

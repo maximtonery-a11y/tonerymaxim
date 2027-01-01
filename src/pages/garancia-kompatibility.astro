@@ -8,16 +8,17 @@ import FloatingAdvisor from "../components/FloatingAdvisor.astro";
 import InfoPageShell from "../components/InfoPageShell.astro";
 import SeoHead from "../components/SeoHead.astro";
 import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
-import { MAXIM_GUARANTEE_V1 as policy, MAXIM_GUARANTEE_SECTIONS, MAXIM_GUARANTEE_SUMMARY, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_V1 as policy, MAXIM_GUARANTEE_SECTIONS, MAXIM_GUARANTEE_SUMMARY, MAXIM_PROGRAM_LABEL, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH } from "../lib/maxim-guarantee-copy.ts";
 export const prerender = false;
 if (!MAXIM_GUARANTEE_ACTIVE) return Astro.redirect("/reklamacie", 302);
 ---
-<!doctype html><html lang="sk"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><SeoHead title={MAXIM_WARRANTY_LABEL + " | ToneryMAXIM.sk"} description={MAXIM_GUARANTEE_SUMMARY} canonical={"https://www.tonerymaxim.sk" + policy.path}/></head>
+<!doctype html><html lang="sk"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><SeoHead title={MAXIM_PROGRAM_LABEL + " | ToneryMAXIM.sk"} description={MAXIM_GUARANTEE_SUMMARY} canonical={"https://www.tonerymaxim.sk" + policy.path}/></head>
 <body><div class="page"><Header/><main>
-<InfoPageShell active="/reklamacie" eyebrow="Právne informácie" title={MAXIM_WARRANTY_LABEL} intro={MAXIM_GUARANTEE_SUMMARY}>
+<InfoPageShell active="/reklamacie" eyebrow="Právne informácie" title={MAXIM_PROGRAM_LABEL} intro={MAXIM_GUARANTEE_SUMMARY}>
   <article class="legal-panel"><div class="legal-content">
     <p>Verzia podmienok: <strong>{policy.version}</strong> · <a href="/obchodne-podmienky.pdf" download>Obchodné podmienky vrátane garancie (PDF)</a></p>
-    {MAXIM_GUARANTEE_SECTIONS.map(section => <section><h2>{section.title}</h2>{section.text.map(text => <p>{text}</p>)}</section>)}
+    <nav aria-label="Podmienky jednotlivých výhod"><a href={MAXIM_COMPATIBILITY_PATH}>{MAXIM_COMPATIBILITY_LABEL}</a> · <a href={MAXIM_WARRANTY_PATH}>{MAXIM_WARRANTY_LABEL}</a></nav>
+    {MAXIM_GUARANTEE_SECTIONS.map(section => <section id={"id" in section ? section.id : undefined} style="scroll-margin-top: 9rem"><h2>{section.title}</h2>{section.text.map(text => <p>{text}</p>)}</section>)}
     <p><a href="/reklamacia-online">Uplatniť garanciu alebo reklamáciu online</a> · <a href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a> · <a href="/reklamacie">Reklamačné podmienky</a></p>
   </div></article>
 </InfoPageShell>

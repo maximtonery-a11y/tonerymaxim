@@ -1,6 +1,6 @@
 ---
 import { MAXIM_DISPATCH_REPLACEMENT } from "../lib/maxim-guarantee-copy.ts";
-import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_WARRANTY_LABEL, MAXIM_CHIP_SUPPORT } from '../lib/maxim-guarantee-copy.ts';
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_CHIP_SUPPORT } from '../lib/maxim-guarantee-copy.ts';
 import { STORE_SERVICES as service } from '../lib/store-services.ts';
 import HeurekaSummary from "./HeurekaSummary.astro";
 import Icon from "./ProductInfoIcon.astro";
@@ -38,7 +38,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
 <section id="sluzby-pri-nakupe" aria-labelledby="sluzby-nadpis">
   <h2 id="sluzby-nadpis">Nákup a podpora</h2>
   <p class="service-summary">
-    {product.maxim_guarantee_version === maxim.version && <><a href={maxim.path} data-maxim-guarantee-open>{MAXIM_WARRANTY_LABEL}</a>. {MAXIM_GUARANTEE_SUMMARY} </>}
+    {product.maxim_guarantee_version === maxim.version && <><a href={MAXIM_COMPATIBILITY_PATH} data-maxim-guarantee-open="compatibility">{MAXIM_COMPATIBILITY_LABEL}</a>. {MAXIM_FIRST_USE} <a href={MAXIM_WARRANTY_PATH} data-maxim-guarantee-open="warranty">{MAXIM_WARRANTY_LABEL}</a>. {MAXIM_DEFECTS} </>}
     {chipGuarantee && <><strong>{chipGuarantee} v čase predaja.</strong> <a href="/poradna/aktualizacia-firmveru-a-kompatibilny-toner">{MAXIM_CHIP_SUPPORT}</a> </>}
     {printer && <>Ak tlačiareň náplň nerozpozná, <a href="#pomoc-s-naplnou">pomôžeme s výberom a výmenou</a>. </>}
     {service.email} <a href="/reklamacia-online">Online reklamácia</a> aj bez registrácie. {MAXIM_DISPATCH_REPLACEMENT}

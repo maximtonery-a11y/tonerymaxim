@@ -1,4 +1,5 @@
-import { MAXIM_GUARANTEE_V1, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_V1 } from "../lib/maxim-guarantee-copy.ts";
+import { maximBenefitLinks } from "../lib/maxim-benefit-links.ts";
 import { isPack } from "../lib/purchase-units.ts";
 import { parsePicks, groups, facetLabel } from "../lib/catalog-choice.ts";
 import { setupPanel } from "./catalog-panel.js";
@@ -455,9 +456,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>${esc(compactYield(product.yield || product.page_yield || product.capacity || product.kapacita || "Neuvedené"))}</span>
     `);
 
-    if (product.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version) {
-      params.push(`<a class="tm-list-maxim-guarantee" href="${MAXIM_GUARANTEE_V1.path}" aria-label="${esc(MAXIM_WARRANTY_LABEL + " – podmienky")}">✓ ${esc(MAXIM_WARRANTY_LABEL)}</a>`);
-    } else {
+    if (product.maxim_guarantee_version !== MAXIM_GUARANTEE_V1.version) {
       params.push(`
         <span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>
@@ -842,6 +841,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
           ${desktopCatalogQuantityHtml(product)}
         </div>
         ${catalogQuantityHtml(product)}
+        ${maximBenefitLinks(product.maxim_guarantee_version, "catalog")}
       `;
 
       row.querySelector("[data-open-printers]")?.addEventListener("click", () => openPrinterModal(product));
