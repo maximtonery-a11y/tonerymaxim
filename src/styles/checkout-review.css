@@ -33,8 +33,14 @@
 .checkout-maxim .is-reviewing .order-button,.checkout-maxim .checkout-mobile-sticky.is-checkout-final [data-mobile-submit-order]:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px}
 .checkout-maxim [data-mobile-submit-order] svg{flex:none}
 .checkout-maxim .checkout-review-terms[hidden]{display:none}
+/* Keep the shared footer (including cookie controls) mounted across checkout steps. */
+.checkout-maxim:has(.checkout-layout.is-reviewing:not([hidden])) > :is(.footer-support-strip,.site-footer,.checkout-mobile-footer){
+ display:none
+}
 @media(min-width:921px) and (hover:hover) and (pointer:fine){
- .checkout-maxim .checkout-wrap:has(.is-reviewing){width:min(1260px,calc(100% - 48px))}
+ /* Release the initial viewport reserve once the review and its fixed bar are ready. */
+ .checkout-maxim:has(.checkout-desktop-finish){min-height:0}
+ .checkout-maxim .checkout-wrap:has(.is-reviewing){width:min(1260px,calc(100% - 48px));min-height:0;padding-bottom:14px}
  .checkout-maxim .checkout-wrap:has(.is-reviewing) .checkout-progress{gap:10px;justify-content:space-between;margin:0;padding:16px 0 20px}
  .checkout-maxim .checkout-progress:has([data-desktop-step=summary].is-active) :is(button,a){
    display:flex;align-items:center;gap:7px;min-height:42px;font-size:14px;border:0;background:transparent;color:var(--co-blue);padding:0;margin:0
@@ -88,7 +94,11 @@
    display:grid;place-items:center;min-height:44px;width:36px;font-size:0;margin:0;
    background:center / 20px 20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23075d93' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M20 14.5a3 3 0 0 1-3 3h-6L5 21v-3.5a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3ZM7 11h2m2 0h2m2 0h2'/%3E%3C/svg%3E")
  }
- .checkout-maxim .checkout-layout.is-reviewing{gap:8px;max-width:660px;margin-inline:auto;display:flex;flex-direction:column;align-items:stretch}
+ .checkout-maxim .checkout-layout.is-reviewing{
+   gap:8px;max-width:660px;margin-inline:auto;display:flex;flex-direction:column;align-items:stretch;
+   /* The hidden mobile footer normally reserves space for the fixed submit bar. */
+   padding-bottom:var(--checkout-bar-height,calc(76px + env(safe-area-inset-bottom,0px)))
+ }
  .checkout-maxim .checkout-layout.is-reviewing .checkout-summary{order:-1;position:static;display:block}
  .checkout-maxim .checkout-layout.is-reviewing .checkout-review{order:0;padding:12px 14px}
  .checkout-maxim .checkout-layout.is-reviewing .checkout-specialist{order:1}

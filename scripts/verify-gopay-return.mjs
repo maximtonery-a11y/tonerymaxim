@@ -318,8 +318,13 @@ try {
        else assert.ok(await page.locator('#different_address').isVisible());
        const finish = page.locator('.checkout-desktop-finish');
        assert.equal(await finish.count(),0,'No desktop actions during billing');
+       const footer = page.locator('.site-footer:visible, .footer-support-strip:visible, .checkout-mobile-footer:visible');
+       assert.equal(await footer.count(),mobile ? 1 : 2,'Billing keeps its regular footer');
        await screenshot('billing');await advance('summary');await page.locator('[data-checkout-review]').waitFor({state:'visible'});assert.match(await page.locator('[data-review-payment]').textContent(),method==='invoice_org'?/organizácie/:method==='applepay'?/Apple Pay/:/Google Pay/);
        assert.equal(await page.locator('[data-desktop-step]').count(),4);
+       assert.equal(await footer.count(),0,'No store navigation or help strip on order review');
+       assert.ok(await page.locator('.checkout-header-safe [data-ask-tomas]').isVisible());
+       assert.ok(await page.locator('.checkout-specialist-rating').isVisible());
        assert.equal(await page.locator('#terms').count(),1);
        assert.equal(await page.locator('[data-submit-order]').count(),1);
        if (mobile) {
