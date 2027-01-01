@@ -29,7 +29,9 @@ function validSupply(product: Product): boolean {
   const months = warranty.match(/\b(\d+)\s*(?:mes|mesiac)/);
   const years = warranty.match(/\b(\d+)\s*(?:rok|roky|let)/);
   if ((months && Number(months[1]) > policy.warrantyMonths) || (years && Number(years[1]) * 12 > policy.warrantyMonths)) return false;
-  if ((!/\b(?:toner|atrament|cartridge|napln|ink)\b|\b(?:atramentov|tonerov)\w+\b/.test(name) && !(maximIsBundle(product) && /\btonerov\b/.test(name))) || EXCLUDED.test(name)) return false;
+  // An explicitly verified set may omit the material in its title (e.g. HP CMYK).
+  // Its constituent cartridges prove the material; standalone items still need it.
+  if ((!maximIsBundle(product) && !/\b(?:toner|atrament|cartridge|napln|ink)\b|\b(?:atramentov|tonerov)\w+\b/.test(name)) || EXCLUDED.test(name)) return false;
   return Array.isArray(product.compatible_printers) && product.compatible_printers.some((model: unknown) => typeof model === "string" && model.trim().length > 3);
 }
 function individualEligible(product: Product): boolean {
