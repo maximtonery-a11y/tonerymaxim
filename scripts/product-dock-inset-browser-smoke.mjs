@@ -122,13 +122,22 @@ try {
               assert.equal(await page.locator('[data-delivery-total],[data-dock-shipped]').count(),0);
               const value = page.locator('.tm-variant-wrap > :is(.jump-to-alternatives,.tm-variant-static):visible');
               await value.waitFor({state:'visible'});
-              assert.match(await value.innerText(),item.product_type_key==='original'?/Originál je originál/:item.product_type_key==='renovated'?/Druhý život kazety|lacnejší oproti originálu/:/kompatibiln|Odporúčame|lacnejší oproti originálu/i);
+              assert.match(await value.innerText(),item.product_type_key==='original'?/Originál je originál/:item.product_type_key==='renovated'?/Druhý život kazety|lacnejší oproti originálu|Ušetríte/:/kompatibiln|Odporúčame|lacnejší oproti originálu|Ušetríte/i);
               assert.equal(parsePrice(await price.innerText()),item.price);
               assert.equal(await page.locator('[data-qty]').inputValue(),'1','never preselect a larger quantity');
               const compactSaving = page.locator('.tm-compact-original-saving');
               if (await compactSaving.count()) {
                 const expected = Math.floor((113.22 - item.price) * 100 / 113.22);
-                assert.match(await compactSaving.innerText(),new RegExp('O '+expected+' % lacnejší oproti originálu'));
+                if (mobile) {
+                  assert.match(await compactSaving.innerText(),new RegExp('O '+expected+' % lacnejší oproti originálu'));
+                  assert.equal(await compactSaving.locator('.pc-saving-detail').isVisible(),false);
+                } else {
+                  const cents = 11322 - Math.round(item.price * 100);
+                  const text = (await compactSaving.innerText()).replace(/\s+/g,' ');
+                  assert.ok(text.includes('Ušetríte '+(cents/100).toFixed(2).replace('.',',')+' € ('+expected+' %)'));
+                  assert.ok(text.includes('Oproti originálu za 113,22 €'));
+                  assert.equal(await page.locator('.product-info .tm-compact-original-saving').count(),1);
+                }
                 assert.equal(await compactSaving.getAttribute('href'),'#alternativy');
               }
               if (mobile) {
@@ -164,14 +173,25 @@ try {
                 for (const [w,h] of [[1440,844],[1920,920],[1280,650]]) {
                   await page.setViewportSize({width:w,height:h});
                   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-                  const g=await page.locator('.product-gallery').evaluate(el=>{
-                    const rect=selector=>{const r=el.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height};};
-                    const box=el.getBoundingClientRect();
-                    return {top:box.top,bottom:box.bottom,info:rect('.gallery-info'),badges:rect('.badge-row'),image:rect('.main-image'),meta:rect('.pc-meta'),value:rect('.tm-variant-wrap')};
+                  const g=await page.locator('.detail-hero-card').evaluate(el=>{
+                    const rect=selector=>{const node=el.querySelector(selector);if(!node?.offsetHeight)return null;
+                      const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height};};
+                    return {gallery:rect('.product-gallery'),info:rect('.gallery-info'),badges:rect('.badge-row'),
+                      image:rect('.main-image'),meta:rect('.pc-meta'),seals:rect('.tm-maxim-benefits'),
+                      value:rect('.tm-variant-wrap'),center:rect('.product-info'),spec:rect('.decision'),buy:rect('.purchase-panel')};
                   });
-                  assert.ok(g.info.top-g.top<=6, 'no empty area above brand and product type: '+w+' '+JSON.stringify(g));
-                  assert.ok(g.info.bottom<=g.badges.top+1 && g.badges.bottom<=g.image.top+1 && g.image.bottom<=g.meta.top+1 && g.meta.bottom<=g.value.top+1, 'desktop gallery order: brand, type, photo, warranty, value '+w+' '+JSON.stringify(g));
-                  assert.ok(g.image.height>=100 && g.value.bottom<=g.bottom+1 && g.bottom-g.value.bottom<=32, 'photo fills available space; recommendation is fully inside gallery '+w+' '+JSON.stringify(g));
+                  const msg=w+' '+JSON.stringify(g);
+                  assert.ok(g.info.top-g.gallery.top<=6 && g.info.bottom<=g.badges.top+1 && g.badges.bottom<=g.image.top+1,msg);
+                  assert.ok(g.image.height>=100 && g.image.bottom<=g.gallery.bottom+1,msg);
+                  assert.equal(await page.locator('.product-info .pc-color').innerText(),item.color);
+                  assert.ok(Math.abs(g.gallery.bottom-g.center.bottom)<=1 && Math.abs(g.buy.bottom-g.center.bottom)<=1,msg);
+                  if(g.seals) assert.ok(g.seals.top>=g.image.bottom-1 && g.seals.bottom<=g.gallery.bottom+1,msg);
+                  if(g.meta) assert.ok(g.image.bottom<=g.meta.top+1,msg);
+                  if(await compactSaving.count()){
+                    assert.ok(g.value.top>=g.spec.bottom-1 && g.value.bottom<=g.center.bottom+1 && g.center.bottom-g.value.bottom<=32,msg);
+                  }else{
+                    assert.ok((g.meta||g.image).bottom<=g.value.top+1 && g.value.bottom<=g.gallery.bottom+1,msg);
+                  }
                 }
                 await page.setViewportSize({width,height:844});
               }

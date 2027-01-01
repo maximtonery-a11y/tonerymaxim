@@ -31,6 +31,10 @@ async function fixture(browser, width, options = {}) {
    if(url.hostname==='gateway.example.invalid') return route.fulfill({contentType:'text/html',body:`<h1>Testovacia brána</h1><a id="return" href="${origin}/platba-dokoncena?id=1001">Vrátiť sa</a>`});
    if(url.origin!==origin) return route.fulfill({contentType:req.resourceType()==='script'?'application/javascript':'text/plain',body:''});
    if(!url.pathname.startsWith('/api/')) return route.continue();
+   // Mirror the real warmup contract so each checkout navigation can reuse
+   // the completed search warmup rather than starting it again.
+   if(url.pathname==='/api/smart-search' && url.searchParams.get('q')==='__tm_warm__')
+     return json(route,{ok:true,warmed:true,query:'',printers:[],productGroups:[],products:[],brands:[],categories:[]});
    if(url.pathname==='/api/dpd-pickup-points'){
      const mode=url.searchParams.get("mode");
      state.dpdMode=mode;
@@ -224,7 +228,12 @@ try {
      const advance=async (target)=>{
        // Use the canonical inline action: the mobile sticky action is intentionally
        // hidden when this button scrolls into view. Test sticky submit separately below.
-       await page.locator(`[data-checkout-next="${target}"]`).click();
+       // Reproduce the blur between pointerdown and pointerup on a narrow phone.
+       const next = page.locator(`[data-checkout-next="${target}"]`);
+       if (width === 320 && target === 'summary') {
+         await page.locator('[name="zip"]').focus();
+         await next.click({delay:100});
+       } else await next.click();
      };
      const screenshot=async suffix=>{if(process.env.TM_CHECKOUT_SCREENSHOTS&&name==='chromium'&&width!==320)await page.screenshot({path:`${process.env.TM_CHECKOUT_SCREENSHOTS}/${width}-${method}-${suffix}.png`,fullPage:true,animations:'disabled'});};
      try{

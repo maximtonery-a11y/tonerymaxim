@@ -36,6 +36,10 @@ try {
    let backupRequests=0;
    await context.route('**/*',async route=>{
     const url=route.request().url();
+    // This isolated image fixture has no WooCommerce backend or customer account.
+    if(url===base+'/api/cart-benefits' && route.request().method()==='POST'){
+     return route.fulfill({status:200,json:{ok:true,customerId:0,loyalty:{ok:false,points:0,discountValue:0,paperReward:null},coupon:null,cartExit:null}});
+    }
     if(url.startsWith(base)){if(url.includes('/api/catalog-image?'))backupRequests++;return route.continue();}
     if(url.startsWith(origin)){
      const file=url.replace(origin,'');
@@ -82,7 +86,16 @@ try {
    await row.waitFor({state:'visible'});await row.scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('.tm-product-row')).some(r=>r.textContent.includes('fixture-photo-down')&&r.querySelector('.tm-row-photo img')?.dataset.photoUnavailable==='true'));
    assert.match(await row.locator('.tm-row-photo img').getAttribute('src'),/tm-photo-unavailable\.svg/);
+   // Jumping straight to a new document can cancel the drawer's pending POST
+   // in WebKit. Verify the actual response and rendered price before navigation.
+   const benefits = page.waitForResponse(r=>r.url()===base+'/api/cart-benefits' && r.request().method()==='POST');
    await row.locator('.tm-row-buy > button').click();
+   const response = await benefits;
+   assert.equal(response.status(),200);
+   assert.equal((await response.json()).ok,true);
+   const summary = page.locator('[data-add-cart-summary]');
+   await summary.getByText('Spolu za tovar',{exact:true}).waitFor({state:'visible'});
+   assert.match(await summary.innerText(),/31,78/);
    assert.equal((await page.goto(base+'/kosik',{waitUntil:'domcontentloaded'})).status(),200);
    const cart=page.locator('.cart-item').filter({hasText:'fixture-photo-down'}).first();await cart.waitFor({state:'visible'});
    await page.waitForFunction(()=>document.querySelector('.cart-item-image img')?.dataset.photoUnavailable==='true');
