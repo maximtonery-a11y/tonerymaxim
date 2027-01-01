@@ -4,7 +4,7 @@ import { isPack } from "../lib/purchase-units.ts";
 import { previewAttributes, gallerySource } from "./product-previews.js";
 import { observeAction } from "./mobile-purchase-bar.js";
 import { bindRegion } from "./region-check.js";
-import { productRating, compactYield } from "../lib/product-presentation.ts";
+import { productRating, compactYield, normalizePrinter, productPrinterNames as getPrinters } from "../lib/product-presentation.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { setupDesktopDetail, quantityControls } from "./product-desktop.js";
 import { bindComparisons } from "./product-comparisons.js";
@@ -634,12 +634,8 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     const pages = numericPageYield(product);
     const price = Number(product?.price || 0);
     if (!pages || !Number.isFinite(price) || price <= 0) return "";
-    const euros = price / pages;
-    const cents = euros * 100;
-    const precision = cents < 1 ? 2 : 1;
-    const euroValue = euros.toLocaleString("sk-SK", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-    const centValue = cents.toLocaleString("sk-SK", { minimumFractionDigits: precision, maximumFractionDigits: precision });
-    return `<div class="cost-per-page"><strong>${esc(euroValue)} € / strana</strong><small>${esc(centValue)} centa. Orientačne: cena s DPH ÷ deklarovaná výťažnosť. Skutočná spotreba závisí od pokrytia tlače.</small></div>`;
+    const cost = money(price * 1000 / pages);
+    return `<div class="cost-per-page"><strong>${esc(cost)} / 1 000 strán</strong><small>Orientačný výpočet podľa ceny s DPH a výťažnosti. Skutočná spotreba závisí od pokrytia tlače.</small></div>`;
   }
 
   function productWarranty(product) {
@@ -748,58 +744,6 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
         </div>
       </div>
     `;
-  }
-
-  function normalizePrinter(value) {
-    return String(value || "")
-      .replace(/\s+/g, " ")
-      .replace(/^(toner|kazeta|náplň|napln|produkt)\s+(je\s+)?(kompatibiln[ýáéy]|vhodn[ýáéy])\s+(s|pre)\s+(tlačiarňami|tlaciarnami|tlačiarne|tlaciarne)?\s*/i, "")
-      .replace(/^(kompatibiln[éey]|kompatibilne|vhodn[éey]|vhodne|pre|modely|tlačiarne|tlaciarne|printers?|models?)\s*:?-?\s*/i, "")
-      .replace(/\s*(a\s+ďalšie|a\s+dalsie|a\s+iné|a\s+ine|and\s+other).*$/i, "")
-      .replace(/[.。]+$/g, "")
-      .trim();
-  }
-
-  function isRealPrinterModel(value) {
-    const text = normalizePrinter(value);
-    if (text.length < 4 || text.length > 90) return false;
-    if (!/\d/.test(text)) return false;
-    if (/\b(toner|kazeta|náplň|napln|produkt|strán|stran|pages|záruka|zaruka|skladom|kompatibiln[ýáéy])\b/i.test(text)) return false;
-    return /\b(HP|Brother|Canon|Epson|Xerox|Samsung|Lexmark|Dell|Kyocera|OKI|Ricoh|Konica|Minolta|Utax|Panasonic|Toshiba|LaserJet|OfficeJet|DeskJet|PIXMA|i-SENSYS|DCP|MFC|HL|WorkForce|EcoTank|Expression)\b/i.test(text) ||
-      /\b[A-Z]{1,5}[- ]?[A-Z]?\d{2,5}[A-Z0-9-]*\b/.test(text);
-  }
-
-  function getPrinters(product) {
-    const candidates = [
-      product.compatible_printers,
-      product.printers,
-      product.compatibility,
-      product.compatible_models,
-      product.printer_models,
-      product.models,
-    ];
-
-    const values = [];
-
-    for (const item of candidates) {
-      if (Array.isArray(item) && item.length) {
-        item.forEach((x) => values.push(typeof x === "string" ? x : x?.name || x?.title || x?.model));
-      }
-      if (typeof item === "string" && item.trim()) {
-        item.split(/[,;\n]/).forEach((x) => values.push(x));
-      }
-    }
-
-    const seen = new Set();
-    return values
-      .map(normalizePrinter)
-      .filter(isRealPrinterModel)
-      .filter((value) => {
-        const key = value.toLowerCase();
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
   }
 
   function isPrinterRelatedProduct(product) {
@@ -1304,10 +1248,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
     const regional = root.querySelector("#tm-region")?.content.firstElementChild;
     if (regional) root.querySelector(".compat-preview,.fit-help")?.after(regional.cloneNode(true));
     const resetRegion = regional ? bindRegion(root) : undefined;
-    const getModelNames = () => {
-      const labels = product.compatible_printers?.length ? product.compatible_printers : product.printers;
-      return getPrinters({ compatible_printers: labels });
-    };
+    const getModelNames = () => printers;
     const desktop = setupDesktopDetail(root, product, {
       getModelNames,
       printers, printerProductsUrl, productYield, productColor, productWarrantyValue, productWarrantyLabel, maximCovered, refreshDelivery,

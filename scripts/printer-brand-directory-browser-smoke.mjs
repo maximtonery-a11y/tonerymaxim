@@ -279,7 +279,8 @@ try {
         assert.ok(await row.locator('.tm-row-meta').isHidden(),'old mobile panel removed on PC');
         const values=await specs.locator('b').evaluateAll(nodes=>nodes.map(el=>{const c=getComputedStyle(el);return [c.fontFamily,c.fontSize,c.fontWeight]}));
         assert.ok(values.every(x=>JSON.stringify(x)===JSON.stringify(values[0])),'one specification style');
-        assert.equal(await specs.locator('[data-pc-page-cost]').count(),hasCost?1:0,'only verified single capacity cost');
+        assert.equal(await specs.locator('[data-pc-thousand-cost]').count(),hasCost?1:0,'only verified single capacity cost');
+        assert.equal(await specs.locator('[data-pc-page-cost]').count(),0);
         const bounds=await specs.boundingBox(),buy=await row.locator('.tm-row-buy').boundingBox();
         assert.ok(bounds&&buy&&bounds.x+bounds.width<=buy.x+1,'parameters do not overlap purchase');
         return;
@@ -293,10 +294,10 @@ try {
       const cost=row.locator('.tm-cost-per-page');
       if(hasCost){
         assert.ok(await cost.isVisible(),'unit price visible on mobile and desktop');
-        const cents=cost.locator('.tm-page-cents');
-        assert.ok(await cents.isVisible(),'price per page visible');
-        const metrics=await cost.evaluate(el=>{const p=el.querySelector('.tm-page-cents');return {background:getComputedStyle(el).backgroundColor,unit:parseFloat(getComputedStyle(el).fontSize),perPage:parseFloat(getComputedStyle(p).fontSize)};});
-        assert.ok(metrics.perPage>metrics.unit,'cost per page primary');
+        assert.equal(await cost.locator('.tm-page-cents').count(),0);
+        assert.match(await cost.innerText(),/1\s000 strán/);
+        const metrics=await cost.evaluate(el=>({background:getComputedStyle(el).backgroundColor,unit:parseFloat(getComputedStyle(el).fontSize)}));
+        assert.ok(metrics.unit>=13,'legible price per thousand pages');
         assert.notEqual(metrics.background,'rgba(0, 0, 0, 0)');
         const b=await cost.boundingBox(),cta=await row.locator('.tm-row-buy > button').boundingBox();
         assert.ok(b&&cta&&!(Math.min(b.x+b.width,cta.x+cta.width)-Math.max(b.x,cta.x)>2&&Math.min(b.y+b.height,cta.y+cta.height)-Math.max(b.y,cta.y)>2),'unit cost does not overlap CTA');
@@ -489,7 +490,7 @@ try {
     assert.equal((await page.goto(modelUrl,{waitUntil:'domcontentloaded'})).status(),200);
     await checkGroups();
     for(const [i,row] of (await page.locator('.catalog-list > .tm-product-row').all()).entries())await checkCompactCard(row,'Brother model '+i,i===0);
-    assert.match(await page.locator(mobile?'.catalog-list .tm-product-row--compatible .tm-page-cents':'.catalog-list .tm-product-row--compatible [data-pc-page-cost]').innerText(),/0,41 centa/);
+    assert.match(await page.locator(mobile?'.catalog-list .tm-product-row--compatible .tm-cost-per-page':'.catalog-list .tm-product-row--compatible [data-pc-thousand-cost]').innerText(),/4,13 €/);
     assert.equal(await page.locator('.seo-model-facts').isVisible(),true);
     assert.match(await page.locator('.seo-model-facts').innerText(),/TN.?2421/);
     const ref=page.locator('#informacie-o-naplniach .seo-catalog-lead');
@@ -753,7 +754,7 @@ try {
     assert.match(await vname(3),/CRG-069BK/);
     assert.match(await vname(4),/CRG-069HC/);
     assert.match(await vname(5),/CRG-069C/);
-    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
+    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/NAJVÝHODNEJŠIA SADA/);
     await page.waitForFunction(mobile=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor===(mobile?'rgb(255, 211, 78)':'rgb(255, 243, 206)')&&getComputedStyle(reason).backgroundColor===(mobile?'rgb(255, 246, 214)':'rgba(0, 0, 0, 0)')},mobile);
     assert.match(await vrows.first().locator('.tm-variant-c-reason').innerText(),/0,73/);
     assert.equal(await page.locator('.tm-variant-c-subgroup').count(),3);
@@ -837,7 +838,7 @@ try {
 
     await page.locator('[data-sort]').selectOption('');
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('069H CMYK'));
-    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/ODPORÚČAME.*NAJVÝHODNEJŠIA SADA/);
+    assert.match(await vrows.first().locator('.tm-variant-c-badge').innerText(),/NAJVÝHODNEJŠIA SADA/);
     await page.waitForFunction(mobile=>{const row=document.querySelector('.catalog-list > .tm-variant-c-layout');const badge=row?.querySelector('.tm-variant-c-badge'),reason=row?.querySelector('.tm-variant-c-reason');return badge&&reason&&getComputedStyle(badge).backgroundColor===(mobile?'rgb(255, 211, 78)':'rgb(255, 243, 206)')&&getComputedStyle(reason).backgroundColor===(mobile?'rgb(255, 246, 214)':'rgba(0, 0, 0, 0)')},mobile);
     console.log(`Variant C ${viewport.width}px: ordering, stock filter, cheapest sort, recommendation and cart identity passed`);
     if(viewport.width===390){

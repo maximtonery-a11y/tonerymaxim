@@ -74,7 +74,7 @@ function updateJump(link, eligible, count, stockPick, current, ranked) {
   // savings, stock details and direct alternative links from the comparison.
   if (kind === 'original') reason.textContent = 'Originál je originál · priamo od výrobcu';
   else if (kind === 'renovated') reason.textContent = 'Druhý život kazety · ekologická voľba';
-  else if (lowest && kind === 'compatible') reason.textContent = 'Odporúčame · najnižšia cena za stranu v porovnaní';
+  else if (lowest && kind === 'compatible') reason.textContent = 'Najnižšia cena za ' + (current.dataset.measure === 'pages' ? '1 000 strán' : 'ml');
   else if (kind === 'compatible') reason.textContent = 'Výhodná kompatibilná alternatíva';
   else if (preferred && ranked.length) reason.textContent = 'Lacnejšia tlač · ' + labels[preferred.dataset.kind].toLowerCase() + ' toner';
   if (reason.textContent) link.append(reason);
@@ -231,7 +231,7 @@ export function bindComparisons(root, product, addToCart) {
       const fast = card === stockPick;
       const labels = [];
       if (cheapest) labels.push('Najnižšia cena ' + priceLabel);
-      if (efficient) labels.push((cheapest ? 'aj za ' : 'Najnižšia cena za ') + (card.dataset.measure === 'pages' ? 'stranu' : 'ml'));
+      if (efficient) labels.push((cheapest ? 'aj za ' : 'Najnižšia cena za ') + (card.dataset.measure === 'pages' ? '1 000 strán' : 'ml'));
       if (fast) {
         const bestPrint = sameMeasure && stocked.every(other => unit(card) <= unit(other));
         labels.push(bestPrint ? 'Najvýhodnejší skladom' : 'Najnižšia cena skladom');

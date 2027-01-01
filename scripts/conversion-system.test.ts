@@ -36,15 +36,16 @@ test("firemný formulár používa existujúci bezpečný kontaktný endpoint", 
   assert.match(firm, /Bezplatná kontrola firemnej tlače/);
 });
 
-test("cena za stranu sa zobrazí len pri kladnej cene a výťažnosti", async () => {
+test("cena za 1 000 strán sa zobrazí len pri kladnej cene a výťažnosti", async () => {
   const detail = await read("src/scripts/product-detail.js");
   assert.match(detail, /if \(!pages \|\| !Number\.isFinite\(price\) \|\| price <= 0\) return ""/);
   assert.match(detail, /ml\|cl\|dl/);
   assert.match(detail, /count \* perItem/);
-  assert.match(detail, /€ \/ strana/);
-  assert.match(detail, /cena s DPH ÷ deklarovaná výťažnosť/i);
+  assert.match(detail, /money\(price \* 1000 \/ pages\)/);
+  assert.match(detail, /\/ 1 000 strán/);
+  assert.doesNotMatch(detail, /€ \/ strana/);
+  assert.match(detail, /ceny s DPH a výťažnosti/i);
   assert.match(detail, /Skutočná spotreba závisí od pokrytia tlače/);
-  assert.match(detail, /minimumFractionDigits: 3, maximumFractionDigits: 3/);
 });
 
 const current = { id: 1, sku: "C1", slug: "brother-tn-2421", name: "Brother TN-2421 čierny kompatibilný toner",

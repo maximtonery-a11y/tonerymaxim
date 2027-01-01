@@ -123,7 +123,6 @@ function updateDesktopQuantity(control, quantity) {
   if (pages > 0) {
     const cost = pageCostFacts(total / qty / 100, pages);
     if (cost) {
-      facts.querySelector("[data-pc-page-cost]").textContent = cost.cents.replace(/ za stranu$/, "");
       facts.querySelector("[data-pc-thousand-cost]").textContent = cost.unit.replace(/ \/ 1 000 strán$/, "");
     }
   }

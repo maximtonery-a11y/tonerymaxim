@@ -12,7 +12,7 @@ import "../../styles/product-desktop.css";
 import "../../styles/product-mobile.css";
 import "../../styles/product-photo-frames.css";
 import { smallProductPhoto } from "../../lib/catalog-thumbnail";
-import { storefrontImage } from "../../lib/product-presentation";
+import { storefrontImage, productPrinterNames } from "../../lib/product-presentation";
 import { hpDetailCopy } from "../../lib/hp-plus";
 import { displayChip, chipEvidence, hpPlusRestriction } from "../../lib/product-chip";
 import { shippingWindow, backorderDispatchLabel } from "../../scripts/dispatch-message.js";
@@ -143,14 +143,15 @@ const fallbackYield = (() => {
   }
   return 0;
 })();
-const fallbackCostPerPage = fallbackYield > 0 && Number(product.price || 0) > 0
-  ? (Number(product.price) / fallbackYield).toLocaleString('sk-SK', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+const fallbackThousandCost = fallbackYield > 0 && Number(product.price || 0) > 0
+  ? (Number(product.price) * 1000 / fallbackYield).toLocaleString('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   : '';
-const printers = Array.isArray(product.compatible_printers) ? product.compatible_printers : [];
-const printerLinks = cache ? printerLinksFromNames(cache.products, printers, 100) : [];
+const printers = productPrinterNames(product);
+const printerLinks = cache ? printerLinksFromNames(cache.products, printers, printers.length) : [];
 const badges = cache ? printerBadges(cache.products).byProduct.get(String(product.id)) : undefined;
 const badgeLinks = (badges || []).map(p => ({ href: `/tlaciarne/${p.brand.slug}/${p.slug}`, label: p.name }));
-const modelLinks = [...printerLinks, ...badgeLinks];
+// Family aliases stay searchable without inflating the compatibility count.
+const modelNavigation = [...printerLinks, ...badgeLinks];
 const oemLinks = productOemCodes(product).map((code) => ({
   href: `/oem/${code.toLowerCase()}`,
   label: code,
@@ -164,7 +165,7 @@ const brandLinks = [...new Map(
 const catalogGroups = [
   { key: 'oem', title: 'Podľa OEM označenia', label: 'Kód produktu (OEM)', few: 'kódy', many: 'kódov', links: oemLinks,
     icon: 'M3 5v14M6 5v14M10 5v14M14 5v14M16 5v14M21 5v14' },
-  { key: 'model', title: 'Podľa modelu tlačiarne', label: 'Model tlačiarne', few: 'modely', many: 'modelov', links: modelLinks.slice(0, 30),
+  { key: 'model', title: 'Podľa modelu tlačiarne', label: 'Model tlačiarne', few: 'modely', many: 'modelov', links: modelNavigation.slice(0, 30),
     icon: 'M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM17 11h1' },
   { key: 'brand', title: 'Podľa značky tlačiarne', label: 'Značka tlačiarne', few: 'značky', many: 'značiek', links: brandLinks,
     icon: 'M3 3h9l9 9a1.5 1.5 0 0 1 0 2l-7 7a1.5 1.5 0 0 1-2 0l-9-9zM8 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2' },
@@ -183,12 +184,6 @@ const { description_html: _full, short_description_html: _short, search_text: _s
 // Older cache entries can carry distinct aliases. Omit only identical arrays.
 if (interactiveProduct.attributes_all === interactiveProduct.attributes) delete interactiveProduct.attributes_all;
 if (interactiveProduct.printers === interactiveProduct.compatible_printers) delete interactiveProduct.printers;
-// The client rebuilds the compatibility panel from this payload. Keep the
-// verified short labels in that view without mutating the shared Woo record.
-if (badgeLinks.length) {
-  const assigned = printers.length ? printers : (Array.isArray(product.printers) ? product.printers : []);
-  interactiveProduct.compatible_printers = [...new Set([...assigned, ...badgeLinks.map(link => link.label)])];
-}
 // Carry the same verified chip information into the interactive detail without its HTML.
 interactiveProduct.catalog_chip_evidence = chipEvidence(product);
 const initialProductJson = JSON.stringify(interactiveProduct)
@@ -255,17 +250,17 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                   <h1>{product.name}</h1>
                   <p class="summary-subtitle">{description}</p>
                   {hpPlusRestriction(product) && <p class="tm-chip-limit">{hpPlusRestriction(product)} <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">Viac o HP+</a></p>}
-                  {modelLinks.length > 0 && (
+                  {printerLinks.length > 0 && (
                     <details class="product-printer-links">
-                      <summary>Kompatibilné tlačiarne ({modelLinks.length})</summary>
+                      <summary>Kompatibilné tlačiarne ({printers.length})</summary>
                       <nav aria-label="Kompatibilné modely tlačiarní">
-                        {modelLinks.map((printer) => <a href={printer.href}>{printer.label}</a>)}
+                        {printerLinks.map((printer) => <a href={printer.href}>{printer.label}</a>)}
                       </nav>
                     </details>
                   )}
                   <div class:list={["stock-line", inStock ? "is-available" : "is-unavailable"]}><strong>{inStock ? 'Skladom' : 'Na objednávku – dodanie 3–10 pracovných dní'}</strong></div>
                 </div>
-                <aside class="purchase-panel"><span class="vat-label">Cena s DPH</span><div class="price-row"><strong>{price}</strong><span>s DPH</span></div>{fallbackCostPerPage && <div class="cost-per-page"><strong>{fallbackCostPerPage} € / strana</strong><small>Orientačne podľa ceny s DPH a deklarovanej výťažnosti v stranách.</small></div>}{lowestPrice30d && <small class="tm-lowest-price-detail">Najnižšia cena za posledných 30 dní: <b>{lowestPrice30d}</b></small>}
+                <aside class="purchase-panel"><span class="vat-label">Cena s DPH</span><div class="price-row"><strong>{price}</strong><span>s DPH</span></div>{fallbackThousandCost && <div class="cost-per-page"><strong>{fallbackThousandCost} € / 1 000 strán</strong><small>Orientačne podľa ceny s DPH a deklarovanej výťažnosti v stranách.</small></div>}{lowestPrice30d && <small class="tm-lowest-price-detail">Najnižšia cena za posledných 30 dní: <b>{lowestPrice30d}</b></small>}
                   {inStock ? <p class="tm-fallback-delivery">Odhad odoslania <time datetime={deliveryWindow.dispatchDate}>{deliveryWindow.dispatchLabel}</time>{deliveryWindow.detail === "pri objednávke do 12:00" ? " · " + deliveryWindow.detail : ""} · {deliveryWindow.productEta}. Platí pre celú objednávku skladom. Pri prevode po pripísaní úhrady.</p> : <p>Predpokladané dodanie 3–10 pracovných dní.{backorderDate && <> Odhad odoslania <time datetime={backorderDate}>{backorderDispatchLabel(backorderDate)}</time>.</>}</p>}
                   <a href="#pomoc-s-naplnou">{material === 'toner' || material === 'ink' ? 'Pomoc, ak tlačiareň náplň nerozpozná' : 'Pomoc po nákupe'}</a>
                   <small><a href="/poradna" data-ask-tomas>Poradí AI Tomáš</a> · <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> (odpoveď do 24 hodín)</small>

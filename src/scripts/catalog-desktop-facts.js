@@ -46,8 +46,7 @@ export function desktopCatalogFactsHtml(product, swatch) {
     (wideCapacity ? ' data-pc-wide-capacity' : '') + '>' +
     '<span>Farba</span><b class="tm-pc-color">' + colorValue + '</b>' +
     '<span>Výťažnosť</span><b>' + value + '</b>' +
-    (facts ? '<div class="tm-pc-spec-divider"></div><span>Cena za stranu</span><b data-pc-page-cost>' +
-      esc(facts.cents.replace(/ za stranu$/, "")) + '</b><span>Za 1 000 strán</span><b data-pc-thousand-cost>' +
+    (facts ? '<div class="tm-pc-spec-divider"></div><span>Za 1 000 strán</span><b data-pc-thousand-cost>' +
       esc(facts.unit.replace(/ \/ 1 000 strán$/, "")) + '</b>' :
       fallback ? '<div class="tm-pc-spec-divider"></div><span>Cena tlače</span><b>' + esc(fallback) + '</b>' : '') + '</div>';
 }

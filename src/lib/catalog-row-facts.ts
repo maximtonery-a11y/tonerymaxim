@@ -18,7 +18,6 @@ export function netCatalogPrice(value: unknown) {
 export function pageCostFacts(price: unknown, pages: number) {
   const value=Number(price);
   if (!Number.isFinite(value)||value<=0||!Number.isFinite(pages)||pages<=0) return null;
-  const perPage=100*value/pages;
-  // Avoid rounding a real positive cost to zero.
-  return { unit:`${decimal.format(1000*value/pages)} € / 1 000 strán`, cents:perPage<0.005?"Menej ako 0,01 centa za stranu":`${decimal.format(perPage)} centa za stranu` };
+  const cost = 1000*value/pages;
+  return { unit:`${cost < 0.005 ? "< 0,01" : decimal.format(cost)} € / 1 000 strán` };
 }

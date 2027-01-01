@@ -60,7 +60,7 @@ const rows = [{variant: baseline, delta: null, partial: false, difference: 0, un
       const equalOriginal = !active && savingsAgainstOriginal(product, item);
       const change = basis === 'pages' ? (difference > 0 ? 'Vyššia výťažnosť' : 'Nižšia výťažnosť') : (difference > 0 ? 'Väčší objem' : 'Menší objem');
       const priceText = delta === null ? 'Cena za balenie' : delta < 0 ? 'Ušetríte ' + money(delta) : delta > 0 ? 'Priplatíte ' + money(delta) : 'Rovnaká cena';
-      const unitText = unitSaving ? 'O ' + percent.format(Math.abs(unitSaving)) + ' % ' + (unitSaving > 0 ? 'menej' : 'viac') + (basis === 'pages' ? ' za stranu' : ' za ml') : '';
+      const unitText = unitSaving ? 'O ' + percent.format(Math.abs(unitSaving)) + ' % ' + (unitSaving > 0 ? 'menej' : 'viac') + (basis === 'pages' ? ' za 1 000 strán' : ' za ml') : '';
       return <article class:list={['offer',active ? 'viewed' : 'comparison-card',item.product_type_key]}
           data-alternative-id={active ? undefined : item.id} data-restrict={partial ? modelRestriction(baseline,variant) : undefined}
           data-pages={variant.pages} data-price={Math.round(item.price * 100)} data-delta={delta} data-saving={unitSaving} data-unit={unit} data-measure={variant.pages ? 'pages' : variant.ml ? 'ml' : ''}

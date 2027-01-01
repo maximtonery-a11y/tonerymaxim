@@ -59,19 +59,6 @@ function calculator({pages, per}, material, volumes) {
   return box;
 }
 
-function benefits() {
-  const box = document.createElement("section");
-  box.className = "pc-benefits";
-  box.innerHTML = `<h3>Výhody nákupu u nás</h3>
-    <ul>
-      <li>Na e-mail odpovieme do 24 hodín.</li>
-      <li>V účte môžete zopakovať objednávku a využiť vernostné body.</li>
-      <li>Reklamáciu podáte online aj bez registrácie.</li>
-    </ul>
-    <a href="#sluzby-pri-nakupe">Viac o nákupe a podpore ↓</a>`;
-  return box;
-}
-
 // Only the existing checker confirms a match. Short labels are for display only.
 function suggestions(models, field) {
   const box = document.createElement("div");
@@ -109,7 +96,7 @@ export function useDetailSpace(root, product, getNames, signal) {
   const placeholder = field?.placeholder;
   const guide = root.querySelector(".decision-guide:not(.upgrade)");
   const originalParent = guide?.parentElement;
-  let calc, perks, samples, models, direct = false, interacted = false;
+  let calc, samples, models, direct = false, interacted = false;
 
   function restoreGuide() {
     if (guide?.parentElement === info) {
@@ -119,7 +106,6 @@ export function useDetailSpace(root, product, getNames, signal) {
   }
   function reset() {
     if (calc?.isConnected) calc.remove();
-    if (perks?.isConnected) perks.remove();
     restoreGuide();
     if (!direct) return;
     direct = false;
@@ -143,27 +129,7 @@ export function useDetailSpace(root, product, getNames, signal) {
     const free = remaining();
     if (free < 120 || !before.width) return;
     const fits = el => rect().height <= before.height + 0.5 && el.scrollWidth <= el.clientWidth + 1;
-    function fitBenefits() {
-      if (remaining() < 114) return false;
-      perks ??= benefits();
-      info.append(perks);
-      for (const size of ["full", "compact", "short"]) {
-        perks.dataset.size = size;
-        if (fits(perks) && perks.getBoundingClientRect().bottom <= bottom + 1) return true;
-      }
-      perks.remove();
-      return false;
-    }
     function fitGuide() {
-      // When both specifications and models are sparse, keep the product
-      // advice as well, but only if both blocks fit without growing the row.
-      if (guide && !check && remaining() >= 300) {
-        guide.classList.add("pc-help");
-        info.append(guide);
-        if (fits(guide) && fitBenefits()) return;
-        restoreGuide();
-      }
-      if (fitBenefits()) return;
       if (!guide || remaining() < 145) return;
       guide.classList.add("pc-help");
       info.append(guide);
