@@ -9,7 +9,7 @@ export type ReorderItem = {
   id: string; productId: string; product_id: string; sku: string; name: string; price: number; qty: number;
   url: string; image: string; slug: string; product_type_key: string; product_type_label: string;
   stock_status: string; stock_quantity: number | null; stock_text: string; capacity: string; color: string;
-  warranty: string; series_pack_key: string; series_pack_label: string; series_pack_discount_rate: number; source?: string;
+  warranty: string; maxim_guarantee_version?: string; series_pack_key: string; series_pack_label: string; series_pack_discount_rate: number; source?: string;
 };
 export type ReorderPlan = { orderId: number; orderNumber: string; checkedAt: number; items: ReorderItem[]; skipped: Array<{ name: string; reason: string }> };
 const text = (value: unknown) => String(value ?? '').trim();
@@ -28,7 +28,7 @@ function cartItem(product: Record<string, any>, qty: number): ReorderItem {
     image: text(product.image), slug: text(product.slug), product_type_key: text(product.product_type_key), product_type_label: text(product.product_type_label),
     stock_status: text(product.stock_status), stock_quantity: product.stock_quantity == null ? null : Number(product.stock_quantity),
     stock_text: stockText(product, qty), capacity: text(product.capacity || product.page_yield), color: text(product.color),
-    warranty: text(product.warranty || '24 mesiacov'), series_pack_key: text(product.series_pack_key), series_pack_label: text(product.series_pack_label),
+    warranty: text(product.warranty || '24 mesiacov'), maxim_guarantee_version: product.maxim_guarantee_version || undefined, series_pack_key: text(product.series_pack_key), series_pack_label: text(product.series_pack_label),
     series_pack_discount_rate: Number(product.series_pack_discount_rate) || 0,
   };
 }

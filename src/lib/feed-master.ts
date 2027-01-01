@@ -1,3 +1,4 @@
+import { publicMaximGuarantee } from "./maxim-guarantee.ts";
 import type { TmProduct } from "./tm-products-cache.ts";
 import { stripHtml } from "./tm-products-cache.ts";
 import { catalogPrinterNames, displayOemCodes, offerFacts, packContents } from "./catalog-offer-facts.ts";
@@ -72,6 +73,7 @@ export function masterFeedBlockReason(product: TmProduct): "" | "without_chip" |
 }
 
 export function masterFeedRecord(product: TmProduct, origin = FEED_ORIGIN) {
+  product = publicMaximGuarantee(product);
   const type = feedText(product.product_type_key) || "product";
   const title = feedText(product.name);
   const slug = feedText(product.slug);
@@ -111,7 +113,7 @@ export function masterFeedRecord(product: TmProduct, origin = FEED_ORIGIN) {
     mpnStatus: explicitMpn ? "catalogue_value" : "unverified_or_missing",
     oemReferences: displayOemCodes(product), searchCodes: feedSearchCodes(product),
     compatibility, color: feedVariantColor(product), capacity: feedText(product.capacity),
-    warranty: feedText(product.warranty), chip: chip.value, chipLimitation: chip.limitation,
+    warranty: feedText(product.warranty), maximGuaranteeVersion: feedText(product.maxim_guarantee_version), chip: chip.value, chipLimitation: chip.limitation,
     chipGuarantee: supplierCurrentChipGuarantee(product), restriction: hpPlusRestriction(product),
     packContents: packContents(product), facts, sourceSummary,
     price, regularPrice, salePrice: regularPrice > price ? price : null,

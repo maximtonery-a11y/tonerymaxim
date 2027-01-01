@@ -1,3 +1,5 @@
+import { MAXIM_GUARANTEE_ACTIVE } from '../maxim-guarantee.ts';
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SECTIONS, MAXIM_WARRANTY_LABEL } from '../maxim-guarantee-copy.ts';
 // Only explicitly approved public pages. No user-controlled URL or network fetch.
 import shipping from '../../pages/doprava-a-platba.astro?raw';
 import terms from '../../pages/obchodne-podmienky.astro?raw';
@@ -62,7 +64,8 @@ export function publicPageKnowledge(): PublicPageKnowledge[] {
     for(const b of blocks){if(/^h/.test(b.tag)){flush();heading=b.text;}else{if(lines.join('\n').length+b.text.length>3500)flush();lines.push(b.text.slice(0,3500));}}
     flush();return out;
   });
-  cache = [...extracted, ...faqItems.map(f=>({id:'faq:'+f.id,title:f.question,text:f.answer,url:'/faq',kind:'page' as const}))];
+  cache = [...extracted, ...faqItems.map(f=>({id:'faq:'+f.id,title:f.question,text:f.answer,url:'/faq',kind:'page' as const})),
+    ...(MAXIM_GUARANTEE_ACTIVE ? MAXIM_GUARANTEE_SECTIONS.map((section,i)=>({id:maxim.path+':'+i,title:MAXIM_WARRANTY_LABEL+' – '+section.title,text:section.text.join('\n'),url:maxim.path,kind:'page' as const})) : [])];
   cache.forEach(doc=>Object.freeze(doc));
   Object.freeze(cache);
   return cache;

@@ -1,3 +1,4 @@
+import { MAXIM_GUARANTEE_V1 } from "./maxim-guarantee-copy.ts";
 import { attributionMeta, type OrderAttribution } from "./order-attribution";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -34,6 +35,7 @@ export type NormalizedCartItem = {
   loyalty_reward?: boolean;
   source?: string;
   availability?: OrderItemAvailability;
+  maxim_guarantee_version?: string;
 };
 
 export type CheckoutOrderSource = {
@@ -263,6 +265,8 @@ async function lineItems(source: CheckoutOrderSource, taxRateId: number) {
         { key: "tm_loyalty_reward", value: item.loyalty_reward === true ? "yes" : "no" },
         { key: "tm_availability", value: JSON.stringify(item.availability || null) },
         { key: "tm_availability_text", value: orderAvailabilityText(item) },
+        ...(item.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version
+          ? [{ key: "tm_maxim_guarantee_version", value: item.maxim_guarantee_version }] : []),
       ],
     };
 
@@ -399,6 +403,7 @@ function orderSnapshot(source: CheckoutOrderSource, paymentTitle: string) {
       qty: item.qty,
       unitGross: money(item.price),
       availability: item.availability,
+      ...(item.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version ? { maxim_guarantee_version: item.maxim_guarantee_version } : {}),
       originalGross: money(item.price * item.qty),
       discountRate: discountRate(item),
       discountGross: money(item.price * item.qty - discountedLineTotal(item)),

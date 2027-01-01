@@ -1,3 +1,6 @@
+import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_PRINTER_SAFETY } from "../lib/maxim-guarantee-copy.ts";
 import { STORE_SERVICES as service } from '../lib/store-services.ts';
 export type FaqItem = {
   id: string;
@@ -15,6 +18,11 @@ export const faqCategories = [
 ];
 
 export const faqItems: FaqItem[] = [
+  ...(MAXIM_GUARANTEE_ACTIVE ? [{
+    id: 'maxim-garancia', category: 'kompatibilita', question: 'Čo zahŕňa MAXIM Garancia?',
+    answer: MAXIM_GUARANTEE_SUMMARY + ' ' + MAXIM_GUARANTEE_REMEDY + ' Úplné podmienky: https://www.tonerymaxim.sk' + maxim.path + '. Zákonné práva zostávajú zachované.',
+    keywords: ['MAXIM', 'garancia', 'predĺžená záruka', '36 mesiacov', 'kompatibilita'],
+  }] : []),
   {
     id: 'ako-najdem-spravny-toner',
     category: 'vyber-tonera',
@@ -54,7 +62,7 @@ export const faqItems: FaqItem[] = [
     id: 'poskodi-kompatibilny-toner-tlaciaren',
     category: 'kompatibilita',
     question: 'Môže kompatibilný toner poškodiť tlačiareň?',
-    answer: 'Kvalitný kompatibilný toner určený pre správny model tlačiarne by tlačiareň poškodiť nemal. Dôležité je nepoužívať nesprávny typ kazety a pri probléme toner ďalej netlačiť nasilu. Ak si nie ste istý kompatibilitou, overíme ju pred objednávkou.',
+    answer: MAXIM_PRINTER_SAFETY,
     keywords: ['poškodí tlačiareň', 'kompatibilita', 'nesprávny toner'],
   },
   {

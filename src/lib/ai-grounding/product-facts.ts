@@ -12,6 +12,6 @@ export function productFacts(products: readonly unknown[], requestedPrinter = ''
     const exact = requested ? allPrinters.filter(x=>normalize(x)===requested) : [];
     const printers = [...new Set([...exact,...allPrinters])].slice(0,30);
     const url = typeof p.url==='string' && /^\/produkt\/[a-zA-Z0-9_-]+\/?$/.test(p.url) ? p.url : '';
-    return [JSON.stringify({sku:p.sku,name:safe(p.name,250),priceEUR:p.price,type:safe(p.type),color:safe(p.color),capacity:safe(p.capacity),stockStatus:safe(p.stock_status),url,compatiblePrinters:printers,compatibilityListMayBeIncomplete:true})];
+    return [JSON.stringify({sku:p.sku,name:safe(p.name,250),priceEUR:p.price,type:safe(p.type),color:safe(p.color),capacity:safe(p.capacity),warranty:safe(p.warranty),maximGuaranteeVersion:safe(p.maxim_guarantee_version),stockStatus:safe(p.stock_status),url,compatiblePrinters:printers,compatibilityListMayBeIncomplete:true})];
   });
 }

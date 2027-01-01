@@ -14,10 +14,10 @@ const stockItem = (quantity: number, stock: number | null, status = 'instock') =
 
 // Execute the real server modules with isolated Woo/SMTP/persistence adapters.
 // The test process never contacts Woo or an SMTP server.
-async function loadServer(path: string, mocks: Record<string, Record<string, any>>, extraExports = '') {
+async function loadServer(path: string, mocks: Record<string, Record<string, any>>, extraExports = '', env: Record<string,string> = {}) {
   const context = vm.createContext({
     console: { log() {}, error() {} }, URL, Date, Math, Map, Set, Buffer,
-    setTimeout, clearTimeout, process: { ...process, env: { SMTP_HOST: 'smtp.test.invalid', SMTP_USER: 'test@tonerymaxim.sk', SMTP_PASS: 'fixture-only' } },
+    setTimeout, clearTimeout, process: { ...process, env: { SMTP_HOST: 'smtp.test.invalid', SMTP_USER: 'test@tonerymaxim.sk', SMTP_PASS: 'fixture-only', ...env } },
   });
   const modules = new Map<string, any>();
   async function moduleAt(filename: string): Promise<any> {
@@ -140,14 +140,16 @@ test('Woo line metadata and the persisted order snapshot retain checkout availab
     './calendar-woo-line': { calendarWooLineReference: nothing },
     './dpd-pickup.ts': { normalizeDpdPickup: nothing },
   }, '\nexport { orderSnapshot, lineItems };');
-  const item = { id: '11', product_id: 11, sku: 'SKU11', name: 'Toner', price: 10, ...stockItem(3, 1) };
+  const item = { id: '11', product_id: 11, sku: 'SKU11', name: 'Toner', price: 10, maxim_guarantee_version: 'maxim-36-v1', ...stockItem(3, 1) };
   const source = { cart: [item], delivery: {}, shippingCode: 'dpd', total: 30 };
   const snapshot = server.orderSnapshot(source, 'Dobierka');
   assert.equal(snapshot.items[0].availability.status, 'partial');
   assert.equal(snapshot.items[0].availability.onOrderQuantity, 2);
+  assert.equal(snapshot.items[0].maxim_guarantee_version,'maxim-36-v1');
   const [line] = await server.lineItems(source, 1);
   const meta = new Map(line.meta_data.map((entry: any) => [entry.key, entry.value]));
   assert.deepEqual(JSON.parse(String(meta.get('tm_availability'))), item.availability);
+  assert.equal(meta.get('tm_maxim_guarantee_version'),'maxim-36-v1');
   assert.match(String(meta.get('tm_availability_text')), /1 ks skladom · 2 ks na objednávku/);
 });
 
@@ -266,4 +268,29 @@ test('status, template and confirmation emails preserve the public TM reference'
     const confirmation = mail.buildOrderConfirmationContent({ source: { orderNumber: number }, orderNumber: number, paymentTitle: 'Dobierka', shippingTitle: 'DPD' });
     assert.ok(confirmation.subject.includes(number || '—'));
   }
+});
+
+test('MAXIM guarantee is recorded from trusted product data and survives order email retries', async () => {
+  const eligible = { id: 11, sku: 'SKU11', name: 'Brother TN-2421 kompatibilný toner', price: 10, stock_status: 'instock',
+    product_type_key: 'compatible', catalog_chip_evidence: {value:'S čipom',limitation:''}, compatible_printers:['Brother DCP-L2532DW'] };
+  const original = {...eligible, id:12, sku:'SKU12', name:'Brother TN-2421 originálny toner',product_type_key:'original'};
+  const server = await loadServer('src/lib/secure-checkout-cart.ts', {
+    './tm-products-cache': { getProductsCache: async () => ({ products: [eligible,original] }), compactKey: (s: string) => s.toLowerCase() },
+    './woo-client': { wooRequest: async () => [eligible,original].map(p=>({...p,price:'10',status:'publish',stock_quantity:10,tax_status:'taxable',tax_class:''})) },
+    './loyalty': { LOYALTY_PAPER_PRICE: 0.01, LOYALTY_PAPER_PRODUCT_SKU: 'PAPER', LOYALTY_PAPER_REWARD_SKU: 'REWARD' },
+    './calendar-catalog': { CALENDAR_SOURCE: 'calendar', calendarDiscountRate: () => 0, calendarDiscountedUnitPrice: (v: number) => v, getCalendarProducts: async () => [], isBundledCalendarSku: () => false },
+  },'',{TM_MAXIM_GUARANTEE_ENABLED:'1',TM_MAXIM_GUARANTEE_EFFECTIVE_DATE:'2026-01-01'});
+  const cart = await server.normalizeSecureCheckoutCart([{id:11,sku:'SKU11',qty:1},{id:12,sku:'SKU12',qty:1,maxim_guarantee_version:'maxim-36-v1'}]);
+  assert.equal(cart[0].maxim_guarantee_version,'maxim-36-v1');
+  assert.equal(cart[1].maxim_guarantee_version,undefined);
+  // Mail worker has an inactive flag to prove that it uses the order snapshot.
+  const mail = await loadServer('src/lib/mail.ts', { nodemailer: { default: { createTransport: () => ({ sendMail: async () => ({}) }) } } });
+  const result = mail.buildOrderConfirmationContent({orderNumber:'301102',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart,total:20,subtotal:20,originalSubtotal:20,billing:{firstName:'Test'}}});
+  assert.match(result.text,/MAXIM záruka 36 mesiacov/);
+  assert.match(result.text,/maxim-36-v1/);
+  assert.match(result.text,/prvom použití do 12 mesiacov/);
+  assert.match(result.html,/Zákonné práva/);
+  assert.match(result.text,/MAXIM záruka 36 mesiacov – položky objednávky:\n- Brother TN-2421 kompatibilný toner \(SKU11\), 1 ks/);
+  const old = mail.buildOrderConfirmationContent({orderNumber:'301101',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],total:10,subtotal:10,originalSubtotal:10,billing:{firstName:'Test'}}});
+  assert.doesNotMatch(old.text,/maxim-36-v1|MAXIM záruka 36 mesiacov/);
 });

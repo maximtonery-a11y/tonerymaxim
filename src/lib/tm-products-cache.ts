@@ -1,3 +1,4 @@
+import { publicMaximGuarantee } from "./maxim-guarantee.ts";
 import { applyVerifiedCatalogCorrections } from "./verified-catalog-corrections.ts";
 import { hpDetailCopy, legacy220 } from "./hp-plus.ts";
 import { deriveChipEvidence } from './product-chip.ts';
@@ -1640,8 +1641,17 @@ function publicCatalogCache(cache: CacheFile): CacheFile {
       Object.assign(product, hpDetailCopy(product));
     }
   }
-  const products = cache.products.filter((product) => Number.isFinite(Number(product.price)) && Number(product.price) >= 0.01 && !isHiddenRenovationService(product));
-  const result = products.length === cache.products.length
+  const visible = cache.products.filter((product) => Number.isFinite(Number(product.price)) && Number(product.price) >= 0.01 && !isHiddenRenovationService(product));
+  // One overlay per catalogue generation, not per request. Never write the
+  // merchant promise into the supplier cache or Woo import.
+  const products = visible.map(product => {
+    const offer = publicMaximGuarantee(product);
+    return offer === product ? product : {
+      ...offer,
+      description: normalizeDescriptionWarranty(product.description, offer.warranty),
+    };
+  });
+  const result = products.length === cache.products.length && products.every((product, index) => product === cache.products[index])
     ? cache
     : { ...cache, total: products.length, products };
   // Rovnaké pole produktov musí používať každá SSR/API požiadavka. Na toto
@@ -1718,8 +1728,9 @@ function compactProductDetail(product: TmProduct): TmProduct {
 }
 
 function canonicalWarrantyProduct(product: TmProduct): TmProduct {
-  const warranty = product.warranty || product.zaruka || DEFAULT_WARRANTY;
   if (legacy220(product)) product = hpDetailCopy(product);
+  product = publicMaximGuarantee(product);
+  const warranty = product.warranty || product.zaruka || DEFAULT_WARRANTY;
   return applyDrumColorRule({
     ...product,
     description_html: normalizeDescriptionWarranty(product.description_html, warranty),

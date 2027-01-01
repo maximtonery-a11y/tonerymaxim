@@ -349,7 +349,8 @@ import { setExitPreview, exitStateKey } from './cart-exit-state.js';
       product_type_label: item.product_type_label || product.product_type_label || product.product_type_detail_label || "",
       color: firstFilled(item.color, item.farba, product.color),
       capacity: productCapacity(item) || productCapacity(product),
-      warranty: firstFilled(item.warranty, item.zaruka) || "24 mesiacov",
+      warranty: firstFilled(product.warranty, product.zaruka) || "24 mesiacov",
+      maxim_guarantee_version: product.maxim_guarantee_version || "",
     };
   }
 
@@ -523,7 +524,7 @@ import { setExitPreview, exitStateKey } from './cart-exit-state.js';
       <div class="cart-item-meta" aria-label="Parametre produktu">
         <span>Farba: <strong>${esc(inferColor(item))}</strong></span>
         <span>Kapacita: <strong>${esc(inferCapacity(item))}</strong></span>
-        <span>Záruka: <strong>${esc(warranty)}</strong></span>
+        <span>${item.maxim_guarantee_version ? "MAXIM záruka" : "Záruka"}: <strong>${esc(warranty)}</strong></span>
       </div>
     `;
   }
@@ -626,7 +627,8 @@ function formatMoney(value) {
       existing.slug = existing.slug || product.slug || "";
       existing.color = firstFilled(existing.color, existing.farba, product.color, product.farba);
       existing.capacity = productCapacity(existing) || productCapacity(product);
-      existing.warranty = existing.warranty || product.warranty || product.zaruka || "24 mesiacov";
+      existing.warranty = product.warranty || product.zaruka || existing.warranty || "24 mesiacov";
+      existing.maxim_guarantee_version = product.maxim_guarantee_version || "";
       existing.stock_status = product.stock_status || existing.stock_status || "instock";
       existing.stock_quantity = product.stock_quantity ?? existing.stock_quantity ?? null;
       existing.stock_text = product.stock_text || existing.stock_text || "";
@@ -650,6 +652,7 @@ function formatMoney(value) {
         color: product.color || product.farba || "",
         capacity: productCapacity(product),
         warranty: product.warranty || product.zaruka || "24 mesiacov",
+        maxim_guarantee_version: product.maxim_guarantee_version || "",
         stock_status: product.stock_status || "instock",
         stock_quantity: product.stock_quantity ?? null,
         stock_text: product.stock_text || "",
@@ -1304,6 +1307,7 @@ function formatMoney(value) {
         color: addButton.dataset.color || "",
         capacity: addButton.dataset.capacity || addButton.dataset.yield || addButton.dataset.pageYield || addButton.dataset.kapacita || "",
         warranty: addButton.dataset.warranty || "24 mesiacov",
+        maxim_guarantee_version: addButton.dataset.maximGuaranteeVersion || "",
         stock_status: addButton.dataset.stockStatus || "instock",
         stock_quantity: addButton.dataset.stockQuantity || null,
         stock_text: addButton.dataset.stockText || "",

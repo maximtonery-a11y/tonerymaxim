@@ -1,4 +1,6 @@
 ---
+import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
 import "../styles/order-benefits.css";
 const { checkout = false } = Astro.props;
 ---
@@ -18,6 +20,6 @@ const { checkout = false } = Astro.props;
   <div>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6c0 8 2 13 9 16 7-3 9-8 9-16ZM8 12l3 3 5-6"/></svg>
     {checkout ? <div><strong>Bezpečná platba</strong><span>GoPay alebo pri prevzatí</span></div> :
-      <div><strong>Garancia kompatibility</strong><a href="#pomoc-s-vyberom">Pomoc s výberom</a></div>}
+      <div><strong>{MAXIM_GUARANTEE_ACTIVE ? "MAXIM Garancia na označené náplne" : "Overenie kompatibility"}</strong><a href={MAXIM_GUARANTEE_ACTIVE ? maxim.path : "#pomoc-s-vyberom"}>{MAXIM_GUARANTEE_ACTIVE ? "Podmienky garancie" : "Pomoc s výberom"}</a></div>}
   </div>
 </section>

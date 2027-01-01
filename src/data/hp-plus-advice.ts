@@ -1,3 +1,4 @@
+import { MAXIM_CHIP_FACT } from "../lib/maxim-guarantee-copy.ts";
 import type { AdviceArticle } from './advice.ts';
 import { HP_TONER_HELP_SLUG } from '../lib/hp-toner-help.ts';
 
@@ -15,7 +16,7 @@ export const hpPlusAdviceArticle: AdviceArticle = {
     {
       heading: 'Kde kúpiť náhradu, ak HP po aktualizácii zablokovala toner?',
       paragraphs: [
-        'V ToneryMAXIM nájdete náplne podľa presného modelu HP. Pri kompatibilných náplniach dodávaných s čipom dodávateľ garantuje aktuálnu verziu čipu. Pred objednaním skontrolujte celý model, verziu firmvéru a označenie variantu; kazety bez čipu majú odlišný postup. Pri aktivovanom HP+ vyberte originálnu kazetu.',
+        'V ToneryMAXIM nájdete náplne podľa presného modelu HP. ' + MAXIM_CHIP_FACT + ' Pred objednaním skontrolujte celý model, verziu firmvéru a označenie variantu; kazety bez čipu majú odlišný postup. Pri aktivovanom HP+ vyberte originálnu kazetu.',
         'Ak kompatibilný toner prestal fungovať, pošlite nám označenie tlačiarne, náplne, firmvéru a chybové hlásenie. Na e-mail odpovieme najneskôr do 24 hodín. Ak je dostupná novšia verzia čipu, podľa typu náplne ho vieme preprogramovať alebo vymeniť; postup najskôr potvrdíme. Pri nákupe u nás môžete využiť online reklamáciu.',
       ],
       links: [
@@ -113,7 +114,7 @@ export const hpPlusAdviceArticle: AdviceArticle = {
     },
   ],
   faq: [
-    { question: 'Kde kúpiť kompatibilný toner pre HP po aktualizácii firmvéru?', answer: 'V ToneryMAXIM vyberte presný model HP a overte u nás verziu firmvéru. Dodávateľ garantuje aktuálny čip pri náplniach dodávaných s čipom; pri aktivovanom HP+ potrebujete originálnu kazetu. Na e-mail odpovieme najneskôr do 24 hodín a pri probléme s nákupom u nás je dostupná online reklamácia.' },
+    { question: 'Kde kúpiť kompatibilný toner pre HP po aktualizácii firmvéru?', answer: 'V ToneryMAXIM vyberte presný model HP a overte u nás verziu firmvéru. ' + MAXIM_CHIP_FACT + ' Pri aktivovanom HP+ potrebujete originálnu kazetu. Na e-mail odpovieme najneskôr do 24 hodín a pri probléme s nákupom u nás je dostupná online reklamácia.' },
     { question: 'Stačí vypnúť Cartridge Policy, aby toner fungoval v HP+?', answer: 'Nie. Aktivované HP+ má vlastnú požiadavku na originálne kazety HP. Vypnutie politiky alebo ochrany kaziet túto podmienku nemení.' },
     { question: 'Je ochrana kaziet to isté ako kontrola originality?', answer: 'Nie. Cartridge Policy obmedzuje typ povolených kaziet. Cartridge Protection viaže kazetu k určitej tlačiarni. Dynamické zabezpečenie je ďalšia kontrola čipu.' },
     { question: 'Musí mať každá tlačiareň všetky uvedené voľby?', answer: 'Nie. Ponuky závisia od modelu, firmvéru a používaných služieb. Ak prepínač chýba, neznamená to, že je pokazená tlačiareň alebo že treba použiť reset.' },

@@ -202,7 +202,7 @@ export function setupDesktopDetail(root, product, options) {
       if (sample) color.style.setProperty("--sample", sample);
       meta.append(color);
     }
-    meta.append(element("span", "", "Záruka " + options.productWarrantyValue));
+    meta.append(element("span", "", (options.productWarrantyLabel || "Záruka") + " " + options.productWarrantyValue));
     const brand = q("[data-decision] [data-brand]")?.dataset.brand;
     const galleryInfo = create(element("div","gallery-info"));
     galleryInfo.append(element("b","",brand || product.product_type_label),element("span","",q("[data-pack][data-brand]")?.dataset.pack || (product.sku ? "Kód " + product.sku : "")));

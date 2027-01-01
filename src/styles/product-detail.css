@@ -3081,3 +3081,9 @@ body.product-detail-body .purchase-panel .purchase-status strong { font-size:17p
 .product-gallery .thumbs[hidden], .product-gallery .thumbs button[hidden], .product-gallery [data-zoom-image][hidden] { display:none !important; }
 
 .product-gallery .main-image:has(img[data-photo-pending="true"])::before { content:"Načítavame fotografiu…"; position:absolute; inset:0; display:grid; place-items:center; color:#526472; font-size:13px; pointer-events:none; }
+
+/* Compact guarantee link; the original product flow and CTA order stay intact. */
+.tm-maxim-guarantee-badge{display:inline-flex;align-items:center;justify-content:center;min-height:28px;max-width:100%;white-space:nowrap;border:1px solid #b1dfc5;border-radius:6px;padding:3px 7px;background:#eefaf2;color:#08734e;font-weight:700;font-size:12px;line-height:1.35;text-decoration:none}
+.tm-maxim-guarantee-badge:focus-visible{outline:2px solid #08734e;outline-offset:2px}
+.badge-row:has(.tm-maxim-guarantee-badge){flex-wrap:wrap}
+@media (max-width:600px){.tm-maxim-guarantee-badge{font-size:11px;min-height:28px;padding:2px 6px}}

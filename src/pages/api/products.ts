@@ -99,6 +99,7 @@ function slimProduct(product: TmProduct) {
     yield_pages: product.yield_pages || "",
     warranty: product.warranty || product.zaruka || "24 mesiacov",
     zaruka: product.zaruka || product.warranty || "24 mesiacov",
+    maxim_guarantee_version: product.maxim_guarantee_version || undefined,
     compatible_printers: Array.isArray(product.compatible_printers) ? product.compatible_printers.slice(0, 80) : [],
     printers: Array.isArray(product.printers) ? product.printers.slice(0, 80) : Array.isArray(product.compatible_printers) ? product.compatible_printers.slice(0, 80) : [],
     categories: Array.isArray(product.categories) ? product.categories : [],

@@ -1,0 +1,56 @@
+---
+import { MAXIM_GUARANTEE_V1 as policy, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+---
+<dialog id="maxim-guarantee-dialog" aria-labelledby="maxim-guarantee-title" class="maxim-guarantee-dialog">
+  <header>
+    <h2 id="maxim-guarantee-title">{MAXIM_WARRANTY_LABEL}</h2>
+    <button type="button" class="maxim-close" data-maxim-guarantee-close aria-label="Zavrieť">×</button>
+    <p>{MAXIM_GUARANTEE_SUMMARY}</p>
+  </header>
+  <div class="maxim-content">
+    <ul>
+      <li><b>Správny výber</b><span>Riešime nekompatibilitu správne zvolenej náplne pri prvom použití do {policy.firstUseMonths} mesiacov.</span></li>
+      <li><b>Bezplatná náprava</b><span>Oprávnenú vadu vyriešime nápravou či výmenou vrátane potrebnej dopravy.</span></li>
+      <li><b>Vrátenie peňazí</b><span>{MAXIM_GUARANTEE_REMEDY}</span></li>
+    </ul>
+    <p class="maxim-note">Nevzťahuje sa na bežné spotrebovanie náplne. Samostatné podmienky platia pre HP+ a budúce aktualizácie firmvéru. Zákonné práva pri vadách zostávajú zachované.</p>
+    <nav>
+      <a href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
+      <a href={policy.path}>Úplné podmienky garancie</a>
+    </nav>
+  </div>
+</dialog>
+<style>
+  .maxim-guarantee-dialog{margin:auto;padding:0;border:0;border-radius:17px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:white;color:#10243a;box-shadow:0 12px 50px #12243a55}
+  .maxim-guarantee-dialog::backdrop{background:#12243a99}
+  header{background:#edf9f2;padding:20px 24px;position:relative;border-bottom:1px solid #d5e8dc}
+  h2{color:#08734e;font-size:1.35rem;margin:0 38px 8px 0}
+  header p{margin:0;line-height:1.5}
+  .maxim-close{position:absolute;right:12px;top:12px;width:44px;height:44px;border:0;border-radius:50%;background:#dfefe5;font-size:24px;color:#234c38;cursor:pointer}
+  .maxim-content{padding:18px 24px}
+  ul{padding:0;list-style:none;margin:0;display:grid;gap:12px}
+  li{position:relative;padding-left:28px;display:grid;gap:3px}
+  li:before{content:"✓";position:absolute;left:0;top:0;border-radius:50%;background:#e5f5ec;color:#08734e;width:22px;height:22px;text-align:center;font-weight:800}
+  li span,.maxim-note{font-size:.875rem;line-height:1.5;color:#35485d}
+  .maxim-note{padding:10px;background:#f3f5f7;border-radius:8px;margin:16px 0}
+  nav{display:flex;flex-wrap:wrap;gap:8px}
+  nav a{flex:1;min-width:145px;background:#e8f1f8;color:#06436a;text-align:center;padding:11px 9px;border-radius:8px;font-weight:700;font-size:.875rem;min-height:44px}
+  nav a:first-child{background:#08734e;color:#fff}
+  @media(max-width:600px){.maxim-guarantee-dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:16px 16px 0 0}.maxim-content,header{padding:15px 16px}}
+</style>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#maxim-guarantee-dialog");
+  if (dialog) {
+    document.addEventListener("click", event => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest("[data-maxim-guarantee-open]") && !dialog.open && typeof dialog.showModal === "function") {
+        event.preventDefault();
+        dialog.showModal();
+      }
+      if (target.closest("[data-maxim-guarantee-close]") || target === dialog || target.closest("#maxim-guarantee-dialog [data-ask-tomas]")) {
+        if (dialog.open) dialog.close();
+      }
+    });
+  }
+</script>

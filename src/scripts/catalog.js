@@ -339,7 +339,8 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
       existing.capacity = existing.capacity || cartProductCapacity(product);
       existing.yield = existing.yield || product.yield || "";
       existing.page_yield = existing.page_yield || product.page_yield || "";
-      existing.warranty = existing.warranty || "24 mesiacov";
+      existing.warranty = product.warranty || existing.warranty || "24 mesiacov";
+      existing.maxim_guarantee_version = product.maxim_guarantee_version || "";
       existing.stock_status = product.stock_status || existing.stock_status || "";
       existing.stock_quantity = product.stock_quantity ?? existing.stock_quantity ?? null;
       existing.stock_text = existing.stock_text || (typeof stockText === "function" ? stockText(product) : "");
@@ -359,7 +360,8 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
         capacity: cartProductCapacity(product),
         yield: product.yield || "",
         page_yield: product.page_yield || "",
-        warranty: "24 mesiacov",
+        warranty: product.warranty || "24 mesiacov",
+        maxim_guarantee_version: product.maxim_guarantee_version || "",
         stock_status: product.stock_status || "",
         stock_quantity: product.stock_quantity ?? null,
         stock_text: stockText(product),
@@ -455,7 +457,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     params.push(`
       <span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>
-        24 mes. záruka
+        ${esc(product.maxim_guarantee_version ? "MAXIM záruka " + product.warranty : product.warranty || "24 mesiacov")}
       </span>
     `);
 

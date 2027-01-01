@@ -79,6 +79,7 @@ function asAiProduct(product: Product) {
     color: product.color || product.farba || '',
     capacity: product.capacity || product.kapacita || product.yield || product.page_yield || '',
     warranty: product.warranty || product.zaruka || '24 mesiacov',
+    maxim_guarantee_version: product.maxim_guarantee_version || undefined,
     stock_status: product.stock_status || 'instock',
     stock_quantity: Number.isFinite(Number(product.stock_quantity)) ? Number(product.stock_quantity) : null,
     stock_text: product.stock_quantity ? `Skladom: ${product.stock_quantity} ks` : '',

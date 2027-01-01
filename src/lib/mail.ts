@@ -1,3 +1,4 @@
+import { MAXIM_GUARANTEE_V1, MAXIM_GUARANTEE_SECTIONS, MAXIM_WARRANTY_LABEL, maximGuaranteeText } from "./maxim-guarantee-copy.ts";
 import { validTmOrderNumber } from './order-display';
 import { existsSync } from "node:fs";
 import { checkoutGrossLines, discountedGrossLine, grossVatTotals } from './checkout-vat';
@@ -268,6 +269,21 @@ export function buildOrderConfirmationContent(input: {
   const firstName = String(billing.firstName || contact.name || "").trim().split(/\s+/)[0] || "zákazník";
   const items = Array.isArray(source.cart) ? source.cart : [];
   const availabilityNotice = orderAvailabilityNotice(items);
+  // Read only the saved checkout snapshot. Do not recalculate eligibility
+  // from today's catalogue when deferred confirmation emails are sent.
+  const guaranteeItems = items.filter((item: any) => item.maxim_guarantee_version === MAXIM_GUARANTEE_V1.version);
+  const guaranteeText = guaranteeItems.length
+    ? "\n\n" + MAXIM_WARRANTY_LABEL + " – položky objednávky:\n" +
+      guaranteeItems.map((item: any) => "- " + item.name + " (" + item.sku + "), " + item.qty + " ks").join("\n") +
+      "\n\n" + maximGuaranteeText(MAXIM_GUARANTEE_V1.version)
+    : "";
+  const guaranteeHtml = guaranteeItems.length ? `
+    <div style="background:#effaf4;border:1px solid #c0e0cb;border-radius:12px;padding:16px;margin:18px 0">
+      <h2 style="font-size:18px;margin:0 0 8px">${escapeHtml(MAXIM_WARRANTY_LABEL)}</h2>
+      <ul>${guaranteeItems.map((item: any) => '<li>' + escapeHtml(String(item.name)) + ' (' + escapeHtml(String(item.sku)) + '), ' + escapeHtml(String(item.qty)) + ' ks</li>').join("")}</ul>
+      <p>Podmienky: ${escapeHtml(MAXIM_GUARANTEE_V1.version)}</p>
+      ${MAXIM_GUARANTEE_SECTIONS.map(section => '<h3>' + escapeHtml(section.title) + '</h3>' + section.text.map(p => '<p>' + escapeHtml(p) + '</p>').join("")).join("")}
+    </div>` : "";
 
   const originalSubtotalGross = toNumber(source.originalSubtotal || source.subtotal);
   const quantityDiscountGross = toNumber(source.quantityDiscount);
@@ -302,7 +318,7 @@ export function buildOrderConfirmationContent(input: {
     </tr>`;
   }).join("");
 
-  const text = `Dobrý deň, ${firstName},\n\nďakujeme za objednávku č. ${orderNumber}.\n\nObjednávku sme prijali a spracujeme ju čo najskôr.\n\nProdukty:\n${rowsText}${availabilityNotice ? `\n\n${availabilityNotice}` : ""}\n\nMedzisúčet tovaru s DPH: ${formatMoney(originalSubtotalGross)}\n${quantityDiscountGross > 0 ? `Množstevná / sadová zľava: -${formatMoney(quantityDiscountGross)}\nCena po množstevnej zľave: ${formatMoney(subtotalGross)}\n` : ""}${couponGross > 0 ? `${source.coupon?.label || "Kupónová zľava"}: -${formatMoney(couponGross)}\n` : ""}${exitGross > 0 ? `Zľava na dokončenie nákupu: -${formatMoney(exitGross)}\n` : ""}${loyaltyGross > 0 ? `Vernostná zľava: -${formatMoney(loyaltyGross)}\n` : ""}Doprava: ${input.shippingTitle} · ${formatMoney(shippingGross)}\nSpôsob platby: ${input.paymentTitle} · ${formatMoney(paymentGross)}\nCena spolu s DPH: ${formatMoney(totalGross)}\nZáklad bez DPH: ${formatMoney(totalNet)}\nDPH 23 %: ${formatMoney(totalVat)}${bankText}\n\nFakturačná adresa:\n${addressBlock(billing, contact)}\n\nDodacia adresa:\n${addressBlock(delivery?.differentAddress ? delivery : billing, contact)}${noteText}\n\nPrávne informácie:\n${siteUrl()}/obchodne-podmienky\n${siteUrl()}/reklamacie\n${siteUrl()}/reklamacia-online\n${siteUrl()}/odstupenie-od-zmluvy\n${siteUrl()}/ochrana-osobnych-udajov\n\nToneryMAXIM.sk\ninfo@tonerymaxim.sk\n+421917859206`;
+  const text = `Dobrý deň, ${firstName},\n\nďakujeme za objednávku č. ${orderNumber}.\n\nObjednávku sme prijali a spracujeme ju čo najskôr.\n\nProdukty:\n${rowsText}${availabilityNotice ? `\n\n${availabilityNotice}` : ""}\n\nMedzisúčet tovaru s DPH: ${formatMoney(originalSubtotalGross)}\n${quantityDiscountGross > 0 ? `Množstevná / sadová zľava: -${formatMoney(quantityDiscountGross)}\nCena po množstevnej zľave: ${formatMoney(subtotalGross)}\n` : ""}${couponGross > 0 ? `${source.coupon?.label || "Kupónová zľava"}: -${formatMoney(couponGross)}\n` : ""}${exitGross > 0 ? `Zľava na dokončenie nákupu: -${formatMoney(exitGross)}\n` : ""}${loyaltyGross > 0 ? `Vernostná zľava: -${formatMoney(loyaltyGross)}\n` : ""}Doprava: ${input.shippingTitle} · ${formatMoney(shippingGross)}\nSpôsob platby: ${input.paymentTitle} · ${formatMoney(paymentGross)}\nCena spolu s DPH: ${formatMoney(totalGross)}\nZáklad bez DPH: ${formatMoney(totalNet)}\nDPH 23 %: ${formatMoney(totalVat)}${bankText}\n\nFakturačná adresa:\n${addressBlock(billing, contact)}\n\nDodacia adresa:\n${addressBlock(delivery?.differentAddress ? delivery : billing, contact)}${noteText}${guaranteeText}\n\nPrávne informácie:\n${siteUrl()}/obchodne-podmienky\n${siteUrl()}/reklamacie\n${siteUrl()}/reklamacia-online\n${siteUrl()}/odstupenie-od-zmluvy\n${siteUrl()}/ochrana-osobnych-udajov\n\nToneryMAXIM.sk\ninfo@tonerymaxim.sk\n+421917859206`;
 
   const html = `
     <div style="font-family:Arial,sans-serif;line-height:1.55;color:#061735;max-width:680px;margin:0 auto;padding:24px">
@@ -330,6 +346,7 @@ export function buildOrderConfirmationContent(input: {
       ${bankHtml}
       <table style="width:100%;border-collapse:collapse;margin:18px 0"><tr><td style="width:50%;vertical-align:top;padding:14px;border:1px solid #e6edf5"><strong>Fakturačná adresa</strong><br>${addressBlockHtml(billing, contact) || "-"}</td><td style="width:50%;vertical-align:top;padding:14px;border:1px solid #e6edf5"><strong>Dodacia adresa</strong><br>${addressBlockHtml(delivery?.differentAddress ? delivery : billing, contact) || "-"}</td></tr></table>
       ${noteHtml}
+      ${guaranteeHtml}
       <div style="background:#f5faff;border:1px solid #dbe8f6;border-radius:16px;padding:16px;margin:18px 0"><strong>Právne dokumenty a zákaznícka pomoc</strong><p style="margin:8px 0 0;color:#64748b">V prílohe e-mailu nájdete obchodné podmienky, reklamačný formulár a formulár na odstúpenie od zmluvy.</p><p style="margin:10px 0 0"><a href="${siteUrl()}/obchodne-podmienky">Obchodné podmienky</a> · <a href="${siteUrl()}/reklamacie">Reklamačné podmienky</a> · <a href="${siteUrl()}/reklamacia-online">Reklamácia online</a> · <a href="${siteUrl()}/odstupenie-od-zmluvy">Odstúpenie online</a> · <a href="${siteUrl()}/ochrana-osobnych-udajov">Ochrana osobných údajov</a></p></div>
       <p style="color:#64748b">O ďalšom stave objednávky a odoslaní zásielky vás budeme informovať e-mailom.</p>
       <p>ToneryMAXIM.sk<br><a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a><br><a href="tel:+421917859206">+421 917 859 206</a></p>

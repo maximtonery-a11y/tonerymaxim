@@ -1,3 +1,4 @@
+import { MAXIM_GUARANTEE_V1 as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_WARRANTY_LABEL, MAXIM_CHIP_FACT, MAXIM_CHIP_SUPPORT } from './maxim-guarantee-copy.ts';
 import { STORE_SERVICES as service } from './store-services.ts';
 import { supplierCurrentChipGuarantee } from './product-chip.ts';
 
@@ -14,10 +15,11 @@ export function compatibleCatalogService(products: Record<string, any>[], kind: 
     intro: 'S výberom náplne aj s problémami po výmene vám poradí AI Tomáš. ' + service.email,
     links: [
       { ...issueLink, description: service.problem },
+      ...(compatible.some(product => product.maxim_guarantee_version === maxim.version) ? [{ href: maxim.path, label: MAXIM_WARRANTY_LABEL, description: MAXIM_GUARANTEE_SUMMARY }] : []),
       ...(hasCurrentChip ? [{
         href: '/poradna/aktualizacia-firmveru-a-kompatibilny-toner',
         label: 'Aktuálne čipy a pomoc po aktualizácii firmvéru',
-        description: 'Pri kompatibilnej kazete, pri ktorej je v detaile uvedené „S čipom“ a garancia aktuálnej verzie čipu, túto verziu garantuje dodávateľ. Pri probléme po aktualizácii pomôžeme s funkčnou náhradou alebo výmenou čipu.',
+        description: MAXIM_CHIP_FACT + ' ' + MAXIM_CHIP_SUPPORT,
       }] : []),
       { href: '/reklamacia-online', label: 'Online reklamácia a rýchla výmena', description: service.exchange },
       { href: '/doprava-a-platba', label: 'DPD a GLS: kuriér, boxy aj výdajné miesta', description: service.delivery + ' ' + service.transit },
