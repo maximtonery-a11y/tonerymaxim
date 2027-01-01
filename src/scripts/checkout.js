@@ -909,7 +909,7 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
         <a class="checkout-product-thumb" href="${esc(item.url)}" aria-label="Otvoriť detail produktu ${esc(item.name)}">${item.image ? `<img ${previewAttributes(item.image, esc)} alt="${esc(item.name)}" />` : "TM"}</a>
         <div>
           <a class="checkout-product-name" href="${esc(item.url)}">${esc(item.name)}</a>
-          <span>${qty} × ${money(item.price)}</span>
+          <span class="${qty === 1 && !isPack(item) ? "single-unit" : ""}">${qty} × ${money(item.price)}</span>
           ${isPack(item) ? `<small>${esc(packContents(item, qty) || (qty + " " + unitLabel(true, qty)))}</small>` : ""}
           ${attrs ? `<small class="checkout-product-attrs">${attrs}</small>` : ""}
         </div>
@@ -2373,7 +2373,15 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     const different = !pickup && document.querySelector("#different_address")?.checked;
     write("[data-review-contact]", [field("email"), field("phone")].filter(Boolean).join(" · "));
     write("[data-review-shipping]", [shipping, pickup?.pickup_name, pickup?.pickup_address, pickup?.pickup_city].filter(Boolean).join(" · "));
-    write("[data-review-eta]", [document.querySelector("[data-dispatch]")?.textContent, document.querySelector("[data-arrival]")?.textContent].filter(Boolean).join(" · "));
+    const dispatch = document.querySelector("[data-dispatch]")?.textContent;
+    const arrival = document.querySelector("[data-arrival]")?.textContent;
+    write("[data-review-eta]", dispatch || arrival || "");
+    if (dispatch && arrival) {
+      const detail = document.createElement("span");
+      detail.className = "review-arrival";
+      detail.textContent = " · " + arrival;
+      document.querySelector("[data-review-eta]")?.append(detail);
+    }
     write("[data-review-payment]", getSelected("payment") === "bank_prepaid" ? "Bankový prevod vopred" : PAYMENT[getSelected("payment")]?.label || "");
     write("[data-review-billing]", [company ? field("company") : "", field("first_name") + " " + field("last_name"), field("address"), field("zip") + " " + field("city")].filter(Boolean).join(" · "));
     write("[data-review-address]", different ? "Doručenie: " + [field("delivery_first_name") + " " + field("delivery_last_name"), field("delivery_street"), field("delivery_zip") + " " + field("delivery_city")].join(" · ") : "");
