@@ -10,6 +10,7 @@ import {
   validEmail,
   type Purchase,
 } from "./review-policy.ts";
+import { authSecret } from "./runtime-secret.ts";
 import { normalizeOrderStatus } from "./order-statuses.ts";
 
 export type ReviewChoice = { at: string; declined: boolean };
@@ -43,6 +44,19 @@ export async function exists(file: string) {
     throw e;
   }
 }
+// Same pseudonymous buyer identity as the signed reservation. Retain the
+// objection independently of the review worker and even after order expiry.
+export function reviewBuyer(email: string) {
+  return createHmac("sha256", authSecret()).update("review-lock|buyer:" + email.trim().toLowerCase()).digest("hex");
+}
+function buyerBlockPath(buyer: string) {
+  if (!/^[a-f0-9]{64}$/.test(buyer)) throw Error("Invalid review buyer");
+  return join(TM_DATA_ROOT, "review-preferences", "products", "buyer-blocked", buyer);
+}
+export async function rememberReviewBuyerObjection(buyer: string) {
+  await mkdir(buyerBlockPath(buyer), { recursive: true, mode: 0o700 });
+  return await exists(buyerBlockPath(buyer));
+}
 export async function reviewBlocked(email: string) {
   // Honour the prior signed objection list, even if a record is unreadable.
   const legacy = createHmac("sha256", persistenceSecret())
@@ -50,6 +64,7 @@ export async function reviewBlocked(email: string) {
     .digest("hex");
   return (
     (await exists(blockPath(email))) ||
+    (await exists(buyerBlockPath(reviewBuyer(email)))) ||
     (await exists(
       join(
         TM_DATA_ROOT,
@@ -123,3 +138,4 @@ export function orderState(row: Purchase) {
       shippedAt >= choiceAt && shippedAt <= Date.now() ? shippedAt : null,
   };
 }
+

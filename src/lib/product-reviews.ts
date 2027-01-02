@@ -98,12 +98,16 @@ export async function purchaseFor(
     ) || null
   );
 }
+export const rewardDisclosure = "Hodnotenie v rámci odmeny za spätnú väzbu (50 vernostných bodov za objednávku).";
+const incentivized = (review: Review) => review.review.replace(/<[^>]*>/g, "").trim().startsWith(rewardDisclosure);
 function reviewText(review: Review) {
   return review.review
     .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&")
     .replace(/&#0?39;/g, "'")
     .replace(/&quot;/g, '"')
+    .trim()
+    .replace(rewardDisclosure, "")
     .trim()
     .replace(/^Hodnotenie bez komentára$/, "");
 }
@@ -160,7 +164,7 @@ export async function published(product: number, page: number) {
     )
     .map((r) => ({
       rating: r.rating,
-      text: reviewText(r),
+      text: (incentivized(r) ? rewardDisclosure + (reviewText(r) ? "\n" : "") : "") + reviewText(r),
       verified: r.verified === true,
       date: r.date_created.slice(0, 10),
     }));
@@ -171,6 +175,7 @@ export async function storeReview(
   input: { rating: number; review: string },
   createOnly = false,
   recheck?: () => Promise<boolean>,
+  offeredReward = false,
 ) {
   const email = address(order);
   const release = await claim(
@@ -197,6 +202,7 @@ export async function storeReview(
             }
           : {}),
         ...input,
+        review: offeredReward || (existing && incentivized(existing)) ? rewardDisclosure + "\n" + input.review : input.review,
         status: "hold",
       },
     });
@@ -238,3 +244,4 @@ export async function reviewMail(
     ].join("\n\n"),
   });
 }
+
