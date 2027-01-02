@@ -17,6 +17,33 @@ const fold = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\
 
 // A pack is not an individual cartridge, even when its title lacks the word "sada".
 const PACK = /\b(?:sada|sady|suprava|set|balenie|multi[ -]?pack|duopack|dual pack|twin(?:pack)?|pack|cmyk|(?:[2-9]|[1-9]\d+)\s*(?:ks|x))\b/;
+// HP's parenthesized commercial X designation is an OEM alias, not a
+// quantity. Match only known full-code/alias pairs in the catalogue. An
+// additional "2x", "4 ks", pack SKU or Woo component declaration still wins.
+const HP_X_ALIAS: Readonly<Record<string, string>> = {
+  ce255x:"55x", ce390x:"90x", ce400x:"507x", cf214x:"14x", cf226x:"26x",
+  cf230x:"30x", cf237x:"37x", cf244x:"44x", cf256x:"56x", cf259x:"59x",
+  cf279x:"79x", cf281x:"81x", cf283x:"83x", cf287x:"87x", cf289x:"89x",
+  cf294x:"94x", cf325x:"25x", q2612x:"12x", q7551x:"51x",
+  cf360x:"508x", cf361x:"508x", cf362x:"508x", cf363x:"508x",
+  cf410x:"410x", cf411x:"410x", cf412x:"410x", cf413x:"410x",
+  cf540x:"203x", cf541x:"203x", cf542x:"203x", cf543x:"203x",
+  w1106x:"106x", w1331x:"331x", w1335x:"335x", w1350x:"135x", w1390x:"139x",
+  w1470x:"147x", w1490x:"149x", w1530x:"153x",
+  w2030x:"415x", w2031x:"415x", w2032x:"415x", w2033x:"415x",
+  w2120x:"212x", w2121x:"212x", w2122x:"212x", w2123x:"212x",
+  w2130x:"213x", w2131x:"213x", w2132x:"213x", w2133x:"213x",
+  w2190x:"219x", w2191x:"219x", w2192x:"219x", w2193x:"219x",
+  w2200x:"220x", w2201x:"220x", w2202x:"220x", w2203x:"220x",
+  w2210x:"207x", w2211x:"207x", w2212x:"207x", w2213x:"207x",
+};
+function bundleTitle(name: string): string {
+  return name
+    .replace(/\bhp\s+([a-z]{1,2}\d{3,4}x)\s*\(\s*(?:(?:no|c)\.?\s*)?(\d{2,3}x)\s*\)/g,
+      (match, code: string, alias: string) => HP_X_ALIAS[code] === alias ? "hp " + code : match)
+    // Pantum's TL-410X and TL-425X are single-cartridge model codes.
+    .replace(/\bpantum\s+tl[- ](410|425)x\b/g, "pantum tl$1x");
+}
 // A missing chip declaration is NOT evidence that a cartridge is complete.
 // Exact model families are limited to independently documented mechanical /
 // tank designs. No manufacturer-wide exception, substring match, or fake chip.
@@ -32,7 +59,10 @@ const BROTHER_INK = /^brother\s+lc[- ]?(?:525|529|970|980|985|1000|1100|1240|128
 const BOTTLE = /^(?:brother\s+bt[- ]?(?:5000[ cmy]?|6000bk|d60bk)|epson\s+(?:101|102|103|104|t664[1-4])|hp\s+(?:m0h5[4-7]ae|gt5[12])|canon\s+gi[- ]?(?:41|490|51|590)(?:pgbk|bk|[kcmy])?)\b/;
 export type MaximReadyEvidence = "chip" | "chip_not_required" | "verified_mixed_set";
 export function maximIsBundle(product: Product): boolean {
-  return product.maxim_bundle_candidate === true || /^SET-/i.test(String(product.sku || "")) || PACK.test(fold(product.name));
+  if (product.maxim_bundle_candidate === true || /^SET-/i.test(String(product.sku || ""))) return true;
+  const name=fold(product.name);
+  if (!PACK.test(name)) return false;
+  return !/\b(?:hp|pantum)\b/.test(name) || PACK.test(bundleTitle(name));
 }
 function validSupply(product: Product): boolean {
   if (product.product_type_key !== "compatible") return false;
