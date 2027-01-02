@@ -32,5 +32,3 @@
   .advice-page .advice-hub-head aside { padding:8px 0 0; gap:4px 10px; display:flex; flex-wrap:wrap; align-items:center; font-size:13px; }
   .advice-page .advice-hub-head aside :is(strong,b,span) { margin:0; font-size:14px; }
 }
-
-.advice-scope{margin:0 0 20px;padding:14px 16px;border-left:4px solid #1976c9;border-radius:8px;background:#edf5ff;color:#18456f;font-size:1rem;line-height:1.55;font-weight:650}

@@ -6,7 +6,6 @@ import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import FloatingAdvisor from "./FloatingAdvisor.astro";
 import SeoHead from "./SeoHead.astro";
-import { adviceBrand } from "../lib/advice-context.ts";
 import { adviceArticlesInCategory } from "../data/advice";
 import { findAdviceCategory, type AdviceCategorySlug } from "../data/advice-categories";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
@@ -33,7 +32,7 @@ const jsonLd = [
   <nav class="advice-breadcrumbs" aria-label="Drobečková navigácia"><a href="/">Domov</a><span>›</span><a href="/poradna">Odborná poradňa</a><span>›</span><span>{category.name}</span></nav>
   <header class="advice-category-head"><p class="advice-eyebrow">Odborná poradňa</p><h1>{category.name}</h1><p>{category.question}</p><div>{category.description}</div></header>
   <section aria-labelledby="category-list"><div class="advice-section-head"><div><p class="advice-eyebrow">Návody krok za krokom</p><h2 id="category-list">Všetky články v tejto téme</h2></div><span>{articles.length} článkov</span></div>
-    <div class="advice-card-grid advice-card-grid--hub">{articles.map((article) => <a class="advice-card" href={`/poradna/${article.slug}`}><small>{adviceBrand(article.slug) ? adviceBrand(article.slug) + " · " : ""}{article.readingMinutes} min čítania</small><strong>{article.title}</strong><span>{article.description}</span><b>Prečítať návod →</b></a>)}</div>
+    <div class="advice-card-grid advice-card-grid--hub">{articles.map((article) => <a class="advice-card" href={`/poradna/${article.slug}`}><small>{article.readingMinutes} min čítania</small><strong>{article.title}</strong><span>{article.description}</span><b>Prečítať návod →</b></a>)}</div>
   </section>
   <nav class="advice-back"><a href="/poradna">← Všetky témy poradne</a></nav>
 </div></main><Footer showTrust={false} /><FloatingAdvisor /></div></body></html>

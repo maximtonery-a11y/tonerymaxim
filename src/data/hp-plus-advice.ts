@@ -5,18 +5,18 @@ import { HP_TONER_HELP_SLUG } from '../lib/hp-toner-help.ts';
 export const hpPlusAdviceArticle: AdviceArticle = {
   slug: HP_TONER_HELP_SLUG,
   category: 'cipy-firmware',
-  title: 'Kompatibilné tonery pre HP: HP+ a správne nastavenia',
-  description: 'Ako bez obáv vybrať kompatibilný toner pre tlačiareň HP bez aktívneho HP+, čo skontrolovať podľa modelu a kde vám pomôžeme s výberom.',
-  answer: 'Ak vaša tlačiareň HP nemá aktivované HP+, môžete používať vhodné kompatibilné tonery a ušetriť na tlači. Zvyčajne stačí vybrať správny toner s vhodným čipom; pri niektorých modeloch treba skontrolovať nastavenia kaziet a aktualizácií. Týmto postupom vás prevedieme. Len pri tlačiarňach s aktivovaným HP+ sú potrebné originálne kazety HP. Toto obmedzenie služby HP+ sa netýka iných značiek tlačiarní. Ak si nie ste istí, AI Tomáš vám pomôže vybrať náplň podľa modelu.',
+  title: 'HP+ a kompatibilné tonery: čo vypnúť a čo skontrolovať',
+  description: 'HP+ a kompatibilné tonery: nastavenia podľa modelu, pomoc pri blokácii po aktualizácii, výber vhodnej náhrady a overenie čipu pred nákupom.',
+  answer: 'Pred použitím kompatibilného tonera overte, či tlačiareň nemá aktivované HP+. Pri tlačiarni bez HP+ nastavte dostupné voľby Cartridge Policy a Cartridge Protection na Vypnuté a vypnite automatickú inštaláciu firmvéru. Aktivované HP+ však naďalej vyžaduje originálne kazety. Správny toner a jeho čip musia zároveň zodpovedať presnému modelu a aktuálnemu firmvéru tlačiarne.',
   published: '2026-10-19',
-  updated: '2027-01-02',
+  updated: '2026-12-20',
   readingMinutes: 9,
   topics: ['HP+', 'kompatibilné tonery HP', 'Cartridge Policy', 'Cartridge Protection', 'kontrola originality', 'automatické aktualizácie firmvéru', 'HP 207A', 'HP 207X', 'HP M255', 'HP M282', 'HP M283'],
   sections: [
     {
-      heading: 'Ako jednoducho vybrať kompatibilný toner pre HP',
+      heading: 'Kde kúpiť náhradu, ak HP po aktualizácii zablokovala toner?',
       paragraphs: [
-        'Vyberte presný model tlačiarne HP a hotový kompatibilný toner určený pre tento model. Nemusíte poznať technické pojmy ani meniť nastavenia naslepo. ' + MAXIM_CHIP_FACT + ' Ak je potrebné špeciálne nastavenie, poradíme vám podľa modelu. Pri aktívnom HP+ vyberte originálnu kazetu.',
+        'V ToneryMAXIM nájdete náplne podľa presného modelu HP. ' + MAXIM_CHIP_FACT + ' Pred objednaním skontrolujte celý model, verziu firmvéru a označenie variantu; kazety bez čipu majú odlišný postup. Pri aktivovanom HP+ vyberte originálnu kazetu.',
         'Ak kompatibilný toner prestal fungovať, pošlite nám označenie tlačiarne, náplne, firmvéru a chybové hlásenie. Na e-mail odpovieme najneskôr do 24 hodín. Ak je dostupná novšia verzia čipu, podľa typu náplne ho vieme preprogramovať alebo vymeniť; postup najskôr potvrdíme. Pri nákupe u nás môžete využiť online reklamáciu.',
       ],
       links: [

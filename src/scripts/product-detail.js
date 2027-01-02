@@ -959,7 +959,7 @@ import { orderFulfilmentText, isAvailableNow, catalogOfferAvailability, ORDER_DE
           <div class="tm-safe-payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Bezpečná platba · GoPay · Visa · Mastercard</div>
 
           <div class="tm-help-link"><a href="/poradna" class="tm-support-ai" data-ask-tomas>Poradí AI Tomáš</a> · <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> (odpoveď do 24 hodín)</div>
-          <a class="tm-help-link tm-product-problem-link" href="#pomoc-s-naplnou">Odborná pomoc aj po nákupe</a>
+          <a class="tm-help-link tm-product-problem-link" href="#pomoc-s-naplnou">${material === "toner" || material === "ink" ? "Tlačiareň náplň nerozpoznala? Pomôžeme vám." : "Pomoc po nákupe"}</a>
           <div data-purchase-rating></div>
           <div class="purchase-note">
             <a href="#sluzby-pri-nakupe">Doprava, zľavy a pomoc s nákupom</a>

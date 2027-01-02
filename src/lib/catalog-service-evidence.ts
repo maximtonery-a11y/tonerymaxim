@@ -1,4 +1,4 @@
-import { MAXIM_GUARANTEE_CURRENT as maxim, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_FIRST_USE, MAXIM_DEFECTS, MAXIM_CHIP_FACT, MAXIM_DISPATCH_REPLACEMENT } from './maxim-guarantee-copy.ts';
+import { MAXIM_GUARANTEE_CURRENT as maxim, MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_FIRST_USE, MAXIM_DEFECTS, MAXIM_CHIP_FACT, MAXIM_CHIP_SUPPORT, MAXIM_DISPATCH_REPLACEMENT } from './maxim-guarantee-copy.ts';
 import { STORE_SERVICES as service } from './store-services.ts';
 import { supplierCurrentChipGuarantee } from './product-chip.ts';
 
@@ -11,15 +11,15 @@ export function compatibleCatalogService(products: Record<string, any>[], kind: 
     ? { href: '/poradna/tlaciaren-po-vymene-nerozpoznala-toner', label: 'Tlačiareň nerozpoznala toner' }
     : { href: '/poradna/kategoria/riesenie-problemov', label: 'Pomoc pri probléme s náplňou' };
   return {
-    heading: 'Nakupujte kompatibilné náplne s istotou',
-    intro: 'Vyberte náplň pre presný model svojej tlačiarne. S výberom aj po nákupe vám pomôže AI Tomáš. ' + service.email,
+    heading: 'Pomoc s kompatibilnou náplňou, reklamácia a doručenie',
+    intro: 'S výberom náplne aj s problémami po výmene vám poradí AI Tomáš. ' + service.email,
     links: [
       { ...issueLink, description: service.problem },
       ...(compatible.some(product => product.maxim_guarantee_version === maxim.version) ? [{ href: MAXIM_COMPATIBILITY_PATH, label: MAXIM_COMPATIBILITY_LABEL, description: MAXIM_FIRST_USE }, { href: MAXIM_WARRANTY_PATH, label: MAXIM_WARRANTY_LABEL, description: MAXIM_DEFECTS }] : []),
       ...(hasCurrentChip ? [{
         href: '/poradna/aktualizacia-firmveru-a-kompatibilny-toner',
-        label: 'Garancia aktuálnej verzie čipu a odborná pomoc',
-        description: MAXIM_CHIP_FACT,
+        label: 'Aktuálne čipy a pomoc po aktualizácii firmvéru',
+        description: MAXIM_CHIP_FACT + ' ' + MAXIM_CHIP_SUPPORT,
       }] : []),
       { href: '/reklamacia-online', label: 'Online reklamácia a rýchla výmena', description: service.exchange },
       { href: '/doprava-a-platba', label: 'DPD a GLS: kuriér, boxy aj výdajné miesta', description: service.delivery + ' ' + service.transit },
@@ -38,7 +38,7 @@ export function modelServiceSummary(products: Record<string, any>[], kind: Suppl
   const [issue] = evidence.links;
   const firmware = evidence.links.find(link => link.href === '/poradna/aktualizacia-firmveru-a-kompatibilny-toner');
   return {
-    support: { href: issue.href, label: 'Pomoc po výmene náplne' },
+    support: { href: issue.href, label: kind === 'toner' ? 'Pomoc pri nerozpoznaní tonera' : 'Pomoc pri probléme s náplňou' },
     response: service.email,
     claim: { href: '/reklamacia-online', label: 'Online reklamácia aj bez registrácie' },
     exchange: MAXIM_DISPATCH_REPLACEMENT,

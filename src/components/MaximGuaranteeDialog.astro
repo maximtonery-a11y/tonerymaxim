@@ -1,5 +1,5 @@
 ---
-import { MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_FREE_REMEDY, MAXIM_REFUND, MAXIM_SET_SHORT, MAXIM_SET_REMEDY } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_FREE_REMEDY, MAXIM_REFUND, MAXIM_SET_SHORT, MAXIM_SET_REMEDY, MAXIM_READY_SCOPE } from "../lib/maxim-guarantee-copy.ts";
 const { bundle = false, catalog = false } = Astro.props;
 ---
 <dialog data-maxim-catalog={catalog || undefined} id="maxim-guarantee-dialog" aria-labelledby="maxim-guarantee-title" class="maxim-guarantee-dialog">
@@ -17,8 +17,8 @@ const { bundle = false, catalog = false } = Astro.props;
       <li><b>Ak problém nevyriešime, vrátime peniaze.</b>{(catalog || !bundle) && <span data-maxim-single>{MAXIM_REFUND}</span>}{(catalog || bundle) && <span data-maxim-bundle hidden={!bundle}>{MAXIM_SET_REMEDY}</span>}</li>
       {(catalog || bundle) && <li data-maxim-bundle hidden={!bundle}><b>Garancie platia pre každú náplň zo sady.</b><span>{MAXIM_SET_SHORT}</span></li>}
     </ul>
-    <p class="maxim-note">Obe výhody platia na označené plne funkčné náplne. Ak máte pochybnosti o výbere, radi vám pomôžeme.</p>
-    <p class="maxim-note" data-maxim-topic="compatibility">Ak sme vám odporučili nesprávnu náplň, nárok neodmietneme iba z dôvodu nesprávneho výberu. Garancia má výnimky pri nesprávnom výbere napriek správnym informáciám, dodatočnej aktivácii nepodporovaného režimu tlačiarne a neskoršej blokácii už používanej náplne po aktualizácii. Podrobnosti nájdete v úplných podmienkach; zákonné práva zostávajú zachované.</p>
+    <p class="maxim-note">{MAXIM_READY_SCOPE}</p>
+    <p class="maxim-note" data-maxim-topic="compatibility">Garancia sa nevzťahuje na nesprávny výber napriek správnym informáciám, dodatočnú aktiváciu nepodporovaného HP+ ani neskoršiu blokáciu už používanej náplne po aktualizácii firmvéru. Ak sme vám náplň nesprávne odporučili, nárok neodmietneme iba z tohto dôvodu. Zákonné práva zostávajú zachované.</p>
     <p class="maxim-note" data-maxim-topic="warranty" hidden>Bežné spotrebovanie náplne nie je vada. Záruka sa nevzťahuje na problém preukázateľne spôsobený nesprávnou manipuláciou. Zákonné práva zostávajú zachované.</p>
     <nav>
       <a href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
