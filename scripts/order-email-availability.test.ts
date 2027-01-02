@@ -285,26 +285,50 @@ test('MAXIM guarantee is recorded from trusted product data and survives order e
   assert.equal(cart[0].maxim_guarantee_version,'maxim-36-v3');
   assert.equal(cart[1].maxim_guarantee_version,undefined);
   // Mail worker has an inactive flag to prove that it uses the order snapshot.
-  const mail = await loadServer('src/lib/mail.ts', { nodemailer: { default: { createTransport: () => ({ sendMail: async () => ({}) }) } } });
-  const result = mail.buildOrderConfirmationContent({orderNumber:'301102',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart,total:20,subtotal:20,originalSubtotal:20,billing:{firstName:'Test'}}});
-  assert.match(result.text,/MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov/);
-  assert.match(result.text,/maxim-36-v3/);
-  assert.match(result.text,/prvom použití do 12 mesiacov/);
-  assert.match(result.html,/Zákonné práva/);
-  assert.ok(result.attachments.some((a:any)=>a.path.endsWith('/legal/vop-maxim-36-v3.pdf')));
-  assert.match(result.text,/MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov – položky objednávky:\n- Brother TN-2421 kompatibilný toner \(SKU11\), 1 ks/);
+  const outgoing: any[] = [];
+  const mail = await loadServer('src/lib/mail.ts', { nodemailer: { default: { createTransport: () => ({ sendMail: async (value: any) => { outgoing.push(value); return {}; } }) } } });
+  const input = {to:'customer@example.invalid',orderNumber:'301102',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart,total:20,subtotal:20,originalSubtotal:20,billing:{firstName:'Test'}}};
+  const result = mail.buildOrderConfirmationContent(input);
+  const assertCompact = (message: any) => {
+    for (const body of [message.text, message.html]) {
+      assert.match(body,/MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov/);
+      assert.match(body,/Na položky označené MAXIM platí/);
+      assert.match(body,/Úplné podmienky/);
+      assert.match(body,/https:\/\/www\.tonerymaxim\.sk\/garancia-kompatibility/);
+      assert.match(body,/v prílohe obchodných podmienok/);
+      assert.doesNotMatch(body,/Kto poskytuje záruku|prvom použití do 12 mesiacov|Zákonné práva a záručný list|Výmena, oprava alebo vrátenie peňazí|každú náplň z označenej kompatibilnej sady/);
+      assert.equal(body.match(/MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov/g)?.length,1);
+    }
+    assert.ok(message.attachments.some((a:any)=>a.path.endsWith('/legal/vop-maxim-36-v3.pdf')));
+    assert.match(message.text,/MAXIM \(SKU: SKU11\)/);
+    assert.doesNotMatch(message.text,/MAXIM \(SKU: SKU12\)/);
+    const markedRows = message.html.match(/<tr>[^]*?<\/tr>/g)!.filter((row:string)=>row.includes('>MAXIM</span>'));
+    assert.equal(markedRows.length,1);
+    assert.match(markedRows[0],/SKU11/);
+    assert.doesNotMatch(markedRows[0],/SKU12/);
+  };
+  assertCompact(result);
+  await mail.sendOrderConfirmationEmail(input);
+  await mail.sendOrderAdminCopyEmail(input);
+  assert.equal(outgoing.length,2);
+  outgoing.forEach(assertCompact);
   const old = mail.buildOrderConfirmationContent({orderNumber:'301101',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],total:10,subtotal:10,originalSubtotal:10,billing:{firstName:'Test'}}});
-  assert.doesNotMatch(old.text,/maxim-36-v3|MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov/);
+  for (const body of [old.text,old.html]) assert.doesNotMatch(body,/MAXIM Garancia|Na položky označené MAXIM|garancia-kompatibility/);
   assert.ok(old.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2026-07-09.pdf')));
-  const archived=mail.buildOrderConfirmationContent({orderNumber:'301104',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[{...cart[0],maxim_guarantee_version:'maxim-36-v1'}],termsVersion:'vop-maxim-36-v1'}});
-  assert.match(archived.text,/maxim-36-v1/);
-  assert.doesNotMatch(archived.text,/každú náplň z označenej kompatibilnej sady/);
-  assert.ok(archived.attachments.some((a:any)=>a.path.endsWith('/legal/vop-maxim-36-v1.pdf')));
-  const archivedV2=mail.buildOrderConfirmationContent({orderNumber:'301105',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[{...cart[0],maxim_guarantee_version:'maxim-36-v2'}],termsVersion:'vop-maxim-36-v2'}});
-  assert.match(archivedV2.text,/maxim-36-v2/);
-  assert.doesNotMatch(archivedV2.text,/ktoré čip nepotrebujú/);
-  assert.ok(archivedV2.attachments.some((a:any)=>a.path.endsWith('/legal/vop-maxim-36-v2.pdf')));
-  assert.match(result.text,/každú náplň z označenej kompatibilnej sady/);
+  for (const version of ['v1','v2']) {
+    const archived=mail.buildOrderConfirmationContent({orderNumber:'301104',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[{...cart[0],maxim_guarantee_version:'maxim-36-'+version}],termsVersion:'vop-maxim-36-'+version}});
+    assert.ok(archived.attachments.some((a:any)=>a.path.endsWith('/legal/vop-maxim-36-'+version+'.pdf')));
+    for (const body of [archived.text,archived.html]) {
+      assert.ok(body.includes('/legal/vop-maxim-36-'+version+'.pdf'));
+      assert.doesNotMatch(body,/Kto poskytuje záruku|Zákonné práva a záručný list|prvom použití do 12 mesiacov/);
+    }
+  }
+  const multiple=mail.buildOrderConfirmationContent({...input,source:{...input.source,cart:[cart[0],{...cart[0],sku:'SKU13',name:'Kompatibilná sada CMYK',qty:4}]}});
+  assert.equal(multiple.text.match(/MAXIM \(SKU:/g)?.length,2);
+  assert.equal(multiple.html.match(/>MAXIM<\/span>/g)?.length,2);
+  assert.equal(multiple.text.match(/Úplné podmienky/g)?.length,1);
+  assert.equal(multiple.html.match(/Úplné podmienky/g)?.length,1);
   const base=mail.buildOrderConfirmationContent({orderNumber:'301103',paymentTitle:'Dobierka',shippingTitle:'DPD',source:{cart:[cart[1]],termsVersion:'vop-2027-01-v1'}});
   assert.ok(base.attachments.some((a:any)=>a.path.endsWith('/legal/vop-2027-01-v1.pdf')));
+  assert.doesNotMatch(base.text + base.html,/Na položky označené MAXIM/);
 });
