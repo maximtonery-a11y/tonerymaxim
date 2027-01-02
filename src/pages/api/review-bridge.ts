@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 import { createPublicKey, verify, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
-import { wooRequest } from "../../lib/woo-client";
+import { creditReviewReward } from "../../lib/loyalty";
+import { wooRequest, type WooCustomer } from "../../lib/woo-client";
 import { readSignedJson, writeSignedJson } from "../../lib/secure-persistence";
 import { hasMarketingObjection } from "../../lib/newsletter";
 import {
@@ -16,6 +17,8 @@ import {
   exists,
   orderState,
   reviewBlocked,
+  reviewBuyer,
+  rememberReviewBuyerObjection,
 } from "../../lib/review-invitations";
 import {
   claim,
@@ -40,6 +43,11 @@ const fresh = (id: number) =>
   wooRequest<Purchase>("/orders/" + id, { query: fields, cache: "no-store" });
 const active = (row: Purchase) =>
   ["shipped", "completed"].includes(orderState(row).status);
+async function rewardCustomer(row: Purchase) {
+  if (!validId(row.customer_id)) return 0;
+  const customer = await wooRequest<WooCustomer>("/customers/" + row.customer_id, { cache: "no-store" });
+  return customer?.id === row.customer_id && customer.email?.trim().toLowerCase() === address(row) ? row.customer_id : 0;
+}
 const blocked = async (email: string) =>
   (await reviewBlocked(email)) || (await hasMarketingObjection(email));
 
@@ -126,25 +134,34 @@ export const POST: APIRoute = async ({ request }) => {
     const id = b.id;
     if (
       !validId(id) ||
-      !["detail", "reserve", "save"].includes(b.action) ||
+      !["detail", "reserve", "save", "objection"].includes(b.action) ||
       !/^[a-f0-9]{64}$/.test(b.reservation)
     )
       return reply({}, 400);
     const lock = "sent-" + fingerprint(String(id));
     const path = join(reviewDir, lock + ".json");
+    type Reservation = { reservation?: string; buyer?: string; rewardCustomer?: number };
+    const record = async () => readSignedJson<Reservation>(path);
+    // Opt-out is allowed from a valid reservation even after expiry, return,
+    // or deletion of the order. The stored buyer cannot be substituted.
+    if (b.action === "objection") {
+      const previous = await record();
+      if (previous?.reservation !== b.reservation || !/^[a-f0-9]{64}$/.test(b.buyer)) return reply({}, 403);
+      const buyer = previous.buyer || reviewBuyer(address(await fresh(id)));
+      if (buyer !== b.buyer) return reply({}, 403);
+      return reply({ blocked: await rememberReviewBuyerObjection(buyer) });
+    }
     const row = await fresh(id);
     if (row.id !== id || !active(row)) return stop(id);
     const email = address(row);
     if (await blocked(email)) return stop(id);
-    const marker = async () =>
-      !(await exists(path))
-        ? "none"
-        : (await readSignedJson<{ reservation?: string }>(path))
-              ?.reservation === b.reservation
-          ? "ours"
-          : "old";
+    const marker = async () => !(await exists(path)) ? "none"
+      : (await record())?.reservation === b.reservation ? "ours" : "old";
     const seen = await marker();
     if (seen === "old") return stop(id);
+    const reserved = seen === "ours" ? await record() : null;
+    const buyer = reviewBuyer(email);
+    if (reserved?.buyer && reserved.buyer !== buyer) return stop(id);
     if (b.action === "save") {
       const input = feedback(b.stars, b.text);
       if (
@@ -155,9 +172,9 @@ export const POST: APIRoute = async ({ request }) => {
         !(await reviewProduct(b.product))
       )
         return stop(id);
-      const buyer = fingerprint("buyer:" + email);
       if (b.buyer !== buyer) return stop(id);
       // Lock and recheck at insertion as well as when opening a form.
+      const offered = validId(reserved?.rewardCustomer);
       const saved = await storeReview(b.product, row, input, true, async () => {
         const last = await fresh(id);
         return (
@@ -167,8 +184,19 @@ export const POST: APIRoute = async ({ request }) => {
           qualifies(last, b.product) &&
           !(await blocked(email))
         );
-      });
-      return reply({ saved });
+      }, offered);
+      // Never credit a rejected, duplicate or unconfirmed review. For a changed
+      // account hold the promised reward for reconciliation rather than awarding
+      // a different account. Point problems must not trigger a repeat review.
+      let reward: "none" | "credited" | "pending" = "none";
+      if (saved && offered) {
+        reward = "pending";
+        try {
+          if (row.customer_id === reserved!.rewardCustomer)
+            reward = await creditReviewReward(reserved!.rewardCustomer!, id, email);
+        } catch { console.warn("Review reward requires reconciliation"); }
+      }
+      return reply({ saved, reward });
     }
     const products = [];
     const ids = new Set(row.line_items?.map((l) => l.product_id));
@@ -179,6 +207,7 @@ export const POST: APIRoute = async ({ request }) => {
       products.push({ id: item.id, name: item.name, image: item.image });
     }
     if (!products.length) return stop(id);
+    const rewardId = reserved ? Number(reserved.rewardCustomer || 0) : await rewardCustomer(row);
     if (b.action === "reserve") {
       const unlock = await claim("busy-" + lock, 15 * 60000);
       if (!unlock) return reply({}, 503);
@@ -188,6 +217,8 @@ export const POST: APIRoute = async ({ request }) => {
         await writeSignedJson(path, {
           reservation: b.reservation,
           reservedAt: Date.now(),
+          buyer,
+          rewardCustomer: rewardId,
         });
       } finally {
         await unlock();
@@ -204,7 +235,8 @@ export const POST: APIRoute = async ({ request }) => {
       return stop(id);
     return reply({
       ...orderState(last),
-      buyer: fingerprint("buyer:" + email),
+      buyer,
+      rewardEligible: rewardId > 0,
       email,
       products,
       reserved: b.action === "reserve" || seen === "ours",
@@ -213,3 +245,4 @@ export const POST: APIRoute = async ({ request }) => {
     return reply({ error: "unavailable" }, 503);
   }
 };
+
