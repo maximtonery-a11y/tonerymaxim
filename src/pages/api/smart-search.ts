@@ -817,7 +817,7 @@ export const GET: APIRoute = async ({ url }) => {
       const candidateItems = hasStructuredMatches
         ? index.items.filter((item) => exactProducts.has(item.product) || exactPrinterProducts.has(item.product) || partialPrinterProducts.has(item.product))
         : prefixCandidates;
-      const relatedPacks = !hasStructuredMatches
+      const relatedPacks = !hasStructuredMatches && queryAnalysis.referenceTokens.length === 1 && /\d$/.test(queryAnalysis.referenceTokens[0])
         ? relatedPrefixPacks(cache.products, candidateProducts.filter(product => partialProductCodeMatch(product, queryAnalysis)))
         : [];
       const relatedPackIds = new Set<number>(relatedPacks.map(product => product.id));

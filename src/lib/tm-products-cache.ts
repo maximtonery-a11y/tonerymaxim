@@ -1938,7 +1938,7 @@ export function explicitlyRequestsSpecialChipVariant(searchValue: unknown) {
   return /bez[ -]?cip|no[ -]?chip|oem[ -]?cip|hatona/.test(text);
 }
 
-export function filterProducts(products: TmProduct[], filters: { search?: string; brand?: string; category?: string; type?: string; printer?: string; color?: string; stock?: string }) {
+export function filterProducts(products: TmProduct[], filters: { search?: string; brand?: string; category?: string; type?: string; printer?: string; color?: string; stock?: string }): TmProduct[] {
   // Determine exact/partial reference identity independently of type. A click
   // on a suggestion badge filters the same cached, already ranked results.
   if (filters.type && String(filters.search || "").trim()) {
