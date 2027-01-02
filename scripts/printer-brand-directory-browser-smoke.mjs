@@ -510,6 +510,12 @@ try {
     await page.goto(origin+'/kosik',{waitUntil:'domcontentloaded'});
     const cartTier=page.locator('.cart-item[data-sku="FIXTURE-TN2421-C"] [data-bulk-tier="4"]');
     await cartTier.waitFor({state:'visible'});
+    const breakdown=page.locator('.cart-item[data-sku="FIXTURE-TN2421-C"] [data-bulk-breakdown]');
+    assert.equal(await breakdown.getAttribute('aria-expanded'),'false');
+    assert.ok(await cartTier.locator('.cart-bulk-tier-total').isHidden());
+    await breakdown.click();
+    assert.equal(await breakdown.getAttribute('aria-expanded'),'true');
+    assert.ok(await cartTier.locator('.cart-bulk-tier-total').isVisible());
     assert.match(await cartTier.locator('.cart-bulk-tier-total').innerText(),/4 ks spolu 37,17.*Úspora 12,39/s);
     await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
     await page.goto(modelUrl,{waitUntil:'domcontentloaded'});

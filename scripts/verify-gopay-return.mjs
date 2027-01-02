@@ -212,12 +212,20 @@ try {
        assert.match(await gold.locator('.cart-bulk-tier-heading').textContent(),/4\+ ks.*−25 %/);
        assert.equal(money(await two.locator('.cart-bplus-unit-price').textContent()),1800);
        assert.equal(money(await gold.locator('.cart-bplus-unit-price').textContent()),1500);
-       assert.equal(await style(two,'backgroundColor'),'rgb(237, 248, 242)');
-       assert.equal(await style(gold,'backgroundColor'),'rgb(255, 244, 207)');
-       assert.equal(await style(gold.locator('button'),'backgroundColor'),'rgb(243, 197, 74)');
-       const tierBoxes=await offer.locator('.cart-bulk-tier').evaluateAll(nodes=>nodes.map(el=>{const b=el.getBoundingClientRect();const button=el.querySelector('button').getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,scroll:el.scrollWidth,client:el.clientWidth,buttonHeight:button.height}}));
+       assert.equal(await style(two.locator('.cart-bulk-tier-heading strong'),'backgroundColor'),'rgb(220, 246, 233)');
+       assert.equal(await style(gold.locator('.cart-bulk-tier-heading strong'),'backgroundColor'),'rgb(255, 237, 171)');
+       assert.equal(await style(gold.locator('button'),'backgroundColor'),'rgb(255, 255, 255)');
+       assert.ok(await gold.locator('.cart-bulk-tier-total').isHidden());
+       assert.ok(await offer.locator('.cart-bulk-note').isHidden());
+       const compact=await offer.boundingBox();
+       assert.ok(compact && compact.height<190,'Cart offers stay compact at default text size');
+       const tierBoxes=await offer.locator('.cart-bulk-tier').evaluateAll(nodes=>nodes.map(el=>{const b=el.getBoundingClientRect();const button=el.querySelector('button').getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,scroll:el.scrollWidth,client:el.clientWidth,buttonHeight:button.height}}));
        assert.ok(tierBoxes.every(b=>b.scroll<=b.client+2&&b.right<=width+1&&b.buttonHeight>=44),'both tier prices and actions must fit');
-       assert.ok(Math.abs(tierBoxes[0].y-tierBoxes[1].y)<=2&&tierBoxes[0].right<=tierBoxes[1].x,'two tiers side by side');
+       if(compact.width<700){
+         assert.ok(tierBoxes[0].bottom<=tierBoxes[1].y+1 && Math.abs(tierBoxes[0].x-tierBoxes[1].x)<=1,'stacked tiers on narrow carts');
+       }else{
+         assert.ok(Math.abs(tierBoxes[0].y-tierBoxes[1].y)<=2&&tierBoxes[0].right<=tierBoxes[1].x,'two tiers side by side');
+       }
        const saving=summary.locator('[data-order-saving]');
        assert.equal(money(await saving.locator('strong').textContent()),100);
        assert.equal(await style(saving,'backgroundColor'),'rgb(255, 244, 207)');
@@ -632,8 +640,9 @@ try {
        assert.equal(await offers.count(),4);
        for(const [item,unit2,unit4] of [[first,1800,1500],[other,1650,1375],[row(limited.sku),1580,1316],[row(atTier.sku),720,600]]){
          await item.locator('.order-bulk-tiers').waitFor({state:'visible'});
-         assert.equal(await item.locator('.cart-bulk-tier').count(),2);
-         assert.equal(money(await tier(item,2).locator('.cart-bplus-unit-price').textContent()),unit2);
+         const atMax=Number(await qty(item))>=4;
+         assert.equal(await item.locator('.cart-bulk-tier').count(),atMax?1:2);
+         if(!atMax)assert.equal(money(await tier(item,2).locator('.cart-bplus-unit-price').textContent()),unit2);
          assert.equal(money(await tier(item,4).locator('.cart-bplus-unit-price').textContent()),unit4);
        }
        assert.equal(await row(limited.sku).locator('[data-cart-action="two"]').count(),1);
@@ -651,22 +660,29 @@ try {
        await page.waitForFunction(()=>document.querySelector('[data-cart-list] article[data-sku="FIXTURE-LIMITED"] [data-cart-action="input"]')?.value==='1');
 
        assert.ok(await tier(row(atTier.sku),4).evaluate(el=>el.classList.contains('is-active')));
-       assert.equal(await row(atTier.sku).locator('.order-bulk-tiers button').count(),0);
+       assert.equal(await row(atTier.sku).locator('.cart-bulk-tier button').count(),0);
+       await other.locator('[data-bulk-breakdown]').click();
+       assert.ok(await tier(other,4).locator('.cart-bulk-tier-total').isVisible());
+       assert.ok(await tier(first,4).locator('.cart-bulk-tier-total').isHidden());
        await other.locator('[data-cart-action="two"]').click();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('94,54'));
        assert.equal(await qty(first),'1');assert.equal(await qty(other),'2');
        assert.equal(money(await other.locator('.cart-item-total strong').textContent()),3299);
        assert.equal(money(await other.locator('.cart-a2-unit').textContent()),1650);
        assert.ok(await tier(other,2).evaluate(el=>el.classList.contains('is-active')));
-       assert.match(await tier(other,2).textContent(),/Zľava uplatnená/);
+       assert.match(await tier(other,2).textContent(),/Uplatnená/);
        assert.match(await tier(other,4).locator('button').textContent(),/Pridať 2 ks/);
        await other.locator('[data-cart-action="four"]').click();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('116,54'));
        assert.equal(await qty(first),'1');assert.equal(await qty(other),'4');
        assert.equal(money(await other.locator('.cart-item-total strong').textContent()),5499);
        assert.ok(await tier(other,4).evaluate(el=>el.classList.contains('is-active')));
-       assert.equal(await other.locator('.order-bulk-tiers button').count(),0);
-       assert.equal(await first.locator('.order-bulk-tiers button').count(),2);
+       assert.equal(await other.locator('.cart-bulk-tier button').count(),0);
+       assert.equal(await tier(other,2).count(),0);
+       assert.equal(await first.locator('.cart-bulk-tier button').count(),2);
+       assert.equal(await other.locator('[data-bulk-breakdown]').getAttribute('aria-expanded'),'true');
+       await other.locator('[data-bulk-breakdown]').click();
+       assert.ok(await other.locator('.cart-bulk-note').isHidden());
        await first.locator('[data-cart-action="four"]').click();
        await page.waitForFunction(()=>document.querySelector('.cart-a2-price-ready') && document.querySelector('[data-cart-a2-progress-current]')?.textContent.includes('156,54'));
        assert.equal(await qty(first),'4');assert.equal(await qty(other),'4');

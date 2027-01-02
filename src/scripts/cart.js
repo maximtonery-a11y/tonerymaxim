@@ -982,6 +982,10 @@ function formatMoney(value) {
 
     const renderKey = JSON.stringify(cart);
     if (list.dataset.cartRenderKey !== renderKey) {
+    const expandedSkus = new Set(Array.from(
+      list.querySelectorAll('[data-bulk-breakdown][aria-expanded="true"]'),
+      button => button.closest('.cart-item').dataset.sku
+    ));
     list.innerHTML = "";
     // Each eligible line receives its own offer, regardless of other cart items.
     cart.forEach((item) => {
@@ -1010,14 +1014,14 @@ function formatMoney(value) {
         const available = availableForTier(target);
         const reached = qty >= target;
         const applied = active && !unavailable && savings > 0;
-        const status = unavailable ? "Nedostupné" : applied ? "✓ Zľava uplatnená" : reached ? "Máte vyššiu zľavu"
+        const status = unavailable ? "Nedostupné" : applied ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10l5 5L17 5"></path></svg>Uplatnená'
           : !isAvailableNow(item) ? "Na objednávku" : !available ? "Nedostatok na sklade" : "";
         const addLabel = `Pridať ${target - qty} ${unitLabel(pack, target - qty, true)}`;
         return `<div class="cart-bulk-tier cart-bulk-tier-${target}${applied ? ' is-active' : ''}${!available && !applied ? ' is-limited' : ''}" data-bulk-tier="${target}">
           <div class="cart-bulk-tier-heading"><span>${range}</span><strong>−${Math.round(rate * 100)} %</strong></div>
-          <div class="cart-bulk-tier-price"><strong class="cart-bplus-unit-price">${formatMoney(unit)}</strong><span> ${perUnit} s DPH</span></div>
-          <div class="cart-bulk-tier-total"><b>${pricedQty} ${unitLabel(pack, pricedQty)} spolu ${formatMoney(lineTotal)}</b><small>Úspora ${formatMoney(savings)}</small>${available && lineTotal >= 29 ? '<small>Hranica dopravy zdarma dosiahnutá pred osobnými zľavami.</small>' : ''}</div>
-          ${available && !reached ? `<button type="button" data-cart-action="${action}" data-sku="${esc(item.sku)}" aria-label="${addLabel} – ${esc(item.name)}">${addLabel}</button>` : `<span class="cart-bulk-tier-status">${status}</span>`}
+          <div class="cart-bulk-tier-price"><strong class="cart-bplus-unit-price">${formatMoney(unit)}</strong><span> ${perUnit}</span></div>
+          <div class="cart-bulk-tier-total"><span>${pricedQty} ${unitLabel(pack, pricedQty)} spolu <strong>${formatMoney(lineTotal)}</strong></span><small>Úspora ${formatMoney(savings)}</small></div>
+          ${available && !reached ? `<button type="button" data-cart-action="${action}" data-sku="${esc(item.sku)}" aria-label="${addLabel} – ${esc(item.name)}, zľava ${Math.round(rate * 100)} %">${addLabel}</button>` : `<span class="cart-bulk-tier-status">${status}</span>`}
         </div>`;
       };
       const qtyMax = 99;
@@ -1074,11 +1078,15 @@ function formatMoney(value) {
 
         ${!isPaperReward && !unavailable && (maxQty !== null && qty > maxQty || !isAvailableNow(item)) ? `<div class="order-delay" data-tm-dispatch-static>${esc(orderFulfilmentText(item, qty))}</div>` : ""}
         ${showBulkTiers ? `<div class="order-bulk order-bulk-tiers" aria-label="Množstevné zľavy">
+          <div class="cart-bulk-heading">
+            <h3>Množstevné zľavy</h3>
+            <button type="button" data-bulk-breakdown aria-expanded="${expandedSkus.has(String(item.sku))}" aria-label="Prepočet zliav – ${esc(item.name)}">Prepočet</button>
+          </div>
           <div class="cart-bulk-tier-grid">
-            ${bulkTier(2, pack ? "2–3 sady" : "2–3 ks", "two")}
+            ${qty < 4 ? bulkTier(2, pack ? "2–3 sady" : "2–3 ks", "two") : ""}
             ${bulkTier(4, pack ? "4+ sady" : "4+ ks", "four")}
           </div>
-          <small class="cart-hybrid-bulk-note">Jednotkové ceny zaokrúhlené · pred osobnými zľavami</small>
+          <small class="cart-bulk-note">Ceny sú s DPH pred osobnými zľavami. Cena za ${pack ? "sadu" : "kus"} je zaokrúhlená.</small>
         </div>` : ""}
       `;
 
@@ -1330,6 +1338,11 @@ function formatMoney(value) {
       if (!readCart().some(item => item.sku === stationery.sku || isPaperRewardCartItem(item)))
         addToCart({ ...stationery, url: "/produkt/" + stationery.slug, qty: 1 });
       renderCartPage();
+      return;
+    }
+    const breakdown = event.target.closest("[data-bulk-breakdown]");
+    if (breakdown) {
+      breakdown.setAttribute("aria-expanded", String(breakdown.getAttribute("aria-expanded") !== "true"));
       return;
     }
     const cartButton = event.target.closest("[data-cart-action]");
