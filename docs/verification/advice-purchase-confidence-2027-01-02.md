@@ -11,3 +11,10 @@ Cieľ: jednoduchá pozitívna odpoveď pred technickými detailmi; len relevantn
 - Návrat: samostatný PR vrátiť reverzným PR nad aktuálnym main; bez resetu main alebo zmeny databáz. Posledný funkčný produkčný commit pred zmenou `5436a2c`. Do main zlúčiť až po úspechu aktuálneho CI a potom redeploy/overenie produkcie.
 
 - CI 53311978820: `native-woo-vat` a `critical-checks-and-build` úspešné. V `browser-checks` úspešné obrázky, nákupná lišta a adresár tlačiarní; toner-care krok zastavila asercia starého viditeľného textu „Pomôžeme“. Oprava asercie overuje nový text, zatvorený/otvorený detail a viditeľnosť reálnych odkazov na pomoc. Produkciu pred novým úspešným CI nenasadiť.
+- CI 53313233629 odhalil technickú chybu pri zložení druhého GitHub stromu: samotná oprava testu sa omylom uložila nad pôvodný strom, nie nad kompletnú úpravu. Zmeny obsahu neboli v druhom strome. Pred ďalším CI obnoviť kompletný zoznam 28 súborov a porovnať ich Git blob SHA s lokálnou otestovanou verziou. Lokálna opravená kontrola `toner-care-render-smoke.mjs --responsive` prešla na všetkých troch prehliadačoch, 320–1440 px, 12 účtových ciest a kontrola podpory. Na rovnakej kópii katalógu 7303 položiek, Chromium, 5 striedavých meraní pred/po po zahriatí: medián do viditeľného tlačidla Canon CRG-075Y pri 390 px 268 → 207 ms, pri 1366 px 231 → 218 ms; počet odkazov na HP+ 2 → 0 na oboch šírkach. Lokálne meranie, nie produkčné zrýchlenie.\nEOF
+python - <<'PY'
+from pathlib import Path
+p=Path('docs/verification/advice-purchase-confidence-2027-01-02.md');s=p.read_text();p.write_text(s.replace('zrýchlenie.\\n','zrýchlenie.\n'))
+PY
+node -e 'const {execFileSync}=require("child_process"); const p=execFileSync("git",["diff","--name-only","-z","HEAD"]).toString().split("\0").filter(Boolean); console.log(JSON.stringify(p.map(path=>({path,mode:"100644",type:"blob",sha:execFileSync("git",["hash-object",path]).toString().trim()}))))' 
+
