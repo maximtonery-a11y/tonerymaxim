@@ -6,8 +6,9 @@
   }
   window.__TM_SMART_SEARCH_MODULE_READY__ = true;
 
-  const CACHE_KEY = "tm_smart_search_v9";
-  const CACHE_TTL = 20 * 60 * 1000;
+  const CACHE_KEY = "tm_smart_search_v10";
+  const CACHE_TTL = 90 * 1000;
+  const WARMUP_TTL = 20 * 60 * 1000;
   const WARMED_AT = "tm_smart_search_warmed_at_v1";
   // Nášepkávač štartuje od 3 znakov. Krátky debounce iba zlučuje veľmi rýchle
   // údery klávesov; používateľ nemá čakať stovky ms pred samotným requestom.
@@ -42,19 +43,21 @@
   }
 
   function cacheKey(query) {
-    return compact(query) || normalize(query);
+    return normalize(query);
   }
 
   function sessionRead(query) {
     const key = cacheKey(query);
-    if (memory.has(key)) return memory.get(key);
+    const cached = memory.get(key);
+    if (cached && Date.now() - cached.time <= CACHE_TTL) return cached.data;
+    if (cached) memory.delete(key);
 
     try {
       const all = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "{}");
       const item = all[key];
       if (!item || !item.time || !item.data) return null;
       if (Date.now() - item.time > CACHE_TTL) return null;
-      memory.set(key, item.data);
+      memory.set(key, item);
       return item.data;
     } catch {
       return null;
@@ -63,11 +66,14 @@
 
   function sessionWrite(query, data) {
     const key = cacheKey(query);
-    memory.set(key, data);
+    const entry = { time: Date.now(), data };
+    memory.delete(key);
+    memory.set(key, entry);
+    while (memory.size > 60) memory.delete(memory.keys().next().value);
 
     try {
       const all = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "{}");
-      all[key] = { time: Date.now(), data };
+      all[key] = entry;
       const keys = Object.keys(all);
       if (keys.length > 60) {
         keys
@@ -307,7 +313,7 @@
     try {
       const last = Number(sessionStorage.getItem(WARMED_AT));
       const age = Date.now() - last;
-      if (last > 0 && age >= 0 && age < CACHE_TTL) return;
+      if (last > 0 && age >= 0 && age < WARMUP_TTL) return;
     } catch { /* Some browsers disable session storage. */ }
 
     const controller = new AbortController();
