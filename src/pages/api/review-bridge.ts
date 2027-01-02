@@ -1,0 +1,215 @@
+import type { APIRoute } from "astro";
+import { createPublicKey, verify, timingSafeEqual } from "node:crypto";
+import { join } from "node:path";
+import { wooRequest } from "../../lib/woo-client";
+import { readSignedJson, writeSignedJson } from "../../lib/secure-persistence";
+import { hasMarketingObjection } from "../../lib/newsletter";
+import {
+  address,
+  feedback,
+  qualifies,
+  validId,
+  type Purchase,
+} from "../../lib/review-policy";
+import {
+  keys,
+  exists,
+  orderState,
+  reviewBlocked,
+} from "../../lib/review-invitations";
+import {
+  claim,
+  fingerprint,
+  orderFields,
+  orderMeta,
+  ownReview,
+  reviewDir,
+  reviewProduct,
+  storeReview,
+} from "../../lib/product-reviews";
+export const prerender = false;
+
+const fields = { include_meta: orderMeta + "," + keys, _fields: orderFields };
+const reply = (body: unknown, status = 200) =>
+  Response.json(body, {
+    status,
+    headers: { "cache-control": "private,no-store" },
+  });
+const stop = (id: number) => reply({ id, status: "stop" });
+const fresh = (id: number) =>
+  wooRequest<Purchase>("/orders/" + id, { query: fields, cache: "no-store" });
+const active = (row: Purchase) =>
+  ["shipped", "completed"].includes(orderState(row).status);
+const blocked = async (email: string) =>
+  (await reviewBlocked(email)) || (await hasMarketingObjection(email));
+
+// Separate preview identity. Only the redacted status scan accepts this key.
+// The preview has no permission to look up buyers, reserve mail or post reviews.
+function scanAllowed(request: Request, raw: string) {
+  const pin = process.env.TM_REVIEWS_SCAN_PUBLIC_KEY || "";
+  const stamp = request.headers.get("x-review-time") || "";
+  const signature = request.headers.get("x-review-signature") || "";
+  if (
+    !/^[A-Za-z0-9_-]{59}$/.test(pin) ||
+    !/^\d{13}$/.test(stamp) ||
+    Math.abs(Date.now() - Number(stamp)) > 90000 ||
+    !/^[A-Za-z0-9_-]{86}$/.test(signature)
+  )
+    return false;
+  try {
+    const key = createPublicKey({
+      key: Buffer.from(pin, "base64url"),
+      format: "der",
+      type: "spki",
+    });
+    return (
+      key.asymmetricKeyType === "ed25519" &&
+      verify(
+        null,
+        Buffer.from("review-scan-v1|" + stamp + "|" + raw),
+        key,
+        Buffer.from(signature, "base64url"),
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+export const POST: APIRoute = async ({ request }) => {
+  const secret = process.env.TM_REVIEW_BRIDGE_KEY || "";
+  const auth = Buffer.from(request.headers.get("authorization") || "");
+  const expected = Buffer.from("Bearer " + secret);
+  const full =
+    process.env.TM_REVIEW_BRIDGE_ENABLED === "1" &&
+    secret.length >= 32 &&
+    auth.length === expected.length &&
+    timingSafeEqual(auth, expected);
+  if (!full && !request.headers.has("x-review-signature"))
+    return reply({}, 404);
+  if (
+    !request.headers.get("content-type")?.startsWith("application/json") ||
+    Number(request.headers.get("content-length")) > 16384
+  )
+    return reply({}, 400);
+  try {
+    const raw = await request.text();
+    if (raw.length > 16384 || (!full && !scanAllowed(request, raw)))
+      return reply({}, 404);
+    const b = JSON.parse(raw);
+    if (!full && b?.action !== "scan") return reply({}, 404);
+    if (b.action === "scan") {
+      if (!validId(b.since) || !validId(b.page) || b.page > 100)
+        return reply({}, 400);
+      const rows = await wooRequest<Purchase[]>("/orders", {
+        cache: "no-store",
+        query: {
+          ...fields,
+          _fields: "id,status,billing,meta_data,refunds",
+          status: "any",
+          modified_after: new Date(b.since).toISOString(),
+          dates_are_gmt: true,
+          orderby: "modified",
+          order: "asc",
+          page: b.page,
+          per_page: 100,
+        },
+      });
+      if (!Array.isArray(rows)) throw Error();
+      // Never include names, order lines, payment or contact data in a scan.
+      return reply({
+        rows: rows
+          .filter((o) => o.meta_data?.some((m) => m.key === "tm_reviews_v2_at"))
+          .map(orderState),
+        more: rows.length === 100,
+      });
+    }
+    const id = b.id;
+    if (
+      !validId(id) ||
+      !["detail", "reserve", "save"].includes(b.action) ||
+      !/^[a-f0-9]{64}$/.test(b.reservation)
+    )
+      return reply({}, 400);
+    const lock = "sent-" + fingerprint(String(id));
+    const path = join(reviewDir, lock + ".json");
+    const row = await fresh(id);
+    if (row.id !== id || !active(row)) return stop(id);
+    const email = address(row);
+    if (await blocked(email)) return stop(id);
+    const marker = async () =>
+      !(await exists(path))
+        ? "none"
+        : (await readSignedJson<{ reservation?: string }>(path))
+              ?.reservation === b.reservation
+          ? "ours"
+          : "old";
+    const seen = await marker();
+    if (seen === "old") return stop(id);
+    if (b.action === "save") {
+      const input = feedback(b.stars, b.text);
+      if (
+        seen !== "ours" ||
+        !input ||
+        !validId(b.product) ||
+        !qualifies(row, b.product) ||
+        !(await reviewProduct(b.product))
+      )
+        return stop(id);
+      const buyer = fingerprint("buyer:" + email);
+      if (b.buyer !== buyer) return stop(id);
+      // Lock and recheck at insertion as well as when opening a form.
+      const saved = await storeReview(b.product, row, input, true, async () => {
+        const last = await fresh(id);
+        return (
+          last.id === id &&
+          address(last) === email &&
+          active(last) &&
+          qualifies(last, b.product) &&
+          !(await blocked(email))
+        );
+      });
+      return reply({ saved });
+    }
+    const products = [];
+    const ids = new Set(row.line_items?.map((l) => l.product_id));
+    for (const product of ids) {
+      if (!qualifies(row, product)) continue;
+      const item = await reviewProduct(product);
+      if (!item || (await ownReview(product, email))) continue;
+      products.push({ id: item.id, name: item.name, image: item.image });
+    }
+    if (!products.length) return stop(id);
+    if (b.action === "reserve") {
+      const unlock = await claim("busy-" + lock, 15 * 60000);
+      if (!unlock) return reply({}, 503);
+      try {
+        if ((await marker()) !== "none") return stop(id);
+        // Compatible tombstone protects against rolling back to the former sender.
+        await writeSignedJson(path, {
+          reservation: b.reservation,
+          reservedAt: Date.now(),
+        });
+      } finally {
+        await unlock();
+      }
+    }
+    const last = await fresh(id);
+    if (
+      last.id !== id ||
+      !active(last) ||
+      address(last) !== email ||
+      (await blocked(email)) ||
+      products.some((p) => !qualifies(last, p.id))
+    )
+      return stop(id);
+    return reply({
+      ...orderState(last),
+      buyer: fingerprint("buyer:" + email),
+      email,
+      products,
+      reserved: b.action === "reserve" || seen === "ours",
+    });
+  } catch {
+    return reply({ error: "unavailable" }, 503);
+  }
+};

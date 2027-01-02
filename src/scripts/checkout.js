@@ -333,8 +333,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
     if (input && !input.disabled) input.checked = true;
   }
 
-  function surveyChoice() {
-    const input = document.querySelector('[data-checkout-review] #heureka-opt-out');
+  function surveyChoice(id = "heureka-opt-out") {
+    const input = document.querySelector('[data-checkout-review] #' + id);
     if (!(input instanceof HTMLInputElement) || input.type !== "checkbox" || input.disabled) return undefined;
     if (input.checked) return true;
     return input.getClientRects().length && getComputedStyle(input).visibility === "visible" ? false : undefined;
@@ -2050,6 +2050,8 @@ import { orderCartExit, setExitPreview, updateCartExit, readCartExit, exitStateK
       termsAccepted: document.querySelector("#terms")?.checked === true,
       // An absent or undisplayed control must never release the order to Heureka.
       heurekaOptOut: surveyChoice(),
+      productReviewVersion: document.getElementById("product-review-opt-out") ? 2 : undefined,
+      productReviewOptOut: surveyChoice("product-review-opt-out"),
       createdAt: new Date().toISOString(),
       requestId: checkoutRequestId(cart),
     };

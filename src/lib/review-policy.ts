@@ -1,3 +1,4 @@
+import { normalizeOrderStatus } from "./order-statuses.ts";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type Purchase = {
@@ -19,11 +20,17 @@ export const validEmail = (email: string) =>
   email.length <= 180 && /^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(email);
 export const validId = (id: unknown): id is number =>
   Number.isSafeInteger(id) && Number(id) > 0;
+export const isShipped = (value: unknown) =>
+  ["tm-shipped", "shipped", "expedovana", "expedovane"].includes(
+    normalizeOrderStatus(value),
+  );
+export const canReviewStatus = (value: unknown) =>
+  isShipped(value) || normalizeOrderStatus(value) === "completed";
 export function qualifies(order: Purchase, product: number) {
   return (
     validId(order.id) &&
     validId(product) &&
-    order.status === "completed" &&
+    canReviewStatus(order.status) &&
     !order.refunds?.length &&
     validEmail(address(order)) &&
     !!order.meta_data?.some(
@@ -40,16 +47,6 @@ export function qualifies(order: Purchase, product: number) {
     !!order.line_items?.some(
       (l) => l.product_id === product && l.quantity > 0 && Number(l.total) > 0,
     )
-  );
-}
-export function inviteDue(order: Purchase, start: number, now: number) {
-  const completed = Date.parse(
-    (order.date_completed_gmt || "").replace(/Z$/, "") + "Z",
-  );
-  return (
-    completed >= start &&
-    now - completed >= 10 * day &&
-    now - completed < 12 * day
   );
 }
 export function feedback(stars: unknown, text: unknown) {

@@ -1,3 +1,4 @@
+import { rememberReviewObjection } from "../../lib/review-invitations";
 import { rememberHeurekaObjection } from "../../lib/heureka-verified";
 import { ownsGoPayOrder, goPayOrderPreview } from "../../lib/gopay-access";
 import type { APIRoute } from "astro";
@@ -37,6 +38,10 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       return json({ ok: false, error: "Platba pre firmy vyžaduje firemné údaje v pôvodnej objednávke." }, 400);
     }
     // A payment change may add an objection, never undo the stored one.
+    if (body?.productReviewOptOut === true && body.productReviewVersion === 2) {
+      await rememberReviewObjection(String(pending.contact?.email || pending.billing?.email || ""));
+      pending.reviewChoice = { declined: true, at: new Date().toISOString() };
+    }
     if (body?.heurekaOptOut === true) {
       await rememberHeurekaObjection(pending.contact?.email || pending.billing?.email);
       pending.heurekaOptOut = true;
