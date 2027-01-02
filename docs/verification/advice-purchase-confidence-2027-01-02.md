@@ -18,3 +18,9 @@ p=Path('docs/verification/advice-purchase-confidence-2027-01-02.md');s=p.read_te
 PY
 node -e 'const {execFileSync}=require("child_process"); const p=execFileSync("git",["diff","--name-only","-z","HEAD"]).toString().split("\0").filter(Boolean); console.log(JSON.stringify(p.map(path=>({path,mode:"100644",type:"blob",sha:execFileSync("git",["hash-object",path]).toString().trim()}))))' 
 
+
+### Follow-up: calmer practical notes after customer mobile review
+- Base: main 05f709e39fef4460d30e4d67ce1151ba7bbfc892. The previous shared template presented all notes as yellow "Dôležité" warnings.
+- Make ordinary notes compact, pale blue practical information; keep amber only for explicit physical safety cautions (hot fuser, handling spilled toner, unsuitable vacuum).
+- Four HP+ notes use specific labels, positive model-based selection and assistance; active HP+ original-only requirement, firmware/chip compatibility and security update checks remain explicit. No claim that every cartridge works. Same URLs, links and cart/checkout logic.
+- Regression coverage: note labels, colors, actual physical warning, HP+ restriction, security updates, article links and isolated mobile/desktop purchase journey. Rollback: revert this follow-up PR, leaving the previous purchase-context fixes intact.

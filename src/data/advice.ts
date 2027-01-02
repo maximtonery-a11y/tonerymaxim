@@ -20,6 +20,8 @@ export type AdviceArticle = {
     steps?: string[];
     links?: Array<{ href: string; label: string }>;
     note?: string;
+    noteLabel?: string;
+    noteKind?: "tip" | "warning";
   }>;
   faq: Array<{ question: string; answer: string }>;
   links: Array<{ href: string; label: string }>;

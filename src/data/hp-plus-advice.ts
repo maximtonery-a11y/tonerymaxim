@@ -34,7 +34,8 @@ export const hpPlusAdviceArticle: AdviceArticle = {
         'HP+ je systém služieb vybraných tlačiarní HP spojený s účtom HP a internetovým pripojením. Po aktivácii platí požiadavka používať originálne atramentové alebo tonerové kazety HP počas životnosti tlačiarne.',
         'HP+ a Instant Ink sú dve odlišné veci. Instant Ink je predplatné dodávok náplní; jeho zrušením sa nezrušia podmienky aktivovaného HP+. Rovnako ich nezruší vypnutie Cartridge Policy alebo Cartridge Protection.',
       ],
-      note: 'Ak má tlačiareň aktivované HP+, kompatibilný toner označený „nefunguje v HP+“ do nej nepoužite. Tento návod neslúži na vypnutie ani obídenie HP+.',
+      noteLabel: 'Ak máte aktivované HP+',
+      note: 'Pri aktivovanom HP+ vyberte originálnu kazetu HP. Nastavenia v ďalších krokoch sú určené pre tlačiarne bez aktivovaného HP+.',
     },
     {
       heading: '2. Najskôr overte celý model a aktiváciu HP+',
@@ -52,7 +53,8 @@ export const hpPlusAdviceArticle: AdviceArticle = {
         'Cartridge Protection / Ochrana kaziet – Vypnuté (Off). Zabránite priradeniu ďalších vložených kaziet iba k jednej tlačiarni.',
         'Automatická inštalácia firmvéru – Vypnutá. Ak je dostupná voľba Notify / Upozorniť, môžete ponechať upozornenia a o inštalácii rozhodovať manuálne.',
       ],
-      note: 'Vypnutie týchto volieb samo osebe nezaručuje fungovanie každej kazety. Rozhoduje aj jej správny typ, čip a už nainštalovaný firmvér.',
+      noteLabel: 'Správny výber tonera',
+      note: 'Vyberte vhodný kompatibilný toner pre svoj model tlačiarne. Ak treba overiť čip, verziu firmvéru alebo upraviť nastavenie, AI Tomáš vám poradí.',
     },
     {
       heading: '4. Cartridge Policy: obmedzenie na originálne kazety',
@@ -76,13 +78,14 @@ export const hpPlusAdviceArticle: AdviceArticle = {
       ],
     },
     {
-      heading: '7. Ako vypnúť automatickú inštaláciu firmvéru',
+      heading: '7. Ako mať aktualizácie pod kontrolou',
       paragraphs: [
         'Pri HP LaserJet Pro MFP 4301, 4302 a 4303 otvorte Menu → Settings → Printer Update → Allow Updates. Voľba Auto Update aktualizácie inštaluje automaticky; Notify iba upozorní a nechá vás rozhodnúť. Pri Do Not Check tlačiareň nové verzie sama nevyhľadáva. Pre manuálne rozhodovanie zvoľte Notify, prípadne vypnite automatickú inštaláciu podľa ponuky svojho modelu.',
         'V EWS iných modelov hľadajte Printer Update, Firmware Update alebo Administration. Pred inštaláciou novej verzie overte zhodu čipu používanej kazety. Pozor: pri niektorých modeloch tlačidlo Check Now / Skontrolovať teraz spustí aj inštaláciu nájdenej aktualizácie.',
         'Automatickú inštaláciu možno vypnúť len vtedy, keď to model a používané služby dovoľujú. Niektoré programy HP automatické aktualizácie vyžadujú. Vypnutím automatickej inštalácie sa už nainštalovaný firmvér nevráti na staršiu verziu.',
       ],
-      note: 'Aktualizácie môžu obsahovať aj bezpečnostné opravy. Pri manuálnom režime ich pravidelne preverujte a pred inštaláciou overte čip. Prebiehajúcu aktualizáciu neprerušujte vypnutím tlačiarne.',
+      noteLabel: 'Tip k aktualizáciám',
+      note: 'Pri manuálnom režime pravidelne kontrolujte dostupné bezpečnostné opravy. S overením vhodnosti čipu pred aktualizáciou vám pomôžeme. Spustenú aktualizáciu nechajte dokončiť.',
     },
     {
       heading: '8. HP 207A a 207X: nastavenia tlačiarní HP M255, M282 a M283',
@@ -94,15 +97,16 @@ export const hpPlusAdviceArticle: AdviceArticle = {
         'Allow Updates (Povoliť aktualizácie) – No (Nie).',
         'Check Automatically / Automatic Check (Automatická kontrola) – Off (Vypnuté).',
         'Prompt Before Install (Upozornenie pred inštaláciou) – Always Prompt (Vždy upozorniť), ak je táto voľba dostupná.',
-        'Cartridge Policy a Cartridge Protection nastavte na Off iba vtedy, ak ich konkrétny model a firmvér skutočne ponúkajú. Ich dostupnosť pre všetky varianty tejto série nie je potvrdená.',
+        'Cartridge Policy a Cartridge Protection nastavte na Off, ak ich váš konkrétny model ponúka. Ak ich nevidíte, prejdite na ďalší krok.',
       ],
-      note: 'Nevoľte Check for Updates Now ani Check for Update len na zistenie verzie: môže sa ihneď spustiť aktualizácia. Vypnutie automatických aktualizácií neodstráni existujúcu blokáciu Dynamic Security. Ak toner prestal fungovať, zaznamenajte verziu firmvéru a presné hlásenie a kontaktujte nás kvôli overeniu čipu. Bezpečnostné opravy pravidelne preverujte na stránke HP a pred manuálnou inštaláciou overte kompatibilitu čipu.',
+      noteLabel: 'Ako si overiť verziu',
+      note: 'Verziu firmvéru zistíte v informáciách o tlačiarni. Voľby Check for Updates Now / Check for Update môžu hneď spustiť aktualizáciu. Pri manuálnom režime kontrolujte bezpečnostné opravy na stránke HP; pred inštaláciou vám pomôžeme overiť vhodnosť čipu.',
     },
     {
       heading: '9. Čo znamená kontrola originality a dynamické zabezpečenie',
       paragraphs: [
         'Pod kontrolou originality sa často myslí Cartridge Policy. Vypnutie tejto politiky však nevypína HP+ ani všetky ďalšie kontroly čipu. HP používa na niektorých zariadeniach aj dynamické zabezpečenie, ktoré môže odmietnuť kazetu s nepodporovaným čipom; nová verzia firmvéru môže zablokovať aj kazetu, ktorá predtým fungovala.',
-        'Tieto funkcie preto nemožno zamieňať ani sľúbiť, že jediný prepínač vyrieši každý problém. Zároveň nemusí existovať samostatná voľba nazvaná „kontrola originality“. Nastavenia meniť môžete iba v rozsahu, ktorý vaša tlačiareň sprístupňuje.',
+        'Manuálny režim aktualizácií sa týka budúcich aktualizácií; už nainštalovaný firmvér a existujúce pravidlá Dynamic Security zostávajú v platnosti. Podľa modelu vám pomôžeme vybrať vhodný čip a nastavenie. Ak samostatnú voľbu kontroly originality nenájdete, nemusí ju váš model ponúkať.',
       ],
     },
     {
@@ -118,7 +122,7 @@ export const hpPlusAdviceArticle: AdviceArticle = {
     { question: 'Stačí vypnúť Cartridge Policy, aby toner fungoval v HP+?', answer: 'Nie. Aktivované HP+ má vlastnú požiadavku na originálne kazety HP. Vypnutie politiky alebo ochrany kaziet túto podmienku nemení.' },
     { question: 'Je ochrana kaziet to isté ako kontrola originality?', answer: 'Nie. Cartridge Policy obmedzuje typ povolených kaziet. Cartridge Protection viaže kazetu k určitej tlačiarni. Dynamické zabezpečenie je ďalšia kontrola čipu.' },
     { question: 'Musí mať každá tlačiareň všetky uvedené voľby?', answer: 'Nie. Ponuky závisia od modelu, firmvéru a používaných služieb. Ak prepínač chýba, neznamená to, že je pokazená tlačiareň alebo že treba použiť reset.' },
-    { question: 'Zaručí vypnutie nastavení bezproblémovú tlač?', answer: 'Samotné nastavenia nie. Toner musí zodpovedať modelu tlačiarne a jeho čip aktuálnemu firmvéru. Pri neistote to overte pred objednaním.' },
+    { question: 'Ako vybrať správny toner a nastavenie?', answer: 'Ak nemáte aktivované HP+, vyberte vhodný kompatibilný toner pre svoj model. Ak je potrebné overiť čip, firmvér alebo niektoré nastavenie, AI Tomáš vám pomôže.' },
   ],
   links: [
     { href: '/poradna/aktualizacia-firmveru-a-kompatibilny-toner', label: 'Firmvér a možnosti úpravy čipu' },

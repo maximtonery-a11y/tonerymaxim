@@ -55,11 +55,22 @@ for(const engine of (process.env.TM_ADVICE_ENGINES||'chromium,firefox,webkit').s
     await go(HP_TONER_HELP_PATH);
     assert.match(await page.locator('[data-advice-scope]').innerText(),/Len pre tlačiarne HP.*Canon/);
     assert.match(await page.locator('.advice-answer').innerText(),/vhodné kompatibilné tonery/);
+    const notes=page.locator('.advice-note');
+    assert.equal(await notes.count(),4);
+    const noteAppearance=await notes.evaluateAll(nodes=>nodes.map(n=>({label:n.querySelector('strong').textContent,background:getComputedStyle(n).backgroundColor,withinViewport:n.getBoundingClientRect().right<=innerWidth})));
+    assert.ok(noteAppearance.every(n=>n.background==='rgb(241, 247, 252)' && n.withinViewport && n.label!=='Dôležité:'));
+    assert.match(await notes.nth(1).innerText(),/Správny výber tonera.*AI Tomáš/s);
+    assert.match(await notes.nth(2).innerText(),/Tip k aktualizáciám.*bezpečnostné opravy.*aktualizáciu nechajte dokončiť/s);
+
     assert.deepEqual(await cartFacts(),before);
     for (const link of await page.locator('.advice-related .advice-card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')))) {
       const brand=adviceBrand(link.split('/').pop());
       assert.ok(!brand||brand==='HP',link);
     }
+    await go('/poradna/ako-bezpecne-vymenit-toner');
+    const warning=page.locator('.advice-note--warning');
+    assert.match(await warning.innerText(),/Fixačná jednotka môže zostať horúca/);
+    assert.equal(await warning.evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 247, 223)');
     await go('/poradna/toner-bez-cipu-no-chip-co-to-znamena');
     assert.doesNotMatch(await page.locator('main.advice-page').innerText(),/HP\+/);
     await go('/poradna/xerox-vychodna-a-zapadna-norma');
