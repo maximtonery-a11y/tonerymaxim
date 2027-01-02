@@ -265,7 +265,7 @@ const initialProductJson = JSON.stringify(interactiveProduct)
                 </div>
                 <aside class="purchase-panel"><span class="vat-label">Cena s DPH</span><div class="price-row"><strong>{price}</strong><span>s DPH</span></div>{fallbackThousandCost && <div class="cost-per-page"><strong>{fallbackThousandCost} € / 1 000 strán</strong><small>Orientačne podľa ceny s DPH a deklarovanej výťažnosti v stranách.</small></div>}{lowestPrice30d && <small class="tm-lowest-price-detail">Najnižšia cena za posledných 30 dní: <b>{lowestPrice30d}</b></small>}
                   {inStock ? <p class="tm-fallback-delivery">Odhad odoslania <time datetime={deliveryWindow.dispatchDate}>{deliveryWindow.dispatchLabel}</time>{deliveryWindow.detail === "pri objednávke do 12:00" ? " · " + deliveryWindow.detail : ""} · {deliveryWindow.productEta}. Platí pre celú objednávku skladom. Pri prevode po pripísaní úhrady.</p> : <p>Predpokladané dodanie 3–10 pracovných dní.{backorderDate && <> Odhad odoslania <time datetime={backorderDate}>{backorderDispatchLabel(backorderDate)}</time>.</>}</p>}
-                  <a href="#pomoc-s-naplnou">{material === 'toner' || material === 'ink' ? 'Pomoc, ak tlačiareň náplň nerozpozná' : 'Pomoc po nákupe'}</a>
+                  <a href="#pomoc-s-naplnou">Odborná pomoc aj po nákupe</a>
                   <small><a href="/poradna" data-ask-tomas>Poradí AI Tomáš</a> · <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a> (odpoveď do 24 hodín)</small>
                 </aside>
               </section>

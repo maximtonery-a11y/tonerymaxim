@@ -81,7 +81,7 @@ test("high-intent troubleshooting articles provide visible paths to the catalogu
       "/kontakt", "/reklamacia-online",
     ],
     "hp-supply-memory-error-co-robit": ["/tlaciarne/hp", "/kontakt", "/reklamacia-online"],
-    "aktualizacia-firmveru-a-kompatibilny-toner": ["/tlaciarne/hp", "/tlaciarne", "/kontakt", "/reklamacia-online"],
+    "aktualizacia-firmveru-a-kompatibilny-toner": ["/tlaciarne", "/kontakt", "/reklamacia-online"],
     "brother-replace-toner-po-vymene": [
       "/tlaciarne/brother/brother-dcp-l2532dw",
       "/produkt/brother-tn-2421-cierny-kompatibilny-toner",
@@ -91,12 +91,13 @@ test("high-intent troubleshooting articles provide visible paths to the catalogu
   };
   for (const [slug, paths] of Object.entries(expected)) {
     const article = find(slug);
-    assert.equal(article.updated, "2026-12-20");
+    assert.equal(article.updated, ["aktualizacia-firmveru-a-kompatibilny-toner", "hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne"].includes(slug) ? "2027-01-02" : "2026-12-20");
     const links = article.sections.flatMap((section) => section.links || []);
     for (const path of paths) assert.ok(links.some((link) => link.href === path && link.label.length > 10), path);
     assert.match(JSON.stringify(article.sections), /do 24 hodín/);
     if (slug !== "brother-replace-toner-po-vymene") {
-      assert.match(JSON.stringify(article.sections), /HP\+.*origináln/);
+      if (slug !== "aktualizacia-firmveru-a-kompatibilny-toner") assert.match(JSON.stringify(article.sections), /HP\+.*origináln/);
+      else assert.ok(article.links.some(link => /Len pre tlačiarne HP/.test(link.label)));
       assert.match(JSON.stringify(article.sections), /dodávateľ garantuje aktuálnu verziu čipu/);
     }
   }

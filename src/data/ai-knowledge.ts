@@ -47,8 +47,9 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     id: 'hp-plus-nastavenie', intent: 'compatibility', title: 'HP+ a nastavenia pre kompatibilné tonery', priority: 120,
     triggers: ['co je hp+', 'co znamena hp+', 'ako vypnut hp+', 'aktivovane hp+', 'cartridge policy', 'authorized hp cartridge policy', 'cartridge protection', 'kontrola originality hp', 'ochrana kaziet hp'],
     answer: [
+      'Ak máte tlačiareň HP bez aktívneho HP+, môžete používať vhodné kompatibilné náplne podľa konkrétneho modelu a jeho nastavení. HP+ sa netýka iných značiek tlačiarní.',
       'Aktivované HP+ vyžaduje originálne kazety HP počas životnosti tlačiarne. Vypnutie Cartridge Policy alebo Cartridge Protection túto podmienku nezruší.',
-      'Pri tlačiarni bez HP+ nastavte dostupnú Cartridge Policy (politiku originálnych kaziet) aj Cartridge Protection (ochranu kaziet) na Vypnuté. Vypnite automatickú inštaláciu firmvéru; ak model ponúka Notify, ponechajte iba upozornenie a o inštalácii rozhodujte manuálne po overení čipu.',
+      'Pri tlačiarni HP bez HP+, ak model tieto voľby vyžaduje, nastavte dostupnú Cartridge Policy (politiku originálnych kaziet) aj Cartridge Protection (ochranu kaziet) na Vypnuté. Vypnite automatickú inštaláciu firmvéru; ak model ponúka Notify, ponechajte iba upozornenie a o inštalácii rozhodujte manuálne po overení čipu.',
       'Nie každý model ponúka všetky voľby. Tieto nastavenia nevypínajú dynamické zabezpečenie a samotné nezaručia funkčnosť nesprávnej kazety alebo nepodporovaného čipu. Podrobný postup nájdete v návode v odkazoch nižšie.',
     ],
   },

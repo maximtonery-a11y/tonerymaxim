@@ -135,7 +135,7 @@ test('model snippets only promote the compatible kind and exact supplied OEMs; o
   assert.equal(webModelDescription(old,'Brother DCP-L2532DW','toner',[],false),old);
   const description=webModelDescription(old,'Brother DCP-L2532DW','toner',['TN2411','TN2421'],true);
   assert.match(description,/Kompatibilné tonery pre Brother DCP-L2532DW: TN2411, TN2421/);
-  assert.match(description,/Pomoc pri nerozpoznaní tonera, online reklamácia/);
+  assert.match(description,/Odborná pomoc aj po nákupe, online reklamácia/);
   assert.match(description,/Odpoveď e-mailom do 24 h/);
   assert.ok(description.length<=158);
   const ink=webModelDescription(old,'Epson EcoTank L3250','ink',['103'],true);

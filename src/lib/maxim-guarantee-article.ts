@@ -2,9 +2,13 @@ import { MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_REFUND, MAXIM_FREE_REMEDY, MAXIM_
 
 /** Different customer questions need different answers, not the same banner everywhere. */
 export function maximGuaranteeArticleCopy(slug: string): { heading: string; text: string } | undefined {
-  if (/bez-cipu|hp-plus|^hp-plus|hp\+/.test(slug)) return {
-    heading: "Najprv overte čip a režim tlačiarne",
-    text: "MAXIM Garancia kompatibility aj predĺžená záruka sa vzťahujú len na výslovne označené náplne. Kazety bez čipu, ktoré ho potrebujú, do programu nepatria; označené plne funkčné výrobky, ktoré čip nepotrebujú, áno. Nepodporovaný režim HP+ zostáva výnimkou. Pri nejasnom modeli požiadajte AI Tomáša o overenie pred nákupom.",
+  if (slug.startsWith("hp-plus-")) return {
+    heading: "Kompatibilné náplne HP nakupujte s istotou",
+    text: "Ak vaša tlačiareň HP nemá aktivované HP+, vyberte vhodnú náplň podľa modelu a prípadne skontrolujte jeho nastavenia. Pri označených funkčných náplniach máte MAXIM Garanciu kompatibility aj predĺženú záruku. Aktivované HP+ je osobitné obmedzenie tlačiarní HP. " + MAXIM_FIRST_USE,
+  };
+  if (/bez-cipu/.test(slug)) return {
+    heading: "Vyberte si hotovú náplň bez potreby prenášať čip",
+    text: "MAXIM Garancia kompatibility aj predĺžená záruka sa vzťahujú len na výslovne označené náplne. Kazety bez čipu, ktoré ho potrebujú, do programu nepatria; označené plne funkčné výrobky, ktoré čip nepotrebujú, áno. Pri nejasnom modeli požiadajte AI Tomáša o overenie pred nákupom.",
   };
   if (/firmver|supply-memory-error|nerozpozn|replace-toner/.test(slug)) return {
     heading: "Čo ak tlačiareň náplň odmietne?",

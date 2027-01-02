@@ -2,6 +2,7 @@
 import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
 import { MAXIM_GUARANTEE_CURRENT as maxim } from "../lib/maxim-guarantee-copy.ts";
 import { maximGuaranteeArticleCopy } from "../lib/maxim-guarantee-article.ts";
+import { adviceBrand, adviceScope, relatedAdvice } from "../lib/advice-context.ts";
 import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/advice.css";
@@ -25,10 +26,8 @@ const canonical = `${origin}/poradna/${article.slug}`;
 const category = findAdviceCategory(article.category)!;
 const guaranteeArticle = MAXIM_GUARANTEE_ACTIVE ? maximGuaranteeArticleCopy(article.slug) : undefined;
 const xeroxArticle = article.slug.startsWith("xerox-") || article.slug === "ako-zistit-region-tlaciarne-xerox";
-const related = (xeroxArticle
-  ? adviceArticles.filter((item) => item.slug !== article.slug && (item.slug.startsWith("xerox-") || item.slug === "ako-zistit-region-tlaciarne-xerox"))
-  : adviceArticles.filter((item) => item.slug !== article.slug && item.category === article.category)
-).slice(0, 3);
+const related = relatedAdvice(article, adviceArticles);
+const scope = adviceScope(article.slug);
 const skDate = new Intl.DateTimeFormat("sk-SK", { day: "numeric", month: "long", year: "numeric" });
 const updatedLabel = skDate.format(new Date(`${article.updated}T12:00:00Z`));
 const jsonLd = [
@@ -96,6 +95,7 @@ const jsonLd = [
               <p class="advice-eyebrow"><a href={`/poradna/kategoria/${category.slug}`}>{category.name}</a></p>
               <h1>{article.title}</h1>
               <p class="advice-lead">{article.description}</p>
+              {scope && <p class="advice-scope" data-advice-scope>{scope}</p>}
               <div class="advice-meta">
                 <span><strong><a href={EXPERT_PATH}>Roman Babčan</a></strong>, odborný poradca</span>
                 <span>17+ rokov skúseností</span>
@@ -160,7 +160,7 @@ const jsonLd = [
             )}
             {article.category === "riesenie-problemov" && !xeroxArticle && (
               <section class="advice-conversion" aria-label="Pomoc s problémom pri tlači">
-                <div><p class="advice-eyebrow">Neviete určiť príčinu?</p><h2>Nekupujte nový diel naslepo</h2><p>Pošlite model tlačiarne, chybové hlásenie a podľa možnosti fotografiu výtlačku. Pomôžeme rozlíšiť toner, valec alebo inú príčinu.</p></div>
+                <div><p class="advice-eyebrow">Neviete určiť príčinu?</p><h2>Pomôžeme vám nájsť správne riešenie</h2><p>Pošlite model tlačiarne, chybové hlásenie a podľa možnosti fotografiu výtlačku. Pomôžeme rozlíšiť toner, valec alebo inú príčinu.</p></div>
                 <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
               </section>
             )}
@@ -195,7 +195,7 @@ const jsonLd = [
             <div class="advice-card-grid">
               {related.map((item) => (
                 <a class="advice-card" href={`/poradna/${item.slug}`}>
-                  <small>{item.readingMinutes} min čítania</small>
+                  <small>{adviceBrand(item.slug) ? adviceBrand(item.slug) + " · " : ""}{item.readingMinutes} min čítania</small>
                   <strong>{item.title}</strong>
                   <span>{item.description}</span>
                   <b>Prečítať návod →</b>

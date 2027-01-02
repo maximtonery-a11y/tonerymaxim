@@ -39,7 +39,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
   <h2 id="sluzby-nadpis">Nákup a podpora</h2>
   <p class="service-summary">
     {product.maxim_guarantee_version === maxim.version && <><a href={MAXIM_COMPATIBILITY_PATH} data-maxim-guarantee-open="compatibility">{MAXIM_COMPATIBILITY_LABEL}</a>. {MAXIM_FIRST_USE} <a href={MAXIM_WARRANTY_PATH} data-maxim-guarantee-open="warranty">{MAXIM_WARRANTY_LABEL}</a>. {MAXIM_DEFECTS} </>}
-    {chipGuarantee && <><strong>{chipGuarantee} v čase predaja.</strong> <a href="/poradna/aktualizacia-firmveru-a-kompatibilny-toner">{MAXIM_CHIP_SUPPORT}</a> </>}
+    {chipGuarantee && <><strong>{chipGuarantee} v čase predaja.</strong> </>}
     {printer && <>Ak tlačiareň náplň nerozpozná, <a href="#pomoc-s-naplnou">pomôžeme s výberom a výmenou</a>. </>}
     {service.email} <a href="/reklamacia-online">Online reklamácia</a> aj bez registrácie. {MAXIM_DISPATCH_REPLACEMENT}
     <a href="/odstupenie-od-zmluvy">Odstúpenie do 14 dní</a> pre spotrebiteľov podľa podmienok.
@@ -65,7 +65,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
             <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
             {printer && showPhotoSearch(Astro.url) && <a class="action" href={PHOTO_SEARCH_PATH}>Vyhľadať podľa fotky</a>}
             {printer ? <a href="/ako-overujeme-kompatibilitu">Ako overujeme kompatibilitu</a> : <a href="/kontakt">Kontaktovať podporu</a>}
-            {hpAlternative && <a data-model-restriction href={HP_TONER_HELP_PATH}>HP+ a kompatibilné tonery</a>}
+            {hpAlternative && <a data-model-restriction href={HP_TONER_HELP_PATH}>Nastavenia pre uvedené tlačiarne HP</a>}
             {renovated && toner && <a href="/poradna/renovovany-toner-vyhody-a-obmedzenia">Výhody a obmedzenia renovácie</a>}
           </div>
         </div>
@@ -90,16 +90,18 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
         </div>
       </details>
       <details id="pomoc-s-naplnou">
-        <summary><Icon name={printer ? "printer" : "box"}/><span><b>{issue}</b><small>{printer ? "Čo skontrolovať po výmene" : "Ako kontaktovať podporu"}</small></span><Icon name="chevron"/></summary>
+        <summary><Icon name={printer ? "printer" : "box"}/><span><b>{printer ? "Pomoc po výmene náplne" : issue}</b><small>{printer ? "Ak potrebujete poradiť, sme tu pre vás" : "Ako kontaktovať podporu"}</small></span><Icon name="chevron"/></summary>
         <div class="answer">
           {drum && <p>Skontrolujte, či hlásenie označuje valec (Drum) alebo toner. Po výmene valca overte v návode k vášmu modelu, či treba vynulovať počítadlo valca. Reset vykonajte len po výmene a podľa návodu výrobcu.</p>}
           {ink && <p>Skontrolujte kód náplne a farbu. Pri kazete overte odstránenie prepravnej poistky a správne osadenie. Ak chýba farba na výtlačku, spustite kontrolu trysiek podľa návodu tlačiarne.</p>}
           {toner && <p>Porovnajte kód kazety s pôvodnou. Skontrolujte, či ste odstránili prepravné poistky a či toner správne dosadol. Kazetu neupravujte a nedotýkajte sa elektrických kontaktov.</p>}
           {printer && !drum && !ink && !toner && <p>Porovnajte označenie dielu s pôvodným a overte postup výmeny v návode výrobcu. Diel nevkladajte nasilu.</p>}
+          {chipGuarantee && <p>{MAXIM_CHIP_SUPPORT}</p>}
           <p>{printer ? "Ak problém pretrváva, pošlite nám presný model tlačiarne, kód výrobku a chybové hlásenie. Pomôže aj fotografia displeja alebo výtlačku." : "Pošlite nám číslo objednávky a stručný opis problému."} S riešením vám pomôže aj AI Tomáš.</p>
           <div class="actions">
             <a class="tm-support-ai action" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
             {toner && <a href="/poradna/tlaciaren-po-vymene-nerozpoznala-toner">Postup pri nerozpoznanom toneri</a>}
+            {chipGuarantee && <a href="/poradna/aktualizacia-firmveru-a-kompatibilny-toner">Pomoc, ak máte problém po aktualizácii tlačiarne</a>}
             {drum && <a href="/poradna/toner-alebo-opticky-valec">Rozlíšiť valec a toner</a>}
             {printer && <a href="/poradna/kategoria/riesenie-problemov">Odborná poradňa</a>}
             <a href="mailto:info@tonerymaxim.sk">info@tonerymaxim.sk</a>
