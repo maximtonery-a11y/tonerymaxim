@@ -282,3 +282,23 @@ test("a previous objection, an unreadable list or a disabled integration prevent
   assert.equal((await send("guest@example.invalid")).reason,"preferences-unavailable");
   assert.equal(calls,0);
 });
+
+test("product review decision survives both payment routes without changing Heureka", async () => {
+  process.env.TM_PRODUCT_REVIEW_CHOICE = "1";
+  try {
+    for (const payment of ["cod", "gopay"]) {
+      for (const decline of [true,false,"false",undefined]) {
+        const fixture: SurveyFixture = {input:{heurekaOptOut:true,productReviewVersion:2, productReviewOptOut:decline},calls:[]};
+        const order=await captureOrder("current","dpd_courier",payment,fixture);
+        const meta=Object.fromEntries(order.meta_data.map((m:any)=>[m.key,m.value]));
+        assert.equal(meta.tm_heureka_opt_out,"1");
+        assert.equal(fixture.calls.length,0);
+        if(typeof decline==="boolean"){
+          assert.equal(meta.tm_reviews_v2_declined,decline?"1":"0");
+          assert.match(meta.tm_reviews_v2_proof,/^[0-9a-f]{64}$/);
+          assert.equal(JSON.parse(meta.tm_order_snapshot).reviewChoice.declined,decline);
+        } else assert.equal(meta.tm_reviews_v2_at,undefined);
+      }
+    }
+  } finally {delete process.env.TM_PRODUCT_REVIEW_CHOICE;}
+});

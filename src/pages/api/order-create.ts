@@ -1,3 +1,4 @@
+import { rememberReviewObjection } from "../../lib/review-invitations";
 import { rememberHeurekaObjection } from "../../lib/heureka-verified";
 import { MAXIM_GUARANTEE_ACTIVE } from "../../lib/maxim-guarantee.ts";
 import { termsVersion } from "../../data/vop-content.ts";
@@ -133,6 +134,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       amountCents: Math.round(total * 100),
       createdAt: new Date().toISOString(),
       termsAcceptedAt: checkout.termsAcceptedAt,
+      reviewChoice: checkout.reviewChoice,
       heurekaOptOut: checkout.heurekaOptOut,
       heurekaChoiceAt: checkout.heurekaChoiceAt,
       heurekaConsent: checkout.heurekaConsent,
@@ -140,6 +142,7 @@ const handlePost = async ({ request, cookies }: Parameters<APIRoute>[0], body: a
       customerId: session?.id || undefined,
     };
 
+    if (checkout.reviewChoice?.declined) await rememberReviewObjection(checkout.contact.email);
     if (checkout.heurekaOptOut === true) await rememberHeurekaObjection(checkout.contact.email);
     creationStarted = true;
     const asyncEnabled = process.env.TM_FORCE_SYNC_WOO_ORDERS !== "1";

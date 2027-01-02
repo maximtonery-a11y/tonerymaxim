@@ -9,7 +9,6 @@ import { sendMail } from "./mail";
 import {
   address,
   allowed,
-  day,
   qualifies,
   ticket,
   ticketOrder,
@@ -58,7 +57,7 @@ export async function reviewProduct(id: number) {
     Number(product.price) > 0 &&
     product.slug &&
     !/kalendár/i.test(product.name)
-    ? { id, name: product.name, slug: product.slug }
+    ? { id, name: product.name, slug: product.slug, image: product.image }
     : null;
 }
 export async function purchaseById(id: number) {
@@ -82,7 +81,7 @@ export async function purchaseFor(
   if (!buyer.email) return null;
   const orders = await wooRequest<Purchase[]>("/orders", {
     query: {
-      status: "completed",
+      status: "any",
       product,
       per_page: 100,
       _fields: orderFields,
@@ -170,6 +169,8 @@ export async function storeReview(
   product: number,
   order: Purchase,
   input: { rating: number; review: string },
+  createOnly = false,
+  recheck?: () => Promise<boolean>,
 ) {
   const email = address(order);
   const release = await claim(
@@ -179,6 +180,8 @@ export async function storeReview(
   if (!release) return false;
   try {
     const existing = await ownReview(product, email);
+    if (createOnly && existing) return false;
+    if (recheck && !(await recheck())) return false;
     const target = existing
       ? "/products/reviews/" + existing.id
       : "/products/reviews";
@@ -211,9 +214,10 @@ export async function storeReview(
 export async function reviewMail(
   order: Purchase,
   products: Array<{ id: number; name: string; slug: string }>,
-  invite: boolean,
+  invite: false,
 ) {
-  const expires = Date.now() + (invite ? 30 * day : 30 * 60_000);
+  if (invite !== false) throw Error("Automatic invites retired");
+  const expires = Date.now() + 30 * 60_000;
   const lines = products.map(
     (p) =>
       p.name +
@@ -224,19 +228,12 @@ export async function reviewMail(
   );
   await sendMail({
     to: address(order),
-    subject: invite
-      ? "Ako ste spokojní s nákupom na ToneryMAXIM?"
-      : "Overenie nákupu pre hodnotenie produktu",
+    subject: "Overenie nákupu pre hodnotenie produktu",
     text: [
       "Dobrý deň,",
-      invite
-        ? "ďakujeme za nákup. Vaša skúsenosť s produktom môže pomôcť ďalším zákazníkom. Stačí vybrať počet hviezdičiek."
-        : "na pridanie alebo úpravu hodnotenia otvorte osobný odkaz nižšie.",
+      "na pridanie alebo úpravu hodnotenia otvorte osobný odkaz nižšie.",
       ...lines,
-      "Odkaz nikomu neposielajte. Platí " +
-        (invite
-          ? "30 dní."
-          : "30 minút. Ak ste oň nepožiadali, správu ignorujte."),
+      "Odkaz nikomu neposielajte. Platí 30 minút. Ak ste oň nepožiadali, správu ignorujte.",
       "ToneryMAXIM",
     ].join("\n\n"),
   });

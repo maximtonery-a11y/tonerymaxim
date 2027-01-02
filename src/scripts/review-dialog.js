@@ -20,7 +20,7 @@ function createDialog() {
     <small>Neuvádzajte osobné údaje. Hodnotenie zverejníme po schválení bez vášho mena a e-mailu.</small>
     <div data-guest hidden>
       <label>E-mail z objednávky<input type="email" autocomplete="email" maxlength="180" /></label>
-      <small>Hodnotiť môžete po dokončení objednávky. Pošleme vám osobný odkaz na potvrdenie nákupu.</small>
+      <small>Hodnotiť môžete po expedovaní objednávky. Pošleme vám osobný odkaz na potvrdenie nákupu.</small>
     </div>
     <button type="submit" disabled>Odoslať hodnotenie</button>
   </form>
@@ -192,7 +192,7 @@ export function openReviews(product, token, initial = 0, list = false) {
           );
         } catch {}
         message.textContent =
-          "Ak sme našli dokončenú objednávku s týmto produktom, poslali sme vám odkaz. Otvorte ho do 30 minút a potvrďte hodnotenie.";
+          "Ak sme našli expedovanú alebo dokončenú objednávku s týmto produktom, poslali sme vám odkaz. Otvorte ho do 30 minút a potvrďte hodnotenie.";
       }
       form.hidden = true;
     } catch {

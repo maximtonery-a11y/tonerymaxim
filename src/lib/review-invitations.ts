@@ -1,108 +1,125 @@
+// The storefront no longer schedules or sends invitations. Only checkout
+// provenance, objections and the restricted order adapter live here.
+import { createHmac } from "node:crypto";
+import { mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { readSignedJson, writeSignedJson } from "./secure-persistence";
-import { wooRequest } from "./woo-client";
+import { persistenceSecret, TM_DATA_ROOT } from "./secure-persistence.ts";
 import {
   address,
-  day,
-  inviteDue,
-  qualifies,
+  isShipped,
+  validEmail,
   type Purchase,
 } from "./review-policy.ts";
-import {
-  claim,
-  fingerprint,
-  orderFields,
-  orderMeta,
-  ownReview,
-  purchaseById,
-  reviewDir,
-  reviewMail,
-  reviewProduct,
-} from "./product-reviews";
+import { normalizeOrderStatus } from "./order-statuses.ts";
 
-async function invite(row: Purchase, start: number, now: number) {
-  if (
-    !inviteDue(row, start, now) ||
-    !row.line_items?.some((l) => qualifies(row, l.product_id))
-  )
-    return;
-  const marker = "sent-" + fingerprint(String(row.id));
-  const unlock = await claim("busy-" + marker, 15 * 60_000);
-  if (!unlock) return;
+export type ReviewChoice = { at: string; declined: boolean };
+const proof = (s: string) =>
+  createHmac("sha256", persistenceSecret())
+    .update("reviews/v2|" + s)
+    .digest("hex");
+function blockPath(email: string) {
+  return join(
+    TM_DATA_ROOT,
+    "review-preferences",
+    "products",
+    "blocked",
+    proof(email.trim().toLowerCase()),
+  );
+}
+export async function rememberReviewObjection(email: string) {
   try {
-    const path = join(reviewDir, marker + ".json");
-    if (await readSignedJson(path)) return;
-    const order = await purchaseById(row.id);
-    if (
-      !inviteDue(order, start, now) ||
-      order.id !== row.id ||
-      address(order) !== address(row)
-    )
-      return;
-    const products = [];
-    for (const id of new Set(order.line_items?.map((l) => l.product_id))) {
-      if (!qualifies(order, id)) continue;
-      const item = await reviewProduct(id);
-      if (item && !(await ownReview(id, address(order)))) products.push(item);
-    }
-    if (!products.length) return;
-    // Reserve durably before SMTP. Never retry ambiguous delivery on restart.
-    await writeSignedJson(path, { reservedAt: now });
-    await reviewMail(order, products, true);
-  } finally {
-    await unlock();
+    if (validEmail(email))
+      await mkdir(blockPath(email), { recursive: true, mode: 0o700 });
+  } catch {
+    console.error("Product review objection store unavailable");
   }
 }
-export async function scanInvitations(now = Date.now()) {
-  const file = join(reviewDir, "start.json");
-  const started = await readSignedJson<{ time: number }>(file);
-  if (!started) {
-    await writeSignedJson(file, { time: now });
-    return;
-  }
-  if (now - started.time < 10 * day) return;
-  const after = new Date(now - 12 * day).toISOString();
-  for (let page = 1; page <= 100; page++) {
-    const orders = await wooRequest<Purchase[]>("/orders", {
-      query: {
-        status: "completed",
-        modified_after: after,
-        dates_are_gmt: true,
-        orderby: "modified",
-        order: "desc",
-        per_page: 100,
-        page,
-        _fields: orderFields,
-        include_meta: orderMeta,
-      },
-    });
-    for (const row of orders) {
-      try {
-        await invite(row, started.time, now);
-      } catch {
-        console.error("[TM reviews] Pozvánku sa nepodarilo spracovať.");
-      }
-    }
-    if (orders.length < 100) break;
+export async function exists(file: string) {
+  try {
+    await stat(file);
+    return true;
+  } catch (e: any) {
+    if (e.code === "ENOENT") return false;
+    throw e;
   }
 }
-let running = false;
-export function startReviewInvitations() {
-  if (
-    running ||
-    !import.meta.env.PROD ||
-    process.env.TM_DISABLE_BACKGROUND_WORKERS === "1" ||
-    process.env.TM_REVIEW_INVITATIONS === "0"
-  )
-    return;
-  running = true;
-  const run = async () => {
-    try {
-      await scanInvitations();
-    } catch {
-      console.error("[TM reviews] Kontrola pozvánok zlyhala.");
-    }
-    setTimeout(run, 3600000).unref();
+export async function reviewBlocked(email: string) {
+  // Honour the prior signed objection list, even if a record is unreadable.
+  const legacy = createHmac("sha256", persistenceSecret())
+    .update("tm-product-review-recipient-v1|" + email.trim().toLowerCase())
+    .digest("hex");
+  return (
+    (await exists(blockPath(email))) ||
+    (await exists(
+      join(
+        TM_DATA_ROOT,
+        "review-preferences",
+        "products",
+        "blocked",
+        legacy + ".json",
+      ),
+    ))
+  );
+}
+export function reviewMeta(choice: ReviewChoice | undefined, email: string) {
+  if (!choice || !validEmail(email)) return [];
+  const value = choice.declined ? "1" : "0";
+  const time = choice.at;
+  return [
+    { key: "tm_reviews_v2_declined", value },
+    { key: "tm_reviews_v2_at", value: time },
+    {
+      key: "tm_reviews_v2_proof",
+      value: proof([email.trim().toLowerCase(), time, value].join("|")),
+    },
+  ];
+}
+export const keys =
+  "tm_reviews_v2_declined,tm_reviews_v2_at,tm_reviews_v2_proof,_tm_email_queue_last_sent_status,_tm_email_queue_last_sent_at,_tm_email_queue_observed_status";
+export function orderState(row: Purchase) {
+  const one = (key: string) => {
+    const matches = row.meta_data?.filter((m) => m.key === key);
+    return matches?.length === 1 ? String(matches[0].value) : "";
   };
-  setTimeout(run, 60000).unref();
+  const at = one("tm_reviews_v2_at");
+  const choiceAt = Date.parse(at);
+  const status = normalizeOrderStatus(row.status);
+  const last = normalizeOrderStatus(one("_tm_email_queue_last_sent_status"));
+  const observed = normalizeOrderStatus(one("_tm_email_queue_observed_status"));
+
+  const terminal = [
+    "tm-returned",
+    "returned",
+    "vratene",
+    "vratena",
+    "cancelled",
+    "failed",
+    "refunded",
+    "trash",
+  ];
+  const stop =
+    !!row.refunds?.length ||
+    [status, last, observed].some((s) => terminal.includes(s));
+  const eligible =
+    Number.isFinite(choiceAt) &&
+    validEmail(address(row)) &&
+    one("tm_reviews_v2_declined") === "0" &&
+    one("tm_reviews_v2_proof") === proof([address(row), at, "0"].join("|"));
+  const shippedAt = isShipped(last)
+    ? Date.parse(one("_tm_email_queue_last_sent_at"))
+    : NaN;
+  return {
+    id: row.id,
+    choiceAt,
+    status:
+      stop || !eligible
+        ? "stop"
+        : isShipped(status)
+          ? "shipped"
+          : status === "completed"
+            ? "completed"
+            : "other",
+    shippedAt:
+      shippedAt >= choiceAt && shippedAt <= Date.now() ? shippedAt : null,
+  };
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-Object.assign(process.env, { ASTRO_NODE_AUTOSTART: 'disabled', TM_DISABLE_BACKGROUND_WORKERS: '1', TM_DISABLE_INDEXNOW: '1', OPENAI_ASSISTANT_ENABLED: '0' });
+Object.assign(process.env, { TM_PRODUCT_REVIEW_CHOICE: '1', ASTRO_NODE_AUTOSTART: 'disabled', TM_DISABLE_BACKGROUND_WORKERS: '1', TM_DISABLE_INDEXNOW: '1', OPENAI_ASSISTANT_ENABLED: '0' });
 const savedFetch = globalThis.fetch;
 globalThis.fetch = async () => { throw new Error('Payment browser fixture prohibits external server traffic'); };
 const { handler } = await import(pathToFileURL(resolve('dist/server/entry.mjs')));
@@ -369,10 +369,14 @@ try {
        assert.equal(await page.locator('#email').inputValue(),'test@example.invalid');
        assert.equal(await page.locator('#phone').inputValue(),'+421900000000');
        const survey=page.locator('#heureka-opt-out');
+       const reviewChoice=page.locator('#product-review-opt-out');
+       assert.equal(await reviewChoice.count(),1);
+       assert.ok(await reviewChoice.isHidden());
        const decline=width===320 || method==='invoice_org';
        assert.equal(await survey.count(),1);
        assert.equal(await page.locator('[data-checkout-step] #heureka-opt-out').count(),0);
        assert.ok(await survey.isHidden());
+       assert.ok(await reviewChoice.isHidden());
        assert.ok(await page.locator('.purchase-rating').isVisible());
        assert.ok(await page.locator('.purchase-policy').first().isVisible());
        await screenshot('contact');await advance('delivery');
@@ -396,6 +400,7 @@ try {
          assert.ok(radio&&description&&price&&radio.x+radio.width<=description.x+1&&description.x+description.width<=price.x+1,'Radio, label and price must not overlap');
        }
        assert.ok(await survey.isHidden());
+       assert.ok(await reviewChoice.isHidden());
        const checkoutHelp=page.locator('#pomoc-s-objednavkou');
        assert.ok(await checkoutHelp.locator('[href^="tel:"]').isHidden());
        await checkoutHelp.locator('summary').click();
@@ -424,6 +429,7 @@ try {
        const footer = page.locator('.site-footer,.footer-support-strip,.checkout-mobile-footer,.mobile-newsletter,.checkout-specialist-grid');
        assert.equal(await footer.count(),0,'No storefront footer during billing');
        assert.ok(await survey.isHidden());
+       assert.ok(await reviewChoice.isHidden());
        await screenshot('billing');await advance('summary');await page.locator('[data-checkout-review]').waitFor({state:'visible'});assert.match(await page.locator('[data-review-payment]').textContent(),method==='invoice_org'?/organizácie/:method==='applepay'?/Apple Pay/:/Google Pay/);
        assert.equal(await page.locator('[data-desktop-step]').count(),4);
        assert.equal(await footer.count(),0,'No store navigation or help strip on order review');
@@ -479,6 +485,11 @@ try {
        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=2,'Checkout overflow '+overflow+'px at '+width);
        assert.equal(await survey.isVisible(),true);
        assert.equal(await survey.isChecked(),width===320);
+       assert.ok(await reviewChoice.isVisible());
+       assert.equal(await reviewChoice.isChecked(),false);
+       assert.equal(await page.locator('[data-product-survey] a svg').isVisible(),true);
+       assert.equal(await page.locator('[data-product-survey]').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+       if(!decline) await reviewChoice.check();
        if(method==='invoice_org') await survey.check();
        assert.equal(await page.locator('#terms').isChecked(),false);
        await page.locator('#terms').check();
@@ -497,6 +508,8 @@ try {
        if(pickup)assert.equal(state.last.shipping.pickup.pickup_id,'SKFIXTURE');
        assert.equal(state.last.termsAccepted,true);
        assert.equal(state.last.heurekaOptOut,decline);
+       assert.equal(state.last.productReviewVersion,2);
+       assert.equal(state.last.productReviewOptOut,!decline);
        assert.equal(Object.hasOwn(state.last,'heurekaConsent'),false);
        assert.deepEqual(state.errors,[]);
        reports.push(`${name} ${width}px: actual step buttons, ${method}, ${pickup?'pickup':'courier'}, ${company?'company':'person'}, review and one synthetic order`);

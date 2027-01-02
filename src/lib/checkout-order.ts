@@ -10,6 +10,7 @@ import { claimPaperReward, reserveLoyaltyDiscount } from "./loyalty";
 import { grantThankYouCoupon, markCouponUsed, thankYouCouponCode, type CouponResult } from "./coupons";
 import { registerIssuedCoupon } from "./coupon-registry";
 import { CheckoutProfiler } from "./checkout-profiler";
+import { reviewMeta } from "./review-invitations";
 import { sendHeurekaVerifiedOrder } from "./heureka-verified";
 import { withOrderIdempotency } from "./order-idempotency";
 import { canClaimPaperReward } from "./loyalty-rules";
@@ -73,6 +74,7 @@ export type CheckoutOrderSource = {
   createdAt: string;
   termsAcceptedAt?: string;
   termsVersion?: string;
+  reviewChoice?: import("./review-invitations").ReviewChoice;
   heurekaOptOut?: boolean;
   heurekaChoiceAt?: string;
   heurekaConsent?: boolean;
@@ -399,6 +401,7 @@ function orderSnapshot(source: CheckoutOrderSource, paymentTitle: string) {
       ? { ...source.delivery, pickup: selectedPickup(source).raw } : source.delivery || {},
     contact: source.contact || {},
     orderNote: source.orderNote || "",
+    reviewChoice: source.reviewChoice,
     heurekaOptOut: source.heurekaOptOut,
     heurekaChoiceAt: source.heurekaChoiceAt,
     heurekaConsent: source.heurekaConsent === true,
@@ -464,6 +467,7 @@ function orderMeta(source: CheckoutOrderSource, paymentId: string, isCompany: bo
     { key: "tm_terms_accepted", value: source.termsAcceptedAt ? "1" : "0" },
     { key: "tm_terms_accepted_at", value: String(source.termsAcceptedAt || "") },
     { key: "tm_terms_version", value: String(source.termsVersion || "") },
+    ...reviewMeta(source.reviewChoice, String(source.contact?.email || "")),
     ...(typeof source.heurekaOptOut === "boolean" ? [
       { key: "tm_heureka_opt_out", value: source.heurekaOptOut ? "1" : "0" },
       { key: "tm_heureka_choice_at", value: source.heurekaChoiceAt || "" },

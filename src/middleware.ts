@@ -45,7 +45,7 @@ function scheduleBackgroundWorkers(): void {
   }, 2_000).unref?.();
 }
 
-let reviewWorkerScheduled = false;
+
 const NOINDEX_HOSTS = new Set(['tonerymaxim.info', 'www.tonerymaxim.info']);
 const PRIVATE_PATHS = new Set([
   '/kosik', '/pokladna', '/platba-dokoncena', '/prihlasenie', '/registracia',
@@ -210,12 +210,7 @@ export const onRequest = defineMiddleware(async ({ request, url }, next) => {
   // oneskorený štart workerov bez ich načítania v kritickej ceste odpovede.
   if (!['/api/health', '/api/readiness', '/api/storefront-check'].includes(url.pathname)) {
     scheduleBackgroundWorkers();
-    if (!reviewWorkerScheduled && process.env.TM_DISABLE_BACKGROUND_WORKERS !== '1' &&
-        ['tonerymaxim.sk', 'www.tonerymaxim.sk'].includes(url.hostname)) {
-      reviewWorkerScheduled = true;
-      setTimeout(() => import('./lib/review-invitations')
-        .then(m => m.startReviewInvitations()).catch(() => { reviewWorkerScheduled = false; }), 4000).unref();
-    }
+
   }
   // Storefront, kosik, pokladna a healthcheck nemaju ziadnu zavislost od
   // Ads, Merchant, Analytics, ich klucov ani ich diskoveho uloziska.

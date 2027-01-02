@@ -55,6 +55,7 @@ export type ValidatedCheckout = {
   delivery: Record<string, string | boolean | Record<string, string> | null>;
   pickup: Record<string, string> | null;
   termsAcceptedAt: string;
+  reviewChoice?: import("./review-invitations").ReviewChoice;
   heurekaOptOut?: boolean;
   heurekaChoiceAt?: string;
   heurekaConsent: boolean;
@@ -174,6 +175,9 @@ export function validateCheckoutRequest(
     delivery: { ...delivery, pickup },
     pickup,
     termsAcceptedAt: new Date().toISOString(),
+    reviewChoice: process.env.TM_PRODUCT_REVIEW_CHOICE === "1" &&
+      raw?.productReviewVersion === 2 && typeof raw.productReviewOptOut === "boolean"
+      ? { declined: raw.productReviewOptOut, at: new Date().toISOString() } : undefined,
     heurekaOptOut,
     heurekaChoiceAt: heurekaOptOut === undefined ? undefined : new Date().toISOString(),
     heurekaConsent,
