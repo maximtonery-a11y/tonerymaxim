@@ -61,3 +61,18 @@ test('the purchase journey does not have a global HP+ link or lead with troubles
   assert.ok(supplierCurrentChipGuarantee(hp));
   assert.equal(supplierCurrentChipGuarantee({...hp,name:'HP W1350A kompatibilný toner bez čipu'}),'');
 });
+
+test('advice notes are calm practical tips by default; specific physical safety cautions remain distinguished', () => {
+  const hp = findAdviceArticle('hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne')!;
+  const notes = hp.sections.filter(s=>s.note);
+  assert.equal(notes.length,4);
+  assert.ok(notes.every(s=>s.noteLabel && s.noteKind !== 'warning'));
+  assert.ok(notes.some(s=>s.noteLabel === 'Správny výber tonera' && /AI Tomáš/.test(s.note!)));
+  assert.ok(notes.some(s=>s.noteLabel === 'Tip k aktualizáciám' && /bezpečnostné opravy.*aktualizáciu nechajte dokončiť/.test(s.note!)));
+  assert.ok(notes.some(s=>s.noteLabel === 'Ak máte aktivované HP+' && /originálnu kazetu HP/.test(s.note!)));
+  const warnings = adviceArticles.flatMap(a=>a.sections.filter(s=>s.noteKind==='warning').map(()=>a.slug));
+  assert.deepEqual(warnings.sort(), ['ako-bezpecne-vymenit-toner','opakujuce-sa-bodky-na-vytlacku','vysypany-toner-bezpecne-cistenie']);
+  assert.match(read('src/components/AdviceArticlePage.astro'), /section.noteKind === "warning".*"advice-note--warning"/);
+  assert.match(read('src/styles/advice.css'), /\.advice-note\{[^}]*background:#f1f7fc/);
+  assert.match(read('src/styles/advice.css'), /\.advice-note--warning\{[^}]*background:#fff7df/);
+});
