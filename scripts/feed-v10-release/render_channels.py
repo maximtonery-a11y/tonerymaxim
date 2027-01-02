@@ -216,6 +216,52 @@ def extract_copy(r):
         if not m:break
         s=s[m.end():]
     return s
+def validated_discovery_policy(value):
+    # Optional in older signed source manifests. No promotional facts inferred
+    # when the website has not yet supplied the authoritative policy.
+    if value is None:return None
+    if not isinstance(value,dict) or value.get("schema")!=1:raise ValueError("Invalid discovery benefits schema")
+    tiers=value.get("compatible_quantity_tiers")
+    if not isinstance(tiers,list) or len(tiers)!=2 or [(t.get("min"),t.get("max")) for t in tiers]!=[(2,3),(4,None)]:raise ValueError("Invalid quantity tiers")
+    if any(type(t.get("discount_percent")) is not int or not 0<t["discount_percent"]<100 for t in tiers) or tiers[0]["discount_percent"]>=tiers[1]["discount_percent"]:raise ValueError("Invalid quantity discount")
+    if type(value.get("free_shipping_from_eur")) not in (int,float) or not 0<value["free_shipping_from_eur"]<10000:raise ValueError("Invalid free shipping threshold")
+    if value.get("warranty_months")!=36 or value.get("guarantee_url")!="/garancia-kompatibility":raise ValueError("Unknown guarantee rules")
+    for key,path in [("registration_url","/vyhody-registracie"),("loyalty_url","/vernostny-program"),("photo_search_url","/hladat-fotkou")]:
+        if value.get(key)!=path:raise ValueError("Invalid discovery service URL")
+    return value
+
+def discovery_offer_facts(r):
+    policy=r.get("discovery_benefits")
+    if not policy:return []
+    facts=[]
+    if r.get("type")=="compatible":
+        if r.get("maxim_guarantee_version") in {"maxim-36-v1","maxim-36-v2","maxim-36-v3"} and r.get("warranty")=="36 mesiacov" and not r.get("blocked"):
+            facts.append("MAXIM Garancia kompatibility a predĺžená záruka 36 mesiacov podľa podmienok: "+ORIGIN+policy["guarantee_url"]+".")
+        a,b=policy["compatible_quantity_tiers"]
+        facts.append(f"Množstevná zľava na rovnaký produkt v košíku: {a['min']}–{a['max']} ks {a['discount_percent']} %, {b['min']} a viac ks {b['discount_percent']} %.")
+    return facts
+
+def discovery_description(r,limit=5000):
+    # Keep the canonical price for one item; describe quantity conditions
+    # factually, never as an unconditional sale price or competing price.
+    facts=discovery_offer_facts(r)
+    tail=" ".join(facts)
+    return (description(r,limit-len(tail)-1 if tail else limit)+" "+tail).strip()
+
+def discovery_seller(seller,policy):
+    if not policy:return seller
+    a,b=policy["compatible_quantity_tiers"]
+    benefits=ET.SubElement(seller,T+"purchase_benefits")
+    add(benefits,T+"quantity_discount_scope","same_compatible_product")
+    for t in (a,b):
+        tier=ET.SubElement(benefits,T+"quantity_discount")
+        add(tier,T+"min_quantity",t["min"]);add(tier,T+"max_quantity",t["max"]);add(tier,T+"percent",t["discount_percent"])
+    add(benefits,T+"free_shipping_from_eur",policy["free_shipping_from_eur"])
+    add(benefits,T+"free_shipping_condition","Slovensko; po započítaní zliav.")
+    for key in ("registration_url","loyalty_url","photo_search_url","guarantee_url"):
+        add(benefits,T+key,ORIGIN+policy[key])
+    return seller
+
 def description(r,limit=5000,append_models=True):
     # Product identity, structured facts, and product-specific source sentences.
     # No seller slogans or synthetic claims. No hardcoded model count.
@@ -262,11 +308,14 @@ def xml_from(s):return ET.fromstring(s)
 def create_item(record,channel):
     r=record; x=ET.Element("item" if channel in ("google","ai") else "SHOPITEM")
     if channel=="ai":
-        for k,v in [("id",r["id"]),("title",r["title"]),("description",description(r,10000)),("link",r["url"]),("image_link",r["image"]),("price",money(r["price"])),("condition",r["condition"]),("availability",r["availability"]),("gtin",r["gtin"]),("mpn",r["mpn"])]:add(x,G+k,v)
+        for k,v in [("id",r["id"]),("title",r["title"]),("description",discovery_description(r,10000)),("link",r["url"]),("image_link",r["image"]),("price",money(r["price"])),("condition",r["condition"]),("availability",r["availability"]),("gtin",r["gtin"]),("mpn",r["mpn"])]:add(x,G+k,v)
         for k,v in [("sku",r["sku"]),("product_type",r["type"]),("product_type_label",r["type_label"]),("brand",r["brand"]),("printer_brand",r["printer_brand"]),("oem_codes",r["oem_references"]),("search_codes",r["search_codes"]),("color",r["color"]),("capacity",r["capacity"]),("warranty",r["warranty"]),("chip",r["chip"]),("chip_limitation",r["chip_limitation"]),("compatibility_restriction",r["restriction"]),("pack_contents",r["pack_contents"]),("stock_status",r["stock_status"]),("stock_quantity",r["stock_quantity"]),("delivery_estimate",r["delivery_estimate"]),("estimated_dispatch_date",r["dispatch"]),("estimated_delivery_from",r["delivery_from"]),("estimated_delivery_to",r["delivery_to"]),("regular_price",r["regular_price"] if r["sale_price"] else ""),("sale_price",r["sale_price"])]:add(x,T+k,v)
         if r.get("maxim_guarantee_version"):
             add(x,T+"maxim_guarantee_version",r["maxim_guarantee_version"])
             add(x,T+"maxim_guarantee_url",ORIGIN+"/garancia-kompatibility")
+        if r.get("type")=="compatible" and r.get("discovery_benefits"):
+            for t in r["discovery_benefits"]["compatible_quantity_tiers"]:
+                tier=ET.SubElement(x,T+"quantity_discount");add(tier,T+"min_quantity",t["min"]);add(tier,T+"max_quantity",t["max"]);add(tier,T+"percent",t["discount_percent"])
         for model in r["models"]:add(x,T+"compatible_printer",model)
     elif channel=="google":
         q=r["google"];assert q
@@ -317,13 +366,13 @@ def channel_brand(r):
 def gpt_description(r,full=False):
     if not full and r.get("availability")=="backorder" and r.get("delivery_estimate"):
         facts="Na objednávku. "+r["delivery_estimate"].rstrip(".")+"."
-        return (facts+" "+description(r,5000-len(facts)-1))[:5000]
-    return description(r,10000 if full else 5000)
+        return (facts+" "+discovery_description(r,5000-len(facts)-1))[:5000]
+    return discovery_description(r,10000 if full else 5000)
 
 def row_gpt(r,full=False):
     title=r["title"] if full else r.get("listing_overrides",{}).get("gpt_direct",{}).get("title",r["title"][:150])
     base={"item_id":r["id"],"title":title,"description":gpt_description(r,full),"url":r["url"],"brand":r["brand"] if full else channel_brand(r),"seller_name":"ToneryMAXIM.sk","image_url":r["image"],"availability":r["availability"],"price":money(r["regular_price"]),"target_countries":'["SK"]',"store_country":"SK","sale_price":money(r["sale_price"]) if r["sale_price"] else "","condition":r["condition"],"seller_url":ORIGIN+"/o-nas","accepts_returns":"true","return_deadline_in_days":"14","return_policy":ORIGIN+"/odstupenie-od-zmluvy","gtin":r["gtin"],"mpn":r["mpn"]}
-    if full:base.update({"sku":r["sku"],"product_type":r["type"],"printer_brand":r["printer_brand"],"search_codes":r["search_codes"],"color":r["color"],"capacity":r["capacity"],"price_eur":f"{cents(r['price']):.2f}","stock_quantity":r["stock_quantity"],"delivery_estimate":r["delivery_estimate"],"compatible_printers":" | ".join(r["models"]),"printer_count":len(r["models"]),"image_is_placeholder":str(not image_ok(r["image"]) or bool(r["source_control"].get("visual_placeholder"))).lower(),"warranty":r["warranty"],"shipping":ORIGIN+"/doprava-a-platba","claims":ORIGIN+"/reklamacia-online","as_of":r["source_generation"],"email_response_hours":24,"delivery_options":"DPD, GLS – kuriér, výdajné miesta a boxy","chip":r["chip"],"chip_limitation":r["chip_limitation"],"compatibility_restriction":r["restriction"],"pack_contents":r["pack_contents"],"estimated_dispatch_date":r["dispatch"],"estimated_delivery_from":r["delivery_from"],"estimated_delivery_to":r["delivery_to"],"support_help":ORIGIN+"/poradna/kategoria/riesenie-problemov","store_reviews":"https://obchody.heureka.sk/tonerymaxim-sk/recenze/"})
+    if full:base.update({"maxim_guarantee_version":r.get("maxim_guarantee_version",""),"maxim_guarantee_url":ORIGIN+"/garancia-kompatibility" if r.get("maxim_guarantee_version") else "","quantity_discount":json.dumps(r["discovery_benefits"]["compatible_quantity_tiers"],separators=(",",":")) if r.get("type")=="compatible" and r.get("discovery_benefits") else "","sku":r["sku"],"product_type":r["type"],"printer_brand":r["printer_brand"],"search_codes":r["search_codes"],"color":r["color"],"capacity":r["capacity"],"price_eur":f"{cents(r['price']):.2f}","stock_quantity":r["stock_quantity"],"delivery_estimate":r["delivery_estimate"],"compatible_printers":" | ".join(r["models"]),"printer_count":len(r["models"]),"image_is_placeholder":str(not image_ok(r["image"]) or bool(r["source_control"].get("visual_placeholder"))).lower(),"warranty":r["warranty"],"shipping":ORIGIN+"/doprava-a-platba","claims":ORIGIN+"/reklamacia-online","as_of":r["source_generation"],"email_response_hours":24,"delivery_options":"DPD, GLS – kuriér, výdajné miesta a boxy","chip":r["chip"],"chip_limitation":r["chip_limitation"],"compatibility_restriction":r["restriction"],"pack_contents":r["pack_contents"],"estimated_dispatch_date":r["dispatch"],"estimated_delivery_from":r["delivery_from"],"estimated_delivery_to":r["delivery_to"],"support_help":ORIGIN+"/poradna/kategoria/riesenie-problemov","store_reviews":"https://obchody.heureka.sk/tonerymaxim-sk/recenze/"})
     return base
 
 def identifier_status(r):
@@ -432,11 +481,13 @@ def render(rows,meta,out):
         if channel=="heureka":parent=root
         else:
             parent=ET.SubElement(root,"channel");add(parent,"title","ToneryMAXIM – testovací feed");add(parent,"link",ORIGIN);add(parent,"description","Offline testovací výstup – nepublikovať");add(parent,"lastBuildDate",meta["generation"])
-            if channel=="ai":parent.append(xml_from(meta["seller_xml"]))
+            if channel=="ai":parent.append(discovery_seller(xml_from(meta["seller_xml"]),meta.get("discovery_benefits")))
         for r in rr:parent.append(create_item(r,channel))
         write_xml(out/filename,root)
     for channel,filename,cols in [("gpt_direct","chatgpt-test.csv",meta["direct_cols"]),("gpt_full","ai-katalog-test.csv",meta["full_cols"])]:
-        rr=[row_gpt(r,channel=="gpt_full") for r in rows if candidate(r,channel)];stats[channel]=len(rr);csvwrite(out/filename,rr,cols)
+        rr=[row_gpt(r,channel=="gpt_full") for r in rows if candidate(r,channel)];stats[channel]=len(rr)
+        if channel=="gpt_full" and meta.get("discovery_benefits"):cols=list(dict.fromkeys([*cols,"maxim_guarantee_version","maxim_guarantee_url","quantity_discount"]))
+        csvwrite(out/filename,rr,cols)
     for channel in ("meta","microsoft"):
         rr=[channel_csv(r,channel) for r in rows if candidate(r,channel)];stats[channel]=len(rr)
         cols=["id","title","description","link","image_link","availability","condition","price","sale_price","brand","gtin","mpn","google_product_category","product_type"]

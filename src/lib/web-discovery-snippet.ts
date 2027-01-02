@@ -1,3 +1,4 @@
+import { discoveryBenefitFacts, completeDiscoveryDescription, DISCOVERY_BENEFITS } from './discovery-benefits.ts';
 import { SEARCH_MODEL_PRIORITY } from '../data/search-model-priority.ts';
 import { hpPlusModels } from './hp-plus.ts';
 import { supplierCurrentChipGuarantee } from './product-chip.ts';
@@ -196,3 +197,21 @@ export function webProductIntro(product: TmProduct, base: { description: string 
   return original;
 }
 
+
+// Organic head only: factual commercial value, not Merchant copy or price.
+// Authored guides still supply the exact identity; preserve it and prefer one
+// verified model to an arbitrarily truncated list.
+export function organicProductDescription(product: TmProduct, base: { title: string; description: string }, authored?: string): string {
+  const prior = authored || webProductDescription(product, base);
+  const benefits = discoveryBenefitFacts([product]);
+  const rawName = clean(product.name);
+  const core = sentence(rawName.length <= 75 ? rawName : clean(base.title).replace(SEO_SITE_SUFFIX, ""));
+  if (!core || !fits(core)) return prior;
+  const names = discoveryPrinterNames(product);
+  const model = modelClause(core, names.slice(0, 1));
+  const restriction = hpPlusModels(product).length ? "Nie pre nepodporované HP+ modely." : "";
+  const maxim = benefits.hasMaxim ? `MAXIM garancia, ${DISCOVERY_BENEFITS.warranty_months}-mesačná záruka.` : "";
+  const quantity = benefits.hasCompatible ? benefits.quantity.replace("rovnakých kompatibilných kusoch", "rovnakých kusoch") : "";
+  const chip = supplierCurrentChipGuarantee(product) ? "Dodávateľ garantuje aktuálny čip." : "";
+  return completeDiscoveryDescription(core, [restriction, maxim, model, quantity, chip, simpleCapacity(product), benefits.shipping, "AI Tomáš poradí s výberom."]) || prior;
+}
