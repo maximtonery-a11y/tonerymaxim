@@ -47,6 +47,11 @@ def validate_bridge(root,fixture=False):
   if r.get('maximGuaranteeVersion')=='maxim-36-v2':
    if r.get('type')!='compatible' or r.get('chip')!='S čipom' or not r.get('compatibility'):raise ValueError('MAXIM guarantee lacks eligible supply evidence')
    if e.get('bundle') and r.get('maximBundleVerified') is not True:raise ValueError('MAXIM guarantee lacks verified set constituents')
+  if r.get('maximGuaranteeVersion')=='maxim-36-v3':
+   ready=r.get('maximReadyEvidence')
+   if r.get('type')!='compatible' or not r.get('compatibility') or ready not in ('chip','chip_not_required','verified_mixed_set') or r.get('chip') in ('Bez čipu','S OEM čipom') or r.get('blockedReason') in ('without_chip','oem_chip'):raise ValueError('MAXIM guarantee lacks complete supply evidence')
+   if ready=='chip' and r.get('chip')!='S čipom':raise ValueError('MAXIM guarantee lacks supplied chip')
+   if (e.get('bundle') or ready=='verified_mixed_set') and r.get('maximBundleVerified') is not True:raise ValueError('MAXIM guarantee lacks verified set constituents')
   if x['sourceGeneration']!=m['generated_at'] or i!=e['id'] or sku!=e['sku'] or not e['published'] or i in ids or sku in skus:raise ValueError('Mixed or duplicate source identity')
   ids.add(i);skus.add(sku)
  excluded=[s.split(':',1)[0] for s in m['excluded_woo_ids']]
@@ -56,6 +61,11 @@ def eur(v):return p.money(v)
 def woo_identity_digest(x):
  # Stable, exact Woo identity proof. No price, availability, timestamps or delivery.
  r={k:v for k,v in x['record'].items() if k not in ('price','regularPrice','salePrice','stockQuantity','availability','eligible','blockedReason')}
+ # Preserve previously approved exact identity for unchanged chip-equipped
+ # products. Only normalize the merchant policy revision and the additional
+ # positive proof field; all other source fields remain in the digest.
+ if r.get('maximGuaranteeVersion')=='maxim-36-v3' and r.get('maximReadyEvidence')=='chip' and r.get('chip')=='S čipom' and r.get('warranty')=='36 mesiacov':
+  r['maximGuaranteeVersion']='maxim-36-v2';r.pop('maximReadyEvidence')
  e={k:v for k,v in x['e'].items() if k not in ('modified',)}
  return hashlib.sha256(json.dumps({'record':r,'e':e,'rawGtin':x['rawGtin']},sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
 

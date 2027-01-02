@@ -67,7 +67,7 @@ export function masterFeedBlockReason(product: TmProduct): "" | "without_chip" |
   const name = feedText(product.name).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   // Only an explicit attribute/evidence or the product's own name can block an
   // offer. Do not treat prose comparing another variant as the sold variant.
-  if (value === "Bez čipu" || /\b(?:bez\s*[- ]?\s*(?:cipu|chipu)|no\s*[- ]?\s*chip)\b/u.test(name)) return "without_chip";
+  if (value === "Bez čipu" || /\b(?:bez\s*[- ]?\s*(?:cipu|chipu)|no\s*[- ]?\s*chip(?!\s+required))\b/u.test(name)) return "without_chip";
   if (value === "S OEM čipom" || /\b(?:oem|originalny[m]?)\s*[- ]?\s*cip(?:om)?\b/u.test(name)) return "oem_chip";
   return "";
 }
@@ -113,7 +113,7 @@ export function masterFeedRecord(product: TmProduct, origin = FEED_ORIGIN) {
     mpnStatus: explicitMpn ? "catalogue_value" : "unverified_or_missing",
     oemReferences: displayOemCodes(product), searchCodes: feedSearchCodes(product),
     compatibility, color: feedVariantColor(product), capacity: feedText(product.capacity),
-    warranty: feedText(product.warranty), maximGuaranteeVersion: feedText(product.maxim_guarantee_version), maximBundleVerified: product.maxim_bundle_verified === true, chip: chip.value, chipLimitation: chip.limitation,
+    warranty: feedText(product.warranty), maximGuaranteeVersion: feedText(product.maxim_guarantee_version), maximBundleVerified: product.maxim_bundle_verified === true, ...(product.maxim_ready_evidence ? {maximReadyEvidence: feedText(product.maxim_ready_evidence)} : {}), chip: chip.value, chipLimitation: chip.limitation,
     chipGuarantee: supplierCurrentChipGuarantee(product), restriction: hpPlusRestriction(product),
     packContents: packContents(product), facts, sourceSummary,
     price, regularPrice, salePrice: regularPrice > price ? price : null,

@@ -1,5 +1,5 @@
 import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
-import { MAXIM_GUARANTEE_CURRENT as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_SET_REMEDY, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT as maxim, MAXIM_GUARANTEE_SUMMARY, MAXIM_GUARANTEE_REMEDY, MAXIM_SET_REMEDY, MAXIM_READY_SCOPE, MAXIM_WARRANTY_LABEL } from "../lib/maxim-guarantee-copy.ts";
 import { MAXIM_PRINTER_SAFETY } from "../lib/maxim-guarantee-copy.ts";
 import { STORE_SERVICES as service } from '../lib/store-services.ts';
 export type FaqItem = {
@@ -20,7 +20,7 @@ export const faqCategories = [
 export const faqItems: FaqItem[] = [
   ...(MAXIM_GUARANTEE_ACTIVE ? [{
     id: 'maxim-garancia', category: 'kompatibilita', question: 'Aký je rozdiel medzi MAXIM Garanciou kompatibility a predĺženou zárukou?',
-    answer: MAXIM_GUARANTEE_SUMMARY + ' ' + MAXIM_GUARANTEE_REMEDY + ' ' + MAXIM_SET_REMEDY + ' Úplné podmienky: https://www.tonerymaxim.sk' + maxim.path + '. Zákonné práva zostávajú zachované.',
+    answer: MAXIM_GUARANTEE_SUMMARY + ' ' + MAXIM_GUARANTEE_REMEDY + ' ' + MAXIM_SET_REMEDY + ' ' + MAXIM_READY_SCOPE + ' Úplné podmienky: https://www.tonerymaxim.sk' + maxim.path + '. Zákonné práva zostávajú zachované.',
     keywords: ['MAXIM', 'garancia', 'predĺžená záruka', '36 mesiacov', 'kompatibilita'],
   }] : []),
   {

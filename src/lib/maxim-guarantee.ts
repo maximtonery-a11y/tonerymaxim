@@ -17,7 +17,20 @@ const fold = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\
 
 // A pack is not an individual cartridge, even when its title lacks the word "sada".
 const PACK = /\b(?:sada|sady|suprava|set|balenie|multi[ -]?pack|duopack|dual pack|twin(?:pack)?|pack|cmyk|(?:[2-9]|[1-9]\d+)\s*(?:ks|x))\b/;
-const EXCLUDED = /valec|valcov|optick|drum|odpadov|fuser|prenosov|zapekac|paska|flasa|doplnaci|ecotank|bez[ -]?cip|no[ -]?chip|oem[ -]?cip/;
+// A missing chip declaration is NOT evidence that a cartridge is complete.
+// Exact model families are limited to independently documented mechanical /
+// tank designs. No manufacturer-wide exception, substring match, or fake chip.
+const MISSING_CHIP = /bez[ -]?(?:cipu|chipu)|no[ -]?chip(?!\s+required)|without[ -]?chip|oem[ -]?cip|originaln\w+\s+cip/;
+const CHIP_TRANSFER = /\b(?:prenies|preniest|preloz|presun|premiestn|pouzit|vyzaduje|potrebuj)\w*(?:\s+\w+){0,5}\s+(?:povodn\w+\s+|originaln\w+\s+)?cip\b|cip\s+(?:nie je sucastou|sa musi)/;
+const CARTRIDGE = /\b(?:toner|atrament|cartridge|napln|ink)\b|\b(?:atramentov|tonerov)\w+\b/;
+const PASSIVE_PART = /valec|valcov|optick|drum|odpadov|fuser|prenosov|zapekac|paska|flas|doplnaci|ecotank/;
+// Known older Brother mechanical/reset-gear toner families. TN-24xx, TN-25xx,
+// TN-62x/other unknown families are not blanket exempted.
+const BROTHER_TONER = /^brother\s+tn[- ]?(?:1030|1050|1090|2000|2010|2110|2120|2210|2220|2310|2320|3130|3170|3230|3280|3330|3380|3390|3430|3480|3512|3520|210|230|241|245|320|325|326|328|421|423|426|427|910)(?:bk|[kcmy])?\b/;
+const BROTHER_DRUM = /^brother\s+dr[- ]?(?:1030|1050|1090|2000|2100|2200|2300|2400|2401|241cl|243cl|248(?:cl)?|2590|3000|3100|3200|3300|3350|3400)\b/;
+const BROTHER_INK = /^brother\s+lc[- ]?(?:525|529|970|980|985|1000|1100|1240|1280)(?:xl)?(?:bk|[kcmy])?\b/;
+const BOTTLE = /^(?:brother\s+bt[- ]?(?:5000[ cmy]?|6000bk|d60bk)|epson\s+(?:101|102|103|104|t664[1-4])|hp\s+(?:m0h5[4-7]ae|gt5[12])|canon\s+gi[- ]?(?:41|490|51|590)(?:pgbk|bk|[kcmy])?)\b/;
+export type MaximReadyEvidence = "chip" | "chip_not_required" | "verified_mixed_set";
 export function maximIsBundle(product: Product): boolean {
   return product.maxim_bundle_candidate === true || /^SET-/i.test(String(product.sku || "")) || PACK.test(fold(product.name));
 }
@@ -29,19 +42,49 @@ function validSupply(product: Product): boolean {
   const months = warranty.match(/\b(\d+)\s*(?:mes|mesiac)/);
   const years = warranty.match(/\b(\d+)\s*(?:rok|roky|let)/);
   if ((months && Number(months[1]) > policy.warrantyMonths) || (years && Number(years[1]) * 12 > policy.warrantyMonths)) return false;
-  // An explicitly verified set may omit the material in its title (e.g. HP CMYK).
-  // Its constituent cartridges prove the material; standalone items still need it.
-  if ((!maximIsBundle(product) && !/\b(?:toner|atrament|cartridge|napln|ink)\b|\b(?:atramentov|tonerov)\w+\b/.test(name)) || EXCLUDED.test(name)) return false;
+  if (MISSING_CHIP.test(name) || /sluzba renovacia|prazdn\w+\s+kazet|samotn\w+\s+cip|reseter|resetovacie koliesko|nahradny cip/.test(name)) return false;
   return Array.isArray(product.compatible_printers) && product.compatible_printers.some((model: unknown) => typeof model === "string" && model.trim().length > 3);
 }
-function individualEligible(product: Product): boolean {
-  return !maximIsBundle(product) && validSupply(product) && chipEvidence(product).value === "S čipom";
+function blockedChip(product: Product): boolean {
+  const name = fold(product.name);
+  const sku = fold(product.sku);
+  const chip = chipEvidence(product).value;
+  const declared = fold(product.catalog_chip);
+  // A positive declaration cannot override a missing required chip or transfer
+  // instruction. Avoid scanning general marketing or comparisons for bare "bez čipu".
+  const transferCopy = fold(product.description).split(/[.!?;\n]/).some(s => !/^(?:oproti|na rozdiel|variant|alternativ)/.test(s.trim()) && CHIP_TRANSFER.test(s));
+  return chip === "Bez čipu" || chip === "S OEM čipom" || MISSING_CHIP.test(name) ||
+    /(?:^|[-_])(?:bez[-_]?cipu?|no[-_]?chip|oem[-_]?cip)(?:$|[-_])/.test(sku) ||
+    MISSING_CHIP.test(declared) || /^(?:nie|no)$/.test(declared.trim()) || transferCopy;
 }
-export function maximGuaranteeEligible(product: Product): boolean {
-  return maximIsBundle(product)
-    ? validSupply(product) && product.maxim_bundle_verified === true && ["","S čipom"].includes(chipEvidence(product).value)
-    : individualEligible(product);
+function individualReadyEvidence(product: Product): MaximReadyEvidence | undefined {
+  if (maximIsBundle(product) || !validSupply(product) || blockedChip(product)) return;
+  const name = fold(product.name);
+  const evidence = chipEvidence(product);
+  if (evidence.value === "S čipom" && CARTRIDGE.test(name) && !PASSIVE_PART.test(name)) return "chip";
+  // A supplier's explicit structured declaration can cover newly imported
+  // models. A missing value, a generic chipless label or inferred brand cannot.
+  const explicit = /^(?:cip nie je potrebny|nevyzaduje cip|nepotrebuje cip|chip not required|no chip required|bez potreby cipu)$/;
+  const notRequired = explicit.test(fold(product.catalog_chip).trim());
+  // Reject ambiguous aliases mixing different Brother models; a prefix match
+  // on one mechanical family is not evidence for the entire listing.
+  const brotherCodes = [...name.matchAll(/\b(?:tn|dr|lc)[- ]?\d+[a-z0-9]*\b/g)].map(m=>m[0].replace(/[- ]/g,""));
+  const singleBrotherCode = new Set(brotherCodes).size <= 1;
+  const known = singleBrotherCode && ((BROTHER_TONER.test(name) && /\btoner\b/.test(name) && !PASSIVE_PART.test(name)) ||
+    (BROTHER_DRUM.test(name) && /valec|drum/.test(name)) ||
+    (BROTHER_INK.test(name) && /atrament/.test(name)) || (BOTTLE.test(name) && /atrament/.test(name)));
+  if ((notRequired || known) && (CARTRIDGE.test(name) || PASSIVE_PART.test(name))) return "chip_not_required";
 }
+export function maximReadyEvidence(product: Product): MaximReadyEvidence | undefined {
+  if (!maximIsBundle(product)) return individualReadyEvidence(product);
+  if (!validSupply(product) || blockedChip(product) || product.maxim_bundle_verified !== true || /zapekac|fuser|odpadov|prenosov/.test(fold(product.name))) return;
+  // V2's verified boolean proved every constituent had its own chip. V3
+  // additionally records passive and mixed sets without claiming a chip.
+  const state = product.maxim_bundle_readiness || "chip";
+  return ["chip","chip_not_required","verified_mixed_set"].includes(state) ? state : undefined;
+}
+function individualEligible(product: Product): boolean { return Boolean(individualReadyEvidence(product)); }
+export function maximGuaranteeEligible(product: Product): boolean { return Boolean(maximReadyEvidence(product)); }
 
 // Capture only explicit Woo component identities from the merchant's own
 // bundle metadata. Do not equate a name, OEM family or a CMYK badge with proof.
@@ -98,15 +141,14 @@ export function verifyMaximBundles(products: Product[], inputs: ReadonlyMap<stri
     delete p.maxim_bundle_candidate;
     if (inputs.has(String(p.id)) || maximIsBundle(p)) p.maxim_bundle_candidate=true;
     delete p.maxim_bundle_verified;
+    delete p.maxim_bundle_readiness;
   }
   for (const p of products) {
     const input=inputs.get(String(p.id));
     if (!input && !maximIsBundle(p)) continue;
     if (!input || input.ids.length<2 || input.ids.length>64 || new Set(input.ids).size!==input.ids.length || (input.count!==null && input.count!==input.ids.length) || !validSupply(p)) continue;
-    const ownChip=chipEvidence(p).value;
     // Explicit contradictory pack evidence can never be overridden.
-    if (ownChip && ownChip!=="S čipom") continue;
-    if (!ownChip && /bez[ -]?cip|no[ -]?chip|oem[ -]?cip|originaln\w+\s+cip/.test(fold([p.name,p.catalog_chip,p.description].join(" ")))) continue;
+    if (blockedChip(p)) continue;
     const members=input.ids.map(id=>byId.get(id));
     if (input.legacy) {
       const legacy=LEGACY_EPSON[String(p.id)];
@@ -116,7 +158,13 @@ export function verifyMaximBundles(products: Product[], inputs: ReadonlyMap<stri
     const packModels=p.compatible_printers.map(modelKey).filter(Boolean);
     if (!packModels.length || !members.every(member => member && member!==p && individualEligible(member) &&
       packModels.every((model: string)=>member.compatible_printers.some((value: unknown)=>modelKey(value)===model)))) continue;
+    // A verified set can include chip-based and passive consumables.
+    // Avoid reinterpreting a fuser/accessory title merely from toner components.
+    const states=members.map(member=>individualReadyEvidence(member!));
+    const state=states.every(s=>s==="chip") ? "chip" : states.every(s=>s==="chip_not_required") ? "chip_not_required" : "verified_mixed_set";
+    if (/zapekac|fuser|odpadov|prenosov/.test(fold(p.name))) continue;
     p.maxim_bundle_verified=true;
+    p.maxim_bundle_readiness=state;
   }
 }
 export function maximGuaranteeVersion(product: Product, active = MAXIM_GUARANTEE_ACTIVE): string | undefined {
@@ -127,10 +175,11 @@ export function maximGuaranteeVersion(product: Product, active = MAXIM_GUARANTEE
 // mutated. Consumers get a single clear merchant warranty value on eligible
 // products and independently retain the supplied warranty when not eligible.
 export function publicMaximGuarantee<T extends Product>(product: T, active = MAXIM_GUARANTEE_ACTIVE): T & { warranty?: string; zaruka?: string; maxim_guarantee_version?: string } {
-  const version = maximGuaranteeVersion(product, active);
-  if (!version) return product;
-  const copy: Product = { ...product, warranty: MAXIM_WARRANTY, zaruka: MAXIM_WARRANTY, maxim_guarantee_version: version };
-  if (maximIsBundle(product) && !chipEvidence(product).value) copy.catalog_chip_evidence={value:"S čipom",limitation:""};
+  const evidence = active ? maximReadyEvidence(product) : undefined;
+  if (!evidence) return product;
+  const version = policy.version;
+  const copy: Product = { ...product, warranty: MAXIM_WARRANTY, zaruka: MAXIM_WARRANTY, maxim_guarantee_version: version, maxim_ready_evidence: evidence };
+  if (maximIsBundle(product) && evidence === "chip" && !chipEvidence(product).value) copy.catalog_chip_evidence={value:"S čipom",limitation:""};
   for (const field of ["description", "description_html", "short_description_html", "seo_description"]) {
     if (typeof copy[field] === "string") copy[field] = maximWarrantyCopy(copy[field]);
   }

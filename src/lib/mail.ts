@@ -1,5 +1,5 @@
-import { termsPdfPath, TERMS_MAXIM_VERSION, TERMS_MAXIM_V1_VERSION } from "../data/vop-content.ts";
-import { MAXIM_GUARANTEE_CURRENT, MAXIM_GUARANTEE_V1, isMaximGuaranteeVersion, maximGuaranteeSections, MAXIM_PROGRAM_LABEL, maximGuaranteeText } from "./maxim-guarantee-copy.ts";
+import { termsPdfPath, TERMS_MAXIM_VERSION, TERMS_MAXIM_V1_VERSION, TERMS_MAXIM_V2_VERSION } from "../data/vop-content.ts";
+import { MAXIM_GUARANTEE_CURRENT, MAXIM_GUARANTEE_V1, MAXIM_GUARANTEE_V2, isMaximGuaranteeVersion, maximGuaranteeSections, MAXIM_PROGRAM_LABEL, maximGuaranteeText } from "./maxim-guarantee-copy.ts";
 import { validTmOrderNumber } from './order-display';
 import { existsSync } from "node:fs";
 import { checkoutGrossLines, discountedGrossLine, grossVatTotals } from './checkout-vat';
@@ -273,7 +273,7 @@ export function buildOrderConfirmationContent(input: {
   // Read only the saved checkout snapshot. Do not recalculate eligibility
   // from today's catalogue when deferred confirmation emails are sent.
   const guaranteeItems = items.filter((item: any) => isMaximGuaranteeVersion(item.maxim_guarantee_version));
-  const guaranteeVersion = guaranteeItems.some((item: any) => item.maxim_guarantee_version === MAXIM_GUARANTEE_CURRENT.version) ? MAXIM_GUARANTEE_CURRENT.version : MAXIM_GUARANTEE_V1.version;
+  const guaranteeVersion = guaranteeItems.some((item: any) => item.maxim_guarantee_version === MAXIM_GUARANTEE_CURRENT.version) ? MAXIM_GUARANTEE_CURRENT.version : guaranteeItems.some((item: any) => item.maxim_guarantee_version === MAXIM_GUARANTEE_V2.version) ? MAXIM_GUARANTEE_V2.version : MAXIM_GUARANTEE_V1.version;
   const guaranteeText = guaranteeItems.length
     ? "\n\n" + MAXIM_PROGRAM_LABEL + " – položky objednávky:\n" +
       guaranteeItems.map((item: any) => "- " + item.name + " (" + item.sku + "), " + item.qty + " ks").join("\n") +
@@ -358,7 +358,7 @@ export function buildOrderConfirmationContent(input: {
     subject: `Objednávka č. ${orderNumber} bola prijatá | ToneryMAXIM.sk`,
     text,
     html,
-    attachments: legalAttachments(guaranteeItems.length ? (guaranteeVersion === MAXIM_GUARANTEE_CURRENT.version ? TERMS_MAXIM_VERSION : TERMS_MAXIM_V1_VERSION) : source.termsVersion),
+    attachments: legalAttachments(guaranteeItems.length ? (guaranteeVersion === MAXIM_GUARANTEE_CURRENT.version ? TERMS_MAXIM_VERSION : guaranteeVersion === MAXIM_GUARANTEE_V2.version ? TERMS_MAXIM_V2_VERSION : TERMS_MAXIM_V1_VERSION) : source.termsVersion),
   };
 }
 
