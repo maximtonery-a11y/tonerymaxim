@@ -96,3 +96,41 @@ test('all purchase guides and model suggestions are scoped and the former Canon 
   assert.equal(productAdviceLink({name:'Xerox toner',compatible_printers:['Xerox C315']},'toner'),undefined);
   assert.equal(productAdviceLink({name:'Brother TN-248',compatible_printers:['Brother DCP-L3520CDW']},'toner')?.href,'/poradna/brother-kompatibilne-tonery-vyber');
 });
+
+test('advice-only search prioritizes explicit HP+ and model-specific articles without switching brands', async () => {
+  const {searchAdviceArticles,cleanAdviceQuery,ADVICE_SEARCH_MAX}=await import('../src/lib/advice-search.ts');
+  const hp='hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne';
+  for(const [query,slug] of [
+    ['HP+',hp],['HP plus',hp],['hp +',hp],['HP M255',hp],['HP 207X',hp],
+    ['W1350X',hp],['ako vypnúť kontrolu originality HP+',hp],['Ako zistím či mám HP+',hp],
+    ['firmvér','aktualizacia-firmveru-a-kompatibilny-toner'],['firmware','aktualizacia-firmveru-a-kompatibilny-toner'],
+    ['CRG075','canon-kompatibilne-tonery-vyber'],['CRG-075H','canon-kompatibilne-tonery-vyber'],
+    ['Brother TN 2421','brother-kompatibilne-tonery-vyber'],['Supply Memory Error','hp-supply-memory-error-co-robit'],
+    ['Xerox východná norma','xerox-vychodna-a-zapadna-norma'],
+    ['Tlačiareň nerozpoznala toner','tlaciaren-po-vymene-nerozpoznala-toner'],
+    ['pásy na výtlačku','tlaciaren-tlaci-pasy-alebo-bledo'],
+  ]) {
+    const found=searchAdviceArticles(query);
+    assert.equal(found[0]?.slug,slug,query);
+    assert.ok(found.every(a=>adviceArticles.includes(a)));
+    assert.equal(new Set(found.map(a=>a.slug)).size,found.length);
+  }
+  for(const q of ['Canon CRG075','CRG-075H','Brother TN-2421','Xerox východná norma'])assert.ok(searchAdviceArticles(q).every(a=>a.slug!==hp),q);
+  for(const q of ['', '   ', '<script>alert(1)</script>', 'qwertyxyz', 'Canon HP+']) assert.deepEqual(searchAdviceArticles(q),[],q);
+  assert.equal(cleanAdviceQuery('x'.repeat(1000)).length,ADVICE_SEARCH_MAX);
+  assert.equal(cleanAdviceQuery('  HP+\n\t  '),'HP+');
+});
+
+test('article search form is limited to advice pages and result queries are not indexable or cacheable', () => {
+  const form=read('src/components/AdviceSearch.astro');
+  assert.match(form,/action="\/poradna#vysledky-poradne" method="get"/);
+  assert.match(form,/name="q" type="search"/);
+  assert.match(form,/HP\+ a nastavenia/);
+  for(const f of ['src/pages/poradna.astro','src/components/AdviceArticlePage.astro','src/components/AdviceCategoryPage.astro'])assert.match(read(f),/<AdviceSearch\b/);
+  for(const f of ['src/components/Header.astro','src/components/Footer.astro','src/pages/produkt/[slug].astro','src/pages/kosik.astro','src/pages/pokladna.astro'])assert.doesNotMatch(read(f),/AdviceSearch/);
+  const hub=read('src/pages/poradna.astro');
+  assert.match(hub,/noindex=\{hasQuery\}/);
+  assert.match(hub,/private, no-store, must-revalidate/);
+  assert.match(hub,/href=\{\x60\/poradna\/\$\{article.slug\}\x60\}/);
+  assert.match(hub,/data-ask-tomas>Opýtať sa AI Tomáša/);
+});

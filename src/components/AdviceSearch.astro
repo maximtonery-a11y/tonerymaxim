@@ -1,0 +1,21 @@
+---
+import { ADVICE_SEARCH_MAX } from "../lib/advice-search.ts";
+interface Props { query?:string; featured?:boolean }
+const {query="",featured=false}=Astro.props;
+---
+<section class:list={["advice-search-panel",{"advice-search-panel--featured":featured}]} aria-labelledby="advice-search-label">
+  <form role="search" aria-label="Vyhľadávanie iba v poradni" action="/poradna#vysledky-poradne" method="get" class="advice-search-form" data-advice-search>
+    <label id="advice-search-label" for="advice-search-query">Hľadať v poradni</label>
+    <div class="advice-search-controls">
+      <input id="advice-search-query" name="q" type="search" value={query} maxlength={ADVICE_SEARCH_MAX} placeholder="Napr. HP+, firmvér, CRG-075…" autocomplete="off" required />
+      <button type="submit">Hľadať</button>
+    </div>
+    {featured && <p>Vyhľadáva iba články, návody a rady, nie produkty.</p>}
+  </form>
+  {featured && <nav class="advice-search-topics" aria-label="Často hľadané témy">
+    <a href="/poradna/hp-plus-a-kompatibilne-tonery-nastavenie-tlaciarne">HP+ a nastavenia</a>
+    <a href="/poradna?q=firmv%C3%A9r#vysledky-poradne">Firmvér</a>
+    <a href="/poradna/tlaciaren-po-vymene-nerozpoznala-toner">Tlačiareň nerozpozná toner</a>
+    <a href="/poradna/ako-bezpecne-vymenit-toner">Výmena tonera</a>
+  </nav>}
+</section>
