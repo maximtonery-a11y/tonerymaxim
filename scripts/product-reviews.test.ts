@@ -162,7 +162,7 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
     JSON.stringify({
       ok: true,
       version: 4,
-      total: 1,
+      total: 2,
       generated_at: new Date().toISOString(),
       products: [
         {
@@ -172,6 +172,7 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
           slug: "tn-test",
           image: "https://www.tonerymaxim.sk/test.jpg",
         },
+        { id: 4, name: "TN-TEST 2", price: 20, slug: "tn-test-2", image: "https://www.tonerymaxim.sk/test.jpg" },
       ],
     }),
   );
@@ -180,7 +181,7 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
       resolveDir: process.cwd(),
       loader: "ts",
       contents:
-        'export {POST} from "./src/pages/api/review-bridge.ts"; export * from "./src/lib/review-invitations.ts";',
+        'export {POST} from "./src/pages/api/review-bridge.ts"; export * from "./src/lib/review-invitations.ts"; export {creditReviewReward} from "./src/lib/loyalty.ts"; export {published} from "./src/lib/product-reviews.ts";',
     },
     bundle: true,
     platform: "node",
@@ -197,26 +198,50 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
   const row: Purchase = {
     ...order,
     status: "wc-tm-shipped",
+    customer_id: 17,
+    line_items: [...order.line_items!, {product_id: 4,quantity:1,total:"20"}],
     refunds: [],
     meta_data: [...order.meta_data!, ...bridge.reviewMeta(choice, email)],
   };
   const saved: any[] = [];
   let returning = false;
+  let customerWrites = 0;
+  let unknownCredit: boolean | "partial" = false;
+  const customer = { id: 17, email, meta_data: [
+    {key:"tm_loyalty_points",value:"100"}, {key:"tm_loyalty_lifetime_points",value:"100"},
+    {key:"tm_loyalty_credited_orders",value:JSON.stringify(["80"])},
+    {key:"tm_loyalty_history",value:JSON.stringify([])},
+  ] };
+  const balance=()=>Number(customer.meta_data.find(m=>m.key==="tm_loyalty_points")!.value);
+
   globalThis.fetch = async (input, init) => {
     const u = new URL(String(input));
     assert.equal(u.hostname, "woo.example.invalid");
     if (u.pathname.endsWith("/orders")) return Response.json([row]);
     if (u.pathname.endsWith("/orders/101")) return Response.json(row);
+    if (u.pathname.endsWith("/customers/17")) {
+      if(init?.method==="PUT") {
+        customerWrites++;
+        for(const m of JSON.parse(String(init.body)).meta_data) {
+          if(unknownCredit==="partial" && m.key!=="tm_loyalty_points") continue;
+          const slot=customer.meta_data.find(e=>e.key===m.key);
+          if(slot) slot.value=m.value; else customer.meta_data.push(m);
+        }
+        if(unknownCredit) throw Error("lost response after write");
+      }
+      return Response.json(customer);
+    }
     if (u.pathname.endsWith("/products/reviews")) {
       if (init?.method === "POST") {
         const body = JSON.parse(String(init.body));
         assert.equal(body.status, "hold");
         assert.ok(!body.reviewer.includes("@"));
-        saved.push({ ...body, id: 9 });
-        return Response.json(saved[0]);
+        const record = { ...body, id: 9+saved.length, date_created: new Date().toISOString(), verified:true };
+        saved.push(record);
+        return Response.json(record);
       }
       if (returning) row.status = "tm-returned";
-      return Response.json(saved);
+      return Response.json(saved.filter(r=>r.product_id===Number(u.searchParams.get("product"))));
     }
     throw Error("Unexpected backend request");
   };
@@ -269,7 +294,7 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
     "shippedAt",
     "status",
   ]);
-  for (const action of ["detail", "save", "reserve"])
+  for (const action of ["detail", "save", "reserve", "objection"])
     assert.equal((await limited(action)).status, 404);
   assert.equal((await limited("scan", -120000)).status, 404);
   assert.equal((await limited("scan", 0, true)).status, 404);
@@ -298,8 +323,12 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
     "refunded",
   ])
     assert.equal(bridge.orderState({ ...row, status }).status, "stop");
+  row.customer_id = 0;
+  assert.equal((await send("detail")).rewardEligible,false);
+  row.customer_id = 17;
   const info = await send("detail");
   assert.equal(info.products?.[0]?.id, 3, JSON.stringify(info));
+  assert.equal(info.rewardEligible,true);
   const answer = { stars: 1, text: "", buyer: info.buyer, product: 3 };
   assert.equal((await send("save", answer)).status, "stop");
   assert.equal((await send("reserve")).reserved, true);
@@ -308,7 +337,7 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
     "stop",
   );
   assert.equal((await send("reserve")).status, "stop");
-  assert.equal((await send("save", { ...answer, product: 4 })).status, "stop");
+  assert.equal((await send("save", { ...answer, product: 5 })).status, "stop");
   assert.equal(
     (await send("save", { ...answer, buyer: "other" })).status,
     "stop",
@@ -319,11 +348,53 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
   assert.equal((await send("detail")).status, "stop");
   returning = false;
   row.status = "tm-shipped";
-  assert.equal((await send("save", answer)).saved, true);
+  assert.deepEqual(await send("save", answer), {saved:true,reward:"credited"});
+  assert.equal(balance(),150);
+  assert.equal(customerWrites,1);
   assert.equal((await send("save", answer)).saved, false);
   assert.equal(saved.length, 1);
   assert.equal(saved[0].rating, 1);
+  assert.match(saved[0].review,/odmeny za spätnú väzbu/);
+  assert.deepEqual(await send("save", {...answer, product:4, stars:5, text:"Spokojný"}),{saved:true,reward:"credited"});
+  assert.equal(balance(),150);
+  assert.equal(customerWrites,1);
+  assert.equal(saved.length,2);
+  assert.match(saved[1].review,/odmeny za spätnú väzbu/);
+  saved[0].status="approved";
+  assert.match((await bridge.published(3,1))[0].text,/odmeny za spätnú väzbu/);
   assert.equal((await send("detail")).status, "stop");
+  assert.equal(await bridge.creditReviewReward(17,101,email),"credited");
+  assert.equal(await bridge.creditReviewReward(17,104,"wrong@example.invalid"),"pending");
+  assert.equal(balance(),150);
+  // Simulate an ambiguous Woo response after committing all four metadata fields.
+  unknownCredit=true;
+  assert.equal(await bridge.creditReviewReward(17,102,email),"pending");
+  assert.equal(balance(),200);
+  assert.equal(customerWrites,2);
+  unknownCredit=false;
+  assert.equal(await bridge.creditReviewReward(17,102,email),"credited");
+  assert.equal(balance(),200);
+  assert.equal(customerWrites,2);
+  // Repeated same-order attempts (concurrent as well as serialized) never add twice.
+  assert.deepEqual(await Promise.all([bridge.creditReviewReward(17,103,email),bridge.creditReviewReward(17,103,email)]),["credited","credited"]);
+  assert.equal(balance(),250);
+  assert.equal(customerWrites,3);
+  // An incomplete backend update cannot trigger a blind second increment.
+  unknownCredit="partial";
+  assert.equal(await bridge.creditReviewReward(17,105,email),"pending");
+  unknownCredit=false;
+  assert.equal(balance(),300);
+  assert.equal(customerWrites,4);
+  assert.equal(await bridge.creditReviewReward(17,105,email),"pending");
+  assert.equal(balance(),300);
+  assert.equal(customerWrites,4);
+  // A return or deletion does not invalidate the original opt-out capability.
+  row.status="tm-returned";
+  assert.equal((await send("objection",{buyer:"a".repeat(64)})).error,403);
+  assert.deepEqual(await send("objection",{buyer:info.buyer}),{blocked:true});
+  assert.deepEqual(await send("objection",{buyer:info.buyer}),{blocked:true});
+  assert.equal(await bridge.reviewBlocked(email),true);
+
   const legacy = createHmac("sha256", key)
     .update("tm-product-review-recipient-v1|" + email)
     .digest("hex");
@@ -334,3 +405,4 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
   await bridge.rememberReviewObjection("new@example.invalid");
   assert.ok(await bridge.reviewBlocked("NEW@example.invalid"));
 });
+
