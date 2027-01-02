@@ -1,6 +1,6 @@
 import { okiModelIdentity } from "../../lib/oki-printer-model.ts";
 import type { APIRoute } from "astro";
-import { compactKey, explicitlyRequestsSpecialChipVariant, getProductsCache, isSpecialChipVariantProduct, jsonResponse, normalize, sortProducts } from "../../lib/tm-products-cache.ts";
+import { compactKey, explicitlyRequestsSpecialChipVariant, filterProducts, getProductsCache, isSpecialChipVariantProduct, jsonResponse, normalize, sortProducts } from "../../lib/tm-products-cache.ts";
 import { analyzeCatalogQuery, findExactPrinterModelMatches, findExactProductIdentityMatches, partialPrinterModelMatch, partialProductCodeMatch, productPrinterValues, relatedPrefixPacks, searchPackPriority } from "../../lib/catalog-query.ts";
 import { printedPrinter } from "../../lib/printer-badges.ts";
 import { entitySlug, printerBrandForName } from "../../lib/seo-catalog.ts";
@@ -412,7 +412,7 @@ export async function warmSmartSearchIndex() {
 }
 
 function cachedResultKey(generatedAt: string, query: string) {
-  return `${generatedAt}:${compactKey(query) || normalize(query)}`;
+  return `${generatedAt}:${normalize(query)}`;
 }
 
 function getCachedResult(key: string) {
@@ -788,39 +788,51 @@ export const GET: APIRoute = async ({ url }) => {
       return jsonResponse(data, 200, 'public, max-age=60, s-maxage=600');
     }
 
-    const prefixCandidates = getCandidateItems(index, query);
-    const candidateProducts = prefixCandidates.map((item) => item.product);
+    // Regular text search and the results page must share the authoritative
+    // catalogue matcher, including visibility, exact/partial OEM and printer
+    // rules. The indexed fuzzy path remains only for the label/photo workflow.
+    const catalogProducts = includeOem ? null : filterProducts(cache.products, { search: q });
+    const prefixCandidates = includeOem ? getCandidateItems(index, query) : [];
+    const candidateProducts = catalogProducts ?? prefixCandidates.map((item) => item.product);
     const exactIdentityMatches = findExactProductIdentityMatches(candidateProducts, q, { includeFamilyColors: !includeOem });
     const exactPrinterMatches = findExactPrinterModelMatches(candidateProducts, q);
-
     const exactProducts = new Set(exactIdentityMatches.map((match) => match.product));
     const exactPrinterProducts = new Set(exactPrinterMatches.map((match) => match.product));
     const hasAlphaNumericModel = queryAnalysis.referenceTokens.some((token) => /[a-z]/.test(token) && /\d/.test(token));
     const partialPrinterProducts = new Set(hasAlphaNumericModel && !exactPrinterProducts.size
-      ? prefixCandidates.filter((item) => item.printers.some((printer) => partialPrinterModelMatch(printer.title, queryAnalysis))).map((item) => item.product)
+      ? includeOem
+        ? prefixCandidates.filter(item => item.printers.some(printer => partialPrinterModelMatch(printer.title, queryAnalysis))).map(item => item.product)
+        : candidateProducts.filter(product => productPrinterValues(product).some(printer => partialPrinterModelMatch(printer, queryAnalysis)))
       : []);
-    const hasStructuredMatches = exactProducts.size > 0 || exactPrinterProducts.size > 0 || partialPrinterProducts.size > 0;
-    const candidateItems = hasStructuredMatches
-      ? index.items.filter((item) => exactProducts.has(item.product) || exactPrinterProducts.has(item.product) || partialPrinterProducts.has(item.product))
-      : prefixCandidates;
-    const relatedPacks = !hasStructuredMatches
-      ? relatedPrefixPacks(cache.products, candidateProducts.filter(product => partialProductCodeMatch(product, queryAnalysis)))
-      : [];
-    const relatedPackIds = new Set<number>(relatedPacks.map(product => product.id));
-    const suggestionItems = relatedPackIds.size
-      ? [...new Set([...candidateItems, ...index.items.filter(item => relatedPackIds.has(item.product.id))])]
-      : candidateItems;
-    const printerQuery = exactPrinterProducts.size > 0 || partialPrinterProducts.size > 0;
-    const suggestedProducts = findProductSuggestions(suggestionItems, query, relatedPackIds, includeOem, printerQuery);
-    // Nášepkávač je súčasťou bežného katalógu. Bezčipové, OEM-čipové a
-    // Hatona varianty v ňom nesmú presakovať iba preto, že sú kompatibilné
-    // s nájdenou tlačiarňou. Zobrazia sa len pri výslovnom dopyte na daný typ.
-    const products = explicitlyRequestsSpecialChipVariant(q)
-      ? suggestedProducts
-      : suggestedProducts.filter((item: any) => {
-          const indexed = index.items.find((entry) => String(entry.product?.id) === String(item.id));
-          return !indexed || !isSpecialChipVariantProduct(indexed.product);
-        });
+    let products: ReturnType<typeof productItem>[];
+    if (catalogProducts) {
+      // Do not score away a valid catalogue match. Only the preview is limited;
+      // the type badges below count the entire unpaginated candidate set.
+      products = catalogProducts.slice(0, 12).map(product => {
+        const item = index.items.find(entry => entry.product === product);
+        return productItem(item ?? makeIndexedProduct(product, -1, new Map()), 100, false);
+      });
+    } else {
+      const hasStructuredMatches = exactProducts.size > 0 || exactPrinterProducts.size > 0 || partialPrinterProducts.size > 0;
+      const candidateItems = hasStructuredMatches
+        ? index.items.filter((item) => exactProducts.has(item.product) || exactPrinterProducts.has(item.product) || partialPrinterProducts.has(item.product))
+        : prefixCandidates;
+      const relatedPacks = !hasStructuredMatches
+        ? relatedPrefixPacks(cache.products, candidateProducts.filter(product => partialProductCodeMatch(product, queryAnalysis)))
+        : [];
+      const relatedPackIds = new Set<number>(relatedPacks.map(product => product.id));
+      const suggestionItems = relatedPackIds.size
+        ? [...new Set([...candidateItems, ...index.items.filter(item => relatedPackIds.has(item.product.id))])]
+        : candidateItems;
+      const printerQuery = exactPrinterProducts.size > 0 || partialPrinterProducts.size > 0;
+      const suggestedProducts = findProductSuggestions(suggestionItems, query, relatedPackIds, includeOem, printerQuery);
+      products = explicitlyRequestsSpecialChipVariant(q)
+        ? suggestedProducts
+        : suggestedProducts.filter((item: any) => {
+            const indexed = index.items.find((entry) => String(entry.product?.id) === String(item.id));
+            return !indexed || !isSpecialChipVariantProduct(indexed.product);
+          });
+    }
     // Use complete model lists from the server index, before the response trims them.
     // Preserve original OEM aliases and results for all regular text queries.
     let labelProducts = products;
@@ -875,12 +887,14 @@ export const GET: APIRoute = async ({ url }) => {
           : "local-products-cache-exact-product-identity"
         : exactPrinterProducts.size
           ? "local-products-cache-exact-printer-model"
-        : "local-products-cache-ram-prefix-fuzzy",
+        : catalogProducts ? "local-products-cache-shared-catalog-search" : "local-products-cache-ram-prefix-fuzzy",
       cache_generated_at: cache.generated_at,
       api_cache_ttl_ms: RESULT_CACHE_TTL_MS,
       query: q,
       printers: printerItems,
-      productGroups: makeProductGroups(products, q, exactPrinterProducts.size > 0),
+      productGroups: makeProductGroups(catalogProducts
+        ? catalogProducts.map(product => ({ type: product.product_type_key || "product" }))
+        : products, q, includeOem && exactPrinterProducts.size > 0),
       products: labelProducts.slice(0, 12),
       brands: [...brandMap.values()].slice(0, 8),
       categories: [...categoryMap.values()].slice(0, 8),

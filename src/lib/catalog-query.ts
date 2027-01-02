@@ -95,6 +95,7 @@ export type ExactPrinterCatalogMatch = {
 // procesu tie isté objekty, takže drahé parsovanie identity/atribútov/tlačiarní
 // nemusíme opakovať pri každom dotaze ani pri negatívnom vyhľadávaní.
 const PRODUCT_IDENTITY_ALIASES = new WeakMap<object, Set<string>>();
+const PRODUCT_CURRENT_IDENTITY_ALIASES = new WeakMap<object, Set<string>>();
 const PRODUCT_BRAND_CACHE = new WeakMap<object, string>();
 const PRODUCT_PRINTER_VALUES = new WeakMap<object, string[]>();
 const REFERENCE_ALIASES_CACHE = new Map<string, Set<string>>();
@@ -337,10 +338,19 @@ export function productIdentityValue(product: CatalogProduct) {
 export function partialProductCodeMatch(product: CatalogProduct, analysis: CatalogQueryAnalysis) {
   if (analysis.referenceTokens.length !== 1) return false;
   const reference = analysis.referenceTokens[0];
-  if (reference.length < 4 || !/^(?=.*[a-z])(?=.*\d)[a-z0-9]+\d$/.test(reference)) return false;
+  if (reference.length < 4 || !/^(?=.*[a-z])(?=.*\d)[a-z0-9]+$/.test(reference)) return false;
   if (analysis.brands.length && !analysis.brands.some((brand) => compactKey(brand) === compactKey(productBrand(product)))) return false;
-  const aliases = referenceAliases(`${product.name || ""} ${product.sku || ""} ${productOemIdentityValue(product)}`, false);
-  return [...aliases].some((alias) => alias.length > reference.length && alias.startsWith(reference));
+  let aliases = PRODUCT_CURRENT_IDENTITY_ALIASES.get(product);
+  if (!aliases) {
+    aliases = referenceAliases(`${product.name || ""} ${product.sku || ""} ${productOemIdentityValue(product)}`, false);
+    PRODUCT_CURRENT_IDENTITY_ALIASES.set(product, aliases);
+  }
+  // Numeric-ended unfinished OEMs (CF53) can continue with digits or letters.
+  // After a letter, allow only a real additional letter suffix (303X →
+  // 303XL / 303XXL). Do not blur a complete colour/capacity code into another
+  // number series. This is a browsing fallback, never an exact purchase match.
+  return [...aliases].some((alias) => alias.length > reference.length && alias.startsWith(reference)
+    && (/\d$/.test(reference) || /^[a-z]+$/.test(alias.slice(reference.length))));
 }
 
 export function isSearchPack(product: CatalogProduct) {
@@ -636,7 +646,23 @@ export function productPrinterValues(product: CatalogProduct) {
  * zodpovedá C301, ale nie C301dn/C3010 a dotaz HP 652 sa nezamení za M652.
  * Medzery a pomlčky sa ignorujú (DCP L2532DW = DCP-L2532DW).
  */
+const EXACT_PRINTER_QUERY_MATCHES = new WeakMap<CatalogQueryAnalysis, Map<string, boolean>>();
+const PARTIAL_PRINTER_QUERY_MATCHES = new WeakMap<CatalogQueryAnalysis, Map<string, boolean>>();
+function memoPrinterQueryMatch(cache: WeakMap<CatalogQueryAnalysis, Map<string, boolean>>, value: unknown, analysis: CatalogQueryAnalysis, match: (value: unknown, analysis: CatalogQueryAnalysis) => boolean) {
+  const key = String(value || "");
+  let memo = cache.get(analysis);
+  if (!memo) { memo = new Map(); cache.set(analysis, memo); }
+  const found = memo.get(key);
+  if (found !== undefined) return found;
+  const result = match(value, analysis);
+  if (memo.size < 8192) memo.set(key, result);
+  return result;
+}
+
 export function exactPrinterModelMatch(value: unknown, analysis: CatalogQueryAnalysis) {
+  return memoPrinterQueryMatch(EXACT_PRINTER_QUERY_MATCHES, value, analysis, computeExactPrinterModelMatch);
+}
+function computeExactPrinterModelMatch(value: unknown, analysis: CatalogQueryAnalysis) {
   if (!analysis.hasReference) return false;
 
   const printer = printerMatchMetadata(value);
@@ -674,6 +700,9 @@ export function exactPrinterModelMatch(value: unknown, analysis: CatalogQueryAna
  * dotaz HP 652 je produktová rodina a nesmie sa zameniť za DeskJet 6520.
  */
 export function partialPrinterModelMatch(value: unknown, analysis: CatalogQueryAnalysis) {
+  return memoPrinterQueryMatch(PARTIAL_PRINTER_QUERY_MATCHES, value, analysis, computePartialPrinterModelMatch);
+}
+function computePartialPrinterModelMatch(value: unknown, analysis: CatalogQueryAnalysis) {
   if (!analysis.hasReference) return false;
 
   const printer = printerMatchMetadata(value);

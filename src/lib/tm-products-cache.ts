@@ -1865,44 +1865,38 @@ function matchesPrinterFilter(product: TmProduct, query: string) {
   return brandOnly && compactKey(product.search_text || `${product.name || ""} ${product.sku || ""}`).includes(compactQuery);
 }
 
-function matchesLooseSearch(text: string, query: string) {
+function looseSearchMatcher(query: string) {
   const search = normalize(query);
-  if (!search) return true;
-
-  const compactText = compactKey(text);
   const compactSearch = compactKey(query);
-
-  if (text.includes(search)) return true;
-  if (compactSearch && compactText.includes(compactSearch)) return true;
-
-  // Spojený zápis značky a rodiny (HP973, HP924) sa v názve produktu môže
-  // nachádzať oddelene a medzi nimi býva ešte katalógový kód. Porovnávame
-  // preto rozpoznanú značku a referenciu samostatne. Platí to všeobecne pre
-  // všetky značky a kódy, nie iba pre konkrétne HP produkty.
   const analysis = analyzeCatalogQuery(query);
-  if (analysis.hasReference) {
-    const brandMatches = !analysis.brands.length
-      || analysis.brands.every((brandName) => compactText.includes(compactKey(brandName)));
-    const referenceMatches = analysis.referenceTokens.some((reference) => {
-      if (compactText.includes(reference)) return true;
-      if (!/^\d{2,6}$/.test(reference)) return false;
-      return new RegExp(`(?:^|[^0-9])${reference}[a-z]{1,4}(?:[^a-z0-9]|$)`, "i").test(text);
-    });
-    if (brandMatches && referenceMatches) return true;
-  }
+  const tokens = searchTokens(query).map(token => ({ token, compact: compactKey(token) }));
+  const brands = analysis.brands.map(compactKey);
+  const references = analysis.referenceTokens.map(reference => ({ reference,
+    numbered: /^\d{2,6}$/.test(reference) ? new RegExp(`(?:^|[^0-9])${reference}[a-z]{1,4}(?:[^a-z0-9]|$)`, "i") : null }));
+  return (text: string) => {
+    if (!search) return true;
+    if (text.includes(search)) return true;
+    const compactText = compactKey(text);
 
-  const tokens = searchTokens(query);
-  if (!tokens.length) return true;
+    if (compactSearch && compactText.includes(compactSearch)) return true;
 
-  // Dôležité pre dotazy typu „hp 652xl“, „canon 054“, „brother 2421“:
-  // v názve produktu býva medzi značkou a modelom OEM kód, preto presná fráza nemusí existovať.
-  // Stačí, aby sa našli všetky zadané tokeny nezávisle od poradia.
-  return tokens.every((token) => {
-    const compactToken = compactKey(token);
-    if (text.includes(token)) return true;
-    if (compactToken && compactText.includes(compactToken)) return true;
-    return false;
-  });
+    // Spojený zápis značky a rodiny (HP973, HP924) sa v názve produktu môže
+    // nachádzať oddelene a medzi nimi býva ešte katalógový kód. Porovnávame
+    // preto rozpoznanú značku a referenciu samostatne. Platí to všeobecne pre
+    // všetky značky a kódy, nie iba pre konkrétne HP produkty.
+    if (analysis.hasReference) {
+      const brandMatches = brands.every(brandName => compactText.includes(brandName));
+      const referenceMatches = references.some(({ reference, numbered }) => compactText.includes(reference) || Boolean(numbered?.test(text)));
+      if (brandMatches && referenceMatches) return true;
+    }
+
+    if (!tokens.length) return true;
+
+    // Dôležité pre dotazy typu „hp 652xl“, „canon 054“, „brother 2421“:
+    // v názve produktu býva medzi značkou a modelom OEM kód, preto presná fráza nemusí existovať.
+    // Stačí, aby sa našli všetky zadané tokeny nezávisle od poradia.
+    return tokens.every(({ token, compact }) => text.includes(token) || Boolean(compact && compactText.includes(compact)));
+  };
 }
 
 function isRenovationServiceProduct(product: TmProduct) {
@@ -1945,6 +1939,11 @@ export function explicitlyRequestsSpecialChipVariant(searchValue: unknown) {
 }
 
 export function filterProducts(products: TmProduct[], filters: { search?: string; brand?: string; category?: string; type?: string; printer?: string; color?: string; stock?: string }) {
+  // Determine exact/partial reference identity independently of type. A click
+  // on a suggestion badge filters the same cached, already ranked results.
+  if (filters.type && String(filters.search || "").trim()) {
+    return filterProducts(products, { ...filters, type: "" }).filter(product => product.product_type_key === filters.type);
+  }
   const filterKey = JSON.stringify({
     search: normalize(filters.search || ""),
     brand: normalize(filters.brand || ""),
@@ -1979,8 +1978,9 @@ export function filterProducts(products: TmProduct[], filters: { search?: string
   const searchAnalysis = search ? analyzeCatalogQuery(filters.search || "") : null;
   const hasSpecificProductReference = Boolean(searchAnalysis?.referenceTokens.some((token) =>
     token.length >= 4 && /[a-z]/.test(token) && /\d/.test(token)));
+  const matchesLooseSearch = looseSearchMatcher(search);
   const looseCandidates = search
-    ? products.filter((product) => matchesLooseSearch(product.search_text || normalize(`${product.name || ""} ${product.sku || ""}`), search))
+    ? products.filter((product) => matchesLooseSearch(product.search_text || normalize(`${product.name || ""} ${product.sku || ""}`)))
     : products;
   // Pri presnom OEM kóde prehľadáme identity v celej cache. Fulltextový
   // predvýber môže pravý produkt vynechať (MC-G02), no zároveň obsahovať
@@ -2005,7 +2005,7 @@ export function filterProducts(products: TmProduct[], filters: { search?: string
   // accept them, but only when there is no exact product/printer match.
   // Retain the strict guard for unknown full codes and all visibility filters.
   const partialCodeProducts = searchAnalysis && !exactSearchProducts.size && !exactPrinterProducts.size && !partialPrinterProducts.size
-    ? new Set(looseCandidates.filter((product) => partialProductCodeMatch(product, searchAnalysis)))
+    ? new Set(structuredPool.filter((product) => partialProductCodeMatch(product, searchAnalysis)))
     : new Set<TmProduct>();
   for (const pack of relatedPrefixPacks(products, [...partialCodeProducts])) partialCodeProducts.add(pack);
 
@@ -2048,7 +2048,7 @@ export function filterProducts(products: TmProduct[], filters: { search?: string
       const hasStructuredMatches = exactSearchProducts.size > 0 || exactPrinterProducts.size > 0 || partialPrinterProducts.size > 0 || partialCodeProducts.size > 0;
       if (hasStructuredMatches && !exactSearchProducts.has(product) && !exactPrinterProducts.has(product) && !partialPrinterProducts.has(product) && !partialCodeProducts.has(product)) return false;
       if (hasSpecificProductReference && !hasStructuredMatches) return false;
-      if (!hasStructuredMatches && !matchesLooseSearch(text, search)) return false;
+      if (!hasStructuredMatches && !matchesLooseSearch(text)) return false;
     }
     return true;
   });
