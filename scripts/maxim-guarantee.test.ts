@@ -273,6 +273,11 @@ test("complete mechanical Brother supplies get both benefits without inventing a
   const declared={...p,name:"Brother TN-2590 kompatibilný toner",catalog_chip:"no chip required",catalog_chip_evidence:undefined,description:""};
   assert.equal(maximReadyEvidence(declared),"chip_not_required");
   assert.equal(chipEvidence(declared).value,"");
+  const { masterFeedBlockReason } = await import("../src/lib/feed-master.ts");
+  const labeled={...declared,name:"Brother TN-2590 kompatibilný toner – no chip required"};
+  assert.equal(maximReadyEvidence(labeled),"chip_not_required");
+  assert.equal(masterFeedBlockReason(labeled),"");
+  assert.equal(masterFeedBlockReason({...labeled,name:"Brother TN-2590 kompatibilný toner – no chip"}),"without_chip");
 });
 
 test("passive set inherits guarantee only from proven constituents; a missing required chip blocks the set",async()=>{

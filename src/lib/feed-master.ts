@@ -67,7 +67,7 @@ export function masterFeedBlockReason(product: TmProduct): "" | "without_chip" |
   const name = feedText(product.name).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   // Only an explicit attribute/evidence or the product's own name can block an
   // offer. Do not treat prose comparing another variant as the sold variant.
-  if (value === "Bez čipu" || /\b(?:bez\s*[- ]?\s*(?:cipu|chipu)|no\s*[- ]?\s*chip)\b/u.test(name)) return "without_chip";
+  if (value === "Bez čipu" || /\b(?:bez\s*[- ]?\s*(?:cipu|chipu)|no\s*[- ]?\s*chip(?!\s+required))\b/u.test(name)) return "without_chip";
   if (value === "S OEM čipom" || /\b(?:oem|originalny[m]?)\s*[- ]?\s*cip(?:om)?\b/u.test(name)) return "oem_chip";
   return "";
 }
