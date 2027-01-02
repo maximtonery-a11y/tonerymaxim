@@ -84,7 +84,7 @@ test("commercial and statutory rules describe independent rights and precise rem
 
 test("specific article guidance is conditional and distinguishes firmware, selection and chipless products", async () => {
   const { maximGuaranteeArticleCopy } = await import("../src/lib/maxim-guarantee-article.ts");
-  assert.match(maximGuaranteeArticleCopy("toner-bez-cipu")!.text,/bez čipu.*automaticky nepatria/);
+  assert.match(maximGuaranteeArticleCopy("toner-bez-cipu")!.text,/bez čipu.*do programu nepatria/);
   assert.match(maximGuaranteeArticleCopy("aktualizacia-firmveru-a-kompatibilny-toner")!.text,/prvom použití do 12 mesiacov/);
   assert.match(maximGuaranteeArticleCopy("xerox-identifikacia")!.text,/nesprávnu náplň odporučili/);
   assert.match(maximGuaranteeArticleCopy("kompatibilny-toner")!.text,/chybný čip.*únik prášku/);
@@ -236,4 +236,60 @@ test("HP CMYK set with verified toner members inherits both guarantees even if t
   verifyMaximBundles([...members,pack],new Map([[String(pack.id),input]]));
   assert.equal(maximGuaranteeEligible(pack),true);
   assert.equal(maximGuaranteeEligible({...pack,name:"HP zapekacia jednotka sada (4 ks)"}),false);
+});
+
+test("complete mechanical Brother supplies get both benefits without inventing a chip", async()=>{
+  const { maximReadyEvidence } = await import("../src/lib/maxim-guarantee.ts");
+  const { chipEvidence, displayChip, supplierCurrentChipGuarantee } = await import("../src/lib/product-chip.ts");
+  for (const [name,sku] of [
+    ["Brother TN-1030 čierny kompatibilný toner","15007"],
+    ["Brother TN-1050 čierny kompatibilný toner","T1050"],
+    ["Brother DR-2401 čierny kompatibilný optický valec","15050"],
+    ["Brother DR-248 čierny kompatibilný optický valec","DR248"],
+    ["Brother LC-529XLBK čierna kompatibilná atramentová náplň","LC529"],
+    ["Epson 101 (C13T03V14A) čierna kompatibilná atramentová náplň vo fľaši","EP101"],
+    ["HP M0H54AE (GT52) azúrová kompatibilná atramentová náplň","GT52"],
+    ["Brother BT-5000C azúrová kompatibilná atramentová náplň","BT5000"],
+  ]) {
+    const row={...p, name, sku, catalog_chip_evidence:{value:"",limitation:""}};
+    assert.equal(maximReadyEvidence(row),"chip_not_required",name);
+    const out=publicMaximGuarantee(row,true);
+    assert.equal(out.maxim_guarantee_version,policy.version);
+    assert.equal(out.warranty,"36 mesiacov");
+    assert.equal(chipEvidence(out).value,"");
+    assert.equal(displayChip(out),null);
+    assert.equal(supplierCurrentChipGuarantee(out),"");
+    assert.equal(publicMaximGuarantee(row,false),row);
+    assert.equal(maximGuaranteeEligible({...row,product_type_key:"original"}),false);
+    assert.equal(maximGuaranteeEligible({...row,product_type_key:"renovated"}),false);
+    assert.equal(maximGuaranteeEligible({...row,name:name+" bez čipu"}),false);
+    assert.equal(maximGuaranteeEligible({...row,description:"Vyžaduje preniesť pôvodný čip."}),false);
+  }
+  for(const name of ["Brother TN-2590 kompatibilný toner","Brother TN-1030 / TN-2590 kompatibilný toner","Brother TN-10301 kompatibilný toner","HP 305 kompatibilná náplň","Brother TN-1030 optický valec","HP 1030 kompatibilný toner","Brother LC421XLBK kompatibilná atramentová náplň"]) {
+    assert.equal(maximGuaranteeEligible({...p,name,catalog_chip_evidence:{value:"",limitation:""}}),false,name);
+  }
+  assert.equal(maximReadyEvidence({...p,name:"Brother TN-2590 kompatibilný toner",catalog_chip:"Čip nie je potrebný",catalog_chip_evidence:{value:"",limitation:""}}),"chip_not_required");
+  assert.equal(maximGuaranteeEligible({...p,name:"Brother TN-1030 kompatibilný toner",catalog_chip_evidence:{value:"Bez čipu",limitation:""}}),false);
+  const declared={...p,name:"Brother TN-2590 kompatibilný toner",catalog_chip:"no chip required",catalog_chip_evidence:undefined,description:""};
+  assert.equal(maximReadyEvidence(declared),"chip_not_required");
+  assert.equal(chipEvidence(declared).value,"");
+});
+
+test("passive set inherits guarantee only from proven constituents; a missing required chip blocks the set",async()=>{
+  const { maximReadyEvidence } = await import("../src/lib/maxim-guarantee.ts");
+  const a={...p,id:100,sku:"1030",name:"Brother TN-1030 čierny kompatibilný toner",catalog_chip_evidence:{value:"",limitation:""}};
+  const b={...p,id:101,sku:"DR1030",name:"Brother DR-1030 čierny kompatibilný optický valec",catalog_chip_evidence:{value:"",limitation:""}};
+  const set={...p,id:200,sku:"SET-BRO-TEST",name:"Brother kompatibilná sada (2 ks)",catalog_chip_evidence:{value:"",limitation:""}};
+  const input=maximBundleInput({...set,meta_data:[{key:"tm_bundle_component_ids",value:"100,101"}]})!;
+  const map=new Map([["200",input]]);
+  verifyMaximBundles([a,b,set],map);
+  assert.equal(maximReadyEvidence(set),"chip_not_required");
+  assert.equal(publicMaximGuarantee(set,true).catalog_chip_evidence.value,"");
+  verifyMaximBundles([a,{...b,name:"Brother TN-2421 kompatibilný toner",catalog_chip_evidence:{value:"S čipom",limitation:""}},set],map);
+  assert.equal(maximReadyEvidence(set),"verified_mixed_set");
+  assert.equal(publicMaximGuarantee(set,true).catalog_chip_evidence.value,"");
+  verifyMaximBundles([a,{...b,name:"Brother TN-2421 kompatibilný toner bez čipu"},set],map);
+  assert.equal(maximGuaranteeEligible(set),false);
+  verifyMaximBundles([a,b,set],new Map());
+  assert.equal(maximGuaranteeEligible(set),false);
 });

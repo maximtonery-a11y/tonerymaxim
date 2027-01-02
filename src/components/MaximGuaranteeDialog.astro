@@ -1,5 +1,5 @@
 ---
-import { MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_FREE_REMEDY, MAXIM_REFUND, MAXIM_SET_SHORT, MAXIM_SET_REMEDY } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_COMPATIBILITY_LABEL, MAXIM_WARRANTY_LABEL, MAXIM_COMPATIBILITY_PATH, MAXIM_WARRANTY_PATH, MAXIM_DEFECTS, MAXIM_FIRST_USE, MAXIM_FREE_REMEDY, MAXIM_REFUND, MAXIM_SET_SHORT, MAXIM_SET_REMEDY, MAXIM_READY_SCOPE } from "../lib/maxim-guarantee-copy.ts";
 const { bundle = false, catalog = false } = Astro.props;
 ---
 <dialog data-maxim-catalog={catalog || undefined} id="maxim-guarantee-dialog" aria-labelledby="maxim-guarantee-title" class="maxim-guarantee-dialog">
@@ -11,12 +11,13 @@ const { bundle = false, catalog = false } = Astro.props;
   </header>
   <div class="maxim-content">
     <ul>
-      <li data-maxim-topic="compatibility"><b>Platí aj pri nákupe do zásoby.</b><span>Správne vybranú náplň môžete prvýkrát vložiť do tlačiarne do 12 mesiacov od doručenia.</span></li>
+      <li data-maxim-topic="compatibility"><b>Platí aj pri nákupe do zásoby.</b><span>Správne vybraný výrobok môžete prvýkrát použiť do 12 mesiacov od doručenia.</span></li>
       <li data-maxim-topic="warranty" hidden><b>Čo záruka kryje?</b><span>Chybný čip, únik prášku alebo atramentu či chybnú tlač, ak ju spôsobila vada náplne.</span></li>
       <li><b>Chybná náplň? Bezplatná oprava alebo výmena.</b><span>{MAXIM_FREE_REMEDY}</span></li>
       <li><b>Ak problém nevyriešime, vrátime peniaze.</b>{(catalog || !bundle) && <span data-maxim-single>{MAXIM_REFUND}</span>}{(catalog || bundle) && <span data-maxim-bundle hidden={!bundle}>{MAXIM_SET_REMEDY}</span>}</li>
       {(catalog || bundle) && <li data-maxim-bundle hidden={!bundle}><b>Garancie platia pre každú náplň zo sady.</b><span>{MAXIM_SET_SHORT}</span></li>}
     </ul>
+    <p class="maxim-note">{MAXIM_READY_SCOPE}</p>
     <p class="maxim-note" data-maxim-topic="compatibility">Garancia sa nevzťahuje na nesprávny výber napriek správnym informáciám, dodatočnú aktiváciu nepodporovaného HP+ ani neskoršiu blokáciu už používanej náplne po aktualizácii firmvéru. Ak sme vám náplň nesprávne odporučili, nárok neodmietneme iba z tohto dôvodu. Zákonné práva zostávajú zachované.</p>
     <p class="maxim-note" data-maxim-topic="warranty" hidden>Bežné spotrebovanie náplne nie je vada. Záruka sa nevzťahuje na problém preukázateľne spôsobený nesprávnou manipuláciou. Zákonné práva zostávajú zachované.</p>
     <nav>

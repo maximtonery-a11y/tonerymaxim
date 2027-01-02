@@ -423,3 +423,42 @@ class ListingIsolationTests(unittest.TestCase):
   self.assertEqual(p.channel_csv(r,'meta')['title'],'Kompatibilný T-07')
 
 if __name__=='__main__':unittest.main()
+
+class MaximV3BridgeTests(unittest.TestCase):
+ def test_ready_evidence_and_exclusions(self):
+  from woo_snapshot import validate_bridge
+  from feed_engine import sha
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp); folder=root/'source-fixture';folder.mkdir()
+   generation='2027-01-02T00:00:00Z'
+   def validate(record, bundle=False):
+    row={'record':{'id':'1','sku':'sku','type':'compatible','warranty':'36 mesiacov','compatibility':['Brother example'],'maximGuaranteeVersion':'maxim-36-v3',**record},'e':{'id':'1','sku':'sku','published':True,'bundle':bundle},'sourceGeneration':generation}
+    data=folder/'records.jsonl';data.write_text(json.dumps(row)+'\n')
+    m={'schema':1,'mode':'shadow_only','generated_at':generation,'maxim_guarantee_version':'maxim-36-v3','record_count':1,'woo_total':1,'excluded_woo_ids':[],'sha256':sha(data)}
+    manifest=folder/'manifest.json';manifest.write_text(json.dumps(m))
+    (root/'current-source.json').write_text(json.dumps({'generation':folder.name,'generated_at':generation,'maxim_guarantee_version':'maxim-36-v3','manifest_sha256':sha(manifest)}))
+    return validate_bridge(root,fixture=True)
+   validate({'maximReadyEvidence':'chip','chip':'S čipom'})
+   validate({'maximReadyEvidence':'chip_not_required','chip':''})
+   validate({'maximReadyEvidence':'verified_mixed_set','chip':'','maximBundleVerified':True},True)
+   for r,b in [
+    ({'chip':''},False),({'maximReadyEvidence':'chip','chip':''},False),
+    ({'maximReadyEvidence':'chip_not_required','chip':'Bez čipu'},False),
+    ({'maximReadyEvidence':'chip_not_required','chip':'','type':'original'},False),
+    ({'maximReadyEvidence':'chip_not_required','chip':'','blockedReason':'without_chip'},False),
+    ({'maximReadyEvidence':'chip_not_required','chip':'','compatibility':[]},False),
+    ({'maximReadyEvidence':'chip_not_required','chip':''},True),
+    ({'maximReadyEvidence':'verified_mixed_set','chip':''},True),
+   ]:
+    with self.assertRaises(ValueError):validate(r,b)
+
+class MaximPolicyIdentityTests(unittest.TestCase):
+ def test_existing_chip_identity_proof_survives_only_policy_version_bump(self):
+  from copy import deepcopy
+  from woo_snapshot import woo_identity_digest
+  x={'record':{'id':'1','sku':'123','name':'Compatible toner','chip':'S čipom','warranty':'36 mesiacov','maximGuaranteeVersion':'maxim-36-v2'},'e':{'id':'1'},'rawGtin':''}
+  prior=woo_identity_digest(x)
+  y=deepcopy(x);y['record'].update(maximGuaranteeVersion='maxim-36-v3',maximReadyEvidence='chip')
+  self.assertEqual(woo_identity_digest(y),prior)
+  for key,val in [('sku','999'),('name','Different toner'),('maximReadyEvidence','chip_not_required'),('chip',''),('warranty','24 mesiacov')]:
+   z=deepcopy(y);z['record'][key]=val;self.assertNotEqual(woo_identity_digest(z),prior)

@@ -7,7 +7,7 @@ export function chipVariant(product: Record<string, any>) {
   const key = String(product?.product_type_key || "");
   if (key !== "compatible" && key !== "renovated") return null;
   const text = fold(`${product?.name || ""} ${product?.slug || ""} ${product?.description || ""}`);
-  if (/bez[ -]?cip|no[ -]?chip/.test(text)) return { key: "no-chip", label: "BEZ ČIPU", note: "Vyžaduje pôvodný čip" };
+  if (/bez[ -]?cip|no[ -]?chip(?!\s+required)/.test(text)) return { key: "no-chip", label: "BEZ ČIPU", note: "Vyžaduje pôvodný čip" };
   if (/hatona/.test(text)) return { key: "hatona", label: "HATONA", note: "Renovovaný variant Hatona" };
   if (/oem[ -]?cip/.test(text)) return { key: "oem-chip", label: "S OEM ČIPOM", note: "Originálny čip" };
   return { key: "ready-chip", label: "S ČIPOM", note: "Pripravený na použitie" };
@@ -52,7 +52,7 @@ export function deriveChipEvidence(product: Record<string, any>): ChipEvidence {
   }
   if (/^(?:ano|sucast kazety|sucast balenia)$/.test(attribute)) declared.push("s cipom");
   if (/^nie$/.test(attribute)) declared.push("bez cipu");
-  const no = declared.some(t => /\b(?:bez[ -]cipu|no[ -]chip|neobsahuje cip)\b/.test(t));
+  const no = declared.some(t => /\b(?:bez[ -]cipu|no[ -]chip(?!\s+required)|neobsahuje cip)\b/.test(t));
   const oem = declared.some(t => /\b(?:s\s+(?:oem|originalnym|povodnym)\s+cipom|(?:oem|originalny)\s+cip)\b/.test(t));
   const yes = oem || declared.some(t => /\b(?:s[ -](?:novym[ -])?(?:cipom|chipom)|with[ -]chip|obsahuje (?:novy )?cip)\b/.test(t));
   // Contradictory declarations are withheld for verification.

@@ -1,14 +1,15 @@
-import { MAXIM_GUARANTEE_CURRENT, MAXIM_GUARANTEE_V1, maximGuaranteeSections, MAXIM_PROGRAM_LABEL } from "../lib/maxim-guarantee-copy.ts";
+import { MAXIM_GUARANTEE_CURRENT, MAXIM_GUARANTEE_V1, MAXIM_GUARANTEE_V2, maximGuaranteeSections, MAXIM_PROGRAM_LABEL } from "../lib/maxim-guarantee-copy.ts";
 
 import { STATUTORY_DEFECTS, STATUTORY_CLAIM_DEADLINE } from "../lib/consumer-defects-copy.ts";
 
 export const TERMS_BASE_VERSION = "vop-2027-01-v1";
 export const TERMS_MAXIM_V1_VERSION = "vop-maxim-36-v1";
-export const TERMS_MAXIM_VERSION = "vop-maxim-36-v2";
+export const TERMS_MAXIM_V2_VERSION = "vop-maxim-36-v2";
+export const TERMS_MAXIM_VERSION = "vop-maxim-36-v3";
 export const TERMS_LEGACY_PDF = "legal/vop-2026-07-09.pdf";
 export function termsVersion(maximActive: boolean) { return maximActive ? TERMS_MAXIM_VERSION : TERMS_BASE_VERSION; }
 export function termsPdfPath(version: unknown) {
-  return version === TERMS_MAXIM_VERSION || version === TERMS_MAXIM_V1_VERSION ? "legal/" + version + ".pdf"
+  return version === TERMS_MAXIM_VERSION || version === TERMS_MAXIM_V2_VERSION || version === TERMS_MAXIM_V1_VERSION ? "legal/" + version + ".pdf"
     : version === TERMS_BASE_VERSION ? "legal/" + TERMS_BASE_VERSION + ".pdf" : TERMS_LEGACY_PDF;
 }
 
@@ -85,7 +86,7 @@ const claims = { id:"clanok-10a", title:"Článok X.A. Zodpovednosť za vady a r
 const maximSection = (version: string) => ({ id:"maxim-garancia", title: MAXIM_PROGRAM_LABEL, html: maximGuaranteeSections(version).map(s => "<h3>" + esc(s.title) + "</h3>" + s.text.map(p=>"<p>"+esc(p)+"</p>").join("")).join("") + '<p><a href="'+MAXIM_GUARANTEE_CURRENT.path+'">Samostatné podmienky MAXIM Garancie</a>. Verzia: '+version+'.</p>' });
 
 export function termsSections(active: boolean, version = termsVersion(active)) {
-  return [...baseSections.slice(0,10), claims, ...(active ? [maximSection(version === TERMS_MAXIM_V1_VERSION ? MAXIM_GUARANTEE_V1.version : MAXIM_GUARANTEE_CURRENT.version)] : []), ...baseSections.slice(10)];
+  return [...baseSections.slice(0,10), claims, ...(active ? [maximSection(version === TERMS_MAXIM_V1_VERSION ? MAXIM_GUARANTEE_V1.version : version === TERMS_MAXIM_V2_VERSION ? MAXIM_GUARANTEE_V2.version : MAXIM_GUARANTEE_CURRENT.version)] : []), ...baseSections.slice(10)];
 }
 export function termsVersionNote(active: boolean, version = termsVersion(active)) {
   return active ? "Verzia " + version + ". MAXIM garancia platí až od jej aktivácie, len na označené položky pri nákupe. Na staršie objednávky sa nevzťahuje spätne."

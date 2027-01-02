@@ -10,10 +10,11 @@ export const MAXIM_GUARANTEE_V1 = {
   provider: "Roman Babčan INkarus, Tajov 265, 976 34 Tajov, IČO 37 328 344",
   email: "info@tonerymaxim.sk",
 } as const;
-export const MAXIM_GUARANTEE_CURRENT = { ...MAXIM_GUARANTEE_V1, version: "maxim-36-v2" } as const;
+export const MAXIM_GUARANTEE_V2 = { ...MAXIM_GUARANTEE_V1, version: "maxim-36-v2" } as const;
+export const MAXIM_GUARANTEE_CURRENT = { ...MAXIM_GUARANTEE_V1, version: "maxim-36-v3" } as const;
 const policy = MAXIM_GUARANTEE_CURRENT;
 export function isMaximGuaranteeVersion(version: unknown): boolean {
-  return version === MAXIM_GUARANTEE_V1.version || version === policy.version;
+  return version === MAXIM_GUARANTEE_V1.version || version === MAXIM_GUARANTEE_V2.version || version === policy.version;
 }
 export const MAXIM_WARRANTY = `${policy.warrantyMonths} mesiacov`;
 export const MAXIM_COMPATIBILITY_LABEL = "MAXIM Garancia kompatibility";
@@ -78,13 +79,23 @@ export const MAXIM_GUARANTEE_SECTIONS_V1 = [
 ] as const;
 // V1 is preserved verbatim for previous purchase documents and deferred mail.
 // V2 only adds protection for verified sets; all existing single-cassette terms stay.
-export const MAXIM_GUARANTEE_SECTIONS = MAXIM_GUARANTEE_SECTIONS_V1.map((section,index) => ({
+export const MAXIM_GUARANTEE_SECTIONS_V2 = MAXIM_GUARANTEE_SECTIONS_V1.map((section,index) => ({
   ...section,
   text: index === 0 ? [...section.text, MAXIM_SET_SCOPE, "Označenie sady udeľujeme len vtedy, ak zloženie a kompatibilitu všetkých náplní vieme overiť a každá z nich spĺňa podmienky programu."]
     : index === 3 ? [...section.text, MAXIM_SET_REMEDY] : [...section.text],
 }));
+// V3 extends the same seller promise to complete compatible consumables
+// that do not require a chip. Retain the exact old terms for V1/V2 orders.
+export const MAXIM_READY_SCOPE = "Obe výhody platia aj na označené plne funkčné kompatibilné výrobky, ktoré čip nepotrebujú (napríklad niektoré tonery, optické valce a atramenty vo fľaši). Nevzťahujú sa na kazety dodávané bez potrebného čipu, ktoré vyžadujú jeho doplnenie alebo prenesenie.";
+export const MAXIM_GUARANTEE_SECTIONS = MAXIM_GUARANTEE_SECTIONS_V2.map((section,index) => ({
+  ...section,
+  text: index === 0 ? [...section.text, MAXIM_READY_SCOPE, "Pojmom náplň v týchto podmienkach rozumieme aj každý ďalší označený kompatibilný spotrebný výrobok vrátane optického valca a atramentu vo fľaši. Použitie znamená riadnu montáž alebo doplnenie podľa návodu; bežný reset počítadla pri výmene valca nie je výmena čipu."]
+    : index === 4 ? section.text.map(p => p.replace("Náplne bez čipu, renovované náplne, originály, príslušenstvo a neoverené sady nie sú automaticky súčasťou programu.", "Výrobky dodávané bez potrebného čipu, renovované náplne, originály a neoverené sady nie sú súčasťou programu. Plne funkčné označené kompatibilné výrobky, ktoré čip nepotrebujú, do programu patria."))
+    : section.text,
+}));
 export function maximGuaranteeSections(version: unknown) {
   return version === MAXIM_GUARANTEE_V1.version ? MAXIM_GUARANTEE_SECTIONS_V1
+    : version === MAXIM_GUARANTEE_V2.version ? MAXIM_GUARANTEE_SECTIONS_V2
     : version === policy.version ? MAXIM_GUARANTEE_SECTIONS : [];
 }
 export function maximGuaranteeText(version: unknown): string {
