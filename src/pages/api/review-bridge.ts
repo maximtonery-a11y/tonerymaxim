@@ -146,7 +146,7 @@ export const POST: APIRoute = async ({ request }) => {
     // or deletion of the order. The stored buyer cannot be substituted.
     if (b.action === "objection") {
       const previous = await record();
-      if (previous?.reservation !== b.reservation || !/^[a-f0-9]{64}$/.test(b.buyer)) return reply({}, 403);
+      if (!previous || previous.reservation !== b.reservation || !/^[a-f0-9]{64}$/.test(b.buyer)) return reply({}, 403);
       const buyer = previous.buyer || reviewBuyer(address(await fresh(id)));
       if (buyer !== b.buyer) return reply({}, 403);
       return reply({ blocked: await rememberReviewBuyerObjection(buyer) });
