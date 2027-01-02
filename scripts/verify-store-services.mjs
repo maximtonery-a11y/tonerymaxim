@@ -142,9 +142,13 @@ export async function verifyStoreServices(request, origin, responsive) {
       await visible('.tm-help-link', '24 hodín');
       await visible('.delivery-box a[href="/doprava-a-platba"]', 'AlzaBox');
       assert.equal(await page.locator('.tm-chip-limit').count(), 0, '219X is not HP+');
-      await visible('.tm-product-problem-link', 'Pomôžeme');
+      await visible('.tm-product-problem-link', 'Odborná pomoc aj po nákupe');
+      assert.equal(await page.locator('#pomoc-s-naplnou').evaluate(el => el.open), false);
       await page.locator('.tm-product-problem-link').click();
       assert.equal(await page.locator('#pomoc-s-naplnou').evaluate(el => el.open), true);
+      await visible('#pomoc-s-naplnou summary', 'Pomoc po výmene náplne');
+      await visible('#pomoc-s-naplnou [data-ask-tomas]', 'AI Tomáš');
+      await visible('#pomoc-s-naplnou a[href="/poradna/tlaciaren-po-vymene-nerozpoznala-toner"]', 'Postup pri nerozpoznanom toneri');
       const method = page.locator('.delivery-method select');
       const choices = page.locator('.delivery-choices button');
       assert.equal(await choices.count(), 2);

@@ -36,9 +36,10 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   {
     ...common,
     slug: "kompatibilny-alebo-originalny-toner",
+    updated: "2027-01-02",
     title: "Kompatibilný alebo originálny toner: ktorý vybrať?",
-    description: "Praktické porovnanie originálnych, kompatibilných a renovovaných tonerov podľa ceny, spôsobu používania, výťažnosti a rizika nesprávneho výberu.",
-    answer: "Originálny toner je najistejšia, ale spravidla drahšia voľba od výrobcu tlačiarne. Kvalitný kompatibilný toner môže výrazne znížiť cenu tlače, ak je presne určený pre daný model. Renovovaný toner využíva odborne obnovené telo kazety. Rozhodujte podľa presnej kompatibility, reálnej výťažnosti, záruky predajcu a významu tlačiarne pre vašu prevádzku.",
+    description: "Praktické porovnanie ceny, výťažnosti, kompatibility a záruky originálnych, kompatibilných a renovovaných tonerov.",
+    answer: "Pre bežnú domácu aj kancelársku tlač je kvalitný kompatibilný toner výhodnou alternatívou k originálu. Vyberte ho podľa presného modelu tlačiarne a porovnajte cenu za stranu. Na označené náplne získate MAXIM Garanciu kompatibility a predĺženú záruku 36 mesiacov. Originál je voľbou napríklad pri špeciálnych požiadavkách výrobcu alebo nepodporovanej alternatíve. Renovovaný toner využíva odborne obnovené telo kazety.",
     readingMinutes: 6,
     topics: ["kompatibilný toner", "originálny toner", "renovovaný toner", "výber tonera"],
     sections: [
@@ -58,7 +59,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
         heading: "Kedy dáva zmysel kompatibilný alebo renovovaný toner",
         paragraphs: ["Pri bežnej kancelárskej tlači býva kvalitná alternatíva ekonomicky výhodná. Úsporu však porovnávajte cez cenu za vytlačenú stranu, nie iba cez cenu kazety. Veľmi lacný toner s nízkou náplňou alebo nestabilnou tlačou nemusí byť najlacnejší."],
         bullets: ["Overte celý model tlačiarne.", "Porovnajte OEM kód pôvodnej kazety.", "Skontrolujte deklarovanú výťažnosť a kapacitu.", "Vyberte predajcu s jasnou reklamáciou a pomocou s kompatibilitou."],
-        note: "Aktualizácia firmvéru môže pri niektorých zariadeniach ovplyvniť rozpoznanie alternatívnej kazety. Pred aktualizáciou si overte odporúčania výrobcu kazety alebo predajcu.",
+        note: "Iba pri vybraných modeloch môže konkrétna aktualizácia ovplyvniť rozpoznanie kazety. Ak má vaša tlačiareň osobitné požiadavky, riaďte sa informáciami pri vybranom produkte alebo sa opýtajte AI Tomáša.",
       },
     ],
     faq: [
@@ -306,7 +307,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
     slug: "hp-w1420a-originalny-alebo-kompatibilny",
     title: "HP W1420A: originálny alebo kompatibilný toner?",
     description: "Faktografické porovnanie originálneho a kompatibilného W1420A podľa kompatibility, čipu, firmvéru, výťažnosti a ceny za stranu.",
-    answer: "Originálny HP W1420A ponúka najpredvídateľnejšie rozpoznanie v podporovanej tlačiarni. Kvalitný kompatibilný W1420A môže znížiť cenu za stranu, ale musí byť určený pre presný model, mať vhodný čip a nesmie ísť o verziu No chip, ak zákazník nechce prenášať čip. Pri zariadeniach s obmedzeniami kaziet treba pred nákupom overiť aktuálnu kompatibilitu.",
+    answer: "Pre podporované tlačiarne HP bez aktívneho HP+ je kompatibilný W1420A s vhodným čipom úspornou alternatívou k originálu. Vyberte presný model a variant s čipom, ak nechcete čip prenášať. Pri niektorých zariadeniach záleží aj na nastavení a firmvéri. S výberom vám pomôže AI Tomáš; pri aktivovanom HP+ použite originálnu kazetu.",
     readingMinutes: 5,
     topics: ["W1420A kompatibilný", "W1420A originálny", "HP 142A", "cena za stranu"],
     sections: [
@@ -327,7 +328,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
     slug: "toner-bez-cipu-no-chip-co-to-znamena",
     title: "Toner bez čipu (No chip): čo to znamená pred nákupom",
     description: "Presné vysvetlenie tonerov No chip, prenosu pôvodného čipu, obmedzení ukazovateľa stavu a situácií, keď taký toner nekupovať.",
-    answer: "Toner označený No chip alebo bez čipu nemá nový použiteľný čip na komunikáciu s tlačiarňou. Pri produktoch navrhnutých na opätovné použitie čipu treba preniesť čip zo starej kazety podľa návodu. Tlačiareň potom nemusí správne zobrazovať zostávajúci toner a neodborná manipulácia môže poškodiť čip alebo kazetu.",
+    answer: "Nie každý toner čip potrebuje. Ak je však kazeta výslovne označená No chip a daná tlačiareň čip vyžaduje, kazeta nemá nový použiteľný čip na komunikáciu s tlačiarňou. Pri produktoch navrhnutých na opätovné použitie čipu treba preniesť čip zo starej kazety podľa návodu. Tlačiareň potom nemusí správne zobrazovať zostávajúci toner a neodborná manipulácia môže poškodiť čip alebo kazetu.",
     readingMinutes: 5,
     topics: ["toner bez čipu", "No chip", "prenos čipu", "nerozpoznaný toner"],
     sections: [

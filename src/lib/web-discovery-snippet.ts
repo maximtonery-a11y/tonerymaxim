@@ -119,7 +119,7 @@ export function webModelDescription(fallback: string, printer: string, kind: Mod
   if (!hasCompatible || !clean(printer)) return fallback;
   const prefix = kind === 'toner' ? 'Kompatibilné tonery' : kind === 'ink' ? 'Kompatibilné atramentové náplne' : 'Kompatibilný spotrebný materiál';
   const base = prefix + ' pre ' + clean(printer);
-  const service = kind === 'toner' ? 'Pomoc pri nerozpoznaní tonera, online reklamácia.' : 'Odborná pomoc aj po nákupe, online reklamácia.';
+  const service = 'Odborná pomoc aj po nákupe, online reklamácia.';
   const reply = 'Odpoveď e-mailom do 24 h.';
   const codes: string[] = [];
   for (const value of compatibleCodes.slice(0, 4)) {

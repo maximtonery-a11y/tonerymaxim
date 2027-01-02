@@ -1,7 +1,6 @@
 ---
 import Icon from "./MobileIcon.astro";
 import logo from "../assets/tonerymaxim-logo-420.webp";
-import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help.ts";
 import { PHOTO_GUIDE_MENU_LABEL, PHOTO_GUIDE_PATH, PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 
 const photo = showPhotoSearch(Astro.url);
@@ -50,7 +49,7 @@ const categories = [
           <a href="/faq">Časté otázky</a>
           <a href="/poradna">Odborná poradňa</a>
           {photo && <a href={PHOTO_GUIDE_PATH}>{PHOTO_GUIDE_MENU_LABEL}</a>}
-          <a href={HP_TONER_HELP_PATH}>HP+ a kompatibilné tonery</a>
+
           <a href="/toner-bez-starosti">Toner bez starostí</a>
           <a href="/doprava-a-platba">Doprava a platba</a>
           <a href="/reklamacie">Reklamácie</a>
