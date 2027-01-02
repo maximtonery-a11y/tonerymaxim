@@ -3,6 +3,8 @@ import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/advice.css";
 import Header from "../components/Header.astro";
+import AdviceSearch from "../components/AdviceSearch.astro";
+import { cleanAdviceQuery, searchAdviceArticles } from "../lib/advice-search.ts";
 import SupportActions from "../components/SupportActions.astro";
 import Footer from "../components/Footer.astro";
 import FloatingAdvisor from "../components/FloatingAdvisor.astro";
@@ -14,6 +16,12 @@ import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo"
 import { EXPERT_PATH, expertPersonJsonLd } from "../lib/expert";
 import { PHOTO_GUIDE_SLUG, showPhotoSearch } from "../lib/photo-search-promo";
 
+const query = cleanAdviceQuery(Astro.url.searchParams.get("q"));
+const isSearch = Boolean(query);
+const results = isSearch ? searchAdviceArticles(query) : [];
+const resultCount = results.length === 1 ? "1 článok" : (results.length >= 2 && results.length <= 4 ? results.length + " články" : results.length + " článkov");
+const hasQuery = Astro.url.searchParams.has("q");
+if (hasQuery) Astro.response.headers.set("Cache-Control", "private, no-store, must-revalidate");
 const origin = "https://www.tonerymaxim.sk";
 const canonical = `${origin}/poradna`;
 const title = "Odborná poradňa o toneroch a tlačiarňach | ToneryMaxim.sk";
@@ -50,7 +58,7 @@ const jsonLd = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <SeoHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <SeoHead title={isSearch ? "Vyhľadávanie v poradni | ToneryMaxim.sk" : title} description={description} canonical={canonical} noindex={hasQuery} jsonLd={isSearch ? undefined : jsonLd} />
   </head>
   <body>
     <div class="page">
@@ -58,6 +66,23 @@ const jsonLd = [
       <main class="advice-page">
         <div class="wrap advice-wrap">
           <nav class="advice-breadcrumbs" aria-label="Drobečková navigácia"><a href="/">Domov</a><span>›</span><span>Odborná poradňa</span></nav>
+          <AdviceSearch query={query} featured />
+          {isSearch ? (
+            <section id="vysledky-poradne" class="advice-search-results" aria-labelledby="advice-results-title">
+              <div class="advice-section-head"><div><h1 id="advice-results-title">Výsledky v poradni</h1><p>Hľadaný výraz: <strong>{query}</strong></p></div><a href="/poradna" class="advice-search-reset">Všetky témy</a></div>
+              {results.length ? (
+                <div class="advice-search-result-list">
+                  <p class="advice-search-count">{resultCount}</p>
+                  {results.map(article=><a class="advice-search-result" href={`/poradna/${article.slug}`}><small>{adviceCategories.find(c=>c.slug===article.category)?.shortName} · {article.readingMinutes} min čítania</small><strong>{article.title}</strong><span>{article.description}</span></a>)}
+                </div>
+              ) : (
+                <div class="advice-search-empty">
+                  <h2>Nenašli sme článok k tomuto výrazu.</h2><p>Skúste kratší výraz, presný model tlačiarne alebo kód náplne. Ak si neviete rady, AI Tomáš vám pomôže podľa vašej otázky.</p>
+                  <a class="advice-search-ai" href="/poradna#ai-tomas" data-ask-tomas>Opýtať sa AI Tomáša</a>
+                </div>
+              )}
+            </section>
+          ) : (<>
           <header class="advice-hub-head">
             <div>
               <p class="advice-eyebrow">Odborná poradňa ToneryMaxim.sk</p>
@@ -134,6 +159,8 @@ const jsonLd = [
               <img src="/legal/eu-zakonna-zaruka-sk.webp" alt="Zákonná záruka – oficiálne slovenské oznámenie EÚ o minimálnej dvojročnej zákonnej zodpovednosti za vady" width="1350" height="1743" loading="eager" decoding="async" />
             </a>
           </section>
+
+          </>)}
 
           <section class="advice-help" id="ai-tomas">
             <div><p class="advice-eyebrow">Potrebujete konkrétnu odpoveď?</p><h2>Napíšte Tomášovi model tlačiarne alebo kód náplne.</h2><p>Overíme kompatibilitu ešte pred objednávkou.</p></div>

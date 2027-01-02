@@ -7,6 +7,7 @@ import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/advice.css";
 import Header from "./Header.astro";
+import AdviceSearch from "./AdviceSearch.astro";
 import Footer from "./Footer.astro";
 import FloatingAdvisor from "./FloatingAdvisor.astro";
 import FirmwareStatusPanel from "./FirmwareStatusPanel.astro";
@@ -90,6 +91,7 @@ const jsonLd = [
             <a href="/">Domov</a><span>›</span><a href="/poradna">Odborná poradňa</a><span>›</span><a href={`/poradna/kategoria/${category.slug}`}>{category.shortName}</a><span>›</span><span>{article.title}</span>
           </nav>
 
+          <AdviceSearch />
           <article class="advice-article">
             <header class="advice-article-head">
               <p class="advice-eyebrow"><a href={`/poradna/kategoria/${category.slug}`}>{category.name}</a></p>

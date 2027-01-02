@@ -3,6 +3,7 @@ import "../styles/global.css";
 import "../styles/footer.css";
 import "../styles/advice.css";
 import Header from "./Header.astro";
+import AdviceSearch from "./AdviceSearch.astro";
 import Footer from "./Footer.astro";
 import FloatingAdvisor from "./FloatingAdvisor.astro";
 import SeoHead from "./SeoHead.astro";
@@ -31,6 +32,7 @@ const jsonLd = [
 <html lang="sk"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width" /><SeoHead title={`${category.name} | Poradňa ToneryMaxim.sk`} description={category.description} canonical={canonical} jsonLd={jsonLd} /></head>
 <body><div class="page"><Header /><main class="advice-page"><div class="wrap advice-wrap">
   <nav class="advice-breadcrumbs" aria-label="Drobečková navigácia"><a href="/">Domov</a><span>›</span><a href="/poradna">Odborná poradňa</a><span>›</span><span>{category.name}</span></nav>
+  <AdviceSearch />
   <header class="advice-category-head"><p class="advice-eyebrow">Odborná poradňa</p><h1>{category.name}</h1><p>{category.question}</p><div>{category.description}</div></header>
   <section aria-labelledby="category-list"><div class="advice-section-head"><div><p class="advice-eyebrow">Poradňa</p><h2 id="category-list">Všetky články v tejto téme</h2></div><span>{articles.length} článkov</span></div>
     <div class="advice-card-grid advice-card-grid--hub">{articles.map((article) => <a class="advice-card" href={`/poradna/${article.slug}`}><small>{adviceBrand(article.slug) ? adviceBrand(article.slug) + " · " : ""}{article.readingMinutes} min čítania</small><strong>{article.title}</strong><span>{article.description}</span><b>Prečítať článok →</b></a>)}</div>
