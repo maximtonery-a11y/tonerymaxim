@@ -97,7 +97,7 @@ function request(path, signedIn = true, body) { return new Promise((resolve, rej
   const form = body instanceof URLSearchParams;
   const data = form ? body.toString() : body ? JSON.stringify(body) : '';
   const req = http.request({ hostname: '127.0.0.1', port, path, method: body ? 'POST' : 'GET', headers: { ...(signedIn ? { Cookie: cookie } : {}),
-    ...(body ? { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json', 'Content-Length': Buffer.byteLength(data), Origin: 'http://127.0.0.1:' + port } : {}) }, timeout: 10_000 }, res => {
+    ...(body ? { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json', 'Content-Length': Buffer.byteLength(data), Origin: 'http://localhost:' + port } : {}) }, timeout: 10_000 }, res => {
     let text = ''; res.setEncoding('utf8'); res.on('data', chunk => text += chunk); res.on('end', () => resolve({ status: res.statusCode, text, headers: res.headers })); });
   req.on('timeout', () => req.destroy(new Error('Fixture request timed out'))); req.on('error', reject); if (data) req.write(data); req.end();
 }); }

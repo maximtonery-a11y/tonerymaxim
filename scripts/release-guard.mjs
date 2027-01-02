@@ -1,4 +1,9 @@
 // Runs before npm build in Coolify and CI. No production credentials or HTTP.
+// Keep the runtime on a supported LTS line with the December 2026 security fixes.
+const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
+if (![22, 24].includes(nodeMajor) || nodeMinor < 24) {
+  throw new Error('Production build requires patched Node.js 22.24.0+ or 24.24.0+ (LTS).');
+}
 import { spawn } from 'node:child_process';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
