@@ -93,7 +93,6 @@
   .page.cart-page .cart-mobile-sticky {grid-template-columns:minmax(0,1fr)}
   .page.cart-page .cart-mobile-sticky .cart-mobile-sticky-checkout {padding:8px;gap:8px}
   .page.cart-page .cart-mobile-sticky .cart-mobile-sticky-checkout strong {font-size:clamp(14px,4.2vw,16px)}
-  .page .cart-action-slot:has(.cart-mobile-sticky:not([hidden])) {min-height:80px}
   .order-reward-mobile {margin:10px 0;font-size:14px;color:#00683e;line-height:1.4}
 }
 @media (min-width:768px) {

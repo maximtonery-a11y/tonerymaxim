@@ -503,7 +503,7 @@
 @media (max-width: 767px) {
   .cart-page {
     background: linear-gradient(180deg, #eef9ff 0%, #fff5fb 48%, #eef7ff 100%);
-    padding-bottom: 104px;
+    min-height: 0;
   }
 
   /* The cart switches footers at 768px, the rest of the shop at 761px. */
@@ -750,11 +750,7 @@
   }
 
   .cart-mobile-sticky {
-    position: fixed;
-    left: 14px;
-    right: 14px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-    z-index: 1400;
+    position: relative;
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 10px;
@@ -1372,14 +1368,19 @@ body.has-add-cart-drawer { overflow: hidden; }
 
 .cart-action-slot { display:none }
 @media (max-width:767px) {
-  .cart-action-slot:has(.cart-mobile-sticky:not([hidden])) {display:block;min-height:76px;margin:10px 0}
+  /* Keep the bar in the document once. Sticky follows its actual height,
+     including wrapped captions and the phone's bottom safe area. */
+  .cart-action-slot:has(.cart-mobile-sticky:not([hidden])) {
+    display:block;position:sticky;bottom:0;z-index:1400;margin-inline:-12px;
+    /* Only the visible bar accepts taps, never its empty slot over an input. */
+    pointer-events:none;
+  }
   .cart-page .cart-mobile-sticky {
-    left:0; right:0; bottom:0; padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
     background:#fff;box-shadow:0 -4px 18px #07254616; border-top:1px solid #dfe8ef;
     grid-template-columns:46px minmax(0,1fr);gap:8px;
   }
-  .cart-page .cart-mobile-sticky.in-place { position:static; padding:10px 0; box-shadow:none; border:0 }
-  .cart-page .cart-mobile-sticky.typing:not(.in-place),body:has(dialog[open]) .cart-mobile-sticky {visibility:hidden}
+  .cart-page .cart-mobile-sticky.typing,body:has(dialog[open]) .cart-mobile-sticky {visibility:hidden}
   .cart-page .cart-mobile-sticky > a {height:auto;min-height:56px;border-radius:12px}
   .cart-page .cart-mobile-sticky .cart-mobile-sticky-checkout {
     display:flex;gap:8px;align-items:center;justify-content:space-evenly;background:#007d4a;color:white;padding:8px

@@ -96,4 +96,8 @@ const { cart = false } = Astro.props;
     :global(.is-reviewing) .purchase-rating { flex-basis:100%; min-height:32px; }
     :global(.is-reviewing) .purchase-actions:has(details[open]) { flex-basis:100%; }
   }
+  /* Keep the same two lines while the cached rating is being refreshed. */
+  @media (max-width:479px) {
+    .purchase-trust { flex-direction:column; }
+  }
 </style>
