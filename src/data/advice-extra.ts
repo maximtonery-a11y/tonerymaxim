@@ -97,7 +97,7 @@ export const additionalAdviceArticles: AdviceArticle[] = [
       },
       {
         heading: "Akú sadu vybrať pri pravidelnej kancelárskej tlači",
-        paragraphs: ["Pri častej tlači porovnajte cenu za stranu čiernej a každej farebnej kazety zvlášť. Vyššia kapacita 219X sa oplatí, ak je cena za deklarovanú stranu nižšia a kazety stihnete využiť. Pri občasnej tlači môže byť 219A vhodnejšia z hľadiska počiatočného výdavku.", "Pri porovnaní predajcov kontrolujte, či ide o rovnakú kapacitu, všetky štyri farby a rovnaký typ výrobku. Nová kompatibilná sada nie je totožná s renovovanou sadou ani s originálnymi tonermi. Najnižšia cena jednej kazety nehovorí, koľko bude stáť celý CMYK multipack."],
+        paragraphs: ["Pri častej tlači porovnajte cenu za stranu čiernej a každej farebnej kazety zvlášť. Vyššia kapacita 219X sa oplatí, ak je cena za deklarovanú stranu nižšia a kazety stihnete využiť. Pri občasnej tlači môže byť 219A vhodnejšia z hľadiska počiatočného výdavku.", "Pri porovnaní predajcov kontrolujte, či ide o rovnakú kapacitu, všetky štyri farby a rovnaký typ výrobku. Nová kompatibilná sada nie je totožná s renovovanou sadou ani s originálnymi tonermi. Najnižšia cena jednej kazety nehovorí, koľko bude stáť celý CMYK sada štyroch tonerov."],
         links: [{ href: "/poradna/ako-vypocitat-cenu-za-stranu", label: "Ako porovnať cenu za vytlačenú stranu" }],
       },
       {
@@ -200,7 +200,7 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     faq: [
       { question: "Meria čip fyzické množstvo prášku?", answer: "Spravidla nie priamo. Väčšinou pracuje s údajmi a odhadom vytvoreným tlačiarňou." },
       { question: "Dá sa každý čip resetovať?", answer: "Nie. Závisí to od typu čipu a zariadenia; univerzálny bezpečný reset neexistuje." },
-      { question: "Je kazeta bez čipu chybná?", answer: "Nie, ak je výslovne predávaná ako No chip. Vyžaduje však postup určený pre daný výrobok a nemusí vyhovovať každému zákazníkovi." },
+      { question: "Je kazeta bez čipu chybná?", answer: "Nie. Niektoré náplne čip nepotrebujú. Iba kazeta dodávaná bez potrebného čipu vyžaduje jeho osadenie podľa návodu." },
     ],
     links: [{ href: "/poradna/toner-bez-cipu-no-chip-co-to-znamena", label: "Čo znamená No chip" }, { href: "/poradna/tlaciaren-po-vymene-nerozpoznala-toner", label: "Pomoc pri rozpoznaní tonera" }, { href: "/kontakt", label: "Overiť variant kazety" }],
   },
@@ -208,7 +208,7 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     published: "2026-08-14", updated: "2027-01-02", category: "cipy-firmware", slug: "aktualizacia-firmveru-a-kompatibilny-toner", readingMinutes: 8,
     title: "Aktualizácie firmvéru tlačiarní a kompatibilné tonery",
     description: "Aktuálny prehľad kompatibility čipov, vplyv firmvéru tlačiarne na alternatívne náplne a pomoc s preprogramovaním alebo výmenou čipu.",
-    answer: "Kompatibilné náplne v bežnej tlači používajte podľa údajov ku konkrétnemu modelu. Firmvér je vnútorný softvér tlačiarne; iba pri niektorých modeloch a aktualizáciách sa môže zmeniť rozpoznávanie kaziet. " + MAXIM_CHIP_FACT + " Ak tlačiareň po aktualizácii náplň odmietne a je dostupná novšia verzia čipu, v ToneryMaxim ho vieme podľa typu náplne preprogramovať alebo vymeniť. Najskôr potrebujeme presný model tlačiarne, označenie náplne, verziu firmvéru a chybové hlásenie.",
+    answer: "Kompatibilné náplne v bežnej tlači používajte podľa údajov ku konkrétnemu modelu. Firmvér je vnútorný softvér tlačiarne; iba pri niektorých modeloch a aktualizáciách sa môže zmeniť rozpoznávanie kaziet. " + MAXIM_CHIP_FACT + " Ak tlačiareň po aktualizácii náplň odmietne a je dostupná novšia verzia čipu, v ToneryMAXIM ho vieme podľa typu náplne preprogramovať alebo vymeniť. Najskôr potrebujeme presný model tlačiarne, označenie náplne, verziu firmvéru a chybové hlásenie.",
     topics: ["firmvér tlačiarne", "kompatibilný toner", "aktualizácia HP", "čip kazety"],
     sections: [
       { heading: "Čo firmvér ovplyvňuje", paragraphs: ["Firmvér ovláda tlač, sieťové služby, bezpečnosť aj komunikáciu so spotrebným materiálom. Zmena preto môže priniesť opravu, novú funkciu alebo odlišné správanie pri kazete."], bullets: ["bezpečnostné opravy", "sieťová komunikácia", "kvalita a stabilita tlače", "rozpoznávanie spotrebného materiálu"] },
@@ -231,10 +231,10 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     ...dates, category: "naklady-vytaznost", slug: "ako-vypocitat-cenu-za-stranu", readingMinutes: 6,
     title: "Ako vypočítať cenu za stranu pri laserovej tlačiarni",
     description: "Vzorec ceny za stranu, správne započítanie tonerov, valca a farebných kaziet aj limity deklarovanej ISO výťažnosti.",
-    answer: "Základná cena čiernobielej strany je cena tonerovej kazety s DPH delená deklarovanou výťažnosťou. Ak má tlačiareň samostatný valec, pripočítajte cenu valca delenú jeho životnosťou. Pri farebnej strane nemožno iba sčítať plné ceny štyroch kaziet; náklad závisí od spotreby každej farby a pokrytia dokumentu.",
+    answer: "Základná cena čiernobielej strany je cena tonerovej kazety s DPH delená deklarovanou výťažnosťou. Ak má tlačiareň samostatný valec, pripočítajte cenu valca delenú jeho životnosťou. Pri farebnej strane orientačne sčítajte náklady na stranu každej farby vypočítané z porovnateľných údajov; skutočná spotreba závisí od dokumentu.",
     topics: ["cena za stranu", "náklady tlače", "výťažnosť toneru", "TCO tlačiarne"],
     sections: [
-      { heading: "Základný výpočet", paragraphs: ["Ak toner stojí 30 € a deklarovaná výťažnosť je 3 000 strán, orientačný tonerový náklad je 0,01 € na stranu. Ide o porovnávací výpočet pri testovacích podmienkach, nie garanciu každej reálnej strany."], bullets: ["30 € / 3 000 = 0,01 €", "Používajte ceny s rovnakým DPH.", "Porovnávajte rovnakú metodiku výťažnosti."] },
+      { heading: "Základný výpočet", paragraphs: ["Ak toner stojí 30 € a deklarovaná výťažnosť je 3 000 strán, orientačný tonerový náklad je 0,01 € na stranu. Ide o porovnávací výpočet pri testovacích podmienkach, nie garanciu každej reálnej strany."], bullets: ["30 € / 3 000 = 0,01 €", "Porovnávajte ceny buď všetky s DPH, alebo všetky bez DPH.", "Porovnávajte rovnakú metodiku výťažnosti."] },
       { heading: "Samostatný valec a ďalšie diely", paragraphs: ["Valec za 60 € so životnosťou 12 000 strán pridáva orientačne 0,005 € na stranu. Do úplných nákladov patria aj fixačná jednotka, prenosové diely, odpadová nádoba, papier a energia, ak ich chcete porovnávať."], note: "Deklarovaná životnosť valca sa môže meniť podľa počtu tlačových úloh; veľa jednostranových úloh môže byť menej efektívnych." },
       { heading: "Ako porovnať dve kazety", paragraphs: ["Najprv overte, že obe patria do rovnakej tlačiarne. Potom porovnajte cenu za deklarovanú stranu, prítomnosť čipu, záruku a reálny spôsob tlače. Lacnejšia kazeta nemusí mať nižšiu cenu na stranu."], bullets: ["cena s DPH", "deklarovaná výťažnosť", "pokrytie a typ dokumentov", "náklady na súvisiace diely"] },
     ],
@@ -243,7 +243,7 @@ export const additionalAdviceArticles: AdviceArticle[] = [
       { question: "Je údaj cena za stranu presný?", answer: "Je orientačný. Reálna spotreba závisí najmä od pokrytia, režimu tlače, kalibrácií a veľkosti úloh." },
       { question: "Ako počítať farebnú stranu?", answer: "Podľa spotreby každej kazety pri konkrétnom dokumente. Jedno univerzálne číslo bez definovaného pokrytia nie je presné." },
     ],
-    links: [{ href: "/poradna/co-znamena-vytaznost-tonera", label: "Čo je výťažnosť" }, { href: "/produkty", label: "Porovnať ceny a kapacity" }, { href: "/tlaciarne", label: "Náplne podľa tlačiarne" }],
+    links: [{ href: "/poradna/farebna-tlac-sada-cmyk-alebo-jednotlive-tonery", label: "Sada CMYK alebo jednotlivé farby" }, { href: "/poradna/co-znamena-vytaznost-tonera", label: "Čo je výťažnosť" }, { href: "/produkty", label: "Porovnať ceny a kapacity" }, { href: "/tlaciarne", label: "Náplne podľa tlačiarne" }],
   },
   {
     ...dates, category: "naklady-vytaznost", slug: "iso-iec-19752-vytaznost-tonera", readingMinutes: 6,
@@ -258,7 +258,7 @@ export const additionalAdviceArticles: AdviceArticle[] = [
     ],
     faq: [
       { question: "Je ISO výťažnosť to isté ako kapacita prášku?", answer: "Nie. Kapacita môže byť uvedená hmotnosťou, kým výťažnosť je výsledok tlačového testu." },
-      { question: "Vzťahuje sa ISO/IEC 19752 na farebné tonery?", answer: "Táto norma sa týka monochromatickej elektrofotografickej tlače; farebné kazety majú inú relevantnú metodiku." },
+      { question: "Vzťahuje sa ISO/IEC 19752 na farebné tonery?", answer: "Táto norma sa týka monochromatickej elektrofotografickej tlače; Pre farebné tonerové kazety sa používa ISO/IEC 19798, pre atramentové kazety ISO/IEC 24711." },
       { question: "Môžem porovnať dva tonery podľa uvedených strán?", answer: "Áno, ak sú údaje založené na porovnateľnej metodike a ide o správne kazety pre rovnaké zariadenie." },
     ],
     links: [{ href: "/poradna/ako-vypocitat-cenu-za-stranu", label: "Výpočet ceny za stranu" }, { href: "/poradna/co-znamena-vytaznost-tonera", label: "Reálna výťažnosť" }, { href: "/produkty", label: "Aktuálne kapacity produktov" }],

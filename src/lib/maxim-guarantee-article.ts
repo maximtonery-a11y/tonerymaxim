@@ -14,7 +14,7 @@ export function maximGuaranteeArticleCopy(slug: string): { heading: string; text
     heading: "Čo ak tlačiareň náplň odmietne?",
     text: "Pre náplne označené MAXIM Garanciou kompatibility: " + MAXIM_FIRST_USE + " " + MAXIM_REFUND,
   };
-  if (/^xerox-|oem-kodu|vybrat-toner|vybere-naplne/.test(slug)) return {
+  if (/^xerox-|oem-kodu|vybrat-toner|vybere-naplne|^hp-(?:3302|4302)|^brother-kompatibilne|^canon-kompatibilne/.test(slug)) return {
     heading: "Ak sa pomýlime pri odporúčaní náplne",
     text: "Porovnajte kód kazety s presným modelom tlačiarne. Pri náplni označenej MAXIM Garanciou kompatibility nárok neodmietneme iba preto, že výber bol nesprávny, ak sme vám nesprávnu náplň odporučili. " + MAXIM_FIRST_USE,
   };

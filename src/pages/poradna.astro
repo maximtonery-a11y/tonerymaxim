@@ -75,15 +75,14 @@ const jsonLd = [
 
           <section aria-labelledby="advice-list-title">
             <div class="advice-section-head">
-              <div><p class="advice-eyebrow">Tematický rozcestník</p><h2 id="advice-list-title">S čím potrebujete pomôcť?</h2></div>
+              <div><h2 id="advice-list-title">Nákupné poradenstvo</h2></div>
               <span>{adviceArticles.length} odborných článkov</span>
             </div>
             <div class="advice-category-grid">
-              {adviceCategories.map((category, index) => {
+              {adviceCategories.filter(c=>["vyber-naplne","typy-naplni","podla-znacky","naklady-vytaznost"].includes(c.slug)).map((category) => {
                 const articles = adviceArticles.filter((article) => article.category === category.slug);
                 return (
                 <a class="advice-category-card" href={`/poradna/kategoria/${category.slug}`}>
-                  <span class="advice-category-number">0{index + 1}</span>
                   <small>{articles.length} článkov</small>
                   <strong>{category.name}</strong>
                   <p>{category.description}</p>
@@ -96,18 +95,18 @@ const jsonLd = [
 
           <section class="advice-featured" aria-labelledby="featured-title">
             <div class="advice-section-head">
-              <div><p class="advice-eyebrow">Najčastejšie riešenia</p><h2 id="featured-title">Začnite presnou odpoveďou</h2></div>
+              <div><h2 id="featured-title">Vyberáte náplň?</h2></div>
             </div>
             <div class="advice-card-grid">
               {[
                 ...(showPhotoSearch(Astro.url) ? [PHOTO_GUIDE_SLUG] : []),
                 "kompatibilny-alebo-originalny-toner",
                 "ako-vybrat-toner-podla-modelu-tlaciarne",
-                "tlaciaren-po-vymene-nerozpoznala-toner",
-                "ako-bezpecne-vymenit-toner",
+                "canon-kompatibilne-tonery-vyber",
+                "brother-kompatibilne-tonery-vyber",
                 "ako-vypocitat-cenu-za-stranu",
                 "ako-najst-toner-podla-oem-kodu",
-                "tlaciaren-tlaci-pasy-alebo-bledo",
+                "ako-vybrat-atrament-do-tlaciarne",
               ].map((slug) => adviceArticles.find((article) => article.slug === slug)).filter(Boolean).map((article) => (
                 <a class="advice-card" href={`/poradna/${article!.slug}`}>
                   <small>{adviceBrand(article!.slug) ? adviceBrand(article!.slug) + " · " : ""}{article!.readingMinutes} min čítania</small>
@@ -119,6 +118,12 @@ const jsonLd = [
             </div>
           </section>
 
+          <section class="advice-featured" aria-labelledby="help-title">
+            <div class="advice-section-head"><h2 id="help-title">Potrebujete vyriešiť problém s tlačiarňou?</h2></div>
+            <div class="advice-card-grid">
+              {['riesenie-problemov','cipy-firmware','udrzba-bezpecnost'].map(slug => adviceCategories.find(c=>c.slug===slug)!).map(c=><a class="advice-card" href={`/poradna/kategoria/${c.slug}`}><strong>{c.name}</strong><span>{c.description}</span><b>Zobraziť návody →</b></a>)}
+            </div>
+          </section>
           <section id="zakonna-zaruka" class="advice-statutory-notice" aria-labelledby="statutory-notice-title">
             <div class="advice-statutory-copy">
               <h2 id="statutory-notice-title">Zákonná záruka a práva pri vadách</h2>

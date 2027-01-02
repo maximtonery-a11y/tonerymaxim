@@ -1,5 +1,6 @@
 import { MAXIM_PRINTER_SAFETY } from "../lib/maxim-guarantee-copy.ts";
 import { xeroxRegionAdvice } from "./xerox-region-advice.ts";
+import { buyingAdvice } from "./advice-buying.ts";
 import { additionalAdviceArticles } from "./advice-extra.ts";
 import type { AdviceCategorySlug } from "./advice-categories";
 
@@ -41,7 +42,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
     updated: "2027-01-02",
     title: "Kompatibilný alebo originálny toner: ktorý vybrať?",
     description: "Praktické porovnanie ceny, výťažnosti, kompatibility a záruky originálnych, kompatibilných a renovovaných tonerov.",
-    answer: "Pre bežnú domácu aj kancelársku tlač je kvalitný kompatibilný toner výhodnou alternatívou k originálu. Vyberte ho podľa presného modelu tlačiarne a porovnajte cenu za stranu. Na označené náplne získate MAXIM Garanciu kompatibility a predĺženú záruku 36 mesiacov. Originál je voľbou napríklad pri špeciálnych požiadavkách výrobcu alebo nepodporovanej alternatíve. Renovovaný toner využíva odborne obnovené telo kazety.",
+    answer: "Pre bežnú domácu aj kancelársku tlač je kvalitný kompatibilný toner výhodnou alternatívou k originálu. Vyberte ho podľa presného modelu tlačiarne a porovnajte cenu za stranu. Na označené náplne získate MAXIM Garanciu kompatibility a predĺženú záruku 36 mesiacov. Originál má zmysel, ak tlačiareň vyžaduje originálnu náplň alebo vhodný kompatibilný variant nie je dostupný. Renovovaný toner využíva odborne obnovené telo kazety.",
     readingMinutes: 6,
     topics: ["kompatibilný toner", "originálny toner", "renovovaný toner", "výber tonera"],
     sections: [
@@ -54,8 +55,8 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
       },
       {
         heading: "Kedy sa oplatí originálny toner",
-        paragraphs: ["Originál môže byť vhodný pri kritickej firemnej tlači, špeciálnych požiadavkách na farebnú zhodu alebo ak tlačiareň odmieta dostupné alternatívy. Samotné použitie kompatibilného tonera automaticky neruší zákonné práva zo zodpovednosti za vady tlačiarne."],
-        bullets: ["Potrebujete maximálnu predvídateľnosť.", "Tlačiareň je kľúčová pre dennú prevádzku.", "Tlačíte materiály citlivé na presnú farebnosť.", "Výrobca zariadenia vyžaduje konkrétnu kazetu."],
+        paragraphs: ["Originál môže byť vhodný, ak máte špeciálne požiadavky na presnú farebnú zhodu, tlačiareň vyžaduje originálnu kazetu alebo vhodná alternatíva nie je dostupná. Kvalitný kompatibilný toner je vhodný aj na pravidelnú firemnú tlač. Samotné použitie kompatibilného tonera automaticky neruší zákonné práva zo zodpovednosti za vady tlačiarne."],
+        bullets: ["Tlačíte materiály citlivé na presnú farebnosť.", "Výrobca zariadenia vyžaduje konkrétnu kazetu."],
       },
       {
         heading: "Kedy dáva zmysel kompatibilný alebo renovovaný toner",
@@ -66,7 +67,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
     ],
     faq: [
       { question: "Poškodí kompatibilný toner tlačiareň?", answer: MAXIM_PRINTER_SAFETY },
-      { question: "Je originálny toner vždy kvalitnejší?", answer: "Originál poskytuje najpredvídateľnejšiu zhodu s tlačiarňou. Kvalitná alternatíva však môže byť pre bežnú tlač plne postačujúca a ekonomicky výhodnejšia." },
+      { question: "Je originálny toner vždy kvalitnejší?", answer: "Nie automaticky. Kvalita a cena za stranu závisia od konkrétnej kazety. Vhodná kompatibilná náplň môže byť výhodná pre domácnosti aj firmy." },
       { question: "Ako porovnať cenu tonerov?", answer: "Porovnajte cenu s DPH, deklarovanú výťažnosť, pokrytie stránky, kapacitu a podmienky záruky. Samotná najnižšia cena kazety nestačí." },
     ],
     links: [{ href: "/kompatibilne-tonery", label: "Kompatibilné tonery" }, { href: "/originalne-tonery", label: "Originálne tonery" }, { href: "/renovovane-tonery", label: "Renovované tonery" }],
@@ -94,13 +95,14 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   {
     ...common,
     slug: "toner-alebo-opticky-valec",
+    updated: "2027-01-02",
     title: "Toner alebo optický valec: aký je medzi nimi rozdiel?",
     description: "Vysvetlenie rozdielu medzi tonerovou kazetou a optickým valcom, typické príznaky opotrebovania a kontrola správneho dielu.",
-    answer: "Tonerová kazeta obsahuje tonerový prášok, zatiaľ čo optický valec prenáša obraz na papier. V niektorých tlačiarňach sú spojené v jednej kazete, v iných sa menia samostatne. Hlásenie Replace Drum alebo Drum End preto nemusí znamenať, že treba kúpiť nový toner.",
+    answer: "Tonerová kazeta obsahuje tonerový prášok, zatiaľ čo optický valec vytvára obraz, ktorý sa prenesie na papier priamo alebo cez prenosový pás. V niektorých tlačiarňach sú spojené v jednej kazete, v iných sa menia samostatne. Hlásenie Replace Drum alebo Drum End preto nemusí znamenať, že treba kúpiť nový toner.",
     readingMinutes: 5,
     topics: ["optický valec", "toner", "drum", "tlačový valec"],
     sections: [
-      { heading: "Úloha tonera a valca", paragraphs: ["Toner dodáva farbivo vo forme jemného prášku. Fotocitlivý valec vytvorí a prenesie obraz, ktorý sa následne zafixuje teplom. Spotreba oboch dielov sa preto počíta odlišne."], bullets: ["Toner sa mení po spotrebovaní náplne.", "Valec sa mení po dosiahnutí životnosti alebo zhoršení obrazu.", "Fixačná jednotka je ďalší samostatný komponent."] },
+      { heading: "Úloha tonera a valca", paragraphs: ["Toner dodáva farbivo vo forme jemného prášku. Fotocitlivý valec vytvorí obraz z tonera. Ten sa prenesie na papier priamo alebo cez prenosový pás a zafixuje sa teplom. Spotreba oboch dielov sa preto počíta odlišne."], bullets: ["Toner sa mení po spotrebovaní náplne.", "Valec sa mení po dosiahnutí životnosti alebo zhoršení obrazu.", "Fixačná jednotka je ďalší samostatný komponent."] },
       { heading: "Ako zistiť, či je valec samostatný", paragraphs: ["Pozrite návod, menu spotrebného materiálu alebo konštrukciu kazety. Značky ako Brother často používajú samostatné označenie TN pre toner a DR pre valec, ale vždy rozhoduje konkrétny model."], note: "Nedotýkajte sa povrchu valca prstami a nevystavujte ho zbytočne silnému svetlu." },
       { heading: "Príznaky, ktoré treba rozlišovať", paragraphs: ["Slabá tlač môže znamenať dochádzajúci toner, ale opakujúce sa škvrny v pravidelných rozostupoch často súvisia s valcom. Šmuhy môžu spôsobiť aj znečistenie, papier, fixačná jednotka alebo poškodená kazeta."], bullets: ["Skontrolujte hlásenie tlačiarne.", "Vytlačte diagnostickú stranu.", "Zistite stav tonera aj životnosť valca.", "Nemeňte diel iba podľa jedného príznaku bez kontroly."] },
     ],
@@ -134,9 +136,10 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   {
     ...common,
     slug: "tlaciaren-tlaci-pasy-alebo-bledo",
+    updated: "2027-01-02",
     title: "Tlačiareň tlačí pásy, fľaky alebo bledo: čo skontrolovať",
     description: "Bezpečný diagnostický postup pri bledej tlači, pásoch, škvrnách a opakujúcich sa chybách bez zbytočnej výmeny dielov.",
-    answer: "Najskôr vytlačte diagnostickú stranu, skontrolujte hladinu tonera, nastavenie úsporného režimu a správne usadenie kazety. Opakujúce sa škvrny môžu súvisieť s valcom, súvislé pásy so znečistením alebo kazetou a rozmazávanie aj s fixačnou jednotkou či nevhodným papierom. Diel nevymieňajte iba podľa jedného príznaku.",
+    answer: "Najskôr vytlačte diagnostickú stranu, skontrolujte stav tonera, nastavenie úsporného režimu a správne usadenie kazety. Opakujúce sa škvrny môžu súvisieť s valcom, súvislé pásy so znečistením alebo kazetou a rozmazávanie aj s fixačnou jednotkou či nevhodným papierom. Diel nevymieňajte iba podľa jedného príznaku.",
     readingMinutes: 7,
     topics: ["bledá tlač", "pásy na papieri", "fľaky", "diagnostika tlačiarne"],
     sections: [
@@ -181,7 +184,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
     topics: ["model tlačiarne", "výber tonera", "kompatibilita", "náplň do tlačiarne"],
     sections: [
       { heading: "Kde nájsť presný model", paragraphs: ["Model býva na prednej strane, na výrobnom štítku vzadu alebo zospodu, v obrazovke nastavení, v ovládači počítača alebo na konfiguračnej stránke. Sériové číslo nie je model."], bullets: ["Značka", "celá modelová rada", "číslo", "všetky písmená a koncovky"] },
-      { heading: "Prečo nestačí podobný názov", paragraphs: ["Tlačiarne s podobným číslom môžu patriť do inej generácie alebo regiónu a používať odlišnú kazetu. Koncovky DN, DW, MFP alebo ďalšie písmená môžu označovať variant zariadenia; kompatibilitu preto potvrdzuje konkrétny zoznam výrobku."], note: "Ak katalóg uvádza širšiu rodinu modelov, detail produktu musí stále obsahovať váš konkrétny model alebo zhodný OEM kód." },
+      { heading: "Prečo nestačí podobný názov", paragraphs: ["Tlačiarne s podobným číslom môžu patriť do inej generácie alebo regiónu a používať odlišnú kazetu. Koncovky DN, DW, MFP alebo ďalšie písmená môžu označovať variant zariadenia; kompatibilitu preto potvrdzuje konkrétny zoznam výrobku."], note: "Ak katalóg uvádza širšiu rodinu modelov, overte presný model v detaile produktu a porovnajte označenie pôvodnej kazety. Pri nejasnom označení vám pomôže AI Tomáš." },
       { heading: "Finálna kontrola produktu", paragraphs: ["Pred vložením do košíka porovnajte viac než názov tlačiarne. Skontrolujte, či kupujete toner, atrament, valec alebo inú súčiastku a či ide o požadovanú farbu a kapacitu."], bullets: ["presný model", "OEM kód", "farba", "kapacita", "typ produktu", "stav skladu a cena"] },
     ],
     faq: [
@@ -189,12 +192,13 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
       { question: "Čo ak môj model nie je v zozname?", answer: "Neobjednávajte iba podľa podobnosti názvu. Pošlite podporе fotografiu štítku alebo presný model a označenie starej kazety." },
       { question: "Môže jedna tlačiareň používať viac kapacít?", answer: "Áno, niektoré modely podporujú štandardnú aj XL kapacitu. Podporu treba overiť pri konkrétnom produkte." },
     ],
-    links: [{ href: "/tlaciarne", label: "Vybrať značku a model" }, { href: "/produkty", label: "Vyhľadať produkt" }, { href: "/kontakt", label: "Overiť kompatibilitu" }],
+    links: [{ href: "/poradna/ako-zistit-presny-model-tlaciarne", label: "Kde nájsť model tlačiarne" }, { href: "/poradna/ako-najst-toner-podla-oem-kodu", label: "Ako nájsť označenie kazety" }, { href: "/tlaciarne", label: "Vybrať značku a model" }, { href: "/produkty", label: "Vyhľadať produkt" }, { href: "/kontakt", label: "Overiť kompatibilitu" }],
   },
   {
     ...common,
     slug: "renovovany-toner-vyhody-a-obmedzenia",
-    updated: "2026-12-02",
+    updated: "2027-01-02",
+
     title: "Renovovaný toner: výhody, obmedzenia a správny výber",
     description: "Čo je renovovaný toner, ako sa líši od nového kompatibilného výrobku a čo overiť pri kvalite, kompatibilite a výťažnosti.",
     answer: "Renovovaný toner je použitá originálna alebo vhodná kazeta, ktorá bola odborne rozobratá, vyčistená, skontrolovaná, opotrebované diely boli podľa potreby vymenené a kazeta bola znovu naplnená. Môže znížiť množstvo odpadu a cenu tlače, no kvalita závisí od procesu renovácie a výstupnej kontroly.",
@@ -206,7 +210,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
         id: "patent-free",
         heading: "Čo znamená Patent Free pri renovovanom toneri?",
         paragraphs: [
-          "Pri vybraných kazetách používa dodávateľ označenie Patent Free. Vyjadruje ním, že pri renovácii danej kazety sa rešpektujú patentové práva výrobcu tlačiarne.",
+          "Pri vybraných kazetách používa dodávateľ označenie Patent Free. Ide o deklaráciu dodávateľa o patentových právach pri danom výrobku, nie samostatné právne overenie.",
           "Pri renovácii sa pôvodná kazeta skontroluje a pripraví na ďalšie použitie. Označenie Patent Free sa týka patentových práv. Pred nákupom si pri konkrétnej kazete overte model tlačiarne, údaje o čipe a počet strán, ktoré s ňou môžete vytlačiť.",
         ],
       },
@@ -224,19 +228,19 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
     ...common,
     slug: "recyklacia-a-spatny-odber-tonerov",
     title: "Recyklácia a spätný odber tonerov: správny postup",
-    description: "Ako bezpečne zabaliť použité tonery a odovzdať ich v ToneryMaxim: pri ďalšej objednávke, zaslaním na adresu alebo výnimočne samostatným zvozom.",
-    answer: "Použitú kazetu bezpečne zabaľte a nevhadzujte automaticky do komunálneho odpadu. Aktívni zákazníci ToneryMaxim ju môžu po dohode vrátiť prednostne ako spätný balík pri ďalšej objednávke, poslať na našu adresu na vlastné náklady alebo výnimočne požiadať o samostatný zvoz kuriérom. Registrácia a minimálny počet nákupov nie sú podmienkou.",
+    description: "Ako bezpečne zabaliť použité tonery a odovzdať ich v ToneryMAXIM: pri ďalšej objednávke, zaslaním na adresu alebo výnimočne samostatným zvozom.",
+    answer: "Použitú kazetu bezpečne zabaľte a nevhadzujte automaticky do komunálneho odpadu. Aktívni zákazníci ToneryMAXIM ju môžu po dohode vrátiť prednostne ako spätný balík pri ďalšej objednávke, poslať na našu adresu na vlastné náklady alebo výnimočne požiadať o samostatný zvoz kuriérom. Registrácia a minimálny počet nákupov nie sú podmienkou.",
     readingMinutes: 5,
     topics: ["recyklácia tonerov", "spätný odber", "prázdna kazeta", "tonerový odpad"],
     sections: [
       { heading: "Bezpečné uloženie prázdnej kazety", paragraphs: ["Aj prázdna kazeta môže obsahovať zvyškový toner. Nevysýpajte ju, nerozoberajte a nechránenú ju neprepravujte. Použite pôvodný plastový obal, uzatvárateľné vrecko alebo vhodnú krabicu."], bullets: ["Chráňte pred poškodením.", "Kazetu držte mimo dosahu detí.", "Pri úniku postupujte podľa bezpečnostných pokynov produktu.", "Jednotlivé typy oddeľte, ak to vyžaduje zberný systém."] },
-      { heading: "Ako funguje spätný odber v ToneryMaxim", paragraphs: ["Služba je určená aktívnym zákazníkom, ktorí u nás nakupujú. Nemusíte mať registrovaný účet ani splniť minimálny počet objednávok.", "Odporúčame vopred dohodnuté odovzdanie ako spätný balík pri doručení ďalšej objednávky. Použité náplne tiež môžete po predchádzajúcom oznámení poslať na vlastné náklady na fakturačnú adresu Roman Babčan INkarus, Tajov 265, 976 34 Tajov. Vo výnimočných prípadoch vieme po individuálnej dohode zabezpečiť kuriéra aj bez novej objednávky.", "Ak nie ste naším zákazníkom, môžete využiť zberný dvor alebo oprávneného spracovateľa podľa miestnych podmienok. Firmy musia rešpektovať aj príslušné povinnosti pri nakladaní s odpadom."], bullets: ["1. Pri ďalšej objednávke ako spätný balík – odporúčaný spôsob.", "2. Zaslaním na našu adresu na vlastné náklady.", "3. Výnimočne samostatným zvozom kuriérom po dohode."], note: "Pred odoslaním alebo vyzdvihnutím si s nami dohodnite postup a overte, ktoré náplne prijímame. Napíšte na info@tonerymaxim.sk alebo zavolajte na +421 917 859 206 v pracovné dni od 9:00 do 15:00." },
+      { heading: "Ako funguje spätný odber v ToneryMAXIM", paragraphs: ["Služba je určená aktívnym zákazníkom, ktorí u nás nakupujú. Nemusíte mať registrovaný účet ani splniť minimálny počet objednávok.", "Odporúčame vopred dohodnuté odovzdanie ako spätný balík pri doručení ďalšej objednávky. Použité náplne tiež môžete po predchádzajúcom oznámení poslať na vlastné náklady na fakturačnú adresu Roman Babčan INkarus, Tajov 265, 976 34 Tajov. Vo výnimočných prípadoch vieme po individuálnej dohode zabezpečiť kuriéra aj bez novej objednávky.", "Ak nie ste naším zákazníkom, môžete využiť zberný dvor alebo oprávneného spracovateľa podľa miestnych podmienok. Firmy musia rešpektovať aj príslušné povinnosti pri nakladaní s odpadom."], bullets: ["1. Pri ďalšej objednávke ako spätný balík – odporúčaný spôsob.", "2. Zaslaním na našu adresu na vlastné náklady.", "3. Výnimočne samostatným zvozom kuriérom po dohode."], note: "Pred odoslaním alebo vyzdvihnutím si s nami dohodnite postup a overte, ktoré náplne prijímame. Napíšte na info@tonerymaxim.sk alebo zavolajte na +421 917 859 206 v pracovné dni od 9:00 do 15:00." },
       { heading: "Prečo má zmysel odborné spracovanie", paragraphs: ["Vhodné telá možno renovovať a ostatné materiály odborne roztriediť alebo zhodnotiť. Správny zber zároveň zabraňuje úniku jemného prášku a nekontrolovanému miešaniu materiálov."], bullets: ["Opätovné použitie vhodných kaziet.", "Oddelenie plastov, kovov a ďalších častí.", "Bezpečnejšie nakladanie so zvyškami tonera."] },
     ],
     faq: [
       { question: "Patrí prázdny toner do plastov?", answer: "Nie ako bežný plastový obal. Kazeta obsahuje viac materiálov a zvyškový toner; využite určený zber alebo spätný odber." },
       { question: "Môžem poslať kazetu voľne v krabici?", answer: "Kazetu najskôr samostatne uzavrite alebo vložte do ochranného obalu, aby sa pri preprave nepoškodila a nevysypala." },
-      { question: "Kto môže využiť spätný odber ToneryMaxim?", answer: "Naši aktívni zákazníci. Registrácia ani minimálny počet nákupov nie sú potrebné. Odovzdanie si vopred dohodnite." },
+      { question: "Kto môže využiť spätný odber ToneryMAXIM?", answer: "Naši aktívni zákazníci. Registrácia ani minimálny počet nákupov nie sú potrebné. Odovzdanie si vopred dohodnite." },
       { question: "Ako môžem tonery vrátiť?", answer: "Prednostne ako spätný balík pri ďalšej objednávke. Prípadne ich pošlite na vlastné náklady na adresu Roman Babčan INkarus, Tajov 265, 976 34 Tajov. Samostatný zvoz kuriérom je možný výnimočne po dohode." },
     ],
     links: [{ href: "/spatny-odber-tonerov", label: "Pravidlá spätného odberu" }, { href: "/kontakt", label: "Overiť možnosť odberu" }, { href: "/renovovane-tonery", label: "Renovované tonery" }],
@@ -244,13 +248,14 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   {
     ...common,
     slug: "najcastejsie-chyby-pri-vybere-naplne",
-    title: "10 najčastejších chýb pri výbere tonera alebo náplne",
+    updated: "2027-01-02",
+    title: "10 jednoduchých kontrol pred nákupom tonera alebo atramentu",
     description: "Kontrolný zoznam najčastejších omylov pri výbere tonerov, atramentov a valcov podľa modelu, OEM kódu, farby, kapacity a regiónu.",
-    answer: "Najčastejšou chybou je nákup iba podľa značky alebo neúplného čísla tlačiarne. Pred objednaním treba porovnať celý model zariadenia, OEM kód starej kazety, typ spotrebného dielu, farbu a podporovanú kapacitu. Podobné názvy ešte neznamenajú vzájomnú zameniteľnosť.",
+    answer: "Jednou z častých chýb je nákup iba podľa značky alebo neúplného čísla tlačiarne. Pred objednaním treba porovnať celý model zariadenia, OEM kód starej kazety, typ spotrebného dielu, farbu a podporovanú kapacitu. Podobné názvy ešte neznamenajú vzájomnú zameniteľnosť.",
     readingMinutes: 6,
     topics: ["chybný toner", "výber náplne", "kompatibilita tlačiarne", "OEM kód"],
     sections: [
-      { heading: "Chyby v identifikácii", paragraphs: ["Prvých päť omylov vzniká ešte pred porovnaním cien."], bullets: ["Výber iba podľa značky tlačiarne.", "Zámena modelu za sériové číslo.", "Ignorovanie písmen a koncoviek modelu.", "Odpísanie neúplného OEM kódu.", "Zámena čísla tonera s číslom optického valca."] },
+      { heading: "1. Skontrolujte označenie tlačiarne a náplne", paragraphs: ["Pred porovnaním cien si v pokoji skontrolujte označenie modelu a kazety."], bullets: ["Výber iba podľa značky tlačiarne.", "Zámena modelu za sériové číslo.", "Ignorovanie písmen a koncoviek modelu.", "Odpísanie neúplného OEM kódu.", "Zámena čísla tonera s číslom optického valca."] },
       { heading: "Chyby pri porovnaní produktov", paragraphs: ["Aj pri správnom modeli možno objednať nesprávny variant alebo zle vyhodnotiť cenu."], bullets: ["Nesprávna farba pri farebnej tlačiarni.", "XL kazeta bez overenia podpory.", "Porovnanie ceny bez výťažnosti.", "Predpoklad, že kompatibilný a renovovaný znamená to isté.", "Nákup podľa fotografie namiesto technických údajov."] },
       { heading: "Kontrola za jednu minútu", paragraphs: ["Pred zaplatením si položte päť otázok: Sedí celý model? Sedí OEM kód? Kupujem správny typ dielu? Sedí farba a kapacita? Je môj model uvedený v detaile produktu? Ak jedna odpoveď chýba, požiadajte o overenie."], note: "Fotografia môže byť ilustračná alebo sa obal môže zmeniť. Rozhodujú identifikačné a kompatibilitné údaje produktu." },
     ],
@@ -305,7 +310,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   },
   {
     published: "2026-08-14",
-    updated: "2026-08-14",
+    updated: "2027-01-02",
     slug: "hp-w1420a-originalny-alebo-kompatibilny",
     title: "HP W1420A: originálny alebo kompatibilný toner?",
     description: "Faktografické porovnanie originálneho a kompatibilného W1420A podľa kompatibility, čipu, firmvéru, výťažnosti a ceny za stranu.",
@@ -314,8 +319,8 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
     topics: ["W1420A kompatibilný", "W1420A originálny", "HP 142A", "cena za stranu"],
     sections: [
       { heading: "Čo sa pri oboch variantoch musí zhodovať", paragraphs: ["Originálny aj kompatibilný výrobok musí mechanicky pasovať, používať správny tonerový systém a komunikovať s tlačiarňou. Pre zákazníka sú rozhodujúce údaje W1420A alebo 142A, presný model zariadenia, prítomnosť čipu a deklarovaná výťažnosť."], bullets: ["Úplný OEM kód", "Presný model tlačiarne", "Čierna farba", "Čip alebo jasné označenie bez čipu", "Výťažnosť a podmienky záruky"] },
-      { heading: "Kedy zvoliť originálny W1420A", paragraphs: ["Originál je konzervatívna voľba, ak je tlačiareň kritická pre prevádzku, nechcete riešiť kompatibilitu čipu alebo sa na zariadení uplatňuje politika kaziet výrobcu. Vyššiu obstarávaciu cenu treba porovnať s požadovanou spoľahlivosťou a nákladmi prípadného výpadku."], note: "Niektoré zariadenia a nastavenia môžu obmedzovať použitie kaziet bez originálneho čipu. Konkrétne podmienky sa overujú podľa presného modelu a aktuálneho firmvéru." },
-      { heading: "Kedy dáva zmysel kompatibilný W1420A", paragraphs: ["Kompatibilný toner dáva zmysel pri bežnej tlači, ak má overenú zhodu s vaším modelom, vlastný vhodný čip a predajca garantuje riešenie nekompatibility. Úsporu počítajte ako cenu za deklarovanú stranu, nie iba ako rozdiel cien kaziet."], bullets: ["Vyhnite sa verzii No chip, ak nechcete prenášať pôvodný čip.", "Pred aktualizáciou firmvéru skontrolujte upozornenia výrobcu kazety.", "Po vložení skontrolujte stav kazety a vytlačte skúšobnú stranu."] },
+      { heading: "Kedy zvoliť originálny W1420A", paragraphs: ["Originál je vhodný, ak tlačiareň vyžaduje originálnu kazetu alebo nemáte dostupný vhodný kompatibilný variant. Pri pravidelnej tlači porovnajte cenu za stranu a podmienky podpory oboch možností."], note: "Niektoré zariadenia a nastavenia môžu obmedzovať použitie kaziet bez originálneho čipu. Konkrétne podmienky sa overujú podľa presného modelu a aktuálneho firmvéru." },
+      { heading: "Kedy dáva zmysel kompatibilný W1420A", paragraphs: ["Kompatibilný toner dáva zmysel pri bežnej tlači, ak má overenú zhodu s vaším modelom, vlastný vhodný čip a predajca garantuje riešenie nekompatibility. Úsporu počítajte ako cenu za deklarovanú stranu, nie iba ako rozdiel cien kaziet."], bullets: ["Ak chcete kazetu pripravenú na vloženie, zvoľte verziu s čipom.", "Pred aktualizáciou firmvéru skontrolujte upozornenia výrobcu kazety.", "Po vložení skontrolujte stav kazety a vytlačte skúšobnú stranu."] },
     ],
     faq: [
       { question: "Je kompatibilný W1420A vždy lacnejší na stranu?", answer: "Nie automaticky. Porovnajte cenu, deklarovanú výťažnosť, kvalitu, prípadné reklamácie a reálne pokrytie tlače." },
@@ -326,7 +331,7 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   },
   {
     published: "2026-08-14",
-    updated: "2026-08-14",
+    updated: "2027-01-02",
     slug: "toner-bez-cipu-no-chip-co-to-znamena",
     title: "Toner bez čipu (No chip): čo to znamená pred nákupom",
     description: "Presné vysvetlenie tonerov No chip, prenosu pôvodného čipu, obmedzení ukazovateľa stavu a situácií, keď taký toner nekupovať.",
@@ -334,12 +339,12 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
     readingMinutes: 5,
     topics: ["toner bez čipu", "No chip", "prenos čipu", "nerozpoznaný toner"],
     sections: [
-      { heading: "Na čo čip v tonerovej kazete slúži", paragraphs: ["Čip identifikuje kazetu, komunikuje jej stav a pri niektorých zariadeniach uchováva údaje o používaní. Nejde o zásobník tonera ani o časť, ktorá vytvára obraz, ale bez správnej komunikácie môže tlačiareň kazetu odmietnuť alebo zobrazovať neúplné údaje."], bullets: ["Identifikácia typu kazety", "Komunikácia s tlačiarňou", "Počítadlo alebo odhad stavu", "Kontrola regionálnych či výrobných obmedzení pri vybraných modeloch"] },
+      { heading: "Na čo čip v tonerovej kazete slúži", paragraphs: ["Čip identifikuje kazetu, posiela tlačiarni údaje o jej stave a pri niektorých zariadeniach uchováva údaje o používaní. Nejde o zásobník tonera ani o časť, ktorá vytvára obraz, ale bez správnej komunikácie môže tlačiareň kazetu odmietnuť alebo zobrazovať neúplné údaje."], bullets: ["Identifikácia typu kazety", "Komunikácia s tlačiarňou", "Počítadlo alebo odhad stavu", "Kontrola regionálnych či výrobných obmedzení pri vybraných modeloch"] },
       { heading: "Čo zákazník pri verzii No chip musí urobiť", paragraphs: ["Ak výrobca konkrétnej kazety povoľuje opätovné použitie čipu, čip sa prenáša zo spotrebovanej kazety. Postup, nástroje a poloha držiaka sa líšia podľa tonerovej rodiny, preto nemožno použiť jeden univerzálny návod."], bullets: ["Najskôr si ponechajte pôvodnú kazetu.", "Použite návod dodaný ku konkrétnemu produktu.", "Nedotýkajte sa kontaktov a chráňte čip pred statickou elektrinou.", "Kazetu nevkladajte násilím."], note: "Prenesený čip môže naďalej hlásiť starý stav alebo prázdnu kazetu, aj keď nový toner tlačí. Závisí to od konkrétneho zariadenia a čipu." },
-      { heading: "Kedy toner bez čipu nekupovať", paragraphs: ["Verzia No chip nie je vhodná pre zákazníka, ktorý chce kazetu iba rozbaliť a vložiť do tlačiarne. Nevhodná je aj vtedy, ak nemáte pôvodný funkčný čip, nechcete riskovať jeho poškodenie alebo potrebujete spoľahlivé hlásenie zostávajúcej kapacity."], bullets: ["Nemáte starú kazetu s použiteľným čipom.", "Nechcete vykonávať mechanickú úpravu.", "Tlačiareň je kritická pre prevádzku.", "Potrebujete presný ukazovateľ stavu tonera."] },
+      { heading: "Kedy zvoliť hotovú kazetu s čipom", paragraphs: ["Ak vaša tlačiareň čip potrebuje a chcete kazetu len rozbaliť a vložiť, vyberte hotovú verziu s čipom. Výrobok, ktorý čip vôbec nepotrebuje, je pripravený na použitie aj bez neho."], bullets: ["Nemáte starú kazetu s použiteľným čipom.", "Nechcete vykonávať mechanickú úpravu.", "Potrebujete presný ukazovateľ stavu tonera."] },
     ],
     faq: [
-      { question: "Bude toner bez čipu tlačiť ihneď po vložení?", answer: "Spravidla nie. Ak je kazeta určená na prenos čipu, pred použitím treba správne osadiť kompatibilný čip zo starej kazety." },
+      { question: "Bude toner bez čipu tlačiť ihneď po vložení?", answer: "Ak tlačiareň čip nepotrebuje, áno. Iba pri náplni určenej na prenos potrebného čipu ho treba pred použitím správne osadiť zo starej kazety." },
       { question: "Ukáže prenesený čip plný toner?", answer: "Nemusí. Pri mnohých riešeniach čip naďalej nesie pôvodný stav alebo tlačiareň nezobrazuje presnú zostávajúcu kapacitu." },
       { question: "Je každý kompatibilný toner bez čipu?", answer: "Nie. Mnohé kompatibilné tonery sa dodávajú s vlastným čipom. Označenie No chip musí byť uvedené pri konkrétnom produkte." },
     ],
@@ -347,21 +352,21 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
   },
   {
     published: "2026-08-14",
-    updated: "2026-12-20",
+    updated: "2027-01-02",
     slug: "tlaciaren-po-vymene-nerozpoznala-toner",
     title: "Tlačiareň po výmene nerozpoznala toner: bezpečný postup kontroly",
     description: "Diagnostický postup pri hláseniach Install Cartridge, Supply Memory Error alebo Incompatible Cartridge bez náhodného skúšania nesprávnych tonerov.",
-    answer: "Ak tlačiareň nový toner nerozpozná, najskôr porovnajte celý OEM kód a model zariadenia. Potom odstráňte všetky prepravné prvky, tlačiareň vypnite, po 10 sekundách zapnite a kazetu znovu správne osaďte. Skontrolujte čip a kontakty bez dotýkania. Ak problém zostane, overte politiku kaziet a firmvér; kazetu násilím neupravujte.",
+    answer: "Ak tlačiareň nový toner nerozpozná, najskôr porovnajte celý OEM kód a model zariadenia. Potom odstráňte iba označené prepravné prvky a kazetu znovu osaďte podľa návodu tlačiarne. Skontrolujte čip a kontakty bez dotýkania. Ak problém zostane, overte politiku kaziet a firmvér; kazetu násilím neupravujte.",
     readingMinutes: 6,
     topics: ["tlačiareň nerozpoznala toner", "Supply Memory Error", "Incompatible Cartridge", "chyba tonera"],
     sections: [
       { heading: "1. Overte, či kazeta patrí do tlačiarne", paragraphs: ["Najčastejší bezpečne odstrániteľný problém je nesprávny model alebo neúplne odstránené balenie. Porovnajte OEM kód novej a pôvodnej kazety a celý názov tlačiarne vrátane písmen na konci."], bullets: ["Zhoduje sa celý OEM kód?", "Je presný model uvedený v kompatibilite?", "Je kazeta určená pre správny región a farbu?", "Nejde o toner bez čipu?"] },
-      { heading: "2. Skontrolujte prípravu a osadenie", paragraphs: ["Vypnite tlačiareň, počkajte aspoň 10 sekúnd a odpojte ju len vtedy, ak to povoľuje jej návod. Kazetu vyberte, skontrolujte odstránenie oranžovej poistky, tesniacej pásky a ďalších prepravných prvkov a potom ju vložte rovno až do správnej polohy."], bullets: ["Nevysýpajte toner a neotvárajte telo kazety.", "Nedotýkajte sa elektrických kontaktov ani povrchu čipu.", "Kazetu nevkladajte násilím.", "Po zapnutí počkajte na dokončenie inicializácie."] },
+      { heading: "2. Skontrolujte prípravu a osadenie", paragraphs: ["Postupujte podľa návodu konkrétneho modelu. Kazetu vyberte a skontrolujte, či ste odstránili všetky označené prepravné poistky a tesniace pásky. Potom ju vložte rovno do správnej polohy."], bullets: ["Nevysýpajte toner a neotvárajte telo kazety.", "Nedotýkajte sa elektrických kontaktov ani povrchu čipu.", "Kazetu nevkladajte násilím.", "Po zapnutí počkajte na dokončenie inicializácie."] },
       { heading: "3. Rozlíšte typ hlásenia", paragraphs: ["Hlásenie Install Cartridge často súvisí s neprítomnou, zle osadenou alebo neodistenou kazetou. Supply Memory Error alebo chyba spotrebného materiálu môže súvisieť s čipom či komunikáciou. Incompatible Cartridge upozorňuje na nesúlad kazety, regiónu, čipu alebo politiky kaziet."], note: "Názvy a význam hlásení sa líšia podľa značky a modelu. Presný kód chyby si zapíšte alebo odfoťte." },
       { heading: "4. Kedy prestať skúšať a kontaktovať podporu", paragraphs: ["Ak opätovné osadenie nepomohlo, nevykonávajte náhodné resetovanie firmvéru ani mechanické zásahy. Otestujte iba známu správnu kazetu, ak ju máte. Podpore pošlite model tlačiarne, OEM kód, fotografiu čipu a presné hlásenie."], bullets: ["Chyba zostala po opätovnom vložení.", "Čip alebo kontakty sú poškodené.", "Problém vznikol po aktualizácii firmvéru.", "Tlačiareň rozpozná pôvodnú kazetu, ale novú nie."] },
     ],
     faq: [
-      { question: "Pomôže vypnutie tlačiarne?", answer: "Môže obnoviť inicializáciu, ale nevyrieši nesprávnu kazetu alebo chybný čip. Výrobca pri viacerých chybách odporúča vypnúť zariadenie približne na 10 sekúnd a kazetu znovu osadiť." },
+      { question: "Pomôže vypnutie tlačiarne?", answer: "Môže obnoviť inicializáciu, ale nevyrieši nesprávnu kazetu alebo chybný čip. Presný postup a prípadnú dobu vypnutia nájdete v návode vášho modelu." },
       { question: "Mám očistiť čip alkoholom?", answer: "Bez pokynu výrobcu nie. Najprv iba vizuálne skontrolujte čistotu a poškodenie; nevhodná kvapalina alebo statická elektrina môžu čip poškodiť." },
       { question: "Môže byť príčinou aktualizácia firmvéru?", answer: "Pri niektorých zariadeniach áno, najmä pri alternatívnych čipoch alebo zapnutej politike kaziet. Najskôr však vylúčte nesprávny kód, prepravné prvky a zlé osadenie." },
     ],
@@ -370,19 +375,19 @@ const baseAdviceArticles: Array<Omit<AdviceArticle, "category">> = [
 ];
 
 const categoryBySlug: Record<string, AdviceCategorySlug> = {
-  "kompatibilny-alebo-originalny-toner": "vyber-naplne",
+  "kompatibilny-alebo-originalny-toner": "typy-naplni",
   "ako-najst-toner-podla-oem-kodu": "vyber-naplne",
   "toner-alebo-opticky-valec": "vyber-naplne",
   "co-znamena-vytaznost-tonera": "naklady-vytaznost",
   "tlaciaren-tlaci-pasy-alebo-bledo": "riesenie-problemov",
   "ako-skladovat-tonery-a-naplne": "udrzba-bezpecnost",
   "ako-vybrat-toner-podla-modelu-tlaciarne": "vyber-naplne",
-  "renovovany-toner-vyhody-a-obmedzenia": "vyber-naplne",
+  "renovovany-toner-vyhody-a-obmedzenia": "typy-naplni",
   "recyklacia-a-spatny-odber-tonerov": "udrzba-bezpecnost",
   "najcastejsie-chyby-pri-vybere-naplne": "vyber-naplne",
-  "aky-toner-do-hp-laserjet-m110w": "vyber-naplne",
-  "hp-142a-w1420a-co-znamena-oznacenie": "vyber-naplne",
-  "hp-w1420a-originalny-alebo-kompatibilny": "vyber-naplne",
+  "aky-toner-do-hp-laserjet-m110w": "podla-znacky",
+  "hp-142a-w1420a-co-znamena-oznacenie": "podla-znacky",
+  "hp-w1420a-originalny-alebo-kompatibilny": "podla-znacky",
   "toner-bez-cipu-no-chip-co-to-znamena": "cipy-firmware",
   "tlaciaren-po-vymene-nerozpoznala-toner": "riesenie-problemov",
 };
@@ -392,9 +397,13 @@ export const adviceArticles: AdviceArticle[] = [
     ...article,
     category: categoryBySlug[article.slug] || "vyber-naplne",
   })),
-  ...additionalAdviceArticles,
-  ...xeroxRegionAdvice,
-];
+  ...additionalAdviceArticles.map(a => a.slug.startsWith("hp-") && a.category === "vyber-naplne" ? {...a, category: "podla-znacky" as const} : a),
+  ...xeroxRegionAdvice.map(a => a.category === "vyber-naplne" ? {...a, category: "podla-znacky" as const} : a),
+  ...buyingAdvice,
+].map(article => {
+  const prose = [article.answer, ...article.sections.flatMap(s=>[s.heading,...s.paragraphs,...(s.bullets||[]),...(s.steps||[]),s.note||" "]), ...article.faq.flatMap(f=>[f.question,f.answer])].join(" ");
+  return {...article, readingMinutes: Math.max(1, Math.ceil(prose.trim().split(/\s+/).length / 180))};
+});
 
 export function findAdviceArticle(slug: unknown): AdviceArticle | undefined {
   const key = String(slug || "").trim().toLowerCase();

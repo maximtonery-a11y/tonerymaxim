@@ -6,6 +6,7 @@ import HeurekaSummary from "./HeurekaSummary.astro";
 import Icon from "./ProductInfoIcon.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 import { hpPlusRestriction, supplierCurrentChipGuarantee } from "../lib/product-chip";
+import { productAdviceLink } from "../lib/advice-context.ts";
 import { HP_TONER_HELP_PATH } from "../lib/hp-toner-help";
 import { isAvailableNow, ORDER_DELIVERY_LABEL } from "../lib/product-availability";
 import type { productMaterial } from "../lib/product-alternatives";
@@ -24,6 +25,7 @@ const compatible = product.product_type_key === 'compatible';
 const renovated = product.product_type_key === 'renovated';
 const hpAlternative = hpPlusRestriction(product);
 const chipGuarantee = supplierCurrentChipGuarantee(product);
+const buyingAdvice = productAdviceLink(product, kind || undefined);
 const title = !printer ? "Čo si overiť pred nákupom?" : pack ? "Čo obsahuje sada?" :
   drum ? "Je to správny optický valec?" : ink ? "Bude táto náplň pasovať?" :
   toner ? "Bude tento toner pasovať?" : "Je diel vhodný pre moju tlačiareň?";
@@ -65,6 +67,7 @@ const issue = drum ? "Hlásenie po výmene valca" : ink ? "Problém s atramentov
             <a class="tm-support-ai" href="/poradna" data-ask-tomas>Poradiť sa s AI Tomášom</a>
             {printer && showPhotoSearch(Astro.url) && <a class="action" href={PHOTO_SEARCH_PATH}>Vyhľadať podľa fotky</a>}
             {printer ? <a href="/ako-overujeme-kompatibilitu">Ako overujeme kompatibilitu</a> : <a href="/kontakt">Kontaktovať podporu</a>}
+            {buyingAdvice && <a href={buyingAdvice.href}>{buyingAdvice.label}</a>}
             {hpAlternative && <a data-model-restriction href={HP_TONER_HELP_PATH}>Nastavenia pre uvedené tlačiarne HP</a>}
             {renovated && toner && <a href="/poradna/renovovany-toner-vyhody-a-obmedzenia">Výhody a obmedzenia renovácie</a>}
           </div>

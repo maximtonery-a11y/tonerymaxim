@@ -81,7 +81,7 @@ export const xeroxRegionAdvice: AdviceArticle[] = [
       ] },
       { heading: 'Staršie modely Phaser, WorkCentre a VersaLink', paragraphs: [
         'Pre staršie tlačiarne sa postupy líšia. Pri Phaser 6500 a WorkCentre 6505 môže pomôcť konfiguračná stránka, pri iných modeloch prehľad spotrebného materiálu. Nepredpokladajte, že každý prehľad zobrazí regionálne nastavenie.',
-        'Ak máte iba model tlačiarne, nevyberajte čakajúc, že podľa krajiny kúpy určíte región naisto. AI Tomáš vám poradí podľa konkrétneho modelu, označenia kazety alebo textu na výtlačku.',
+        'Samotný model ani krajina kúpy nemusia stačiť na určenie správnej normy. AI Tomáš vám poradí podľa konkrétneho modelu, označenia kazety alebo textu na výtlačku.',
       ] },
       { heading: 'Čo poslať AI Tomášovi, aby vám vedel poradiť', paragraphs: ['Stačia dva údaje, napríklad: „Mám Xerox C315 a doteraz mi fungoval toner 006R04360. Ktorý toner môžem kúpiť?“ Ak kód nemáte, napíšte presný model a text z menu alebo chybového hlásenia. Môžete použiť aj fotografiu štítku.'], note: 'Na fotografii zakryte sériové číslo, sieťové údaje a osobné údaje. Na overenie náplne ich spravidla nepotrebujeme.' },
     ],
@@ -198,7 +198,7 @@ export const xeroxRegionAdvice: AdviceArticle[] = [
         'Podľa návodu zariadenia overte odstránenie prepravných poistiek, krytov a tesniacich prvkov.',
         'Neotvárajte telo kazety ani sa nedotýkajte čipu alebo optických plôch. Kazetu vložte správnym smerom, nikdy násilím.',
         'Poznačte si chybové hlásenie. Ak pôvodný toner ešte máte, podľa návodu skúste, či ho tlačiareň rozpozná.',
-      ], paragraphs: ['Ak chyba zostala, nepovažujte zhodný región za záruku funkčnosti kazety – treba overiť čip, osadenie, model a firmware.'] },
+      ], paragraphs: ['Ak chyba zostala, nepovažujte zhodný región za záruku funkčnosti kazety – treba overiť čip, osadenie, model a firmvér.'] },
       { heading: '4. Dá sa zmeniť región tlačiarne?', paragraphs: [
         'Možnosti sa líšia podľa modelu a regionálneho nastavenia. Pri niektorých zariadeniach existuje výrobcom určený servisný postup, nie univerzálny reset. Žiadnu zmenu regiónu ani neoficiálnu aktualizáciu firmvéru nevykonávajte naslepo.',
         'Praktickejšie je najprv vybrať kazetu zodpovedajúcu skutočnému regiónu. Pri nejasnom alebo zmluvnom zariadení sa obráťte na podporu Xerox.',
