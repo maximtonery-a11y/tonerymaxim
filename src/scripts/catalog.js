@@ -1,7 +1,7 @@
 import { MAXIM_GUARANTEE_CURRENT } from "../lib/maxim-guarantee-copy.ts";
 import { maximBenefitLinks } from "../lib/maxim-benefit-links.ts";
 import { isPack } from "../lib/purchase-units.ts";
-import { parsePicks, groups, facetLabel } from "../lib/catalog-choice.ts";
+import { catalogQueryState, groups, facetLabel, sameChoice } from "../lib/catalog-choice.ts";
 import { setupPanel } from "./catalog-panel.js";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import { saveShoppingCart } from './submitted-order.js';
@@ -127,7 +127,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
 
   const CART_KEY = "tm_cart_v1";
 
-  const CATALOG_CACHE_VERSION = "tm_catalog_v11_gold";
+  const CATALOG_CACHE_VERSION = "tm_catalog_v12_scope";
   const CATALOG_CACHE_TTL = 10 * 60 * 1000;
 
   let currentPage = 1;
@@ -217,7 +217,7 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
   function updateFilterButtons() {
     document.querySelectorAll("[data-filter]").forEach(button=>{
       const {filter,filterValue} = button.dataset;
-      const active = filterValue ? !!picks[filter]?.includes(filterValue) : !picks[filter]?.length;
+      const active = filterValue ? !!picks[filter]?.some(v => sameChoice(v,filterValue)) : !picks[filter]?.length;
       button.classList.toggle("is-active",active);
       button.setAttribute("aria-pressed",String(active));
     });
@@ -942,21 +942,17 @@ import { isAvailableNow, storefrontStockClass, storefrontStockText } from "../li
     updateCartBadge();
 
     const url = new URL(window.location.href);
-    currentSearch = (url.searchParams.get("s") || url.searchParams.get("search") || url.searchParams.get("q") || "").trim();
-    currentPrinter = (url.searchParams.get("printer") || "").trim();
-    picks=parsePicks(url.searchParams);
-    if (picks.category?.includes("ostatne-komponenty") && ["ostatné komponenty","ostatne komponenty","komponent"].includes(currentSearch.toLowerCase())) currentSearch="";
-    if (currentSearch && !url.searchParams.has("refine")) {
-      currentPrinter="";
-      picks = picks.type ? {type:picks.type} : {};
-    }
+    const state = catalogQueryState(url.searchParams);
+    currentSearch = state.search;
+    currentPrinter = state.printer;
+    picks = state.picks;
     const select=document.querySelector("[data-sort]");
     const phone = matchMedia("(max-width:760px)");
     const orderLabel = select.options[0].textContent;
     const sizeLabel = () => { select.options[0].textContent = phone.matches ? "Odporúčané" : orderLabel; };
     sizeLabel();
     phone.addEventListener("change", sizeLabel);
-    select.value=url.searchParams.get("sort") || "";
+    select.value=state.sort;
     sort=select.value;
     select.onchange=()=>{sort=select.value;currentPage=1;loadProducts()};
     setupPanel(()=>({search:currentSearch,printer:currentPrinter,picks}),next=>{

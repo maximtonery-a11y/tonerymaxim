@@ -1,10 +1,10 @@
 ---
 import SeoCatalogPage from "../components/SeoCatalogPage.astro";
 import { getProductsCache } from "../lib/tm-products-cache";
-import { catalogStats, landingProducts, topBrandLinks, topOemLinks, topPrinterLinks } from "../lib/seo-catalog";
+import { catalogStats, storefrontLandingProducts, topBrandLinks, topOemLinks, topPrinterLinks } from "../lib/seo-catalog";
 
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
-const products = landingProducts(cache.products, "original");
+const products = storefrontLandingProducts(cache.products, "original");
 const stats = catalogStats(products);
 ---
 

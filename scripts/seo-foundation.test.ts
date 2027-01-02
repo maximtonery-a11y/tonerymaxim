@@ -1,3 +1,5 @@
+import { catalogCategory } from "../src/lib/catalog-category.ts";
+import { filterProducts } from "../src/lib/tm-products-cache.ts";
 import { toMerchantProduct } from "../src/lib/merchant-products.ts";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -478,8 +480,14 @@ test("produkčný kód už neobsahuje sitemap placeholder ani TODO ProductGrid",
 });
 
 test("kategória komponentov je doplnkom troch hlavných skupín a odkazy nepridávajú textové hľadanie", () => {
-  const cache = read("src/lib/tm-products-cache.ts");
-  assert.match(cache, /category === "ostatne-komponenty"\) return !isToner && !isInk && !isDrum/);
+  const products = [
+    { name:"HP CE285A toner", search_text:"hp ce285a toner" },
+    { name:"HP 305 atramentová náplň", search_text:"hp 305 atramentova napln" },
+    { name:"Brother DR-2400 optický valec", search_text:"brother dr2400 opticky valec toner" },
+    { name:"HP nádoba na odpadový toner", search_text:"hp nadoba na odpadovy toner" },
+  ];
+  assert.deepEqual(products.map(catalogCategory), ["tonery","atramentove-naplne","opticke-valce","ostatne-komponenty"]);
+  assert.deepEqual(filterProducts(products, {category:"ostatne-komponenty"}), [products[3]]);
 
   const links = [
     "src/components/Header.astro",

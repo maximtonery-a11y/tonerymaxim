@@ -5,10 +5,10 @@ import { STATUTORY_DEFECT_TERM, STATUTORY_FIRST_REPAIR } from "../lib/consumer-d
 import SeoCatalogPage from "../components/SeoCatalogPage.astro";
 import { compatibleCatalogService, repeatPurchaseSection } from "../lib/catalog-service-evidence";
 import { getProductsCache } from "../lib/tm-products-cache";
-import { catalogStats, landingProducts, topBrandLinks, topOemLinks, topPrinterLinks } from "../lib/seo-catalog";
+import { catalogStats, storefrontLandingProducts, topBrandLinks, topOemLinks, topPrinterLinks } from "../lib/seo-catalog";
 
 const cache = await getProductsCache().catch(() => ({ products: [] as any[], generated_at: "" }));
-const products = landingProducts(cache.products, "compatible");
+const products = storefrontLandingProducts(cache.products, "compatible");
 const stats = catalogStats(products);
 const serviceEvidence = compatibleCatalogService(products, "toner");
 ---

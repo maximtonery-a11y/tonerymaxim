@@ -1,4 +1,4 @@
-import { groups, facetLabel, matchesChoice } from "../lib/catalog-choice.ts";
+import { groups, facetLabel, matchesChoice, sameChoice } from "../lib/catalog-choice.ts";
 import { productCountLabel } from "../lib/product-presentation.ts";
 
 export function setupPanel(state, apply, category = "") {
@@ -25,7 +25,7 @@ export function setupPanel(state, apply, category = "") {
             : 0),
         0,
       );
-      input.checked = input.value ? !!draft[key]?.includes(input.value) : !draft[key]?.length;
+      input.checked = input.value ? !!draft[key]?.some(v => sameChoice(v, input.value)) : !draft[key]?.length;
       input.disabled = !!input.value && !n && !input.checked;
       input.parentNode.lastChild.textContent = n;
     });
@@ -42,7 +42,7 @@ export function setupPanel(state, apply, category = "") {
         for (const value of ["compatible","original","renovated",...(draft[key] || []),...values]) values.add(value);
       }
       if (values.size < 2 && !draft[key]?.length && key !== "stock" && !(phone && key === "type")) continue;
-      for (const v of draft[key] || []) values.add(v);
+      for (const v of draft[key] || []) if (![...values].some(value => sameChoice(value,v))) values.add(v);
       const section = document.createElement("fieldset");
       section.dataset.choiceKey = key;
       const heading = document.createElement("legend");
@@ -78,7 +78,7 @@ export function setupPanel(state, apply, category = "") {
     const values = new Set(draft[name]);
     if (name === "stock" && checked) values.clear();
     if (checked) values.add(value);
-    else values.delete(value);
+    else for (const v of values) if (sameChoice(v,value)) values.delete(v);
     if (values.size) draft[name] = [...values];
     else delete draft[name];
     refresh();

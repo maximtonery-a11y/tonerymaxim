@@ -18,7 +18,7 @@ import CatalogInitialRows from "./CatalogInitialRows.astro";
 import MaximGuaranteeDialog from "./MaximGuaranteeDialog.astro";
 import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
-import { catalogStats, collectionJsonLd, type EntityLink, type TmProduct } from "../lib/seo-catalog";
+import { catalogStats, collectionJsonLd, validIndexableProduct, type EntityLink, type TmProduct } from "../lib/seo-catalog";
 import { EXPERT_EXPERIENCE, EXPERT_NAME, EXPERT_PATH, expertPersonJsonLd } from "../lib/expert";
 import { skCount } from "../lib/catalog-seo-text";
 import type { modelServiceSummary } from "../lib/catalog-service-evidence";
@@ -116,6 +116,8 @@ const SEO_ORIGIN = "https://www.tonerymaxim.sk";
 const previewHost = ["tonerymaxim.info", "www.tonerymaxim.info"].includes(Astro.url.hostname.toLowerCase());
 const filterCategory = canonicalPath === "/tonery" ? "tonery"
   : canonicalPath === "/atramentove-naplne" ? "atramentove-naplne" : "";
+const typedLanding = ({"/kompatibilne-tonery":"compatible","/originalne-tonery":"original","/renovovane-tonery":"renovated"} as Record<string,string>)[canonicalPath];
+const categoryLink = filterCategory ? `/produkty?category=${filterCategory}&refine=1` : typedLanding ? `/produkty?category=tonery&type=${typedLanding}&refine=1` : "";
 const canonical = new URL(canonicalPath, SEO_ORIGIN).toString();
 const noindex = previewHost || notFound || products.length === 0;
 const buyingGuide = notFound ? undefined : priorityBuyingGuide(canonicalPath);
@@ -196,7 +198,7 @@ const jsonLd = [
   expertPersonJsonLd(SEO_ORIGIN),
   websiteJsonLd(SEO_ORIGIN),
   breadcrumbJsonLd(SEO_ORIGIN, breadcrumbItems),
-  collectionJsonLd(SEO_ORIGIN, canonicalPath, heading, description, shownProducts, {
+  collectionJsonLd(SEO_ORIGIN, canonicalPath, heading, description, categoryLink ? shownProducts.filter(validIndexableProduct) : shownProducts, {
     generatedAt,
     about: schemaEntities,
   }),
@@ -349,7 +351,7 @@ const jsonLd = [
                 {availability.selected ? "Zobraziť aj na objednávku" : `Iba skladom (${availability.count})`}
               </a>}
               {!notFound && products.length > shownProducts.length && (
-                <a href={filterCategory ? `/produkty?category=${filterCategory}&refine=1` : `/produkty?s=${encodeURIComponent(heading)}`}>Zobraziť celý katalóg</a>
+                <a href={categoryLink || `/produkty?s=${encodeURIComponent(heading)}`}>Zobraziť celý katalóg</a>
               )}
             </div>
 

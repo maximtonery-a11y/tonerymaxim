@@ -1,3 +1,4 @@
+import { catalogCategory, CATALOG_CATEGORIES } from "./catalog-category.ts";
 import { publicMaximGuarantee, maximBundleInput, verifyMaximBundles, type MaximBundleInput } from "./maxim-guarantee.ts";
 import { applyVerifiedCatalogCorrections } from "./verified-catalog-corrections.ts";
 import { hpDetailCopy, legacy220 } from "./hp-plus.ts";
@@ -1815,22 +1816,8 @@ export function ensureProductsCacheWarmStarted(): void {
 
 function matchesCategory(product: TmProduct, category: string) {
   if (!category) return true;
-  const text = product.search_text || "";
-  const isDrum = text.includes("optick") || text.includes("valec") || text.includes("drum") || text.includes("opc");
-  const isInk = !text.includes("toner") && (
-    text.includes("atrament") || text.includes("ink") || text.includes("napln") ||
-    text.includes("nápln") || text.includes("naplne") || text.includes("cartridge") ||
-    text.includes("kazeta")
-  );
-  const isToner = text.includes("toner") && !isDrum;
-  if (category === "tonery") return isToner;
-  if (category === "atramentove-naplne") return isInk;
-  if (category === "opticke-valce") return isDrum;
-  // Komponenty sú zámerne úplný doplnok troch hlavných skupín. Takto sa
-  // zobrazia aj fixačné jednotky, pásy, odpadové nádobky, pásky a staršie
-  // produkty bez presného názvu kategórie.
-  if (category === "ostatne-komponenty") return !isToner && !isInk && !isDrum;
-  return text.includes(normalize(category));
+  if ((CATALOG_CATEGORIES as readonly string[]).includes(category)) return catalogCategory(product) === category;
+  return String(product.search_text || "").includes(normalize(category));
 }
 
 function searchTokens(value: unknown) {

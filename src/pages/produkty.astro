@@ -1,6 +1,7 @@
 ---
 import { displayChip } from "../lib/product-chip.ts";
-import { refineProducts, catalogSelectableTypeCounts, catalogTypeCounts } from "../lib/catalog-choice.ts";
+import { catalogQueryState } from "../lib/catalog-choice.ts";
+import { catalogListQuery, catalogListSelection } from "../lib/catalog-list-query.ts";
 import { okiModelIdentity } from "../lib/oki-printer-model.ts";
 import "../styles/global.css";
 import "../styles/products-catalog.css";
@@ -17,30 +18,27 @@ import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
 import PhotoSearchFallback from "../components/PhotoSearchFallback.astro";
 import { PHOTO_SEARCH_PATH, showPhotoSearch } from "../lib/photo-search-promo";
 import { breadcrumbJsonLd } from "../lib/seo";
-import { explicitlyRequestsSpecialChipVariant, filterProducts, getProductsCache, isSpecialChipVariantProduct, normalize } from "../lib/tm-products-cache";
+import { getProductsCache, normalize } from "../lib/tm-products-cache";
 import { printedPrinter } from "../lib/printer-badges";
 import { printerEntities, type PrinterEntity } from "../lib/seo-catalog";
 
-const rawQuery = String(Astro.url.searchParams.get("s") || Astro.url.searchParams.get("search") || Astro.url.searchParams.get("q") || "").trim();
-const requestedCategory = String(Astro.url.searchParams.get("category") || "").trim();
-const legacyComponentSearch = ["ostatné komponenty", "ostatne komponenty", "komponent"].includes(rawQuery.toLowerCase());
-const query = requestedCategory === "ostatne-komponenty" && legacyComponentSearch ? "" : rawQuery;
+const queryState = catalogQueryState(Astro.url.searchParams);
+const query = queryState.search;
+const requestedCategory = (queryState.picks.category || []).join("|");
 const SEO_ORIGIN = 'https://www.tonerymaxim.sk';
 const clean = (name: string) => String(Astro.url.searchParams.get(name) || "").trim();
 const requestedPage = Number(clean("page") || 1);
 const initialPage = Number.isFinite(requestedPage) ? Math.max(1, Math.floor(requestedPage)) : 1;
 const initialFilters = {
   search: query,
-  printer: clean("printer"),
-  brand: clean("brand"),
+  printer: queryState.printer,
+  brand: (queryState.picks.brand || []).join("|"),
   category: requestedCategory,
-  type: clean("type"),
-  // Pri textovom vyhľadávaní nesmie starý/sticky farebný filter obmedziť výsledky.
-  color: query ? "" : clean("color"),
-  stock: clean("stock"),
+  type: (queryState.picks.type || []).join("|"),
+  color: (queryState.picks.color || []).join("|"),
+  stock: (queryState.picks.stock || []).join("|"),
 };
-const refine = clean("refine") === "1";
-const hasFilters = refine || Object.values(initialFilters).some(Boolean);
+const hasFilters = Boolean(queryState.sort || queryState.search || queryState.printer || Object.keys(queryState.picks).length || clean("refine") === "1");
 const pageSuffix = !hasFilters && initialPage > 1 ? ` – strana ${initialPage}` : "";
 const title = query ? `${query} – tonery a náplne | ToneryMaxim.sk` : `Tonery a náplne do tlačiarní${pageSuffix} | ToneryMaxim.sk`;
 const description = query ? `Výsledky pre ${query}. Porovnajte kompatibilné, originálne a renovované tonery a náplne.` : `Vyhľadajte toner alebo náplň podľa označenia, značky či modelu tlačiarne. Kompatibilné, originálne a renovované produkty na jednom mieste${initialPage > 1 ? ` – strana ${initialPage}` : ""}.`;
@@ -51,7 +49,8 @@ const canonicalPath = !hasFilters && initialPage > 1 ? `/produkty?page=${initial
 // /produkty?s=... by popis tlačiarne nemal kde zobraziť.
 const printerSelection = clean("printer");
 const redirectCandidate = printerSelection || query;
-const mayRedirectPrinter = Boolean(printerSelection) || Boolean(query && !requestedCategory && !clean("brand") && !clean("type") && !clean("color") && !clean("stock"));
+const hasOtherChoices = Object.keys(queryState.picks).some(key => key !== "type") || Boolean(queryState.sort);
+const mayRedirectPrinter = !hasOtherChoices && (Boolean(printerSelection && (queryState.picks.type || []).length <= 1) || Boolean(query && !queryState.picks.type?.length));
 let modelChoices: PrinterEntity[] = [];
 let okiChoices: { slug: string; name: string }[] = [];
 if (redirectCandidate && mayRedirectPrinter) {
@@ -105,14 +104,9 @@ import { catalogVariantC, catalogVariantHint } from "../lib/catalog-variant-c";
 let initialCatalog: any = null;
 try {
   const cache = await getProductsCache();
-  const filtered = filterProducts(cache.products, refine ? {search:query,printer:printerSelection} : initialFilters);
-  const explicitSpecial = explicitlyRequestsSpecialChipVariant(initialFilters.search);
-  const visible = explicitSpecial ? filtered : filtered.filter((product: any) => !isSpecialChipVariantProduct(product));
-  const selected = refine ? refineProducts(visible, Astro.url.searchParams) : visible;
-  const typeCounts = !refine && initialFilters.type
-    ? catalogTypeCounts(filterProducts(cache.products, {...initialFilters,type:""}).filter(p => explicitSpecial || !isSpecialChipVariantProduct(p)))
-    : catalogSelectableTypeCounts(visible, selected, Astro.url.searchParams, refine);
-  const listing = catalogVariantC(selected, Boolean(clean("sort")), Boolean(query));
+  const selection = catalogListQuery(cache.products, Astro.url.searchParams);
+  const { selected, typeCounts } = catalogListSelection(selection);
+  const listing = catalogVariantC(selected, Boolean(queryState.sort), Boolean(query));
   const mainFiltered = listing.products;
   const start = (initialPage - 1) * 12;
   const slim = (product: any) => ({
@@ -246,7 +240,7 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
                 </form>
               </div>
 
-              <CatalogListControls mode="search" total={initialCatalog?.total ?? null} counts={initialCatalog?.type_counts} activeType={initialFilters.type || "all"} stockSelected={initialFilters.stock === "instock"} sort={clean("sort")} />
+              <CatalogListControls mode="search" total={initialCatalog?.total ?? null} counts={initialCatalog?.type_counts} activeType={initialFilters.type || "all"} stockSelected={initialFilters.stock === "instock"} sort={queryState.sort} />
 
               <div class="catalog-toolbar">
                 <div>
@@ -263,7 +257,7 @@ const initialCatalogJson = JSON.stringify(initialCatalog)
               <div class="pc-row-labels" aria-hidden="true"><span>Produkt</span><span>Parametre</span><span>Dostupnosť a doručenie</span><span>Cena a nákup</span></div>
               <div data-catalog-grid class="catalog-list">
                 {(query || printerSelection) && initialCatalog?.count === 0 && !initialCatalog.special_variants?.length && showPhotoSearch(Astro.url) && <p><PhotoSearchFallback /></p>}
-                {initialCatalog && <CatalogInitialRows products={initialCatalog.products} groupProducts={!clean("sort")} specialProducts={initialCatalog.special_variants || []} showSpecialAsProducts={Boolean(initialFilters.search && /bez[ -]?(?:č|c)ipu|no[ -]?chip|oem[ -]?(?:č|c)ip|hatona/i.test(initialFilters.search))} />}
+                {initialCatalog && <CatalogInitialRows products={initialCatalog.products} groupProducts={!queryState.sort} specialProducts={initialCatalog.special_variants || []} showSpecialAsProducts={Boolean(initialFilters.search && /bez[ -]?(?:č|c)ipu|no[ -]?chip|oem[ -]?(?:č|c)ip|hatona/i.test(initialFilters.search))} />}
               </div>
 
               <div class="catalog-pagination">

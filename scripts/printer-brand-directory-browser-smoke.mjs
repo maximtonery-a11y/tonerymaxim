@@ -727,6 +727,7 @@ try {
     await page.locator('.catalog-list .tm-product-row--renovated').waitFor({state:'visible'});
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list .tm-product-row').length===1 && document.querySelectorAll('.catalog-list .tm-product-row--renovated').length===1);
     await checkGroups(['renovated']);
+    assert.equal(new URL(page.url()).searchParams.get('brand'),'Brother','type filter retains the original brand scope');
     await checkCompactCard(page.locator('.catalog-list > .tm-product-row').first(),'hydrated renovated');
     const printerLink=page.locator('.catalog-list > .tm-product-row [data-open-printers]').first();
     await printerLink.click();
@@ -735,11 +736,12 @@ try {
     await compatDialog.locator('.tm-modal-close').click();
     assert.ok(await compatDialog.isHidden());
     if(mobile){
-      assert.equal(await page.locator('[data-filter-active]').innerText(),'1');
+      assert.equal(await page.locator('[data-filter-active]').innerText(),'2','brand and renovated type are both active');
       await changeSearchFilter('type','',true);
       await page.waitForFunction(()=>document.querySelectorAll('.catalog-list .tm-product-row').length===3);
       await checkGroups();
-      assert.ok(await page.locator('[data-filter-active]').isHidden());
+      assert.equal(await page.locator('[data-filter-active]').innerText(),'1','clearing the type keeps the brand scope');
+      assert.equal(new URL(page.url()).searchParams.get('brand'),'Brother');
       await checkQuantityShortcut(page.locator('.catalog-list .tm-product-row--compatible'),2);
       await page.evaluate(()=>localStorage.removeItem('tm_cart_v1'));
 
@@ -747,7 +749,7 @@ try {
     console.log(`Catalogue evolution ${viewport.width}px: model + search, 3 type groups, palette, filters, visible SEO copy/canonical/JSON-LD, product buttons and synthetic cart passed`);
     // Variant C: actual SSR and hydrated listing, complete groups, filter parity,
     // target sizes and cart identity (disposable browser storage only).
-    const vurl=origin+'/produkty?s=CRG-069&brand=Canon';
+    const vurl=origin+'/produkty?s=CRG-069&brand=Canon&category=tonery';
     const startC=performance.now();
     assert.equal((await page.goto(vurl,{waitUntil:'domcontentloaded'})).status(),200);
     assert.equal(new URL(page.url()).pathname,'/produkty');
@@ -793,6 +795,8 @@ try {
     await changeSearchFilter('stock','instock',true);
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===5);
     assert.match(await vname(0),/CRG-069H CMYK/);
+    assert.equal(new URL(page.url()).searchParams.get('brand'),'Canon');
+    assert.equal(new URL(page.url()).searchParams.get('category'),'tonery');
     assert.equal(await page.locator('.catalog-list .is-backorder').count(),0);
     await changeSearchFilter('stock','instock',false);
     await page.waitForFunction(()=>document.querySelectorAll('.catalog-list > .tm-variant-c-layout').length===6);
@@ -842,6 +846,8 @@ try {
     await checkToolbar();
     await page.waitForFunction(()=>document.querySelector('.catalog-list > .tm-product-row .tm-row-main h2 a')?.textContent.includes('CRG-069BK'));
     assert.equal(await page.locator('.tm-variant-c-badge').count(),0,'explicit price sort is not overridden');
+    assert.equal(new URL(page.url()).searchParams.get('category'),'tonery','sort retains original category scope');
+    assert.equal(new URL(page.url()).searchParams.get('brand'),'Canon','sort retains original brand scope');
     await checkCompactCard(vrows.first(),'explicit sort keeps type badge');
 
     await page.locator('[data-sort]').selectOption('');
