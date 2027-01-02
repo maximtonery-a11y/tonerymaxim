@@ -34,3 +34,7 @@
 }
 
 .advice-scope{margin:0 0 20px;padding:14px 16px;border-left:4px solid #1976c9;border-radius:8px;background:#edf5ff;color:#18456f;font-size:1rem;line-height:1.55;font-weight:650}
+
+.advice-model-jumps{display:grid;gap:8px;margin:18px 0;padding:16px;border:1px solid #dfe9f5;border-radius:12px;background:#fff}.advice-model-jumps a{color:#0a54a6;text-decoration:underline;text-underline-offset:2px}.advice-body h2[id]{scroll-margin-top:135px}
+
+.advice-category-card{grid-template-columns:minmax(0,1fr);min-height:0;padding:20px;align-content:start;gap:8px}.advice-category-card:first-child{grid-column:auto}.advice-category-card strong{font-size:clamp(18px,2.2vw,24px)}.advice-category-card small,.advice-category-card b{grid-column:1}.advice-category-card p{margin:0}.advice-category-card b{margin-top:4px}

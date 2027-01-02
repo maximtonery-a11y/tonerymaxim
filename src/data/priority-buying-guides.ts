@@ -105,5 +105,9 @@ const guides: Record<string, PriorityBuyingGuide> = {
 
 export function priorityBuyingGuide(path: string): PriorityBuyingGuide | undefined {
   const key = path.startsWith("/oem/") ? path.replace(/-/g, "") : path;
-  return Object.hasOwn(guides, key) ? guides[key] : undefined;
+  if (!Object.hasOwn(guides, key)) return undefined;
+  const guide=guides[key];
+  if (/^\/oem\/crg|^\/tlaciarne\/canon\//.test(key)) return {...guide,links:[...guide.links,{href:'/poradna/canon-kompatibilne-tonery-vyber',label:'Ako vybrať toner Canon a jeho kapacitu'}]};
+  if (/^\/(?:produkt|tlaciarne)\/epson/.test(key)) return {...guide,links:[...guide.links,{href:'/poradna/ako-vybrat-atrament-do-tlaciarne',label:'Ako vybrať správny atrament'}]};
+  return guide;
 }

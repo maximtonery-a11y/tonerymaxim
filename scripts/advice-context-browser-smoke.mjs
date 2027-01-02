@@ -7,7 +7,7 @@ import { HP_TONER_HELP_PATH } from '../src/lib/hp-toner-help.ts';
 const origin = process.env.TM_ADVICE_SMOKE_BASE;
 assert.match(origin || '', /^http:\/\/127\.0\.0\.1:\d+$/);
 const canon = '/produkt/canon-crg-075-yellow-6362c002-kompatibilny-toner';
-const paths = [...new Set(adviceArticles.flatMap(a=>['/poradna/'+a.slug,...[...a.links,...a.sections.flatMap(s=>s.links||[])].map(l=>l.href).filter(p=>p.startsWith('/'))]))];
+const paths = [...new Set(['/poradna','/poradna/kategoria/podla-znacky','/poradna/kategoria/typy-naplni',...adviceArticles.flatMap(a=>['/poradna/'+a.slug,...[...a.links,...a.sections.flatMap(s=>s.links||[])].map(l=>l.href).filter(p=>p.startsWith('/'))])])];
 const checks = await Promise.all(paths.map(async path=>{
   const r = await fetch(origin+path,{redirect:'follow'});
   return {path,status:r.status};
@@ -17,9 +17,9 @@ console.log(JSON.stringify({articles:adviceArticles.length,internalLinks:checks.
 assert.deepEqual(bad,[]);
 const engines=await import(process.env.TM_PLAYWRIGHT_MODULE||'playwright');
 for(const engine of (process.env.TM_ADVICE_ENGINES||'chromium,firefox,webkit').split(',')) {
- const browser=await engines[engine].launch({headless:true});
- try {
-  for(const width of [390,1366]) {
+ for(const width of [390,1366]) {
+  const browser=await engines[engine].launch({headless:true});
+  try {
    const context=await browser.newContext({viewport:{width,height:900},hasTouch:width===390,serviceWorkers:'block'});
    await context.route('**/*',async route=>{
     const url=new URL(route.request().url());
@@ -67,6 +67,15 @@ for(const engine of (process.env.TM_ADVICE_ENGINES||'chromium,firefox,webkit').s
       const brand=adviceBrand(link.split('/').pop());
       assert.ok(!brand||brand==='HP',link);
     }
+    await go('/poradna/canon-kompatibilne-tonery-vyber');
+    assert.match(await page.locator('[data-advice-scope]').innerText(),/Canon/);
+    assert.equal(await page.locator('a[href="'+HP_TONER_HELP_PATH+'"]').count(),0);
+    assert.match(await page.locator('.advice-answer').innerText(),/MAXIM Garanciu/);
+    assert.deepEqual(await cartFacts(),before);
+    await go('/poradna');
+    assert.ok(await page.getByRole('heading',{name:'Vyberáte náplň?'}).isVisible());
+    assert.ok(await page.getByRole('heading',{name:'Potrebujete vyriešiť problém s tlačiarňou?'}).isVisible());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
     await go('/poradna/ako-bezpecne-vymenit-toner');
     const warning=page.locator('.advice-note--warning');
     assert.match(await warning.innerText(),/Fixačná jednotka môže zostať horúca/);
@@ -89,6 +98,6 @@ for(const engine of (process.env.TM_ADVICE_ENGINES||'chromium,firefox,webkit').s
     }
     console.log(JSON.stringify({engine,width,canonCartCheckout:true,cartPreserved:true,brandScopes:true,hpRestriction:true,usableMs}));
    } finally {await context.close();}
-  }
- } finally {await browser.close();}
+  } finally {await browser.close();}
+ }
 }

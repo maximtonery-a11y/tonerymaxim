@@ -7,7 +7,7 @@ export const hpPlusAdviceArticle: AdviceArticle = {
   category: 'cipy-firmware',
   title: 'Kompatibilné tonery pre HP: HP+ a správne nastavenia',
   description: 'Ako bez obáv vybrať kompatibilný toner pre tlačiareň HP bez aktívneho HP+, čo skontrolovať podľa modelu a kde vám pomôžeme s výberom.',
-  answer: 'Ak vaša tlačiareň HP nemá aktivované HP+, môžete používať vhodné kompatibilné tonery a ušetriť na tlači. Zvyčajne stačí vybrať správny toner s vhodným čipom; pri niektorých modeloch treba skontrolovať nastavenia kaziet a aktualizácií. Týmto postupom vás prevedieme. Len pri tlačiarňach s aktivovaným HP+ sú potrebné originálne kazety HP. Toto obmedzenie služby HP+ sa netýka iných značiek tlačiarní. Ak si nie ste istí, AI Tomáš vám pomôže vybrať náplň podľa modelu.',
+  answer: 'Ak vaša tlačiareň HP nemá aktivované HP+, môžete používať vhodné kompatibilné tonery a ušetriť na tlači. Zvyčajne stačí vybrať správny toner s vhodným čipom; pri niektorých modeloch treba skontrolovať nastavenia kaziet a aktualizácií. Týmto postupom vás prevedieme. Pri tlačiarňach s aktivovaným HP+ sú potrebné originálne kazety HP. Toto obmedzenie služby HP+ sa netýka iných značiek tlačiarní. Ak si nie ste istí, AI Tomáš vám pomôže vybrať náplň podľa modelu.',
   published: '2026-10-19',
   updated: '2027-01-02',
   readingMinutes: 9,
@@ -51,12 +51,13 @@ export const hpPlusAdviceArticle: AdviceArticle = {
       bullets: [
         'Cartridge Policy / Authorized HP Cartridge Policy – Vypnuté (Off). Táto politika môže povoľovať iba originálne kazety HP.',
         'Cartridge Protection / Ochrana kaziet – Vypnuté (Off). Zabránite priradeniu ďalších vložených kaziet iba k jednej tlačiarni.',
-        'Automatická inštalácia firmvéru – Vypnutá. Ak je dostupná voľba Notify / Upozorniť, môžete ponechať upozornenia a o inštalácii rozhodovať manuálne.',
+        'Ak váš model ponúka Notify / Upozorniť, môžete zvoliť manuálne rozhodovanie o inštalácii aktualizácií. Kontrolujte bezpečnostné opravy a pred inštaláciou overte vhodnosť čipu.',
       ],
       noteLabel: 'Správny výber tonera',
       note: 'Vyberte vhodný kompatibilný toner pre svoj model tlačiarne. Ak treba overiť čip, verziu firmvéru alebo upraviť nastavenie, AI Tomáš vám poradí.',
     },
     {
+      id: 'nastavenia-hp-4302',
       heading: '4. Cartridge Policy: obmedzenie na originálne kazety',
       paragraphs: [
         'Pri HP LaserJet Pro MFP 4301, 4302 a 4303 otvorte na displeji Menu → Settings (Nastavenia) → Supplies (Spotrebný materiál). Prepínač Authorized HP Cartridge Policy nastavte na vypnutý.',
@@ -78,6 +79,7 @@ export const hpPlusAdviceArticle: AdviceArticle = {
       ],
     },
     {
+      id: 'aktualizacie-hp',
       heading: '7. Ako mať aktualizácie pod kontrolou',
       paragraphs: [
         'Pri HP LaserJet Pro MFP 4301, 4302 a 4303 otvorte Menu → Settings → Printer Update → Allow Updates. Voľba Auto Update aktualizácie inštaluje automaticky; Notify iba upozorní a nechá vás rozhodnúť. Pri Do Not Check tlačiareň nové verzie sama nevyhľadáva. Pre manuálne rozhodovanie zvoľte Notify, prípadne vypnite automatickú inštaláciu podľa ponuky svojho modelu.',
@@ -88,15 +90,14 @@ export const hpPlusAdviceArticle: AdviceArticle = {
       note: 'Pri manuálnom režime pravidelne kontrolujte dostupné bezpečnostné opravy. S overením vhodnosti čipu pred aktualizáciou vám pomôžeme. Spustenú aktualizáciu nechajte dokončiť.',
     },
     {
+      id: 'nastavenia-hp-207a-207x',
       heading: '8. HP 207A a 207X: nastavenia tlačiarní HP M255, M282 a M283',
       paragraphs: [
         'Tento postup sa týka európskych modelov HP Color LaserJet Pro M255nw, M255dw a MFP M282nw, M283fdn, M283fdw a M283cdw s tonermi HP 207A (W2210A až W2213A) alebo HP 207X (W2210X až W2213X). Pri tlačiarni z iného regiónu overte označenie pôvodnej kazety.',
         'Na dotykovom displeji otvorte Setup (Nastavenie); na dvojriadkovom paneli M255nw použite šípky. Pokračujte cez Service (Servis) → LaserJet Update (Aktualizácia LaserJet) → Manage Updates (Spravovať aktualizácie). Na prevenciu neplánovanej zmeny firmvéru skontrolujte nasledujúce dostupné voľby:',
       ],
       bullets: [
-        'Allow Updates (Povoliť aktualizácie) – No (Nie).',
-        'Check Automatically / Automatic Check (Automatická kontrola) – Off (Vypnuté).',
-        'Prompt Before Install (Upozornenie pred inštaláciou) – Always Prompt (Vždy upozorniť), ak je táto voľba dostupná.',
+        'Názvy a možnosti aktualizácií sa líšia podľa modelu. V príručke svojho modelu skontrolujte Allow Updates a Check Automatically. Ak zvolíte manuálny režim, pravidelne kontrolujte bezpečnostné opravy.',
         'Cartridge Policy a Cartridge Protection nastavte na Off, ak ich váš konkrétny model ponúka. Ak ich nevidíte, prejdite na ďalší krok.',
       ],
       noteLabel: 'Ako si overiť verziu',
@@ -130,7 +131,6 @@ export const hpPlusAdviceArticle: AdviceArticle = {
     { href: '/kontakt', label: 'Pomoc s tonerom a nastavením' },
   ],
   sources: [
-    { href: 'https://support.hp.com/my-en/document/ish_2405837-1980674-16', label: 'HP – modely tlačiarní a regióny kaziet' },
     { href: 'https://support.hp.com/my-en/document/ish_2405837-1980674-16', label: 'HP: regionálna kompatibilita tonerov HP 207A a 207X' },
     { href: 'https://h10032.www1.hp.com/ctg/Manual/c06434360.pdf#page=81', label: 'HP: príručka M255 – aktualizácie firmvéru' },
     { href: 'https://h10032.www1.hp.com/ctg/Manual/c06434335.pdf#page=112', label: 'HP: slovenská príručka M282–M285 – aktualizácie firmvéru' },

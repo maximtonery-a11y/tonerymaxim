@@ -49,7 +49,7 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     answer: [
       'Ak máte tlačiareň HP bez aktívneho HP+, môžete používať vhodné kompatibilné náplne podľa konkrétneho modelu a jeho nastavení. HP+ sa netýka iných značiek tlačiarní.',
       'Aktivované HP+ vyžaduje originálne kazety HP počas životnosti tlačiarne. Vypnutie Cartridge Policy alebo Cartridge Protection túto podmienku nezruší.',
-      'Pri tlačiarni HP bez HP+, ak model tieto voľby vyžaduje, nastavte dostupnú Cartridge Policy (politiku originálnych kaziet) aj Cartridge Protection (ochranu kaziet) na Vypnuté. Vypnite automatickú inštaláciu firmvéru; ak model ponúka Notify, ponechajte iba upozornenie a o inštalácii rozhodujte manuálne po overení čipu.',
+      'Pri tlačiarni HP bez HP+, ak model tieto voľby vyžaduje, nastavte dostupnú Cartridge Policy (politiku originálnych kaziet) aj Cartridge Protection (ochranu kaziet) na Vypnuté. Ak model ponúka Notify, môžete automatickú inštaláciu firmvéru nahradiť upozorneniami a o inštalácii rozhodovať manuálne po overení čipu. Pravidelne kontrolujte bezpečnostné opravy.',
       'Nie každý model ponúka všetky voľby. Tieto nastavenia nevypínajú dynamické zabezpečenie a samotné nezaručia funkčnosť nesprávnej kazety alebo nepodporovaného čipu. Podrobný postup nájdete v návode v odkazoch nižšie.',
     ],
   },
@@ -301,7 +301,7 @@ export const aiKnowledge: AiKnowledgeItem[] = [
     id: 'tlaciaren-nepozna-toner', intent: 'diagnostic', title: 'Tlačiareň nerozpozná toner', priority: 90,
     triggers: ['tlaciaren nepozna toner', 'nerozpozna toner', 'chyba kazety', 'replace toner', 'no toner', 'toner error', 'cartridge error', 'po vymene tonera netlaci', 'chip', 'cip', 'firmware', 'toner s cipom', 'bez cipu'],
     answer: [
-      'Skontrolujte, či sú odstránené všetky ochranné pásky a krytky a či je toner správne zacvaknutý.',
+      'Skontrolujte, či sú odstránené označené prepravné pásky a krytky a či je toner správne zacvaknutý.',
       'Pri niektorých modeloch môže problém súvisieť s čipom alebo aktualizáciou firmvéru tlačiarne.',
       'Napíšte presný model tlačiarne, označenie toneru, verziu firmvéru a presné chybové hlásenie. Ak je dostupná novšia verzia čipu, ToneryMaxim ho môže preprogramovať alebo vymeniť; náplň je potrebné doručiť a možnosť úpravy sa najskôr overí.',
       'Aktuálny prehľad a postup nájdete na /poradna/aktualizacia-firmveru-a-kompatibilny-toner.',

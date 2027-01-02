@@ -7,9 +7,9 @@ const checkedLabel = new Intl.DateTimeFormat("sk-SK", {
 }).format(new Date(snapshot.checkedAt));
 ---
 <section class="firmware-status" aria-labelledby="firmware-status-title">
-  <p class="advice-eyebrow">Denne kontrolované informácie</p>
-  <h2 id="firmware-status-title">Aktuálny stav čipov vybraných náplní</h2>
-  <p>Prehľad kontrolujeme raz denne podľa technických informácií dodávateľa. Nejde o údaj o skladovej dostupnosti na ToneryMaxim.sk. Kompatibilitu vždy potvrdíme podľa presného modelu tlačiarne, náplne a verzie firmvéru.</p>
+  <p class="advice-eyebrow">{snapshot.source === "abix" ? "Posledná úspešná kontrola" : "Referenčné informácie"}</p>
+  <h2 id="firmware-status-title">{snapshot.source === "abix" ? "Prehľad čipov vybraných náplní" : "Základný prehľad čipov vybraných náplní"}</h2>
+  <p>{snapshot.source === "abix" ? "Prehľad vychádza z poslednej úspešnej kontroly technických informácií dodávateľa." : "Aktuálnu automatickú kontrolu sa nepodarilo načítať. Zobrazené sú staršie referenčné údaje; stav konkrétneho čipu vám preveríme."} Nejde o údaj o skladovej dostupnosti na ToneryMaxim.sk. Kompatibilitu vždy potvrdíme podľa presného modelu tlačiarne, náplne a verzie firmvéru.</p>
   <label class="firmware-search">
     <span>Vyhľadať označenie náplne</span>
     <input type="search" placeholder="Napríklad CF259, HP415 alebo HP963" data-firmware-search />

@@ -76,3 +76,23 @@ test('advice notes are calm practical tips by default; specific physical safety 
   assert.match(read('src/styles/advice.css'), /\.advice-note\{[^}]*background:#f1f7fc/);
   assert.match(read('src/styles/advice.css'), /\.advice-note--warning\{[^}]*background:#fff7df/);
 });
+
+test('all purchase guides and model suggestions are scoped and the former Canon HP+ regression is gone', async () => {
+  const {retrieveTomasKnowledge}=await import('../src/lib/ai-grounding/knowledge.ts');
+  const {productAdviceLink,queryAdviceBrands}=await import('../src/lib/advice-context.ts');
+  assert.deepEqual([...queryAdviceBrands('Konica Minolta TN423 kompatibilný toner')], ['Konica Minolta']);
+  assert.deepEqual([...queryAdviceBrands('TN-423')], []);
+  assert.deepEqual([...queryAdviceBrands('TN-2421')], ['Brother']);
+  for(const question of ['Mám Canon CRG-075, môžem kúpiť kompatibilný toner?','Bude kompatibilný toner CRG075 fungovať v Canon?','Mám Canon MF a potrebujem tonery 075H, musím meniť nastavenia?','Canon CRG-075 s čipom – čo znamená?','CRG-069H kompatibilný toner']){
+    const result=retrieveTomasKnowledge(question,4);
+    assert.match(result[0].id,/^canon-kompatibilne-tonery-vyber:/,question);
+    assert.ok(result.every(x=>!/^hp-|^legacy:hp-plus/.test(x.id)),question);
+  }
+  for(const slug of ['hp-3302fdw-tonery-219a-alebo-219x','hp-4302fdw-tonery-220a-alebo-220x']){
+    assert.ok(relatedAdvice(findAdviceArticle(slug)!,adviceArticles).every(x=>!/^aky-toner-do-hp-|^hp-142a|^hp-w1420a/.test(x.slug)));
+  }
+  assert.equal(productAdviceLink({name:'Canon CRG075',compatible_printers:['Canon i-SENSYS MF664Cdw']},'toner')?.href,'/poradna/canon-kompatibilne-tonery-vyber');
+  assert.equal(productAdviceLink({name:'HP W1350A',compatible_printers:['HP LaserJet M209dw']},'toner'),undefined);
+  assert.equal(productAdviceLink({name:'Xerox toner',compatible_printers:['Xerox C315']},'toner'),undefined);
+  assert.equal(productAdviceLink({name:'Brother TN-248',compatible_printers:['Brother DCP-L3520CDW']},'toner')?.href,'/poradna/brother-kompatibilne-tonery-vyber');
+});

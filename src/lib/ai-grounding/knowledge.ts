@@ -1,6 +1,7 @@
 import { naturalEnabled } from './chat-config.ts';
 import { guideIds } from './service-guides.ts';
 import { adviceArticles } from '../../data/advice.ts';
+import { adviceBrand, adviceFamilies, queryAdviceBrands, queryHpFamilies } from '../advice-context.ts';
 import { aiKnowledge } from '../../data/ai-knowledge.ts';
 
 type Knowledge = { id: string; title: string; text: string; url?: string; kind: 'article' | 'legacy' | 'page' };
@@ -65,8 +66,17 @@ export function retrieveTomasKnowledge(question:string, limit=4, extra:Knowledge
   const xeroxCodes = [...normalize(input).matchAll(/\b\d{3}r\d{5}\b/g)].map(m=>m[0]);
   const xeroxRegion = preferred.has('xerox-region') || preferred.has('xerox-region-error');
   const xeroxArticle = (url?:string) => !!url && (/^\/poradna\/xerox-/.test(url) || url==='/poradna/ako-zistit-region-tlaciarne-xerox');
+  const brands=queryAdviceBrands(input), hpFamilies=queryHpFamilies(input);
+  const diagnostic=/\b(?:nerozpozn|nepozna|netlac|chyba|chybov|firmver|aktualiz|reset|nastaven|bez cipu|no chip|cartridge policy|cartridge protection|hp\+|replace toner|supply memory)\w*/.test(normalize(input));
   const ranked=[];
   for(const x of [...index,...pageIndex]){
+    const slug=x.doc.url?.startsWith('/poradna/') ? x.doc.url.slice('/poradna/'.length).split('#')[0] : '';
+    // Brand scope belongs to the source itself, not to incidental brand names in its body.
+    const scoped=slug ? adviceBrand(slug) : x.doc.id==='legacy:hp-plus-nastavenie' ? 'HP' : x.doc.id.startsWith('legacy:xerox-region') ? 'Xerox' : undefined;
+    if(scoped && !brands.has(scoped)) continue;
+    if(!diagnostic && (slug.startsWith('hp-plus-') || x.doc.id==='legacy:hp-plus-nastavenie' || /(?:supply-memory-error|replace-toner)/.test(slug))) continue;
+    const family=slug ? adviceFamilies(slug) : new Set<string>();
+    if(scoped==='HP' && hpFamilies.size && family.size && ![...family].some(f=>hpFamilies.has(f))) continue;
     let score=x.doc.kind==='legacy'&&preferred.has(x.doc.id.slice(7)) ? 30 : 0;
     for(const t of q) score+=(x.title.has(t)?4:0)+(x.body.has(t)?1:0);
     // Exact OEM references must precede generic explanations; the bonus
@@ -76,10 +86,21 @@ export function retrieveTomasKnowledge(question:string, limit=4, extra:Knowledge
       if(xeroxCodes.some(code=>x.body.has(code))) score+=45;
     }
     for(const c of qc) score+=(x.head.has(c)?2:0)+(x.concepts.has(c)?0.5:0);
-    if(score>0) ranked.push({doc:x.doc,score:score+(approved.has(x.doc.id)?3:0)});
+    if(score>0) {
+      if(scoped && brands.has(scoped)) score+=8;
+      if(family.size && [...family].some(f=>hpFamilies.has(f))) score+=14;
+      if(slug.startsWith('hp-plus-') && !diagnostic && !/\be\b|hp\+/.test(normalize(input))) score-=12;
+      if(!diagnostic && /(?:nerozpozn|replace-toner|supply-memory|bez-cipu|aktualizacia-firmveru)/.test(slug)) score-=8;
+      if(score>0) ranked.push({doc:x.doc,score:score+(approved.has(x.doc.id)?3:0)});
+    }
   }
-  return ranked.sort((a,b)=>b.score-a.score || Number(b.doc.kind==='article')-Number(a.doc.kind==='article'))
-    .slice(0,Math.max(0,Math.min(8,Math.floor(limit)||0))).map(x=>({...x.doc,text:x.doc.text.slice(0,4000)}));
+  const sorted=ranked.sort((a,b)=>b.score-a.score || Number(b.doc.kind==='article')-Number(a.doc.kind==='article'));
+  // Prefer one useful passage per article before allowing additional passages from it.
+  // Do not suppress highly relevant detailed Xerox/diagnostic passages.
+  const seen=new Set<string>(), first:typeof sorted=[], rest:typeof sorted=[];
+  for(const entry of sorted){ const key=entry.doc.kind==='article' ? entry.doc.url||entry.doc.id : entry.doc.id; (seen.has(key)?rest:first).push(entry);seen.add(key); }
+  const wanted=Math.max(0,Math.min(8,Math.floor(limit)||0));
+  return [...first,...rest].slice(0,wanted).map(x=>({...x.doc,text:x.doc.text.slice(0,4000)}));
 }
 
 export async function groundedSources(question:string,limit=4) {
