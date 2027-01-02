@@ -462,3 +462,26 @@ class MaximPolicyIdentityTests(unittest.TestCase):
   self.assertEqual(woo_identity_digest(y),prior)
   for key,val in [('sku','999'),('name','Different toner'),('maximReadyEvidence','chip_not_required'),('chip',''),('warranty','24 mesiacov')]:
    z=deepcopy(y);z['record'][key]=val;self.assertNotEqual(woo_identity_digest(z),prior)
+
+class DiscoveryBenefitsTests(unittest.TestCase):
+ def test_policy_and_channel_isolation(self):
+  import render_channels as p
+  policy=dict(schema=1,compatible_quantity_tiers=[dict(min=2,max=3,discount_percent=10),dict(min=4,max=None,discount_percent=25)],free_shipping_from_eur=29,warranty_months=36,guarantee_url="/garancia-kompatibility",registration_url="/vyhody-registracie",loyalty_url="/vernostny-program",photo_search_url="/hladat-fotkou")
+  self.assertEqual(p.validated_discovery_policy(policy),policy)
+  with self.assertRaises(ValueError):p.validated_discovery_policy({**policy,"warranty_months":99})
+  fixture=ListingIsolationTests();fixture.setUp();r=fixture.record()
+  r.update(discovery_benefits=policy,maxim_guarantee_version="maxim-36-v3",warranty="36 mesiacov")
+  before=r["price"]
+  ai=p.discovery_description(r);gpt=p.row_gpt(r)
+  self.assertIn("MAXIM Garancia kompatibility",ai)
+  self.assertIn("2–3 ks 10 %, 4 a viac ks 25 %",ai)
+  self.assertIn("25 %",gpt["description"]);self.assertEqual(p.cents(gpt["price"]),p.cents(before));self.assertEqual(gpt["sale_price"],"")
+  for desc in [p.description(r),p.channel_csv(r,"meta")["description"],p.channel_csv(r,"microsoft")["description"]]:
+   self.assertNotIn("25 %",desc);self.assertNotIn("MAXIM Garancia kompatibility",desc)
+  for typ in ("original","renovated"):
+   invalid={**r,"type":typ,"maxim_guarantee_version":""}
+   self.assertEqual(p.discovery_offer_facts(invalid),[])
+  self.assertNotIn("MAXIM Garancia",p.discovery_description({**r,"maxim_guarantee_version":""}))
+  self.assertEqual(p.discovery_offer_facts({**r,"discovery_benefits":None}),[])
+  seller=p.discovery_seller(p.ET.Element(p.T+"seller"),policy)
+  self.assertEqual(len(seller.findall(".//"+p.T+"quantity_discount")),2)

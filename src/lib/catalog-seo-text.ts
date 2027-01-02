@@ -2,6 +2,7 @@ import type { TmProduct } from "./tm-products-cache";
 import { productOemCodes } from "./seo-catalog.ts";
 import { normalizeSeoTitle } from "./seo-snippet.ts";
 import { resolvedPublicationBrand } from "./product-publication-policy.ts";
+import { completeDiscoveryDescription, discoveryBenefitFacts } from "./discovery-benefits.ts";
 
 const SITE_SUFFIX = " | ToneryMaxim.sk";
 
@@ -84,16 +85,16 @@ function productKind(product: TmProduct): ProductKind {
   return "component";
 }
 
-const kindNames: Record<ProductKind, { one: string; many: string }> = {
-  toner: { one: "toner", many: "tonery" },
-  ink: { one: "atramentová náplň", many: "atramentové náplne" },
-  drum: { one: "optický valec", many: "optické valce" },
-  waste: { one: "nádoba na odpadový toner", many: "nádoby na odpadový toner" },
-  fuser: { one: "zapekacia jednotka", many: "zapekacie jednotky" },
-  transfer: { one: "prenosová jednotka", many: "prenosové jednotky" },
-  ribbon: { one: "tlačová páska", many: "tlačové pásky" },
-  maintenance: { one: "údržbová súprava", many: "údržbové súpravy" },
-  component: { one: "spotrebný materiál", many: "spotrebný materiál" },
+const kindNames: Record<ProductKind, { one: string; many: string; genitive: string }> = {
+  toner: { one: "toner", many: "tonery", genitive: "tonerov" },
+  ink: { one: "atramentová náplň", many: "atramentové náplne", genitive: "atramentových náplní" },
+  drum: { one: "optický valec", many: "optické valce", genitive: "optických valcov" },
+  waste: { one: "nádoba na odpadový toner", many: "nádoby na odpadový toner", genitive: "nádob na odpadový toner" },
+  fuser: { one: "zapekacia jednotka", many: "zapekacie jednotky", genitive: "zapekacích jednotiek" },
+  transfer: { one: "prenosová jednotka", many: "prenosové jednotky", genitive: "prenosových jednotiek" },
+  ribbon: { one: "tlačová páska", many: "tlačové pásky", genitive: "tlačových pások" },
+  maintenance: { one: "údržbová súprava", many: "údržbové súpravy", genitive: "údržbových súprav" },
+  component: { one: "spotrebný materiál", many: "spotrebný materiál", genitive: "produktov" },
 };
 
 function colorText(value: unknown): string {
@@ -487,48 +488,60 @@ export function buildProductSeo(product: TmProduct, allProducts?: TmProduct[]): 
   const colorInName = Boolean(colorStem && name.toLocaleLowerCase("sk").includes(colorStem));
   if (kind !== "waste" && !colorInName) append(sentence(colorText(rawColor)));
   if (product.stock_status === "instock" && Number(product.stock_quantity ?? 1) > 0) append("Skladom.");
-  if (parts.length === 1) append(sentence(`Aktuálna cena, dostupnosť a kompatibilita pre tento ${kindNames[kind].one}`));
-  if (descriptionLength < 40) append(sentence(`Aktuálna cena a dostupnosť pre tento ${kindNames[kind].one}`));
+  if (parts.length === 1) append(sentence(`Overte aktuálnu cenu, dostupnosť a kompatibilitu`));
+  if (descriptionLength < 40) append(sentence(`Overte aktuálnu cenu a dostupnosť`));
   return { title, description: parts.join(" ") };
 }
 
 function typeSummary(products: TmProduct[]): string {
-  const types = unique(products.map((product) => {
-    if (product.product_type_key === "compatible") return "kompatibilný";
-    if (product.product_type_key === "original") return "originálny";
-    if (product.product_type_key === "renovated") return "renovovaný";
-    return "";
-  }));
-  if (!types.length) return "";
-  if (types.length === 1) return types[0];
-  return `${types.slice(0, -1).join(", ")} a ${types.at(-1)}`;
+  const types = ["compatible", "original", "renovated"].filter(type => products.some(p => p.product_type_key === type));
+  const names = types.map(type => ({ compatible: "kompatibilné", original: "originálne", renovated: "renovované" })[type]!);
+  if (names.length <= 1) return names[0] || "";
+  return names.slice(0, -1).join(", ") + " a " + names.at(-1);
 }
 
 export function buildCodeSeo(codeValue: unknown, products: TmProduct[], printers: string[]) {
   const code = clean(codeValue).toUpperCase();
-  const kinds = unique(products.map((product) => productKind(product)));
+  const kinds = unique(products.map(productKind));
   const primaryKind = kinds.length === 1 ? kindNames[kinds[0] as ProductKind] : null;
-  const singleName = products.length === 1 ? productName(products[0]) : "";
-  const heading = singleName || (primaryKind ? `${code} – ${primaryKind.many}` : `Produkty s označením ${code}`);
-  const titleKind = primaryKind?.many || "tonery a náplne";
-  const title = normalizeSeoTitle(`${code} – ${titleKind}${SITE_SUFFIX}`);
+  const brands = unique(products.map(resolvedPublicationBrand));
+  const brand = brands.length === 1 && products.every(p => resolvedPublicationBrand(p) === brands[0]) ? brands[0] : "";
+  // Only presentation changes. The canonical URL, exact entity code and
+  // catalogue membership remain unchanged.
+  const readableCode = code.replace(/^(CRG|TN|DR|PG|CL|LC|TK)(?=\d)/, "$1-");
+  const identity = [brand, readableCode].filter(Boolean).join(" ");
+  const titleKind = primaryKind?.many || "spotrebný materiál";
   const variants = typeSummary(products);
-  const stock = products.filter((product) => product.stock_status === "instock" && Number(product.stock_quantity ?? 1) > 0).length;
-  const printerNames = unique(printers).slice(0, 3);
-  const productText = primaryKind
-    ? skCount(products.length, primaryKind.one, primaryKind.many, primaryKind.many)
+  const keyTypes = products.some(p => p.product_type_key === "compatible") && products.some(p => p.product_type_key === "original") && primaryKind && kinds[0] !== "component" ? "kompatibilné a originálne " : "";
+  const titleCandidates = [
+    `${identity} – ${variants && primaryKind && kinds[0] !== "component" ? variants + " " : ""}${titleKind}${SITE_SUFFIX}`,
+    ...(keyTypes ? [`${identity} – ${keyTypes}${titleKind}${SITE_SUFFIX}`, `${identity} – ${keyTypes}${titleKind}`] : []),
+    `${identity} – ${titleKind}${SITE_SUFFIX}`,
+    `${identity} – ${titleKind}`,
+    code + SITE_SUFFIX,
+  ];
+  const title = titleCandidates.find(value => value.length <= 65) || normalizeSeoTitle(code);
+  const heading = products.length === 1 ? productName(products[0]) : `${identity} – ${titleKind}`;
+  const stock = products.filter(p => p.stock_status === "instock" && Number(p.stock_quantity ?? 1) > 0).length;
+  const printerNames = unique(printers);
+  // A set is also an offer; count products rather than pretending every
+  // multipack or mixed listing is a single cartridge.
+  const countKind = primaryKind && kinds[0] !== "component" && !products.some(p => /\b(?:sada|set|multipack|cmyk|balenie)\b/i.test(productName(p))) ? primaryKind : null;
+  const productText = countKind ? skCount(products.length, countKind.one, countKind.many, countKind.genitive)
     : skCount(products.length, "produkt", "produkty", "produktov");
-  const parts = [sentence(`${productText} s označením ${code}`)];
-  if (variants) parts.push(sentence(`Typ: ${variants}`));
-  if (printerNames.length) parts.push(sentence(`Pre ${printerNames.join(printerNames.length === 2 ? " a " : ", ")}`));
-  if (stock > 0) parts.push(sentence(`${skCount(stock, "produkt je", "produkty sú", "produktov je")} skladom`));
+  const facts = discoveryBenefitFacts(products);
+  const lead = sentence(`${identity} – ${titleKind}`);
+  const modelFact = printerNames[0] ? sentence("Napríklad pre " + printerNames[0]) : "";
+  const stockFact = stock > 0 ? sentence(skCount(stock, "produkt je", "produkty sú", "produktov je") + " skladom") : "";
+  const variantFact = variants ? sentence(`V ponuke sú ${variants} produkty`) : "";
+  const description = completeDiscoveryDescription(lead, [facts.maxim, facts.quantity, modelFact, variantFact, stockFact, facts.shipping, "Porovnajte ceny a dostupnosť."])
+    || completeDiscoveryDescription(sentence(code), [facts.maxim, facts.quantity, modelFact, facts.shipping])
+    || "Porovnajte ceny, dostupnosť a kompatibilitu produktov.";
+  const answer = [sentence(`V ponuke ${products.length >= 2 && products.length <= 4 ? "sú" : "je"} ${productText} s označením ${identity}`), variantFact, modelFact, stockFact, facts.maxim, facts.quantityFull, facts.shipping].filter(Boolean).join(" ");
   return {
-    title,
-    heading,
-    description: truncate(parts.join(" "), 158),
-    intro: printerNames.length
-      ? `Ponuka pre označenie ${code}. Pred objednaním porovnajte celý kód a presný model tlačiarne.`
-      : `Ponuka produktov s označením ${code}. Pred objednaním porovnajte celý kód a údaje v detaile produktu.`,
+    title, heading, description, answer,
+    intro: `Porovnajte ceny, parametre a dostupnosť produktov ${identity}. Pred nákupom overte presný model tlačiarne.`,
     kindName: primaryKind?.one || "produkt",
+    benefits: facts,
   };
 }

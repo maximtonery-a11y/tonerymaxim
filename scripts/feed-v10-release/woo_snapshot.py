@@ -32,6 +32,7 @@ def validate_bridge(root,fixture=False):
  folder=root/name;manifest=folder/'manifest.json'
  if sha(manifest)!=pointer['manifest_sha256']:raise ValueError('Source manifest hash mismatch')
  m=json.loads(manifest.read_text())
+ p.validated_discovery_policy(m.get('discovery_benefits'))
  if m['schema']!=1 or m['mode']!='shadow_only' or m['generated_at']!=pointer['generated_at'] or m.get('maxim_guarantee_version','')!=pointer.get('maxim_guarantee_version',''):raise ValueError('Source mode/generation mismatch')
  path=folder/'records.jsonl'
  if sha(path)!=m['sha256']:raise ValueError('Source records hash mismatch')
@@ -263,6 +264,8 @@ def convert(root,out,policy,identifiers,photo_evidence,supplier=None,fixture=Fal
  abix=abix_index(supplier,fixture)
  generation=format_datetime(at.astimezone(timezone.utc),usegmt=True)
  changes=[];placeholder_hashes=confirmed_placeholder_hashes(ids);rows=[build_raw(x,cfg,ids,photos,abix,generation,changes,placeholder_hashes) for x in raw]
+ if m.get("discovery_benefits"):
+  for row in rows:row["discovery_benefits"]=m["discovery_benefits"]
  validate_source_compatibility(raw,rows)
  guard_new_gtin(rows)
  catalogue_gtin_review(rows)
@@ -275,7 +278,7 @@ def convert(root,out,policy,identifiers,photo_evidence,supplier=None,fixture=Fal
  try:
   with (stage/'catalog.jsonl').open('w',encoding='utf8') as f:
    for r in rows:f.write(json.dumps(r,ensure_ascii=False,separators=(',',':'))+'\n')
-  meta={**cfg['meta'],'snapshot_contract_version':1,'catalogue_count':len(rows),'woo_public_count':m['woo_total'],'excluded_woo_ids':m['excluded_woo_ids'],'source_catalog_sha256':sha(stage/'catalog.jsonl'),'source_captured_at':at.isoformat(),'source_generation':generation,'generation':generation,'source_manifest_sha256':digest,'fixture':fixture,'policy_sample':cfg['policy_sample'],'source_policy_sha256':sha(policy),'source_identifier_evidence_sha256':sha(identifiers),'source_photo_evidence_sha256':sha(photo_evidence),'supplier_evidence_sha256':sha(supplier) if supplier else None,'compiler_inputs_sha256':hashlib.sha256(''.join(sha(Path(__file__).with_name(n)) for n in ('woo_snapshot.py','feed_engine.py','render_channels.py','quality_rules.py','brand_reconciliation.py','identifier_rules.py','review_worklist.py','photo_qa.py','channel_preflight.py','image_review.py','supplier_group_audit.py','automatic_data_check.py','known-placeholder-hashes.json','epson_revision_guard.py')).encode()).hexdigest()}
+  meta={**cfg['meta'],'discovery_benefits':m.get('discovery_benefits'),'snapshot_contract_version':1,'catalogue_count':len(rows),'woo_public_count':m['woo_total'],'excluded_woo_ids':m['excluded_woo_ids'],'source_catalog_sha256':sha(stage/'catalog.jsonl'),'source_captured_at':at.isoformat(),'source_generation':generation,'generation':generation,'source_manifest_sha256':digest,'fixture':fixture,'policy_sample':cfg['policy_sample'],'source_policy_sha256':sha(policy),'source_identifier_evidence_sha256':sha(identifiers),'source_photo_evidence_sha256':sha(photo_evidence),'supplier_evidence_sha256':sha(supplier) if supplier else None,'compiler_inputs_sha256':hashlib.sha256(''.join(sha(Path(__file__).with_name(n)) for n in ('woo_snapshot.py','feed_engine.py','render_channels.py','quality_rules.py','brand_reconciliation.py','identifier_rules.py','review_worklist.py','photo_qa.py','channel_preflight.py','image_review.py','supplier_group_audit.py','automatic_data_check.py','known-placeholder-hashes.json','epson_revision_guard.py')).encode()).hexdigest()}
   write_json(stage/'snapshot.json',meta)
   p.csvwrite(stage/'source-fixes.csv',changes,['id','sku','field','before','after','evidence'])
   os.replace(stage,out)

@@ -97,11 +97,11 @@ test("reálny katalóg nemá technický, poškodený ani príliš dlhý produkto
   assert.equal(titles.filter((title: string) => /^CRG-?072H? – .*spotrebný materiál/i.test(title)).length, 0, "CRG-072 je toner");
 });
 
-test("každá OEM stránka začína vlastným kódom a má jedinečný title", () => {
+test("každá OEM stránka obsahuje vlastný úplný kód a má jedinečný title", () => {
   const catalog = JSON.parse(readFileSync(".tm-cache/products.json", "utf8"));
   const products = catalog.products.filter(validIndexableProduct);
   const entities = oemEntities(products);
   const titles = entities.map((entity) => buildCodeSeo(entity.code, entity.products, entity.printers).title);
   assert.equal(new Set(titles).size, titles.length);
-  entities.forEach((entity, index) => assert.ok(titles[index].startsWith(`${entity.code} –`), `${entity.code} chýba na začiatku title`));
+  entities.forEach((entity, index) => assert.ok(titles[index].replace(/[^A-Z0-9]/gi, "").toUpperCase().includes(entity.code), `${entity.code} chýba na začiatku title`));
 });

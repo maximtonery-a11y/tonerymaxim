@@ -1,0 +1,9 @@
+# SEO / GEO quality release – 2027-01-02
+Baseline: main 8dc548ee84d7252e4e70ed12516c80fe03d4959a. Separate change; no changes to checkout, product prices, stock, order placement or ad budgets.
+
+- Central discovery facts derive quantity tiers from checkout and free shipping from availableOptions. Warranty requires current published offer eligibility. No promise for a missing chip, original or renovated product.
+- SEO titles/description for exact OEM family, product and catalog landings use whole facts and correct Slovak count forms. The visible answer uses the same eligibility as metadata. Canon and Brother exact capacity families include color variants, without mixing standard with H/XL.
+- AI XML and direct/full GPT data publish conditional quantity benefits without changing one-unit price. Full format carries structured terms; seller links identify registration, loyalty, photo search and guarantee. Google/Heureka/Meta/MS technical descriptions stay separate from organic copy.
+- Catalog snapshot audit: 2558 OEM landing pages; 924 with eligible MAXIM in answer; 1261 with eligible compatible quantity benefits (local snapshot, not an index count). Product details and all channel rules have regression tests.
+- Run npm run check, npm test, npm run build and feed release Python unittest before merging. Before enabling production feed use certified pipeline, compare against data snapshot, preserve last good release on rejection. Verify production HTML, mobile/desktop and matching products. Rollback web to baseline; preserve previous certified release and worker image. No new external paid feed or API.
+- Search engine snippet, recrawl/indexing and AI recommendation are independently measured outcomes, not guaranteed by this change. Compare identical queries and windows; record only actual evidence.

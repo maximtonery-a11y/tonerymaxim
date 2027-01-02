@@ -440,6 +440,23 @@ export function productOemCodes(product: TmProduct): string[] {
   return [...new Set(found.map(normalizeOemCode).filter((code) => code.length >= 4))];
 }
 
+// Family landing pages answer searches for a toner series without a colour
+// suffix. Derive only explicit manufacturer/title aliases, retain the exact
+// colour page and never mix standard capacity with H/XL.
+export function oemLandingCodes(product: TmProduct): string[] {
+  const codes = new Set(productOemCodes(product));
+  const name = String(product.name || "");
+  const canon = /^\s*Canon\s+(CRG)[ -]?(\d{3})(H?)(BK|C|M|Y)\b/i.exec(name);
+  const brother = /^\s*Brother\s+(TN)[ -]?(\d{3,4})(XXL|XL)?(BK|C|M|Y)\b/i.exec(name);
+  for (const match of [canon, brother]) {
+    if (!match) continue;
+    const family = (match[1] + match[2] + (match[3] || "")).toUpperCase();
+    codes.add(family);
+    codes.add(family + match[4].toUpperCase());
+  }
+  return [...codes];
+}
+
 export function oemEntities(products: TmProduct[]): OemEntity[] {
   const cached = oemEntitiesCache.get(products);
   if (cached) return cached;
@@ -449,7 +466,7 @@ export function oemEntities(products: TmProduct[]): OemEntity[] {
   const printersByEntity = new Map<string, Set<string>>();
 
   products.filter(validIndexableProduct).forEach((product) => {
-    productOemCodes(product).forEach((code) => {
+    oemLandingCodes(product).forEach((code) => {
       const slug = code.toLowerCase();
       const current = entities.get(slug) || { code, slug, products: [], printers: [] };
       const productId = String(product.id || product.slug || product.sku || "");

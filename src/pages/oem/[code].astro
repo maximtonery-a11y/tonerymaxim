@@ -55,7 +55,7 @@ const relatedOemLinks = oem
     ? "Skontrolujte označenie kazety alebo použite hlavné vyhľadávanie."
     : codeSeo!.intro}
   products={products}
-  answer={notFound ? "" : codeSeo!.description}
+  answer={notFound ? "" : codeSeo!.answer}
   generatedAt={cache.generated_at}
   breadcrumbs={[
     { name: "Označenia produktov", path: "/tonery" },
@@ -71,6 +71,7 @@ const relatedOemLinks = oem
     { href: "/kompatibilne-tonery", label: "Kompatibilné tonery" },
     { href: "/originalne-tonery", label: "Originálne tonery" },
     { href: "/tlaciarne", label: "Vybrať podľa tlačiarne" },
+    ...(codeSeo?.benefits.hasMaxim ? [{ href: "/garancia-kompatibility", label: "MAXIM Garancia kompatibility a záruka 36 mesiacov" }] : []),
   ]}
   faq={notFound ? [] : [
     { question: `Čo znamená označenie ${code}?`, answer: `Označenie ${code} sa nachádza pri produktoch zobrazených na tejto stránke. Pred objednaním porovnajte celý kód, typ produktu a presný model tlačiarne.` },

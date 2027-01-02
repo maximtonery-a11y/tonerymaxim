@@ -181,7 +181,7 @@ test('separate head and visible product snippet without changing shared SEO and 
   const product = fs.readFileSync(new URL('../src/pages/produkt/[slug].astro',import.meta.url),'utf8');
   assert.match(product,/const description = webProductIntro\(product, productSeo\);/);
   assert.match(product,/const title = guide\?\.title \?\? webProductTitle\(product, productSeo\);/);
-  assert.match(product,/const headDescription = guide\?\.description \?\? webProductDescription\(product, productSeo\)/);
+  assert.match(product,/const headDescription = organicProductDescription\(product, productSeo, guide\?\.description\)/);
   assert.match(product,/<SeoHead title=\{title\} description=\{headDescription\}/);
   assert.match(product,/class="summary-subtitle">\{description\}/);
   const model = fs.readFileSync(new URL('../src/pages/tlaciarne/[brand]/[model].astro',import.meta.url),'utf8');

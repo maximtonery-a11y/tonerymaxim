@@ -24,7 +24,7 @@ def projected(r,ch):
  if ch=='google':base.update(availability_date=p.google_backorder_date(r),title=g.get('structured_title') or g.get('title'),description=p.description(r),identifier_exists=id_status,category=g.get('category'),product_type=g.get('product_type'),excluded=tuple(sorted(g.get('destinations',[]))),labels=tuple(g.get('labels',[])[:4]+['free-shipping' if number(r['price'])>=29 else 'paid-shipping']),shipping=tuple('0.00 EUR' if number(r['price'])>=29 else '3.90 EUR' for _ in g.get('shipping',[])))
  elif ch=='heureka':
   base={k:base[k] for k in ('price','url','image')};base.update(title=h.get('name'),description=p.description(r,10000),brand=sc.get('manufacturer',''),ean=p.heureka_ean(r['gtin']),category=h.get('category'),delivery='0' if r['availability']=='in_stock' else '',vat='23%',parambrand=p.channel_brand(r))
- elif ch=='ai':base.update(title=r['title'],description=p.description(r,10000),sku=r['sku'],models=tuple(r['models']),restriction=r['restriction'],capacity=r['capacity'],color=r['color'],chip=r['chip'],warranty=r['warranty'],oem=r['oem_references'])
+ elif ch=='ai':base.update(title=r['title'],description=p.discovery_description(r,10000),sku=r['sku'],models=tuple(r['models']),restriction=r['restriction'],capacity=r['capacity'],color=r['color'],chip=r['chip'],warranty=r['warranty'],oem=r['oem_references'])
  elif ch in ('gpt_direct','gpt_full','meta','microsoft'):
   title=r['title'] if ch=='gpt_full' else r['title'][:150]
   patch=r.get('listing_overrides',{}).get(ch,{})
@@ -36,6 +36,10 @@ def projected(r,ch):
   base.update(title=title,description=p.gpt_description(r,ch=='gpt_full') if ch.startswith('gpt') else p.description(r),regular=number(r['regular_price']),sale=number(r['sale_price']) if r['sale_price'] else None)
   if ch=='microsoft':base.update(identifier_exists=id_status)
   if ch=='gpt_full':base.update(sku=r['sku'],models=tuple(r['models']),printer_count=len(r['models']),restriction=r['restriction'],capacity=r['capacity'],color=r['color'],chip=r['chip'],warranty=r['warranty'])
+ if ch in ('ai','gpt_full') and r.get('discovery_benefits'):
+  tiers=r['discovery_benefits']['compatible_quantity_tiers'] if r['type']=='compatible' else []
+  base.update(discovery_tiers=tuple((str(t['min']),'' if t['max'] is None else str(t['max']),str(t['discount_percent'])) for t in tiers),
+   maxim_version=r.get('maxim_guarantee_version',''))
  elif ch=='dsa':base={'url':r['url'],'label':r['dsa']}
  return base
 def actual(path,ch):
@@ -50,6 +54,7 @@ def actual(path,ch):
     if ch=='google':
      base.update(availability_date=t(x,G+'availability_date'),identifier_exists=t(x,G+'identifier_exists'),category=t(x,G+'google_product_category'),product_type=t(x,G+'product_type'),excluded=tuple(sorted(y.text or '' for y in x.findall(G+'excluded_destination'))),labels=tuple(t(x,G+'custom_label_'+str(i)) for i in range(5)),shipping=tuple(t(y,G+'price') for y in x.findall(G+'shipping')))
     else:base.update(sku=t(x,T+'sku'),models=tuple(y.text or '' for y in x.findall(T+'compatible_printer')),restriction=t(x,T+'compatibility_restriction'),capacity=t(x,T+'capacity'),color=t(x,T+'color'),chip=t(x,T+'chip'),warranty=t(x,T+'warranty'),oem=t(x,T+'oem_codes'))
+    if ch=='ai':base.update(discovery_tiers=tuple((t(q,T+'min_quantity'),t(q,T+'max_quantity'),t(q,T+'percent')) for q in x.findall(T+'quantity_discount')),maxim_version=t(x,T+'maxim_guarantee_version'))
     yield t(x,G+'id'),base
  else:
   with path.open(encoding='utf-8-sig',newline='') as f:
@@ -63,6 +68,8 @@ def actual(path,ch):
     # full internal catalog uses price_eur rather than regular/sale.
     if ch=='gpt_full':
      base.update(price=number(x['price_eur']),sku=x['sku'],models=tuple(x['compatible_printers'].split(' | ')) if x['compatible_printers'] else (),printer_count=int(x['printer_count']),restriction=x['compatibility_restriction'],capacity=x['capacity'],color=x['color'],chip=x['chip'],warranty=x['warranty'])
+     tiers=json.loads(x['quantity_discount']) if x.get('quantity_discount') else []
+     base.update(discovery_tiers=tuple((str(q['min']),'' if q['max'] is None else str(q['max']),str(q['discount_percent'])) for q in tiers),maxim_version=x.get('maxim_guarantee_version',''))
     else:
      regular=number(x['price']);sale=number(x['sale_price']) if x['sale_price'] else None;base.update(price=sale if sale is not None else regular,regular=regular,sale=sale)
     if ch in ('meta','microsoft'):base.update(category=x['google_product_category'],product_type=x['product_type'])

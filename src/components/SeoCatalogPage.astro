@@ -20,6 +20,7 @@ import { MAXIM_GUARANTEE_ACTIVE } from "../lib/maxim-guarantee.ts";
 import { breadcrumbJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { catalogStats, collectionJsonLd, validIndexableProduct, type EntityLink, type TmProduct } from "../lib/seo-catalog";
 import { EXPERT_EXPERIENCE, EXPERT_NAME, EXPERT_PATH, expertPersonJsonLd } from "../lib/expert";
+import { completeDiscoveryDescription, discoveryBenefitFacts } from "../lib/discovery-benefits.ts";
 import { skCount } from "../lib/catalog-seo-text";
 import type { modelServiceSummary } from "../lib/catalog-service-evidence";
 
@@ -120,6 +121,17 @@ const typedLanding = ({"/kompatibilne-tonery":"compatible","/originalne-tonery":
 const categoryLink = filterCategory ? `/produkty?category=${filterCategory}&refine=1` : typedLanding ? `/produkty?category=tonery&type=${typedLanding}&refine=1` : "";
 const canonical = new URL(canonicalPath, SEO_ORIGIN).toString();
 const noindex = previewHost || notFound || products.length === 0;
+const discoveryFacts = discoveryBenefitFacts(products);
+const isOemLanding = canonicalPath.startsWith("/oem/");
+const discoveryLead = (description.match(/^.+?[.!?](?=\s|$)/u)?.[0] || heading.replace(/[.!?]+$/, "") + ".");
+const compactLead = heading.replace(/[.!?]+$/, "") + ".";
+const discoveryClauses = [discoveryFacts.maxim, discoveryFacts.quantity, discoveryFacts.shipping, "AI Tomáš poradí s výberom."];
+const detailedDiscovery = completeDiscoveryDescription(discoveryLead, discoveryClauses);
+const headDescription = noindex || isOemLanding ? description
+  : (detailedDiscovery && (!discoveryFacts.hasMaxim || detailedDiscovery.includes(discoveryFacts.maxim))
+      && (!discoveryFacts.hasCompatible || detailedDiscovery.includes(discoveryFacts.quantity)) ? detailedDiscovery
+      : completeDiscoveryDescription(compactLead, discoveryClauses)) || description;
+
 const buyingGuide = notFound ? undefined : priorityBuyingGuide(canonicalPath);
 const paginationPage = pagination ? Math.min(pagination.totalPages, Math.max(1, pagination.page)) : 1;
 const requestedSort=Astro.url.searchParams.get("sort") || "";
@@ -217,7 +229,7 @@ const jsonLd = [
     )}
     <SeoHead
       title={title}
-      description={description}
+      description={headDescription}
       canonical={canonical}
       image={image}
       noindex={noindex}
@@ -488,6 +500,16 @@ const jsonLd = [
           </section>
         )}
 
+        {!notFound && !isOemLanding && products.length > 0 && (
+          <section class="seo-content-section" aria-label="Výhody pri nákupe">
+            <div class="wrap seo-content-grid"><article>
+              <h2>Výhody pri nákupe</h2>
+              {discoveryFacts.hasMaxim && <p>{discoveryFacts.maxim} <a href="/garancia-kompatibility">Podmienky garancie a záruky.</a></p>}
+              {discoveryFacts.quantityFull && <p>{discoveryFacts.quantityFull}</p>}
+              <p>{discoveryFacts.shipping} <a href="/doprava-a-platba">Možnosti doručenia.</a> <a href="/vyhody-registracie">Výhody registrácie</a> a <a href="/vernostny-program">vernostný program</a>.</p>
+            </article></div>
+          </section>
+        )}
         {productFirst && contentSections.length > 0 && (
           <section class="seo-content-section seo-printer-content">
             <div class="wrap seo-content-grid">
