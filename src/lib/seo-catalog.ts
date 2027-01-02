@@ -3,6 +3,8 @@ import { BoundedMissCache } from "./bounded-miss-cache.ts";
 import { observePrinterCache } from "./storefront-memory-diagnostics.ts";
 import { normalize, sortProducts, stripHtml, type TmProduct } from "./tm-products-cache.ts";
 import { consumablePrinterFamilyKey, hpLaserJetPrinterIdentityKey, sameConsumablePrinterFamily } from "./printer-model-family.ts";
+import { catalogCategory } from "./catalog-category.ts";
+import { catalogListQuery, catalogListSelection } from "./catalog-list-query.ts";
 import { publicationEligibleProduct } from "./product-publication-policy.ts";
 
 export type { TmProduct } from "./tm-products-cache.ts";
@@ -166,13 +168,19 @@ export function validIndexableProduct(product: TmProduct): boolean {
 }
 
 export function isInkProduct(product: TmProduct): boolean {
-  const text = productSearchText(product);
-  return /\b(atrament|ink|inkjet|cartridge)\b/.test(text)
-    || /\b(napln|naplne|náplň|náplne)\b/.test(text) && !/\btoner\b/.test(text);
+  return catalogCategory(product) === "atramentove-naplne";
 }
 
 export function isTonerProduct(product: TmProduct): boolean {
-  return /\btoner\b/.test(productSearchText(product)) && !isInkProduct(product);
+  return catalogCategory(product) === "tonery";
+}
+
+/** Customer-facing landing pages and their filters have the same visible rows.
+ * SEO discovery still applies its own indexability policy in landingProducts. */
+export function storefrontLandingProducts(products: TmProduct[], kind: CatalogLandingKind): TmProduct[] {
+  const params = new URLSearchParams({category:kind === "ink" ? "atramentove-naplne" : "tonery"});
+  if (["compatible","original","renovated"].includes(kind)) params.set("type",kind);
+  return catalogListSelection(catalogListQuery(products,params)).selected;
 }
 
 export function landingProducts(products: TmProduct[], kind: CatalogLandingKind): TmProduct[] {

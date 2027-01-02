@@ -1,5 +1,6 @@
 import { resolvedPublicationBrand } from "./product-publication-policy.ts";
 import { isAvailableNow } from "./product-availability.ts";
+import { catalogCategory } from "./catalog-category.ts";
 
 type Product = Record<string, any>;
 export const groups: Record<string, string> = {
@@ -41,15 +42,7 @@ export function facetsOf(p: Product) {
     /\b(sada|set|multipack|cmyk|duopack|twinpack)\b|\([2-9]\d* ks\)/i.test(
       name,
     );
-  const category = /odpadov|zapekac|prenosov/i.test(name)
-    ? "ostatne-komponenty"
-    : /valec|valcov|optick|drum/i.test(name)
-      ? "opticke-valce"
-      : /atrament|inkjet/i.test(name)
-        ? "atramentove-naplne"
-        : /toner/i.test(name)
-          ? "tonery"
-          : "ostatne-komponenty";
+  const category = catalogCategory(p);
   const stocked = isAvailableNow(p);
   return {
     type: p.product_type_key || "",
@@ -90,12 +83,18 @@ export function parsePicks(params: URLSearchParams) {
   for (const key of Object.keys(groups)) {
     const values = (params.get(key) || "")
       .split("|")
+      .map(value => value.trim())
       .filter(Boolean)
+      .map(value => key === "brand" || key === "color" ? value : value.toLowerCase())
+      .map(value => key === "stock" && value === "expedujeme-dnes" ? "instock" : value)
       .slice(0, 40);
     if (values.length) result[key] = values;
   }
   return result;
 }
+export const sameChoice = (left: string, right: string) =>
+  String(left || "").trim().toLowerCase() === String(right || "").trim().toLowerCase();
+
 export function matchesChoice(
   row: Record<string, string>,
   picks: Picks,
@@ -105,10 +104,10 @@ export function matchesChoice(
     (k) =>
       k === skip ||
       !picks[k].length ||
-      picks[k].includes(row[k]) ||
+      picks[k].some(value => sameChoice(value, row[k])) ||
       (k === "stock" &&
         row.stock === "10plus" &&
-        picks.stock.includes("instock")),
+        picks.stock.some(value => sameChoice(value, "instock"))),
   );
 }
 export function refineProducts<T extends Product>(
@@ -158,4 +157,17 @@ export function catalogSelectableTypeCounts<T extends Product>(products: T[], se
   const other = new URLSearchParams(params);
   other.delete("type"); other.delete("sort");
   return catalogTypeCounts(refineProducts(products, other));
+}
+
+/** URL values are deliberate scope; only a newly submitted search clears them.
+ * Both old links and refine=1 links have identical filtering semantics. */
+export function catalogQueryState(params: URLSearchParams) {
+  const rawSearch = String(params.get("s") || params.get("search") || params.get("q") || "").trim();
+  const picks = parsePicks(params);
+  const legacyComponentSearch = ["ostatné komponenty", "ostatne komponenty", "komponent"].includes(rawSearch.toLowerCase());
+  const search = picks.category?.includes("ostatne-komponenty") && legacyComponentSearch ? "" : rawSearch;
+  const printer = String(params.get("printer") || "").trim();
+  const requestedSort = String(params.get("sort") || "");
+  const sort = ["cheap","stock"].includes(requestedSort) ? requestedSort : "";
+  return { search, printer, picks, sort };
 }
