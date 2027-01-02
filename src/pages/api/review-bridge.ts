@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { timingSafeEqual } from "node:crypto";
+import { createPublicKey, verify, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
 import { wooRequest } from "../../lib/woo-client";
 import { readSignedJson, writeSignedJson } from "../../lib/secure-persistence";
@@ -43,16 +43,48 @@ const active = (row: Purchase) =>
 const blocked = async (email: string) =>
   (await reviewBlocked(email)) || (await hasMarketingObjection(email));
 
+// Separate preview identity. Only the redacted status scan accepts this key.
+// The preview has no permission to look up buyers, reserve mail or post reviews.
+function scanAllowed(request: Request, raw: string) {
+  const pin = process.env.TM_REVIEWS_SCAN_PUBLIC_KEY || "";
+  const stamp = request.headers.get("x-review-time") || "";
+  const signature = request.headers.get("x-review-signature") || "";
+  if (
+    !/^[A-Za-z0-9_-]{59}$/.test(pin) ||
+    !/^\d{13}$/.test(stamp) ||
+    Math.abs(Date.now() - Number(stamp)) > 90000 ||
+    !/^[A-Za-z0-9_-]{86}$/.test(signature)
+  )
+    return false;
+  try {
+    const key = createPublicKey({
+      key: Buffer.from(pin, "base64url"),
+      format: "der",
+      type: "spki",
+    });
+    return (
+      key.asymmetricKeyType === "ed25519" &&
+      verify(
+        null,
+        Buffer.from("review-scan-v1|" + stamp + "|" + raw),
+        key,
+        Buffer.from(signature, "base64url"),
+      )
+    );
+  } catch {
+    return false;
+  }
+}
 export const POST: APIRoute = async ({ request }) => {
   const secret = process.env.TM_REVIEW_BRIDGE_KEY || "";
   const auth = Buffer.from(request.headers.get("authorization") || "");
   const expected = Buffer.from("Bearer " + secret);
-  if (
-    process.env.TM_REVIEW_BRIDGE_ENABLED !== "1" ||
-    secret.length < 32 ||
-    auth.length !== expected.length ||
-    !timingSafeEqual(auth, expected)
-  )
+  const full =
+    process.env.TM_REVIEW_BRIDGE_ENABLED === "1" &&
+    secret.length >= 32 &&
+    auth.length === expected.length &&
+    timingSafeEqual(auth, expected);
+  if (!full && !request.headers.has("x-review-signature"))
     return reply({}, 404);
   if (
     !request.headers.get("content-type")?.startsWith("application/json") ||
@@ -60,7 +92,11 @@ export const POST: APIRoute = async ({ request }) => {
   )
     return reply({}, 400);
   try {
-    const b = await request.json();
+    const raw = await request.text();
+    if (raw.length > 16384 || (!full && !scanAllowed(request, raw)))
+      return reply({}, 404);
+    const b = JSON.parse(raw);
+    if (!full && b?.action !== "scan") return reply({}, 404);
     if (b.action === "scan") {
       if (!validId(b.since) || !validId(b.page) || b.page > 100)
         return reply({}, 400);
@@ -68,6 +104,7 @@ export const POST: APIRoute = async ({ request }) => {
         cache: "no-store",
         query: {
           ...fields,
+          _fields: "id,status,billing,meta_data,refunds",
           status: "any",
           modified_after: new Date(b.since).toISOString(),
           dates_are_gmt: true,

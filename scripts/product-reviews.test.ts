@@ -236,6 +236,44 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
     return res.json();
   }
   assert.equal((await send("detail")).error, 404);
+  const { generateKeyPairSync, sign } = await import("node:crypto");
+  const pair = generateKeyPairSync("ed25519");
+  process.env.TM_REVIEWS_SCAN_PUBLIC_KEY = pair.publicKey
+    .export({ type: "spki", format: "der" })
+    .toString("base64url");
+  async function limited(action: string, offset = 0, alter = false) {
+    const stamp = String(Date.now() + offset);
+    const body = JSON.stringify({ action, since: now, page: 1 });
+    const sig = sign(
+      null,
+      Buffer.from("review-scan-v1|" + stamp + "|" + body),
+      pair.privateKey,
+    ).toString("base64url");
+    return bridge.POST({
+      request: new Request("https://example.invalid/api/review-bridge", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-review-time": stamp,
+          "x-review-signature": sig,
+        },
+        body: body + (alter ? " " : ""),
+      }),
+    });
+  }
+  const minimal = await limited("scan");
+  assert.equal(minimal.status, 200);
+  assert.deepEqual(Object.keys((await minimal.json()).rows[0]).sort(), [
+    "choiceAt",
+    "id",
+    "shippedAt",
+    "status",
+  ]);
+  for (const action of ["detail", "save", "reserve"])
+    assert.equal((await limited(action)).status, 404);
+  assert.equal((await limited("scan", -120000)).status, 404);
+  assert.equal((await limited("scan", 0, true)).status, 404);
+  delete process.env.TM_REVIEWS_SCAN_PUBLIC_KEY;
   process.env.TM_REVIEW_BRIDGE_ENABLED = "1";
   assert.equal((await send("detail", {}, "wrong")).error, 404);
   const scan = await send("scan", { since: now, page: 1 });

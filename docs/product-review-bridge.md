@@ -20,3 +20,7 @@ Pôvodne sa automatická žiadosť spúšťala priamo v obchode na základe stav
 ## Návrat a ďalšie kroky
 
 Vetvu zatiaľ nezlučovať. Po schválení náhľadov overiť aktuálne verzie, úplné kontroly na GitHube, text voľby a oznámenia, námietky aj všetkých odosielateľov. Najskôr na všetkých existujúcich inštanciách zastaviť starý plánovač cez TM_REVIEW_INVITATIONS=0 a reštart, potvrdiť jeho zastavenie. Overiť prepojenie s novou službou bez pošty ešte pred prípadným povolením rozosielky. Starú rozpracovanú verziu z PR 219 nepridávať. Pri návrate zastaviť nové posielanie, zachovať registrácie námietok, databázu aj značky odoslania a ponechať TM_REVIEW_INVITATIONS=0 aj na pôvodnom kóde.
+
+## Schválené nasadenie v skúšobnej prevádzke 2. januára 2027
+
+Majiteľ povolil nasadenie a jeden test na svoju adresu. Zákaznícke pozvánky ostávajú zakázané. Samostatný proces má vlastný podpisový kľúč. Verejný kľúč TM_REVIEWS_SCAN_PUBLIC_KEY povoľuje výlučne čítanie zmien ID, časov a stavov bez adries. Vyžaduje sa platný podpis konkrétnej správy s platnosťou najviac 90 sekúnd od uvedeného času. Plný kľúč ani TM_REVIEW_BRIDGE_ENABLED sa pre skúšku nenastavujú. Aj správne podpísaný dopyt na detail, rezerváciu a zápis skončí 404. Vyradenie starého zdroja pozvánok je nezávislé od prepojenia. Pri návrate ponechať TM_REVIEW_INVITATIONS=0 a zrušiť verejný kľúč.
