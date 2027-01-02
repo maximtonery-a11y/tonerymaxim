@@ -298,3 +298,66 @@ test("passive set inherits guarantee only from proven constituents; a missing re
   verifyMaximBundles([a,b,set],new Map());
   assert.equal(maximGuaranteeEligible(set),false);
 });
+
+test("known X capacity aliases are individual cartridges, not pack quantities", () => {
+  for (const name of [
+    "HP W1350X (135X) čierny kompatibilný toner nefunguje v HP+",
+    "HP W1350X (no. 135X) kompatibilný toner",
+    "Kompatibilný toner pre HP W1350X (č. 135X)",
+    "HP CF360X (508X) čierny kompatibilný toner",
+    "HP W2193X (219X) purpurový kompatibilný toner",
+    "HP W2210X (207X) čierny kompatibilný toner",
+    "Pantum TL-410X čierny kompatibilný toner",
+    "Pantum TL-425X čierny kompatibilný toner",
+  ]) {
+    const row={...p,name};
+    assert.equal(maximIsBundle(row),false,name);
+    assert.equal(maximBundleInput(row),undefined,name);
+    assert.equal(maximGuaranteeEligible(row),true,name);
+    assert.equal(publicMaximGuarantee(row,true).warranty,"36 mesiacov");
+    assert.equal(row.warranty,"24 mesiacov");
+    for (const extra of [{product_type_key:"original"},{product_type_key:"renovated"},{catalog_chip_evidence:{value:"Bez čipu"}},{catalog_chip_evidence:{value:"S OEM čipom"}},{catalog_chip_evidence:{value:""}},{compatible_printers:[]}]) {
+      assert.equal(maximGuaranteeEligible({...row,...extra}),false,name+JSON.stringify(extra));
+    }
+  }
+});
+
+test("X alias exemption never overrides genuine pack evidence or unverified cached candidates", () => {
+  const x={...p,id:310,name:"HP W1350X (135X) čierny kompatibilný toner"};
+  for (const row of [
+    {...x,name:x.name+" 2x"},
+    {...x,name:x.name+" (4x)"},
+    {...x,name:x.name+" (4 ks)"},
+    {...x,name:x.name+" sada"},
+    {...x,name:"HP W1350X (10X) kompatibilný toner"},
+    {...x,name:"HP UNSUPPORTED (135X) kompatibilný toner"},
+    {...x,name:"Pantum TL-410X kompatibilný toner 2x"},
+    {...x,sku:"SET-W1350X"},
+    {...x,maxim_bundle_candidate:true},
+  ]) {
+    assert.equal(maximIsBundle(row),true,row.name);
+    assert.equal(maximGuaranteeEligible(row),false,row.name);
+  }
+  for (const raw of [
+    {...x,sku:"W1350X-2PK"},
+    {...x,attributes:[{name:"Počet kusov v balení",options:["2"]}]},
+    {...x,meta_data:[{key:"tm_bundle_components",value:"unverified"}]},
+  ]) {
+    const input=maximBundleInput(raw);
+    assert.ok(input);
+    const cached={...x};
+    verifyMaximBundles([cached],new Map([["310",input]]));
+    assert.equal(maximGuaranteeEligible(cached),false);
+  }
+  // Existing flags are deliberately not cleared on read: a complete fresh
+  // import must re-evaluate whether a candidate was a real metadata-only pack.
+  const stale={...x,maxim_bundle_candidate:true};
+  assert.equal(maximGuaranteeEligible(stale),false);
+  verifyMaximBundles([stale],new Map());
+  assert.equal(maximGuaranteeEligible(stale),true);
+  const x2={...x,id:311,sku:"other"};
+  const pack={...p,id:312,sku:"SET-W1350X",name:x.name+" sada 2 ks"};
+  const input=maximBundleInput({...pack,meta_data:[{key:"tm_bundle_component_ids",value:"310,311"}]})!;
+  verifyMaximBundles([stale,x2,pack],new Map([["312",input]]));
+  assert.equal(maximGuaranteeEligible(pack),true);
+});
