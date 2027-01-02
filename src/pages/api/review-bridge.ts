@@ -19,6 +19,7 @@ import {
   reviewBlocked,
   reviewBuyer,
   rememberReviewBuyerObjection,
+  recordedDecline,
 } from "../../lib/review-invitations";
 import {
   claim,
@@ -48,8 +49,16 @@ async function rewardCustomer(row: Purchase) {
   const customer = await wooRequest<WooCustomer>("/customers/" + row.customer_id, { cache: "no-store" });
   return customer?.id === row.customer_id && customer.email?.trim().toLowerCase() === address(row) ? row.customer_id : 0;
 }
-const blocked = async (email: string) =>
-  (await reviewBlocked(email)) || (await hasMarketingObjection(email));
+const blocked = async (email: string) => {
+  if(await reviewBlocked(email)||await hasMarketingObjection(email))return true;
+  // Fail closed on incomplete or failed historical search; never on the purchase path.
+  for(let page=1;page<=20;page++){
+    const rows=await wooRequest<Purchase[]>("/orders",{cache:"no-store",query:{status:"any",search:email,page,per_page:100,_fields:"billing,meta_data",include_meta:keys}});
+    if(!Array.isArray(rows))throw Error("Unverified objection history");
+    if(rows.some(row=>recordedDecline(row,email)))return true;
+    if(rows.length<100)return false;
+  }return true;
+};
 
 // Separate preview identity. Only the redacted status scan accepts this key.
 // The preview has no permission to look up buyers, reserve mail or post reviews.
@@ -245,4 +254,5 @@ export const POST: APIRoute = async ({ request }) => {
     return reply({ error: "unavailable" }, 503);
   }
 };
+
 

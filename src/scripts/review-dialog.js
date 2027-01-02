@@ -6,6 +6,7 @@ function createDialog() {
   template.innerHTML = `<dialog id="tm-reviews" aria-labelledby="review-title">
   <header><h2 id="review-title">Hodnotenie produktu</h2><button type="button" aria-label="Zavrieť hodnotenia" data-close>×</button></header>
   <p data-review-name></p>
+  <p><a href="/ochrana-osobnych-udajov#hodnotenia" target="_blank" rel="noopener">Ako overujeme a zverejňujeme hodnotenia</a></p>
   <div data-review-list hidden></div>
   <button type="button" data-load-more hidden>Ďalšie hodnotenia</button>
   <button type="button" data-write hidden>Ohodnotiť produkt</button>
@@ -209,3 +210,4 @@ export function openReviews(product, token, initial = 0, list = false) {
   if (list) load();
   else showForm();
 }
+

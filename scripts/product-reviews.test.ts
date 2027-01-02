@@ -151,6 +151,7 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
     TM_PERSISTENT_DATA_DIR: dir,
     TM_PERSISTENCE_SECRET: key,
     TM_REVIEW_BRIDGE_KEY: key,
+    TM_REVIEW_ADMIN_KEY: key+"-admin",
     TM_REVIEW_BRIDGE_ENABLED: "0",
     WOO_URL: "https://woo.example.invalid",
     WOO_CONSUMER_KEY: "ck_test",
@@ -181,7 +182,7 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
       resolveDir: process.cwd(),
       loader: "ts",
       contents:
-        'export {POST} from "./src/pages/api/review-bridge.ts"; export * from "./src/lib/review-invitations.ts"; export {creditReviewReward} from "./src/lib/loyalty.ts"; export {published} from "./src/lib/product-reviews.ts";',
+        'export {POST} from "./src/pages/api/review-bridge.ts"; export {POST as adminPOST} from "./src/pages/api/review-admin.ts"; export * from "./src/lib/review-invitations.ts"; export {creditReviewReward} from "./src/lib/loyalty.ts"; export {published} from "./src/lib/product-reviews.ts";',
     },
     bundle: true,
     platform: "node",
@@ -241,8 +242,9 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
         return Response.json(record);
       }
       if (returning) row.status = "tm-returned";
-      return Response.json(saved.filter(r=>r.product_id===Number(u.searchParams.get("product"))));
+      return Response.json(u.searchParams.has("product")?saved.filter(r=>r.product_id===Number(u.searchParams.get("product"))):saved);
     }
+    if(u.pathname.endsWith("/products/reviews/9")&&init?.method==="PUT") {saved[0].status=JSON.parse(String(init.body)).status;return Response.json(saved[0]);}
     throw Error("Unexpected backend request");
   };
   const reservation = "d".repeat(64);
@@ -402,7 +404,17 @@ test("isolated order bridge, shipment, private reservation, moderation and retur
   await mkdir(folder, { recursive: true });
   await writeFile(join(folder, legacy + ".json"), "{}");
   assert.ok(await bridge.reviewBlocked(email));
+  const admin=async(action:string,params={},auth=key+"-admin")=>bridge.adminPOST({request:new Request("https://example.invalid/api/review-admin",{method:"POST",headers:{authorization:"Bearer "+auth,"content-type":"application/json"},body:JSON.stringify({action,...params})})});
+  assert.equal((await admin("list",{page:1},key)).status,404);
+  assert.equal((await admin("reserve")).status,400);
+  assert.equal((await admin("lookup",{email:"manual@example.invalid"})).status,200);
+  assert.equal((await (await admin("block",{email:"manual@example.invalid"})).json()).blocked,true);
+  const manual=await (await admin("lookup",{email:"MANUAL@example.invalid"})).json();assert.ok(manual.blocked);assert.equal(manual.sources[0].source,"Ručná námietka");assert.ok(manual.sources[0].at>0);
+  const list=await (await admin("list",{page:1})).json();assert.equal(list.rows.length,2);assert.equal(JSON.stringify(list).includes(email),false);
+  assert.equal((await admin("moderate",{id:9,decision:"trash"})).status,400);assert.equal((await (await admin("moderate",{id:9,decision:"hold"})).json()).ok,true);assert.equal(saved[0].status,"hold");assert.equal(customerWrites,4);
+  const declined={...row,meta_data:[...bridge.reviewMeta({at:new Date(now).toISOString(),declined:true},email)]};assert.equal(bridge.recordedDecline(declined,email),true);assert.equal(bridge.recordedDecline(declined,"other@example.invalid"),false);
   await bridge.rememberReviewObjection("new@example.invalid");
   assert.ok(await bridge.reviewBlocked("NEW@example.invalid"));
 });
+
 

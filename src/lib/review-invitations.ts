@@ -57,24 +57,28 @@ export async function rememberReviewBuyerObjection(buyer: string) {
   await mkdir(buyerBlockPath(buyer), { recursive: true, mode: 0o700 });
   return await exists(buyerBlockPath(buyer));
 }
-export async function reviewBlocked(email: string) {
-  // Honour the prior signed objection list, even if a record is unreadable.
-  const legacy = createHmac("sha256", persistenceSecret())
-    .update("tm-product-review-recipient-v1|" + email.trim().toLowerCase())
-    .digest("hex");
-  return (
-    (await exists(blockPath(email))) ||
-    (await exists(buyerBlockPath(reviewBuyer(email)))) ||
-    (await exists(
-      join(
-        TM_DATA_ROOT,
-        "review-preferences",
-        "products",
-        "blocked",
-        legacy + ".json",
-      ),
-    ))
-  );
+function manualBlockPath(email: string) {
+  return join(TM_DATA_ROOT, "review-preferences", "products", "manual-blocked", proof(email.trim().toLowerCase()));
+}
+export async function rememberManualReviewObjection(email: string) {
+  const normalized=email.trim().toLowerCase();if(!validEmail(normalized))throw Error("Invalid email");
+  await mkdir(manualBlockPath(normalized), {recursive:true,mode:0o700});
+  return await exists(manualBlockPath(normalized));
+}
+export async function reviewObjectionInfo(email: string) {
+  const legacy=createHmac("sha256",persistenceSecret()).update("tm-product-review-recipient-v1|"+email.trim().toLowerCase()).digest("hex");
+  const sources: {source:string,at:number|null}[]=[];
+  for(const [source,path] of [["Pokladňa",blockPath(email)],["E-mailová pozvánka",buyerBlockPath(reviewBuyer(email))],["Ručná námietka",manualBlockPath(email)],["Staršia evidencia",join(TM_DATA_ROOT,"review-preferences","products","blocked",legacy+".json")]]){
+    try{const item=await stat(path);sources.push({source,at:item.birthtimeMs>0?item.birthtimeMs:null});}catch(e:any){if(e.code!=="ENOENT")throw e;}
+  }
+  return {blocked:sources.length>0,sources};
+}
+export async function reviewBlocked(email: string) {return (await reviewObjectionInfo(email)).blocked;}
+// Checkout entries also persist in Woo even if filesystem writing fails.
+export function recordedDecline(row: Purchase, email: string) {
+  if(address(row)!==email.trim().toLowerCase())return false;
+  const one=(key:string)=>{const values=row.meta_data?.filter(m=>m.key===key);return values?.length===1?String(values[0].value):"";};
+  const at=one("tm_reviews_v2_at");return one("tm_reviews_v2_declined")==="1"&&Number.isFinite(Date.parse(at))&&one("tm_reviews_v2_proof")===proof([address(row),at,"1"].join("|"));
 }
 export function reviewMeta(choice: ReviewChoice | undefined, email: string) {
   if (!choice || !validEmail(email)) return [];
@@ -138,4 +142,5 @@ export function orderState(row: Purchase) {
       shippedAt >= choiceAt && shippedAt <= Date.now() ? shippedAt : null,
   };
 }
+
 
